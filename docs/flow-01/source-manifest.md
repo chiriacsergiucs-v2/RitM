@@ -5,7 +5,7 @@
 
 | ID | Source | Version / revision | Access | Inspected | Notes |
 | --- | --- | --- | --- | --- | --- |
-| SRC-01 | Ritm baseline `/Ritm/Ritm-baseline.md`, Library ID `libfile_0f5448309ebc81919acfba669b0c6902` | Owner upload 2026-12-08, committed as `docs/baseline/Ritm-baseline.md`, sha256 `296dccef…bc0c7`, 1082 lines. Header dated 6 December 2026; change history runs to 2026-12-07. The header states no revision number (the APF cites revision 52). | Full (upload) | Yes | Not retrieved from the library itself, so whether it is the latest library revision is unverified (GAP-006). |
+| SRC-01 | Ritm baseline `/Ritm/Ritm-baseline.md`, Library ID `libfile_0f5448309ebc81919acfba669b0c6902` | Owner upload 2026-12-08, committed as `docs/baseline/Ritm-baseline.md`, sha256 `296dccef…bc0c7`, 1082 lines. Header dated 6 December 2026; change history runs to 2026-12-09 00:28 Europe/Bucharest (51 entries, KA-004..KA-006). The header states no revision number (the APF cites revision 52). | Full (upload) | Yes | Not retrieved from the library itself, so whether it is the latest library revision is unverified (GAP-006). |
 | SRC-02 | Other Ritm project knowledge (decision register, prototype checks, coverage index, competitor research, functional requirements, feature inventories) | Unknown | **Blocked** | No | Named in APF line 52. None of it is reachable here. See GAP-002. |
 | SRC-03 | Ritm V1 APF (`docs/apf/Ritm-V1-APF.md`) | sha256 `757b8dd9…0897`, uploaded 2026-12-08 | Full | Yes | The process contract only. It contains no product requirements. |
 | SRC-04 | `chiriacsergiucs-v2/furniture-builder` | `main` @ `007b68ac83b67b4821af0436349e2b2cf787c973` (2026-12-08T22:56:15Z) | Full, read-only | Yes | See `engineering-reference.md` and `delivery-trace.md`. |

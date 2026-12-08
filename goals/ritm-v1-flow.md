@@ -8,8 +8,8 @@ unreachable; D-005: no application code before Gate E). The reference repository
 pinned at `007b68ac83b67b4821af0436349e2b2cf787c973`. Hard rules: never fabricate sources, features, results or
 deployments; cite evidence; stop on owner-only decisions (scope approval, credentials, spending, production).
 
-Ready now: FLOW 01, partially (the Furniture Builder audit is possible; the Ritm knowledge audit is blocked by GAP-001).
-FLOW 02–14 are blocked by GAP-001 and GAP-004.
+The baseline arrived 2026-12-08 (GAP-001 resolved). FLOW 01–09 run in order, with independent work done in
+parallel. FLOW 10–14 need the owner's feature selection (GAP-004) and stop there.
 
 ## Agents
 
@@ -30,6 +30,10 @@ FLOW 02–14 are blocked by GAP-001 and GAP-004.
 3. C3: No Ritm product fact is stated without a source.
    - Command: `! grep -rniE "Ritm (is|will|lets|helps)" docs/flow-01`
    - Fix agent: technical-writer
+
+4. C4: The feature register is consistent (scores recomputed, coverage rule, dependency ids, no cycles, totals).
+   - Command: `node scripts/check-features.mjs`
+   - Fix agent: general-purpose
 
 ## Limits
 
