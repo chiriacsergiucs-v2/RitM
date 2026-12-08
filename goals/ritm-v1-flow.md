@@ -35,6 +35,10 @@ parallel. FLOW 10–14 need the owner's feature selection (GAP-004) and stop the
    - Command: `node scripts/check-features.mjs`
    - Fix agent: general-purpose
 
+5. C5: Every cited stable ID (AC, BR, TV, OPEN, F, SCR, UIAC, CMP, T, TH, QG, RISK, WP) resolves to a definition.
+   - Command: `node scripts/check-refs.mjs`
+   - Fix agent: general-purpose
+
 ## Limits
 
 Max loops: 3
