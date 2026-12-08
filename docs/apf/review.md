@@ -31,3 +31,5 @@
 | D-003 | Seed `main` with the APF and README so that pull requests have a base. | Let the first pushed session branch become the default branch. | 85% | Yes |
 | D-004 | Do not run stages 02–09 while the baseline is unreachable. | Infer features from the APF alone, which would be fabrication (APF line 17). | 95% | Yes (run them when the baseline arrives) |
 | D-005 | Automerge only documentation and process artifacts. No application code before Gate E. | Build a speculative scaffold now. | 90% | Yes |
+| D-006 | Gate A passes with recorded limitations: GAP-002 is non-material because the baseline is self-contained (APF line 13). | Block Gate A until the prototype, pitch and comparator pages are supplied. | 85% | Yes |
+| D-007 | Split FLOW 04: technology ADRs and domain boundaries (04a) run in parallel with FLOW 03, because they depend only on 01–02. The data model and contracts (04b) run after FLOW 03 and reconcile 04a. This deviates from the dependency table (APF line 36). | Strictly sequential execution. | 85% | Yes (04b re-checks 04a against 03) |
