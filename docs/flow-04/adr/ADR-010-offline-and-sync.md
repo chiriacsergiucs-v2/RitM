@@ -1,0 +1,72 @@
+# ADR-010: Online-first saves with idempotent operations; same-device durable workout drafts; full offline finishing deferred
+
+- Status: Accepted (autonomous, confidence 85%)
+- Date: 2026-12-08 · Stage: RUN FLOW 04, first pass
+
+## Problem
+
+Decide how far Ritm works without connectivity. The baseline requires a draft on interruption [B:252], validates
+same-device recovery [B:390], [B:820], and keeps offline finishing open pending evidence from pilot gyms [B:831].
+
+## Constraints
+
+- Draft: same unfinished session returns with sets in order, original units, no duplicates, out of completed history
+  until finished; an explicit discard stays gone [B:390].
+- Save confirmation: one operation identifier per intended action, recorded atomically; a retry returns the same
+  session; a changed payload with the same identifier is a conflict; an unconfirmed outcome stays "uncertain" [B:400-402].
+- Stale edits: a second edit from an older revision cannot silently replace the first [B:406-408]; multiple active
+  editors are an open decision [B:830].
+- Trainer reads apply the current sharing permission before any synced session is visible [B:396].
+- Furniture Builder stores locally in IndexedDB through Dexie and never deletes rows it cannot read (FB ADR-012; ER §P
+  "forward-only storage migrations").
+
+## Alternatives
+
+| Option | Benefits | Costs |
+| --- | --- | --- |
+| A. Online-first: every save goes to the server with an operation id and base revision; the in-progress workout is a durable local draft (IndexedDB) on the same device; a failed or unacknowledged finish keeps the draft and retries with the same operation id | Meets [B:390] and [B:402] without a sync engine; trainer sees only server-confirmed data | No finishing a workout with no signal at all (the finish waits in the draft until a connection returns) |
+| B. Full offline-first: a local database with a durable outbox and reconciliation for all journals (F-059) | Works in dead zones | Conflict handling for every entity, device-loss risk, larger test surface; the baseline keeps it open [B:831] |
+| C. No local persistence | Simplest | Fails the draft requirement [B:252] |
+
+## Decision
+
+Option A, shaped so Option B can be added for workouts only if the pilot shows connectivity problems.
+
+- **Draft store:** one account-scoped draft per in-progress workout in IndexedDB, written on every set change; it holds
+  the operation id that its finish will use. Clearing it requires an explicit discard or a server-confirmed finish.
+- **Commands:** every write carries `operation_id` (client-generated UUID, one per intended action) and, for edits,
+  `base_revision`. The server returns the stored result for a repeated id with the same payload, a conflict for a
+  different payload, and a stale-revision error for an old base (ADR-006).
+- **Uncertain outcome:** if no acknowledgement arrives, the UI shows "not confirmed", keeps the draft and retries with
+  the same id; it never creates a second session [B:402].
+- **Single editor in V1:** concurrent edits of one session are refused as stale, not merged (decision [B:830] stays open;
+  this default is reversible).
+- **Food entries:** saved online; a failed save keeps the form content and retries with the same id.
+- **Not built:** offline finishing (F-059) and cross-device draft recovery [B:390].
+
+## Rationale
+
+The pilot acceptance checks [B:390], [B:402], [B:408] are fully met by A; B adds the largest test and data-loss surface
+for a need the baseline has not yet evidenced.
+
+## Consequences
+
+- `platform/` owns the operation-id and draft-store helpers; `strength` owns the draft content (`domains.md`).
+- The same operation-id mechanism is the queue key if F-059 is adopted.
+
+## Risks
+
+- Browser storage eviction on iPhone could remove a draft (not verified); the pilot same-device checks are the test.
+
+## Reversibility
+
+High: adding an outbox for workouts reuses the same commands and ids.
+
+## Verification
+
+Unit tests on the draft store; SQL tests for repeated id, changed payload and stale revision; FLOW 13 device checks:
+background, process kill and relaunch with two sets, explicit discard, dropped acknowledgement [B:390], [B:402].
+
+## Dependencies
+
+ADR-002, ADR-005. Realized through ADR-006 (commands carry the operation id and base revision). Related features F-004, F-019, F-059.
