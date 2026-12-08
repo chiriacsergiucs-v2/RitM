@@ -51,8 +51,6 @@
 | N | Docs checks | Configured | Transfer |
 | O | Retros and rule citation | Documented + Demonstrated | Transfer |
 
----
-
 ## A. Lifecycle and flow modes
 
 ### A1. One build flow with three modes (normal, `ff`, `auto`)
@@ -605,7 +603,7 @@ generalizes; it is noted where one does.
 | Lazy three.js viewer that only selects, with 6 listed exceptions (ADR-014) | `CLAUDE.md:259-263` | None |
 | Offline core, opt-in online features only under `src/online`, origin allowlist, the assistant via the backend (ADR-002, ADR-126, ADR-239) | `CLAUDE.md:242-246` | Declare the network boundary explicitly |
 | Catalog (`pnpm catalog:docs` / `catalog:snapshots`), sellers (Regency) and seller workflows | `package.json:26-27`; `seller-*.yml` | Data-refresh-by-pull-request workflow |
-| Romanian print and CSV, Russian UI, the `pt()` print language | `CLAUDE.md:24-26` | None |
+| Romanian print and CSV, Russian UI, the `pt()` print language | `CLAUDE.md:26-27` | None |
 | Fusion export, nesting worker, cut list, edge-band notation | `CLAUDE.md:37-43` | None |
 | GitHub Pages base path `/furniture-builder/`, PWA precache budgets, CSP plugin | `vite.config.ts:27-31,35-46`; `ci.yml:240-246` | Bundle and precache budget tests |
 | Layer list `core/store/persist/ui/viewer/online/shared` and its ESLint patterns | `eslint.config.js:14-80`; `CLAUDE.md:37-50` | Lint plus test for layer boundaries |
