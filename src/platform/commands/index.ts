@@ -33,7 +33,9 @@ export type CommandName =
   | 'strength_set_rest_timer'
   | 'strength_save_equipment'
   | 'strength_save_reminder'
-  | 'strength_set_reminder_deleted';
+  | 'strength_set_reminder_deleted'
+  // transfer (WP-064)
+  | 'transfer_import_batch';
 
 /** The transport the command layer uses; production is the backend door, tests pass a fake (M-net). */
 export type Send = (name: string, args: Record<string, unknown>) => Promise<RpcOutcome>;

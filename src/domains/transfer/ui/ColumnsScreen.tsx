@@ -1,0 +1,148 @@
+// SCR-051 Import 2/5 — columns (F-023 step 3, E2; SM-5 row 4; screens.md). Each field is a labelled select over the
+// file's columns, with the first non-empty cell of the chosen column as an example (original text). The unit comes
+// from a column or is one fixed unit for every row (BR-039). "Continuă" is aria-disabled until the required fields
+// are mapped; pressing it then announces which are missing (UIAC-SCR051-01).
+import { useEffect, useId, useState, type ReactElement } from 'react';
+import { t, type MessageKey } from '../../../platform/i18n/index.ts';
+import { ChoiceGroup } from '../../../ui-kit/index.ts';
+import type { LoadUnit } from '../model/index.ts';
+import { columnLabel, WizardActions, WizardPage, type TransferContext } from './shared.tsx';
+import { missingFields, stepReady, tableOf, updateWizard, useWizard, type MappingDraft } from './wizard.ts';
+import './transfer.css';
+
+type ColumnField = 'date' | 'exercise' | 'load' | 'reps' | 'setOrder' | 'session' | 'unitColumn';
+
+const FIELD_TEXT: Record<'date' | 'exercise' | 'load' | 'unit' | 'reps', MessageKey> = {
+  date: 'import.field.date',
+  exercise: 'import.field.exercise',
+  load: 'import.field.load',
+  unit: 'import.field.unit',
+  reps: 'import.field.reps',
+};
+
+function ColumnSelect({
+  label,
+  value,
+  columns,
+  sample,
+  onChange,
+}: {
+  label: string;
+  value: number | null;
+  columns: number;
+  sample: (column: number) => string;
+  onChange: (column: number | null) => void;
+}): ReactElement {
+  const id = useId();
+  const sampleId = `${id}-sample`;
+  const example = value === null ? '' : sample(value);
+  return (
+    <div className="field">
+      <label htmlFor={id} className="field__label">
+        {label}
+      </label>
+      <select
+        id={id}
+        className="field__input"
+        value={value === null ? '' : String(value)}
+        aria-describedby={example ? sampleId : undefined}
+        onChange={(event) => onChange(event.target.value === '' ? null : Number(event.target.value))}
+      >
+        <option value="">{t('import.chooseColumn')}</option>
+        {Array.from({ length: columns }, (_, i) => (
+          <option key={i} value={String(i)}>
+            {columnLabel(i)}
+          </option>
+        ))}
+      </select>
+      {example ? (
+        <p id={sampleId} className="field__hint">
+          {t('import.sample', { value: example })}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export function ColumnsScreen({ ctx }: { ctx: TransferContext }): ReactElement | null {
+  const state = useWizard(ctx.accountId);
+  const [announce, setAnnounce] = useState(false);
+  const ready = stepReady(state, 2);
+  useEffect(() => {
+    if (!ready) ctx.nav.go(ctx.nav.file, { replace: true });
+  }, [ready, ctx.nav]);
+  const table = tableOf(state);
+  if (!ready || !table) return null;
+
+  const columns = table.rows.reduce((max, row) => Math.max(max, row.length), 0);
+  const sample = (column: number) =>
+    table.rows.map((row) => row[column] ?? '').find((cell) => cell.trim() !== '') ?? '';
+  const m = state.mapping;
+  const set = (change: Partial<MappingDraft>) => {
+    setAnnounce(false);
+    updateWizard((s) => ({ mapping: { ...s.mapping, ...change }, fixes: {} }));
+  };
+  const select = (field: ColumnField, key: MessageKey) => (
+    <ColumnSelect
+      label={t(key)}
+      value={m[field]}
+      columns={columns}
+      sample={sample}
+      onChange={(column) => set({ [field]: column })}
+    />
+  );
+  const missing = missingFields(m);
+  const message = missing.length
+    ? t('import.requiredMissing', { fields: missing.map((f) => t(FIELD_TEXT[f])).join(', ') })
+    : undefined;
+
+  return (
+    <WizardPage step={2} heading={t('import.mapTitle')}>
+      <div className="import__fields">
+        {select('date', 'import.field.date')}
+        {select('exercise', 'import.field.exercise')}
+        {select('load', 'import.field.load')}
+        <div className="field">
+          <ChoiceGroup<'column' | 'fixed'>
+            legend={t('import.field.unit')}
+            appearance="radios"
+            value={m.unitSource}
+            options={[
+              { value: 'column', label: t('import.unitFromColumn') },
+              { value: 'fixed', label: t('import.unitFixed') },
+            ]}
+            onChange={(unitSource) => set({ unitSource })}
+          />
+          {m.unitSource === 'column' ? select('unitColumn', 'import.field.unit') : null}
+          {m.unitSource === 'fixed' ? (
+            <ChoiceGroup<LoadUnit>
+              legend={t('import.unitFixed')}
+              value={m.unitFixed}
+              options={[
+                { value: 'kg', label: 'kg' },
+                { value: 'lb', label: 'lb' },
+              ]}
+              onChange={(unitFixed) => set({ unitFixed })}
+            />
+          ) : null}
+        </div>
+        {select('reps', 'import.field.reps')}
+        {select('setOrder', 'import.field.order')}
+        {select('session', 'import.field.session')}
+      </div>
+      {announce && message ? (
+        <p role="alert" className="visually-hidden">
+          {message}
+        </p>
+      ) : null}
+      <WizardActions
+        ctx={ctx}
+        state={state}
+        back={ctx.nav.file}
+        onContinue={() => ctx.nav.go(ctx.nav.exercises)}
+        blockedReason={message}
+        onBlockedPress={() => setAnnounce(true)}
+      />
+    </WizardPage>
+  );
+}

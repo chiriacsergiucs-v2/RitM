@@ -1,0 +1,26 @@
+// transfer model: pure rules (EN-4: imports only the shared kernel and other domains' index types).
+export type * from './types.ts';
+export { ROW_STATUSES } from './types.ts';
+export { decodeCsvText, parseCsv, parseCsvText, rawLines } from './csv.ts';
+export {
+  applyRowFix,
+  cleanLabel,
+  exerciseNameKey,
+  fingerprintRow,
+  interpretRows,
+  parseDateCell,
+  parseNumberCell,
+  parseRepsCell,
+  parseUnitCell,
+} from './interpret.ts';
+export {
+  buildImportPayload,
+  buildImportPreview,
+  countStatuses,
+  distinctLabels,
+  newExerciseRefs,
+  suggestExactMatches,
+  type ImportBatchPayload,
+  type ImportOutcome,
+} from './preview.ts';
+export { reconstructBarbellTotal } from './barbell.ts';

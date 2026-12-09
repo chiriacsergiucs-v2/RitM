@@ -1,6 +1,6 @@
 // SCR-020 Workouts (F-018, F-019; screens.md): start or continue the one workout draft, the unconfirmed-draft card, and
 // the history of confirmed sessions, newest first. A second start while a draft exists opens SCR-029 (D-315).
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { t } from '../../../platform/i18n/index.ts';
 import { civilDateAt } from '../../../shared/time.ts';
 import { Button, EmptyState, ListRow, LoadingState, StatusTag } from '../../../ui-kit/index.ts';
@@ -11,6 +11,24 @@ import './strength.css';
 
 const PAGE = 20;
 
+// UIAC-SCR020-03: the import offer (F-023) is dismissed per account on this device; a display preference, no journal
+// data (screens.md SCR-020 state ownership).
+const offerKey = (accountId: string) => `ritm.importOfferDismissed.${accountId}`;
+function importOfferDismissed(accountId: string): boolean {
+  try {
+    return window.localStorage.getItem(offerKey(accountId)) === '1';
+  } catch {
+    return false;
+  }
+}
+function dismissImportOffer(accountId: string): void {
+  try {
+    window.localStorage.setItem(offerKey(accountId), '1');
+  } catch {
+    // Storage unavailable: the offer is hidden for this visit only.
+  }
+}
+
 export function WorkoutsScreen({ ctx }: { ctx: StrengthContext }): ReactElement {
   const { data, accountId, nav, now, zone, online } = ctx;
   const [draft, setDraft] = useState<WorkoutDraft | null | 'loading' | 'unreadable'>('loading');
@@ -18,6 +36,8 @@ export function WorkoutsScreen({ ctx }: { ctx: StrengthContext }): ReactElement 
   const [shown, setShown] = useState(PAGE);
   const [conflict, setConflict] = useState<WorkoutDraft | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [offerShown, setOfferShown] = useState(() => !importOfferDismissed(accountId));
+  const historyRef = useRef<HTMLHeadingElement>(null);
   const today = civilDateAt(now(), zone);
 
   useEffect(() => {
@@ -87,6 +107,25 @@ export function WorkoutsScreen({ ctx }: { ctx: StrengthContext }): ReactElement 
         </Button>
       ) : null}
       <Problem text={message} />
+      {nav.importPath && offerShown && Array.isArray(sessions) && sessions.length > 0 ? (
+        <section className="strength__card" aria-labelledby="import-offer">
+          <h2 id="import-offer">
+            <a className="link" href={nav.href(nav.importPath)}>
+              {t('workouts.importOffer')}
+            </a>
+          </h2>
+          <Button
+            variant="text"
+            onPress={() => {
+              dismissImportOffer(accountId);
+              setOfferShown(false);
+              historyRef.current?.focus();
+            }}
+          >
+            {t('workouts.importDismiss')}
+          </Button>
+        </section>
+      ) : null}
       <nav className="strength__links">
         {nav.calendar ? (
           <a className="link" href={nav.href(nav.calendar())}>
@@ -99,7 +138,9 @@ export function WorkoutsScreen({ ctx }: { ctx: StrengthContext }): ReactElement 
           </a>
         ) : null}
       </nav>
-      <h2>{t('workouts.history')}</h2>
+      <h2 ref={historyRef} tabIndex={-1}>
+        {t('workouts.history')}
+      </h2>
       {sessions === 'loading' ? <LoadingState rows={3} /> : null}
       {sessions === 'failed' ? <p role="alert">{t('error.generic')}</p> : null}
       {Array.isArray(sessions) && sessions.length === 0 ? <EmptyState text={t('workouts.empty')} /> : null}

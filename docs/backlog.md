@@ -52,11 +52,11 @@ or skipped items go to `docs/gaps.md`. Checked by `node scripts/check-ledgers.mj
 | WP-055 | Trainer session notes | Not started | — |
 | WP-056 | Preparation note | Not started | — |
 | WP-057 | Client comments | Not started | — |
-| WP-060 | CSV import: file, format, columns, links | Not started | — |
+| WP-060 | CSV import: file, format, columns, links | Partially done | Local run 2026-12-09, no CI run yet: T-109..T-112, T-117, T-119, T-150, C-TR-09 parity (vitest `tests/transfer/import-model.test.ts`), UIAC-SCR050-01..03, UIAC-SCR051-01, UIAC-SCR052-01..02, UIAC-SCR020-03 pass (jsdom 390/1280); open: G-070, G-071, G-072, G-073, G-074, G-076, G-077 |
 | WP-061 | Workout CSV export | Partially done | Local run 2026-12-09, no CI run yet: T-156..T-158, T-161, UIAC-SCR055-01..02 pass (strength_export.sql 11/11, vitest); format PROVISIONAL (OPEN-312); open: G-037, G-038 |
 | WP-062 | Export format finalization (blocked) | Not started | — |
-| WP-063 | CSV import: preview and duplicates | Not started | — |
-| WP-064 | CSV import: commit and result | Not started | — |
+| WP-063 | CSV import: preview and duplicates | Partially done | Local run 2026-12-09, no CI run yet: T-115, T-116, T-222 (`transfer_import.sql` 39/39, vitest), UIAC-SCR053-01..03 pass (jsdom 390/1280); open: G-070, G-074, G-076 |
+| WP-064 | CSV import: commit and result | Partially done | Local run 2026-12-09, no CI run yet: T-070, T-113, T-114, T-118, T-120, T-234, D-417 lineage, UI-D12 (`transfer_import.sql` 39/39, `api_surface.sql`), UIAC-SCR053-04, UIAC-SCR054-01 pass (jsdom 390/1280); open: G-072, G-075 |
 | WP-065 | Explicit consent capture (conditional, OD-5) | Not started | — |
 | WP-070 | Authorization completeness sweep | Not started | — |
 | WP-071 | Security hardening | Not started | — |
