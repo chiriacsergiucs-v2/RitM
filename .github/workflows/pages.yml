@@ -1,9 +1,11 @@
 name: Pages
 # Publishes the production build of the app at the repository's GitHub Pages URL (ADR-018; owner instruction
 # 2026-12-09: "Deploy prod build", app at /RitM/, no backend yet) and the FLOW 08 dashboard at /RitM/dashboard/.
-# It runs after CI succeeds on a push to `main` (ADR-019) and builds that same sha, or by hand. No backend settings
-# exist yet (OA-01..OA-03), so the build carries no backend origin: the screens load and sign-in reports
-# "Fără conexiune" until the owner actions are done.
+# It runs after CI succeeds on a push to `main` (ADR-019) and builds that same sha, or by hand. Owner instruction
+# 2026-12-09 ("Skip prod for now, lets limit to staging and dev"; "point it at staging"): the build talks to the staging
+# project `ritm-staging`. The URL and the publishable key are public client settings (ADR-015, ADR-021,
+# scripts/scan-secrets.mjs); repository variables VITE_BACKEND_URL / VITE_BACKEND_PUBLISHABLE_KEY override them.
+# Staging holds test data only: no real participant data until OD-5.
 on:
   workflow_run:
     workflows: [CI]
@@ -37,6 +39,9 @@ jobs:
       - uses: ./.github/actions/setup
       - run: node scripts/build-dashboard.mjs --check
       - run: pnpm build
+        env:
+          VITE_BACKEND_URL: ${{ vars.VITE_BACKEND_URL || 'https://mevxusehvvfnctvoiksx.supabase.co' }}
+          VITE_BACKEND_PUBLISHABLE_KEY: ${{ vars.VITE_BACKEND_PUBLISHABLE_KEY || 'sb_publishable_iOVSl88mdm37Ksosq2K1hw_qKANEUob' }}
       - name: Assemble the site (app at the root, dashboard under dashboard/)
         run: |
           mkdir -p site/dashboard
