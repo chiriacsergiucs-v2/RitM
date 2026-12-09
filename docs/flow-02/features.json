@@ -2108,7 +2108,8 @@
     ],
     "dependsOn": [
       "F-018",
-      "F-021"
+      "F-021",
+      "F-090"
     ],
     "externalDeps": [],
     "failures": [
@@ -8234,6 +8235,112 @@
     "classificationReason": "Phase 3 commerce is added after demand is validated [B:595]; payment provider and commercial rules are open [B:809], [B:810].",
     "openDecisions": [
       "B:809"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "F-090",
+    "name": "Trainer reads an authorized client journal",
+    "domain": "coaching",
+    "sources": [
+      "B:3",
+      "B:13",
+      "B:30",
+      "B:472",
+      "B:916",
+      "B:40-45"
+    ],
+    "source": "derived",
+    "phase": "1",
+    "baselineStatus": "Derived",
+    "problem": "A connected trainer has no specified way to find a client and read the shared history before giving feedback (FLOW 09 RV1-001).",
+    "outcome": "The trainer opens the client list, picks a connected client and reads only the categories that client currently shares, by session and by day.",
+    "actors": [
+      "trainer"
+    ],
+    "entryPoints": [
+      "Trainer client list",
+      "Client page from a pending-invitation acceptance"
+    ],
+    "flowOutline": [
+      "Trainer opens the client list (accepted connections only)",
+      "Trainer opens one client",
+      "Server returns the shared categories only; private categories show as not shared",
+      "Trainer opens a workout session or a nutrition day",
+      "Trainer can publish a session note from a qualifying shared session (F-022)"
+    ],
+    "requiredInput": [],
+    "defaults": [
+      "Most recent shared session first"
+    ],
+    "setup": {
+      "mandatoryFields": 0,
+      "optionalFields": 0,
+      "steps": 1,
+      "decisions": 0,
+      "accounts": 2,
+      "permissions": []
+    },
+    "businessRules": [
+      "Every read is checked on the server per actor, client, category and entry date [B:36], [B:40-45]",
+      "A revoked category is denied on the next request, including from a view opened earlier [B:45]",
+      "No totals over private or out-of-scope entries [B:75-77]"
+    ],
+    "data": [
+      "Connection",
+      "Category grant",
+      "Workout sessions and sets",
+      "Food entries"
+    ],
+    "dependsOn": [
+      "F-003",
+      "F-020",
+      "F-021",
+      "F-006",
+      "F-008"
+    ],
+    "externalDeps": [],
+    "failures": [
+      "Access revoked while the view is open: the next request is denied and the view shows the not-shared state",
+      "Connection pending: no journal content"
+    ],
+    "acceptanceOutline": [
+      "The four access states of [B:40-45] hold on list and detail reads",
+      "A trainer connected to another client sees nothing of this client"
+    ],
+    "complexity": {
+      "implementation": "M",
+      "testing": "M",
+      "operational": "L"
+    },
+    "uxBenefit": "Hypothesis: the trainer gives feedback without asking for spreadsheets [B:13].",
+    "scores": {
+      "value": 9,
+      "setup": 7,
+      "standalone": 3,
+      "independence": 4,
+      "feasibility": 7,
+      "reliability": 6,
+      "opsBurden": 8,
+      "extensibility": 6
+    },
+    "scoreRationale": {
+      "value": "Core business test: trainers use the shared history for feedback [B:3], [B:13]",
+      "setup": "Needs an accepted connection; no further input",
+      "standalone": "Needs two accounts and a grant",
+      "independence": "Depends on consent, food and strength models",
+      "feasibility": "Reads through the existing grant check",
+      "reliability": "Testable against the four access states [B:40-45]",
+      "opsBurden": "No external service",
+      "extensibility": "Basis for comparison and digest candidates"
+    },
+    "weightedScore": 65,
+    "scoreCoverage": 1,
+    "classification": "v1-prereq",
+    "classificationReason": "Derived in FLOW 09 (RV1-001): C05 requires that an authorized trainer views the journal [B:916]; the pilot depends on it [B:593].",
+    "openDecisions": [
+      "B:807",
+      "B:854"
     ],
     "confidence": "medium"
   }

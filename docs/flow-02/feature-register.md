@@ -1,6 +1,6 @@
 # FLOW 02 — Feature register
 
-Generated from `features.json` (89 features) by a script run in this session; edit the JSON, not this table.
+Generated from `features.json` (89 features; 90 after the FLOW 09 revision below) by a script run in this session; edit the JSON, not this table.
 Baseline: `docs/baseline/Ritm-baseline.md`, sha256 `296dccef…bc0c7`, 1082 lines. Method: `eligibility-method.md`. Eligibility is not approval:
 the owner selects V1 scope later (APF line 14).
 
@@ -29,7 +29,7 @@ the owner selects V1 scope later (APF line 14).
 | F-019 | Workout draft recovery | strength | v1-prereq | 77.5 | 1 | F-018 | high |
 | F-020 | Coaching invitation and connection | consent | v1-standalone | 69 | 1 | F-002, F-001, F-003, F-013 | high |
 | F-021 | Per-category sharing and revocation | consent | v1-prereq | 66.5 | 1 | F-002, F-003, F-020 | high |
-| F-022 | Trainer session notes | coaching | v1-prereq | 73 | 1 | F-018, F-021 | high |
+| F-022 | Trainer session notes | coaching | v1-prereq | 73 | 1 | F-018, F-021, F-090 | high |
 | F-023 | Sheets CSV import | import | v1-prereq | 55.5 | 1 | F-018 | medium |
 | F-024 | Planned vs performed | coaching | conditional | 64 | 1 | F-011, F-022 | low |
 | F-025 | Weekly check-in summary | coaching | conditional | 59 | 1 | F-021, F-022, F-017 | low |
@@ -97,6 +97,7 @@ the owner selects V1 scope later (APF line 14).
 | F-087 | Standalone video purchase | commerce | deferred | 49 | 1 | F-082, F-076 | medium |
 | F-088 | Bundle (service + video package) | commerce | deferred | 38 | 1 | F-079, F-082 | medium |
 | F-089 | Direct checkout links for a specific offer | commerce | deferred | 51.5 | 1 | F-081, F-076 | medium |
+| F-090 | Trainer reads an authorized client journal | coaching | v1-prereq | 65 | 1 | F-003, F-020, F-021, F-006, F-008 | medium |
 
 "—" in the score column: not scored (coverage below 0.6). Enabling capabilities are not ranked, so their coverage is 0.
 
@@ -108,11 +109,11 @@ the owner selects V1 scope later (APF line 14).
 | --- | --- |
 | foundational | 8 |
 | v1-standalone | 4 |
-| v1-prereq | 14 |
+| v1-prereq | 15 |
 | conditional | 41 |
 | deferred | 15 |
 | blocked | 7 |
-| **Total** | **89** |
+| **Total** | **90** |
 
 ### By domain
 
@@ -120,21 +121,21 @@ the owner selects V1 scope later (APF line 14).
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | food | 25 | 1 | 1 | 3 | 12 | 1 | 7 |
 | strength | 19 | 2 | 2 | 4 | 11 | 0 | 0 |
-| coaching | 13 | 0 | 0 | 3 | 10 | 0 | 0 |
+| coaching | 14 | 0 | 0 | 4 | 10 | 0 | 0 |
 | consent | 7 | 2 | 1 | 2 | 2 | 0 | 0 |
 | discovery | 6 | 0 | 0 | 0 | 1 | 5 | 0 |
 | commerce | 9 | 0 | 0 | 0 | 0 | 9 | 0 |
 | import | 6 | 0 | 0 | 2 | 4 | 0 | 0 |
 | platform | 3 | 2 | 0 | 0 | 1 | 0 | 0 |
 | measurement | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | **89** | **8** | **4** | **14** | **41** | **15** | **7** |
+| **Total** | **90** | **8** | **4** | **15** | **41** | **15** | **7** |
 
 ### By source
 
 | Source | Count |
 | --- | --- |
 | baseline | 75 |
-| derived | 14 |
+| derived | 15 |
 
 ### Top 10 by weighted score
 
@@ -173,6 +174,7 @@ flowchart LR
   F020(["F-020 Coaching invitation and connection"])
   F021["F-021 Per-category sharing and revocation"]
   F022["F-022 Trainer session notes"]
+  F090["F-090 Trainer reads an authorized client journal"]
   F023["F-023 Sheets CSV import"]
   F032["F-032 Copy a previous diary entry"]
   F033["F-033 Direct energy entry"]
@@ -193,6 +195,12 @@ flowchart LR
   F013 --> F006
   F013 --> F008
   F013 --> F020
+  F003 --> F090
+  F020 --> F090
+  F021 --> F090
+  F006 --> F090
+  F008 --> F090
+  F090 --> F022
   F003 --> F020
   F001 --> F006
   F004 --> F006
@@ -358,6 +366,8 @@ Every deferred, blocked and conditional feature, with its reason (copied from `c
 
 ## Minimum foundations
 
+> Revision 2026-12-09 (FLOW 09, RV1-001): added the derived feature F-090, *Trainer reads an authorized client journal* (v1-prereq, score 65.0, coverage 1). C05 requires that an authorized trainer views the client's journal [B:916], and no feature specified it. F-022 now depends on F-090.
+>
 > Revision 2026-12-09 (FLOW 09): F-060 and F-063 moved to the import (transfer) domain, as proposed by `docs/flow-04/domains.md` (P-01), which removes a consent → transfer dependency. F-003 and F-013 are now prerequisites of the domain models F-006 and F-008, not of F-004 (identity), because identity → consent would be a domain cycle (RV2-001).
 >
 > Revision 2026-12-09 (FLOW 08): F-004 and F-020 now depend on F-003, and F-004 and F-020 on F-013, because every command records a measurement event (`docs/flow-04/architecture.md` §6, FLOW 09 RV5-002). Journal persistence goes through protected server requests [B:36], and without this edge the scope resolver left server authorization out of 15 eligible closures. This was found by the FLOW 07 review and confirmed by running the resolver.
@@ -368,7 +378,7 @@ Transitive prerequisites of all 18 V1-eligible features that are foundational (c
 | --- | --- | --- |
 | F-001 | Accounts and sign-in | F-002, F-003, F-004, F-005, F-006, F-007, F-008, F-009, F-013, F-014, F-020 |
 | F-002 | Pair relationship and consent-grant model | F-003, F-011, F-020, F-021 |
-| F-003 | Server-side authorization on every protected request | F-006, F-008, F-020, F-021, F-063, F-065 |
+| F-003 | Server-side authorization on every protected request | F-006, F-008, F-020, F-090, F-021, F-063, F-065 |
 | F-004 | Journal persistence and save confirmation | F-006, F-008, F-014, F-018 |
 | F-006 | Food journal entry model | F-012, F-014 |
 | F-007 | Exercise library | F-008, F-018, F-052 |
