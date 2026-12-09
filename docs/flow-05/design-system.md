@@ -8,6 +8,10 @@
 - **No brand assets are invented.** The only brand element is the wordmark text "ritm." [B:885], set in the UI font at
   weight 700. There is no logo, mascot, illustration set or brand colour in the baseline; the colour values below are
   functional UI choices of this stage (proposals, reversible), chosen to pass contrast, not a brand identity.
+- **Revision 2026-12-09 (FLOW 09).** RV3-017 (navigation labels may wrap, UI-D29), RV3-018 (active navigation
+  indicator, UI-D28, four new contrast rows), RV3-007 ("Înapoi" rule, UI-D22), RV3-024 (no native `disabled` during
+  requests), RV5-007 (the contrast script is now embedded in `stage-report.md` and checks every row of the table).
+  Details: `docs/flow-09/corrections-B.md`.
 - Implementation: one stylesheet `src/app/styles.css` with CSS custom properties; components read tokens only, never raw
   values (a lint rule or test rejects hex colours outside the token block, FLOW 11).
 
@@ -47,8 +51,9 @@ Rules:
 
 ### Contrast ratios (computed)
 
-Computed in this session with the WCAG 2.x relative-luminance formula by
-`node contrast.mjs` (script reproduced in `stage-report.md` › Validation evidence). Thresholds: 4.5:1 for text
+Computed with the WCAG 2.x relative-luminance formula. Since the FLOW 09 revision the script that recomputes every row
+of this table from its hex values, and fails on any mismatch, is embedded in `stage-report.md` › Validation evidence
+(`contrast-check.mjs`; the earlier session script was not kept, RV5-007). Thresholds: 4.5:1 for text
 (WCAG 1.4.3 AA, normal-size text), 3:1 for non-text UI components and focus indicators (WCAG 1.4.11). Disabled controls
 are exempt from 1.4.3; their labels are kept above 3:1 anyway.
 
@@ -80,6 +85,7 @@ are exempt from 1.4.3; their labels are kept above 3:1 anyway.
 | light | `lineStrong` #6F7873 | `bg` #F6F7F5 | control border (non-text) | 4.24:1 | 3:1 | pass |
 | light | `primary` #1D5C47 | `surface` #FFFFFF | selected control fill (non-text) | 7.85:1 | 3:1 | pass |
 | light | `disabledInk` #6B736E | `disabledBg` #E4E8E5 | disabled label (exempt; kept legible) | 3.94:1 | 3:1 | pass |
+| light | `primary` #1D5C47 | `bg` #F6F7F5 | active navigation bar (non-text, UI-D28) | 7.31:1 | 3:1 | pass |
 | dark | `ink` #E7EBE8 | `bg` #121514 | body text | 15.26:1 | 4.5:1 | pass |
 | dark | `ink` #E7EBE8 | `surface` #1B1F1D | body text | 13.84:1 | 4.5:1 | pass |
 | dark | `ink` #E7EBE8 | `surface2` #242A27 | body text | 12.15:1 | 4.5:1 | pass |
@@ -106,8 +112,12 @@ are exempt from 1.4.3; their labels are kept above 3:1 anyway.
 | dark | `lineStrong` #7D8781 | `bg` #121514 | control border (non-text) | 4.95:1 | 3:1 | pass |
 | dark | `primary` #7FC8AA | `surface` #1B1F1D | selected control fill (non-text) | 8.53:1 | 3:1 | pass |
 | dark | `disabledInk` #8A938E | `disabledBg` #2A302D | disabled label (exempt; kept legible) | 4.26:1 | 3:1 | pass |
+| dark | `primary` #7FC8AA | `bg` #121514 | active navigation bar (non-text, UI-D28) | 9.40:1 | 3:1 | pass |
 
-Result: **52 of 52 pairs pass**; every body-text pair is ≥ 4.5:1 (lowest body-text pair: light `error` on `errorSoft`,
+Result: **54 of 54 rows pass** (52 at FLOW 05; FLOW 09 added the active-navigation bar on `bg` in both themes). The
+`--primary-soft` pill measures 1.23:1 on `surface` light and 1.35:1 dark, so it no longer carries the state: the
+3 px `--primary` bar does, at 7.85:1 / 8.53:1 on `surface` (rows "selected control fill") and 7.31:1 / 9.40:1 on `bg`
+(RV3-018). Every body-text pair is ≥ 4.5:1 (lowest body-text pair: light `error` on `errorSoft`,
 5.38:1; lowest secondary-text pair: light `ink2` on `surface2`, 6.70:1).
 
 ## 2. Typography
@@ -183,7 +193,8 @@ Result: **52 of 52 pairs pass**; every body-text pair is ≥ 4.5:1 (lowest body-
 
 | Control | Component | Anatomy and states |
 | --- | --- | --- |
-| Button | CMP-010 | Variants: `primary` (fill `--primary`, text `--on-primary`), `secondary` (surface, `--line-strong` border, `--ink` text), `text` (`--link` text, underline on hover), `danger` (text `--error`, used only in confirm dialogs for destructive actions). Height 44 px under `pointer: coarse`, 40 px with a mouse; min width 44 px; label never wraps. States: hover (fill darkened 8% via `color-mix`), pressed, focus-visible (ring), busy (spinner + label kept, `aria-busy`), `aria-disabled` (label `--disabled-ink`, fill `--disabled-bg`, still focusable, UI-D08). Native `disabled` is used only while a request is in flight. |
+| Button | CMP-010 | Variants: `primary` (fill `--primary`, text `--on-primary`), `secondary` (surface, `--line-strong` border, `--ink` text), `text` (`--link` text, underline on hover), `danger` (text `--error`, used only in confirm dialogs for destructive actions). Height 44 px under `pointer: coarse`, 40 px with a mouse; min width 44 px; label never wraps. States: hover (fill darkened 8% via `color-mix`), pressed, focus-visible (ring), busy (spinner + label kept, `aria-busy`), `aria-disabled` (label `--disabled-ink`, fill `--disabled-bg`, still focusable, UI-D08). Native `disabled` is never used: a request in flight sets `busy` (`aria-busy`, `aria-disabled`, repeat presses ignored
+in the handler) so keyboard focus stays on the button (RV3-024). |
 | Text field | CMP-011 | Visible label above (`--fs-sm`, `--ink`), input 16 px text, `--line-strong` 1 px border, `--r-sm`; hint below in `--ink-2`; error below in `--error` with an alert icon and the border 2 px `--error`. Textarea variant grows to 6 lines then scrolls. |
 | Number field | CMP-014 | Text input `inputmode=decimal`; accepts `,` or `.` as decimal separator; shows the value back in `ro-RO` format; never clamps (ADR-012): out-of-range values stay visible with an error. Optional unit suffix outside the input. |
 | Choice group (segmented / radios) | CMP-016 | `radiogroup` with a visible legend. Two or three short options render as a segmented control (each segment ≥ 44 px tall, selected = `--primary-soft` with `--on-primary-soft` text and a check icon); longer options render as stacked radios. **No option is preselected unless the screen says so** (D-301, BR-038). |
@@ -209,11 +220,15 @@ Result: **52 of 52 pairs pass**; every body-text pair is ≥ 4.5:1 (lowest body-
 - **Top bar (CMP-002):** 56 px tall, `--surface`, bottom `--line`; left: wordmark "ritm." (link to `/jurnal`, accessible
   name from `k:shell.homeLink`, navigation.md § 1); centre (≥ 600 px) or below (< 600 px): the screen
   title is in `main` as `h1`, not in the bar; right: "Cont" text button with person icon.
-- **Bottom navigation (< 1024 px, CMP-003):** 64 px + safe-area inset; 4 equal items; icon 24 px above the label
-  (`--fs-xs`, 13 px, never wrapped); active item: `--primary-soft` pill behind the icon, label 600 weight, `aria-current`.
-- **Navigation rail (≥ 1024 px, CMP-003):** 200 px, items 48 px tall with icon and label in a row; same active styling.
+- **Bottom navigation (< 1024 px, CMP-003):** at least 64 px + safe-area inset, height driven by content; 4 equal items;
+  icon 24 px above the label (`--fs-xs`, 13 px; the label may wrap to two lines and is never truncated, UI-D29); active
+  item: a 3 px `--primary` bar on the item's top edge, label 600 weight, `aria-current` (UI-D28); the `--primary-soft`
+  pill behind the icon is decoration only.
+- **Navigation rail (≥ 1024 px, CMP-003):** 200 px, items 48 px tall with icon and label in a row; the active bar is on
+  the item's left edge.
 - **Back:** screens below a destination show a text button "Înapoi" with a chevron at the top of `main` (not in the top
-  bar), linking to the parent route (navigation.md § 6).
+  bar). It goes back in history when the previous entry is the parent route, otherwise it replaces the current entry
+  with the parent; it never pushes an entry (UI-D22, navigation.md § 6, RV3-007).
 - **Step indicator (import):** "Pasul n din 5" text plus an ordered list of steps.
 
 ## 9. Feedback
@@ -276,3 +291,5 @@ method and adds tokens here.
 | UI-D18 | 44 px touch targets under coarse pointers; 40 px with a mouse | 48 px everywhere | WCAG 2.5.5 enhanced target size; phone-first gym use with gloves or sweat; denser desktop tables | 85% | Yes |
 | UI-D19 | No fixed-duration toasts; Undo stays until the next change or route change | 5 s toast | D-342 forbids an invented Undo time; WCAG 2.2.1 timing | 90% | Yes |
 | UI-D20 | Romanian glyph rendering verified on pilot devices before release | Assume system fonts support ș and ț | Device fonts were not checked in this session | 85% | Yes |
+| UI-D28 | The active navigation item is marked by a 3 px `--primary` bar plus weight 600 (FLOW 09 RV3-018) | `--primary-soft` pill only | A state indicator needs 3:1 (WCAG 1.4.11); the pill is 1.23:1 light and 1.35:1 dark | 90% | Yes |
+| UI-D29 | Navigation labels may wrap to two lines; the bar height follows content (FLOW 09 RV3-017) | Never wrap; icon-only at large text | At 200 % text "Antrenamente" cannot fit 97.5 px on one line; truncation hides the name (WCAG 1.4.4, 1.4.10) | 85% | Yes |

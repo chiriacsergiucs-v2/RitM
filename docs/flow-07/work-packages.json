@@ -108,7 +108,7 @@
       "OPEN-404",
       "D-410"
     ],
-    "boundaries": "Values recorded as decisions with rationale; no invented threshold without a cited basis (APF quality contract); OPEN-403 stays tied to OPEN-314 for purge periods.",
+    "boundaries": "Values recorded as decisions with rationale; no invented threshold without a cited basis (APF quality contract); OPEN-403 stays tied to OPEN-314 for purge periods. Until OPEN-401 is decided, the text-writing packages (WP-031, WP-048, WP-050, WP-055, WP-057) ship validators with provisional upper bounds and a forward migration tightens them (RV4-012).",
     "expectedModules": [],
     "contracts": [],
     "tests": [],
@@ -132,16 +132,15 @@
       "F-020",
       "F-060"
     ],
-    "objective": "Feed FLOW 09 the reconciliation list that implementation needs settled: the 17 FLOW 05 → `contracts.md` name drifts, D-318 vs ADR-007 (who may invite), RISK-015 (F-013 E1 vs ADR-016, recommendation D-611), CMP-132 vs AC-F003-04, proposals P-01..P-06 of `reconciliation.md`, D-610 into OPEN-301, and the closure gap found here (features.json `dependsOn` omits the F-002/F-003/F-013 foundations that `architecture.md` §6 says every journal feature needs).",
-    "justification": "Agents implementing contracts must find one name per operation (FLOW 05 stage report, Prerequisites); a contradiction left open makes T-043 untestable (RISK-015). Size M: about 25 items, each with a written recommendation.",
+    "objective": "Feed FLOW 09 the reconciliation list that implementation needs settled: the FLOW 05 → `contracts.md` name drifts, proposals P-01..P-06 of `reconciliation.md`, D-610 into OPEN-301, and the closure gap found here (features.json `dependsOn` omits the F-002/F-003/F-013 foundations that `architecture.md` §6 says every journal feature needs). Revision 2026-12-09 (FLOW 09): the items D-318 vs ADR-007 (settled on D-318 with no role column, D-414; RV5-005), RISK-015 (settled by the R-11/D-413 subtransaction, RV5-004) and CMP-132 vs AC-F003-04 (no trainer count, RV3-002) are closed and removed from the list.",
+    "justification": "Agents implementing contracts must find one name per operation (FLOW 05 stage report, Prerequisites). Size M: about 20 items, each with a written recommendation.",
     "dependsOn": [],
     "decisions": [
-      "D-318",
-      "ADR-007",
       "ADR-016",
-      "D-611",
       "D-610",
-      "OPEN-301"
+      "OPEN-301",
+      "D-413",
+      "D-414"
     ],
     "boundaries": "FLOW 09 edits the authoritative artifacts; this package only supplies the list. No code.",
     "expectedModules": [],
@@ -157,8 +156,7 @@
     "acceptance": [],
     "evidence": "FLOW 09 execution report lists each item as corrected or rejected with reason; `check-refs` green.",
     "risks": [
-      "RISK-008",
-      "RISK-015"
+      "RISK-008"
     ],
     "rollback": "Not applicable (documentation reconciliation; history kept by git).",
     "docs": "`contracts.md`, `screens.md`, `components.md`, `functional-specs.md` F-013, `features.json` (by FLOW 09).",
@@ -170,14 +168,15 @@
     "id": "WP-005",
     "phase": 0,
     "featureIds": [],
-    "objective": "Gate E: the owner selects the release features; FLOW 10 resolves their closure, freezes the approved source revision and scope manifest, and recalculates this backlog (packages of unselected features are marked not in scope, never deleted).",
+    "objective": "Gate E: the owner selects the release features; FLOW 10 resolves their closure, freezes the approved source revision and scope manifest, and recalculates this backlog (packages of unselected features are marked not in scope, never deleted). Revision 2026-12-09 (FLOW 09): a release marked for pilot use includes F-013 (pilot events), because AC-F014-07, AC-F018-07 and the business test need its events (RV1-005); the LEG-02/LEG-03 answer of OD-5 is recommended as a Gate E input (RISK-020, RV4-013), and whether it gates Gate E is the owner's choice.",
     "justification": "APF lines 14 and 138-144; review D-005 forbids application code before Gate E. Phase 2 and later start only after it. Size M: closure, recalculation of packages, tests and order.",
     "dependsOn": [
       "WP-004"
     ],
     "decisions": [
       "D-005",
-      "ADR-015"
+      "ADR-015",
+      "D-709"
     ],
     "boundaries": "Scope manifest and recalculated plan only; no feature is added silently (APF line 142).",
     "expectedModules": [
@@ -213,7 +212,8 @@
     "decisions": [
       "D-701",
       "D-704",
-      "D-705"
+      "D-705",
+      "D-713"
     ],
     "boundaries": "`.claude/` and root instruction files only; no permission broadened beyond the Commands table; no hook that fails open is the only guard (§Q6).",
     "expectedModules": [
@@ -243,14 +243,15 @@
     "id": "WP-011",
     "phase": 1,
     "featureIds": [],
-    "objective": "Toolchain: `package.json` with exact pins, `packageManager` pnpm and Node 24 engines, `.nvmrc`, committed lockfile, install-script allowlist, TypeScript strict config, ESLint (zero warnings, `no-console` with the allowlisted logger, no JSX text literals, no raw HTML APIs, `querySelector` banned in find-it tests), Prettier, Vitest node and jsdom projects, licence allowlist and telemetry denylist scripts.",
+    "objective": "Toolchain: `package.json` with exact pins, `packageManager` pnpm and Node 24 engines, `.nvmrc`, committed lockfile, install-script allowlist, TypeScript strict config, ESLint (zero warnings, `no-console` with the allowlisted logger, no JSX text literals, no raw HTML APIs, `querySelector` banned in find-it tests), Prettier, Vitest node and jsdom projects, licence allowlist and telemetry denylist scripts. Agent environment set-up step (RV4-016): Node 24 as the default `node`, the provider CLI, and a Docker availability check; where Docker is not available the S3 SQL tests run only in CI and the pre-PR step runs unit and jsdom tests (D-714).",
     "justification": "ADR-004 and QG-02, QG-04, QG-06, QG-07, QG-08 need the tools before any code; Furniture Builder practice ER §M (exact pins, frozen lockfile, `allowBuilds`) is Configured there. Size M: one configuration set, two small scripts, no product code.",
     "dependsOn": [],
     "decisions": [
       "ADR-003",
       "ADR-004",
       "D-607",
-      "D-701"
+      "D-701",
+      "D-714"
     ],
     "boundaries": "Configuration and scripts only; no file under `src/domains`; versions chosen at execution time with licence checked (QG-08).",
     "expectedModules": [
@@ -325,7 +326,7 @@
     "id": "WP-013",
     "phase": 1,
     "featureIds": [],
-    "objective": "Documentation and id integrity in CI: keep `scripts/check-docs.mjs` and `scripts/check-refs.mjs` (existing) and add the id-uniqueness check against `origin/main`, the traceability coverage script (every AC, BR and TV mapped to a T-###; every T-### assigned to a WP; QG-24), and a `work-packages.json` validator (ids unique, `dependsOn` acyclic, coverage), each with a negative self-test run inside the command.",
+    "objective": "Documentation and id integrity in CI: keep `scripts/check-docs.mjs` and `scripts/check-refs.mjs` (existing) and add the id-uniqueness check against `origin/main`, the traceability coverage script (every AC, BR and TV mapped to a T-###; every T-### assigned to a WP; QG-24), and a `work-packages.json` validator (ids unique, `dependsOn` acyclic, coverage), each with a negative self-test run inside the command. Move the FLOW 08 tool `src/scope/resolver.mjs` to `scripts/scope/resolver.mjs` and update `scripts/build-dashboard.mjs` and its test, so `src/` holds only the ADR-022 layout (RV4-030); add a repository-wide check that no double-brace template placeholder is left in a stage artifact (RV5-008).",
     "justification": "QG-11 and QG-24; Furniture Builder ER §F3 and §N (id collisions, referential integrity, tests for the checker inside the checker) and friction §Q10. Size S: extends two existing scripts and adds two.",
     "dependsOn": [],
     "decisions": [
@@ -336,7 +337,10 @@
     "expectedModules": [
       "scripts/check-ids.mjs (to be created)",
       "scripts/check-coverage.mjs (to be created)",
-      "scripts/check-work-packages.mjs (to be created)"
+      "scripts/check-work-packages.mjs (to be created)",
+      "scripts/scope/resolver.mjs (to be created)",
+      "scripts/build-dashboard.mjs (changed)",
+      "tests/resolver.test.mjs (changed)"
     ],
     "contracts": [],
     "tests": [
@@ -420,7 +424,7 @@
       "T-217"
     ],
     "acceptance": [],
-    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
+    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; backlog row with the evidence column filled.",
     "risks": [],
     "rollback": "Revert the squash commit on `main`; no migration in this package.",
     "docs": "Backlog row (`docs/backlog.md`, to be created by WP-014); `test-matrix.md` status of each listed test; traceability (AC → T → WP) kept by the coverage script (QG-24); `contracts.md` only if a contract changes (change-management.md).",
@@ -466,7 +470,7 @@
     "id": "WP-022",
     "phase": 2,
     "featureIds": [],
-    "objective": "App shell and harnesses: `src/main.tsx`, `src/app` shell, router, navigation (rail and bar), `features.ts` registry that mounts only enabled feature routes, SCR-003 page not found; the find-it harness `tests/find-it/setup.tsx` (`renderApp` at 390 and 1280 px with in-memory `data/` fakes); the Playwright smoke harness on the production build; the bundle presence check for disabled features.",
+    "objective": "App shell and harnesses: `src/main.tsx`, `src/app` shell, router, navigation (rail and bar), `features.ts` registry that mounts only enabled feature routes, SCR-003 page not found; the find-it harness `tests/find-it/setup.tsx` (`renderApp` at 390 and 1280 px with in-memory `data/` fakes); the Playwright smoke harness on the production build; the bundle presence check for disabled features. Revision 2026-12-09 (FLOW 09): the static-host single-page-app fallback (a 404 page copy of `index.html` or a host rewrite) for deep paths such as `/invitatie` (RV4-006); the secret scan T-177 and the CSP/origin scan T-178 on the first S4 build (RV4-005); the rules-engine accessibility scan T-191 and the 320 px reflow check T-195 running on every route as screens land (RV4-031); the \"Înapoi\" rule UI-D22.",
     "justification": "ADR-015 (unapproved scope absent from the bundle), ADR-017 and `ui-tests.md` §2 (harness rules), QG-17 and QG-18. Size M.",
     "dependsOn": [
       "WP-020",
@@ -477,7 +481,8 @@
       "ADR-011",
       "ADR-015",
       "ADR-017",
-      "D-604"
+      "D-604",
+      "D-410"
     ],
     "boundaries": "Shell and composition only; domain screens arrive with their packages; no global store (ADR-011).",
     "expectedModules": [
@@ -487,15 +492,22 @@
       "tests/find-it/setup.tsx (to be created)",
       "tests/find-it/app/scr-003.test.tsx (to be created)",
       "e2e/ (to be created)",
-      "tests/build/bundle-presence.test.ts (to be created)"
+      "tests/build/bundle-presence.test.ts (to be created)",
+      "public/404.html (to be created)",
+      "scripts/scan-secrets.mjs (to be created)",
+      "e2e/a11y-routes.spec.ts (to be created)"
     ],
     "contracts": [],
     "tests": [
-      "T-201"
+      "T-201",
+      "T-177",
+      "T-178",
+      "T-191",
+      "T-195"
     ],
     "acceptance": [
-      "UIAC-SCR003-01",
-      "UIAC-SCR003-02"
+      "UIAC-SCR003-02",
+      "UIAC-SCR003-03"
     ],
     "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
     "risks": [],
@@ -544,7 +556,7 @@
     "featureIds": [
       "F-004"
     ],
-    "objective": "Backend foundation on the provider's local stack (CI and developer machines; no account needed): `supabase/config.toml`, the foundation migration (`identity_profiles`, `platform_operations`, `private.op_begin`/`op_finish`), API grants (§4.8), the `rls_everywhere` and API-surface SQL tests (EN-8, EN-9), the search_path test, and migration-from-empty with byte-identity of applied files.",
+    "objective": "Backend foundation on the provider's local stack (CI and developer machines; no account needed): `supabase/config.toml`, the foundation migration (`identity_profiles`, `platform_operations`, `private.op_begin`/`op_finish`), API grants (§4.8), the `rls_everywhere` and API-surface SQL tests (EN-8, EN-9), the search_path test, and migration-from-empty with byte-identity of applied files. The log-marker scanner skeleton T-181 runs from this package on (RV4-005).",
     "justification": "ADR-005 (recommended option), ADR-006, ADR-009, ADR-019; `data-model.md` §4.1 and §4.8 are complete SQL already executed on PostgreSQL 16 (FLOW 04 validation). Size L: first SQL, the S3 stage in CI with Docker, five security tests.",
     "dependsOn": [
       "WP-005",
@@ -579,10 +591,12 @@
       "T-018",
       "T-020",
       "T-186",
-      "T-203"
+      "T-203",
+      "T-181",
+      "T-226"
     ],
     "acceptance": [],
-    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled. S3 log shows the stack started and migrations applied from empty.",
+    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; backlog row with the evidence column filled. S3 log shows the stack started and migrations applied from empty.",
     "risks": [
       "RISK-004",
       "RISK-009"
@@ -599,7 +613,7 @@
     "featureIds": [
       "F-004"
     ],
-    "objective": "Client side of save confirmation: `src/platform/backend` (the only SDK importer, session refresh), `src/platform/commands` (`runCommand`, `newOperationId`, transport outcomes `Unconfirmed` and `Offline`, error mapping), `src/platform/device-store` (`draftStore`, IndexedDB `ritm` v1, durable write before \"Saved on this device\", unreadable record kept).",
+    "objective": "Client side of save confirmation: `src/platform/backend` (the only SDK importer, session refresh), `src/platform/commands` (`runCommand`, `newOperationId`, transport outcomes `Unconfirmed` and `Offline`, error mapping), `src/platform/device-store` (`draftStore`, IndexedDB `ritm` v1, durable write before \"Saved on this device\", unreadable record kept). T-202 passes vacuously with a recorded reason until a second device-store version exists (D-715, RV4-022).",
     "justification": "F-004 and ADR-010; D-419. Every journal command uses this seam (`architecture.md` §2). Size M.",
     "dependsOn": [
       "WP-020",
@@ -609,7 +623,8 @@
       "ADR-010",
       "ADR-011",
       "D-317",
-      "D-419"
+      "D-419",
+      "D-715"
     ],
     "boundaries": "Technical services only, no business rule; only this folder may use network APIs (EN-5).",
     "expectedModules": [
@@ -624,10 +639,11 @@
     ],
     "tests": [
       "T-082",
-      "T-202"
+      "T-202",
+      "T-244"
     ],
     "acceptance": [],
-    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
+    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; backlog row with the evidence column filled.",
     "risks": [
       "RISK-006"
     ],
@@ -738,7 +754,7 @@
       "AC-F002-02",
       "AC-F002-04"
     ],
-    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
+    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; backlog row with the evidence column filled.",
     "risks": [
       "RISK-009"
     ],
@@ -785,7 +801,7 @@
     "acceptance": [
       "AC-F013-02"
     ],
-    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
+    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; backlog row with the evidence column filled.",
     "risks": [
       "RISK-015"
     ],
@@ -793,6 +809,41 @@
     "docs": "Backlog row (`docs/backlog.md`, to be created by WP-014); `test-matrix.md` status of each listed test; traceability (AC → T → WP) kept by the coverage script (QG-24); `contracts.md` only if a contract changes (change-management.md).",
     "parallelizable": true,
     "size": "M",
+    "blockedBy": []
+  },
+  {
+    "id": "WP-029",
+    "phase": 2,
+    "featureIds": [],
+    "objective": "Installable PWA (RV4-007, RV2-013): web app manifest with the base path and scope, icons, a service worker that precaches the app shell only (no journal data, ADR-011), and an update policy under which a redeployed sha is served at the next load, so a client rollback reaches users (`environments-and-operations.md` §8).",
+    "justification": "ADR-002 makes the app an installable PWA; WP-085 and browser test B8 install it, and client rollback relies on the update policy. No package built it before FLOW 09. Size S.",
+    "dependsOn": [
+      "WP-022"
+    ],
+    "decisions": [
+      "ADR-002",
+      "ADR-011",
+      "ADR-019"
+    ],
+    "boundaries": "App shell caching only; no offline queue for server writes (D-345, F-059 conditional); no push notifications.",
+    "expectedModules": [
+      "public/manifest.webmanifest (to be created)",
+      "src/app/pwa/ (to be created)",
+      "e2e/pwa-update.spec.ts (to be created)"
+    ],
+    "contracts": [],
+    "tests": [
+      "T-245"
+    ],
+    "acceptance": [],
+    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); browser smoke B8 (install opens on `/jurnal`) and a redeploy test showing the new sha at next load; backlog row with the evidence column filled.",
+    "risks": [
+      "RISK-006"
+    ],
+    "rollback": "Revert the squash commit on `main` and ship a service worker that unregisters itself; no migration in this package.",
+    "docs": "Backlog row (`docs/backlog.md`, to be created by WP-014); `test-matrix.md` status of each listed test; traceability (AC → T → WP) kept by the coverage script (QG-24); `contracts.md` only if a contract changes (change-management.md).",
+    "parallelizable": true,
+    "size": "S",
     "blockedBy": []
   },
   {
@@ -807,7 +858,8 @@
       "WP-023",
       "WP-026",
       "WP-027",
-      "WP-028"
+      "WP-028",
+      "WP-003"
     ],
     "decisions": [
       "ADR-012",
@@ -847,14 +899,18 @@
       "T-054",
       "T-055",
       "T-056",
-      "T-057"
+      "T-057",
+      "T-221",
+      "T-243"
     ],
     "acceptance": [
       "AC-F006-01",
       "AC-F006-02",
       "AC-F006-03",
       "UIAC-SCR014-01",
-      "UIAC-SCR014-02"
+      "UIAC-SCR014-02",
+      "UIAC-SCR014-03",
+      "UIAC-SCR014-04"
     ],
     "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
     "risks": [
@@ -873,7 +929,7 @@
       "F-014"
     ],
     "objective": "Manual label entry: SCR-012 with basis, unit, preparation state, live energy preview with display rounding, save with operation id and retry, first-save elapsed time event.",
-    "justification": "F-014 is v1-standalone with the highest score (81.5, FLOW 02) and the first-value journey J-02. Size M: one dense screen, eight tests.",
+    "justification": "F-014 is v1-standalone with the second-highest score (79.5 after FLOW 09 RV1-013; FLOW 02) and the first-value journey J-02. Size M: one dense screen, eight tests.",
     "dependsOn": [
       "WP-031"
     ],
@@ -904,7 +960,8 @@
       "T-048",
       "T-049",
       "T-051",
-      "T-052"
+      "T-052",
+      "T-229"
     ],
     "acceptance": [
       "AC-F014-01",
@@ -920,7 +977,9 @@
       "UIAC-SCR012-04",
       "UIAC-SCR012-06",
       "UIAC-SCR012-07",
-      "UIAC-SCR012-08"
+      "UIAC-SCR012-08",
+      "AC-F017-08",
+      "UIAC-SCR012-09"
     ],
     "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
     "risks": [
@@ -1035,7 +1094,7 @@
       "AC-F032-04",
       "UIAC-SCR012-05"
     ],
-    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
+    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; backlog row with the evidence column filled.",
     "risks": [],
     "rollback": "Remove the feature id from `src/app/features.ts` and revert the client commit (ADR-015); its tables stay and its functions are revoked by a forward migration, never dropped (`data-model.md` §6.3).",
     "docs": "Backlog row (`docs/backlog.md`, to be created by WP-014); `test-matrix.md` status of each listed test; traceability (AC → T → WP) kept by the coverage script (QG-24); `contracts.md` only if a contract changes (change-management.md).",
@@ -1094,15 +1153,16 @@
     "id": "WP-036",
     "phase": 3,
     "featureIds": [
+      "F-090",
       "F-017",
       "F-003",
       "F-021"
     ],
-    "objective": "Trainer read of a client's food day: `getClientFoodDay` under the nutrition grant, entries only and no totals (BR-025), SCR-045.",
+    "objective": "Trainer read of a client's food day (F-090): `getClientFoodDay` under the nutrition grant, entries with their own values and units and no totals (BR-025, AC-F090-07), SCR-045; adds its nutrition-day rows to the four-state test T-010 built in WP-059 (RV4-004).",
     "justification": "Nutrition sharing is half of the consent promise [B:472]; composed from food (domain graph edge food → consent). Size S.",
     "dependsOn": [
       "WP-033",
-      "WP-051"
+      "WP-059"
     ],
     "decisions": [
       "ADR-009",
@@ -1124,7 +1184,9 @@
     "acceptance": [
       "AC-F021-03",
       "UIAC-SCR045-01",
-      "UIAC-SCR045-02"
+      "UIAC-SCR045-02",
+      "AC-F090-07",
+      "UIAC-SCR045-03"
     ],
     "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
     "risks": [
@@ -1199,7 +1261,7 @@
       "F-008",
       "F-004"
     ],
-    "objective": "Workout session and set model with idempotent finish: start, draft sets on the device, discard, finish with operation id (`strength_finish_session`), one-active-session rule, zero-set finish refused, offline finish refused and kept; SCR-029 and the set form of SCR-021.",
+    "objective": "Workout session and set model with idempotent finish: start, draft sets on the device, discard, finish with operation id (`strength_finish_session`), one-active-session rule, zero-set finish refused, offline finish refused and kept; SCR-029 and the set form of SCR-021. The unconfirmed finish is read-only until a definitive answer (UI-D21, D-426, RV3-003).",
     "justification": "F-008 is foundational for every strength feature; the F-004 idempotency acceptance (TV-022) is proven on this command [B:402]. Size L: five contracts, nine tests including a browser recovery test.",
     "dependsOn": [
       "WP-040",
@@ -1243,7 +1305,9 @@
       "T-034",
       "T-035",
       "T-036",
-      "T-037"
+      "T-037",
+      "T-220",
+      "T-223"
     ],
     "acceptance": [
       "AC-F008-01",
@@ -1257,6 +1321,7 @@
       "UIAC-SCR021-03",
       "UIAC-SCR021-07",
       "UIAC-SCR020-02",
+      "UIAC-SCR021-10",
       "UIAC-SCR029-01"
     ],
     "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
@@ -1276,7 +1341,7 @@
       "F-018",
       "F-004"
     ],
-    "objective": "Set logging with resume last set and history: prefill selection labelled \"from <date>\", lb kept unconverted, display-only unit conversion, confirmed-session revision with stale-revision conflict review, session delete and undo, session list and session view; SCR-020 history, SCR-021 prefill, SCR-022.",
+    "objective": "Set logging with resume last set and history: prefill selection labelled \"from <date>\", lb kept unconverted, display-only unit conversion, confirmed-session revision with stale-revision conflict review, session delete and undo, session list and session view; SCR-020 history, SCR-021 prefill, SCR-022. Whole-session deletion with Undo and the last-set refusal (D-347, AC-F018-08, AC-F018-09).",
     "justification": "F-018 (v1-standalone, 81.5) is the core daily strength value [B:252]; most strength and coaching packages read its sessions. Size L: eight contracts, eleven tests, three screens.",
     "dependsOn": [
       "WP-041"
@@ -1291,7 +1356,8 @@
       "D-406",
       "D-420",
       "OPEN-306",
-      "OPEN-308"
+      "OPEN-308",
+      "D-347"
     ],
     "boundaries": "strength domain; coaching panels on SCR-022 are slots filled by WP-055 and WP-057 (UI-D02); volume load computed, not displayed (BR-036).",
     "expectedModules": [
@@ -1321,7 +1387,9 @@
       "T-071",
       "T-073",
       "T-074",
-      "T-151"
+      "T-151",
+      "T-230",
+      "T-231"
     ],
     "acceptance": [
       "AC-F018-01",
@@ -1334,7 +1402,12 @@
       "UIAC-SCR021-01",
       "UIAC-SCR021-09",
       "UIAC-SCR022-04",
-      "UIAC-SCR022-05"
+      "UIAC-SCR022-05",
+      "AC-F018-08",
+      "AC-F018-09",
+      "UIAC-SCR022-07",
+      "UIAC-SCR022-09",
+      "UIAC-SCR022-10"
     ],
     "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
     "risks": [
@@ -1391,9 +1464,10 @@
       "UIAC-SCR020-01",
       "UIAC-SCR020-04",
       "UIAC-SCR021-04",
-      "UIAC-SCR002-02"
+      "UIAC-SCR002-02",
+      "UIAC-SCR020-05"
     ],
-    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
+    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; backlog row with the evidence column filled.",
     "risks": [
       "RISK-006"
     ],
@@ -1443,7 +1517,8 @@
       "UIAC-SCR023-01",
       "UIAC-SCR023-02",
       "UIAC-SCR023-03",
-      "UIAC-SCR023-04"
+      "UIAC-SCR023-04",
+      "UIAC-SCR023-05"
     ],
     "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
     "risks": [],
@@ -1459,15 +1534,13 @@
     "featureIds": [
       "F-017",
       "F-018",
-      "F-019",
-      "F-020"
+      "F-019"
     ],
-    "objective": "Journal today (SCR-010): composition in `src/app` of the food day summary, start or continue workout, and the connection banner after acceptance; the first-launch empty state.",
-    "justification": "SCR-010 is the landing route of J-01 and composes three domains through slots (UI-D02), so it follows their packages. Size S.",
+    "objective": "Journal today (SCR-010): composition in `src/app` of the food day summary and the start, continue or unconfirmed workout card, plus an empty slot for the connection banner that WP-058 fills (RV4-018); the first-launch empty state; a launch with a recoverable draft opens SCR-021 (UI-D23).",
+    "justification": "SCR-010 is the landing route of J-01 and composes domains through slots (UI-D02); it depends only on the journal packages, so a scope without F-020 still has its home route (RV4-018). Size S. Its tests are the find-it UIACs of SCR-010 (no T-### is specific to this composition, RV5-021).",
     "dependsOn": [
       "WP-033",
-      "WP-043",
-      "WP-050"
+      "WP-043"
     ],
     "decisions": [
       "ADR-011",
@@ -1481,13 +1554,13 @@
     "contracts": [
       "C-FO-06 getFoodDay",
       "C-ST-06 recoverDraft",
-      "C-CO-07 listMyConnections"
+      "C-ST-12 listSessions"
     ],
     "tests": [],
     "acceptance": [
       "UIAC-SCR010-01",
       "UIAC-SCR010-02",
-      "UIAC-SCR010-03"
+      "UIAC-SCR010-04"
     ],
     "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
     "risks": [],
@@ -1615,7 +1688,8 @@
     "objective": "Personal exercise reminder: one cue per exercise, shown above the set fields, \"Only you can see this\", excluded from every trainer response; SCR-027.",
     "justification": "F-056 (v1-prereq, 72.0); D-335, BR-032. Size S.",
     "dependsOn": [
-      "WP-042"
+      "WP-042",
+      "WP-003"
     ],
     "decisions": [
       "D-335"
@@ -1657,13 +1731,13 @@
     "phase": 3,
     "featureIds": [
       "F-020",
-      "F-002",
       "F-001",
       "F-013"
     ],
-    "objective": "Coaching invitation and connection: create with a private label, link and code shown once (hashes stored, token in the URL fragment), preview by link or code without state change, accept with categories unticked by default, reissue and cancel, self-invitation and existing-pair refusal; SCR-030, SCR-031, SCR-032, SCR-040.",
-    "justification": "F-020 (v1-standalone, 69.0) is the entry to every coaching value; creates the F-002 relationship and grants. Size L: seven contracts, sixteen tests, four screens.",
+    "objective": "Coaching invitation, create and preview: create with a private label, link `<origin><base>/invitatie#<token>` (token only in the URL fragment, D-410) and code shown once (hashes stored), `readInvitationSecret` from the fragment or a typed code, preview without state change, the signed-out return through tab session storage (UI-D25), the code entry from SCR-001 and SCR-030; SCR-031, SCR-040, the preview part of SCR-032 and browser test B3 (RV3-001, RV4-006).",
+    "justification": "F-020 (v1-standalone, 69.0) is the entry to every coaching value. Split from the former L package (RV4-017). Size M: three contracts, five tests, two screens.",
     "dependsOn": [
+      "WP-003",
       "WP-023",
       "WP-026",
       "WP-027",
@@ -1672,72 +1746,45 @@
     "decisions": [
       "D-318",
       "D-319",
-      "D-320",
-      "D-321",
       "D-410",
       "OPEN-402",
-      "OPEN-305",
-      "OPEN-318"
+      "OPEN-305"
     ],
-    "boundaries": "consent domain; no payment step [B:924]; no expiry until OPEN-305 (WP-053).",
+    "boundaries": "consent domain; no acceptance (WP-058), no reissue or cancel (WP-052); no payment step [B:924]; no expiry until OPEN-305 (WP-053); the token never in a path, query or `next`.",
     "expectedModules": [
       "supabase/migrations/<ts>_consent_invitations.sql (to be created)",
       "src/domains/consent/ui/ (to be created)",
-      "tests/find-it/consent/scr-030.test.tsx (to be created)",
       "tests/find-it/consent/scr-031.test.tsx (to be created)",
-      "tests/find-it/consent/scr-032.test.tsx (to be created)",
       "tests/find-it/consent/scr-040.test.tsx (to be created)",
-      "e2e/invite-accept.spec.ts (to be created)"
+      "e2e/invite-link.spec.ts (to be created)"
     ],
     "contracts": [
       "C-CO-01 createInvitation",
-      "C-CO-02 reissueInvitation",
-      "C-CO-03 cancelInvitation",
       "C-CO-04 previewInvitation",
-      "C-CO-05 acceptInvitation",
-      "C-CO-07 listMyConnections",
       "C-CO-11 readInvitationSecret"
     ],
     "tests": [
       "T-004",
-      "T-006",
-      "T-008",
       "T-041",
-      "T-083",
       "T-084",
       "T-085",
-      "T-086",
-      "T-087",
-      "T-089",
-      "T-090",
-      "T-091",
-      "T-092",
-      "T-093"
+      "T-091"
     ],
     "acceptance": [
-      "AC-F020-01",
-      "AC-F020-02",
-      "AC-F020-03",
-      "AC-F020-04",
-      "AC-F020-05",
-      "AC-F020-07",
-      "AC-F020-08",
-      "AC-F002-01",
-      "AC-F002-03",
       "AC-F001-04",
       "AC-F013-04",
+      "AC-F020-02",
+      "AC-F020-03",
       "UIAC-SCR030-01",
-      "UIAC-SCR030-02",
       "UIAC-SCR031-01",
+      "UIAC-SCR031-02",
       "UIAC-SCR032-01",
       "UIAC-SCR032-02",
-      "UIAC-SCR032-03",
-      "UIAC-SCR032-04",
       "UIAC-SCR032-05",
-      "UIAC-SCR032-06",
       "UIAC-SCR040-01",
       "UIAC-SCR040-02",
-      "UIAC-SCR040-03"
+      "UIAC-SCR040-03",
+      "UIAC-SCR001-05"
     ],
     "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
     "risks": [
@@ -1747,7 +1794,156 @@
     "rollback": "Remove the feature id from `src/app/features.ts` and revert the client commit (ADR-015); its tables stay and its functions are revoked by a forward migration, never dropped (`data-model.md` §6.3).",
     "docs": "Backlog row (`docs/backlog.md`, to be created by WP-014); `test-matrix.md` status of each listed test; traceability (AC → T → WP) kept by the coverage script (QG-24); `contracts.md` only if a contract changes (change-management.md).",
     "parallelizable": true,
-    "size": "L",
+    "size": "M",
+    "blockedBy": []
+  },
+  {
+    "id": "WP-058",
+    "phase": 3,
+    "featureIds": [
+      "F-020",
+      "F-002"
+    ],
+    "objective": "Invitation acceptance and connection: accept with both categories unticked by default and the history scope stated per category (AC-F020-09), self-invitation and existing-pair refusal, idempotent accept, decline that changes nothing on the server (RV2-027), the relationship and grants created, the connection banner slot on SCR-010 and the connection lists on SCR-030; SCR-032 acceptance part (split from WP-050, RV4-017).",
+    "justification": "F-020 acceptance creates the F-002 relationship that every trainer read needs. Size M: two contracts, five tests, two screens.",
+    "dependsOn": [
+      "WP-050"
+    ],
+    "decisions": [
+      "D-320",
+      "D-321",
+      "OPEN-304",
+      "OPEN-318",
+      "OPEN-324"
+    ],
+    "boundaries": "consent domain; no trainer read of journal data (WP-059); no sharing changes (WP-051).",
+    "expectedModules": [
+      "src/domains/consent/ui/InvitationScreen.tsx (to be created)",
+      "src/app/routes/ConnectionBannerSlot.tsx (to be created)",
+      "tests/find-it/consent/scr-032.test.tsx (to be created)",
+      "tests/find-it/consent/scr-030.test.tsx (to be created)"
+    ],
+    "contracts": [
+      "C-CO-05 acceptInvitation",
+      "C-CO-07 listMyConnections"
+    ],
+    "tests": [
+      "T-006",
+      "T-008",
+      "T-089",
+      "T-090",
+      "T-092",
+      "T-225",
+      "T-232"
+    ],
+    "acceptance": [
+      "AC-F020-01",
+      "AC-F020-07",
+      "AC-F020-08",
+      "AC-F020-09",
+      "AC-F002-01",
+      "AC-F002-03",
+      "UIAC-SCR030-02",
+      "UIAC-SCR032-03",
+      "UIAC-SCR032-04",
+      "UIAC-SCR032-06",
+      "UIAC-SCR032-07",
+      "UIAC-SCR010-03"
+    ],
+    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
+    "risks": [
+      "RISK-007",
+      "RISK-013"
+    ],
+    "rollback": "Remove the feature id from `src/app/features.ts` and revert the client commit (ADR-015); its tables stay and its functions are revoked by a forward migration, never dropped (`data-model.md` §6.3).",
+    "docs": "Backlog row (`docs/backlog.md`, to be created by WP-014); `test-matrix.md` status of each listed test; traceability (AC → T → WP) kept by the coverage script (QG-24); `contracts.md` only if a contract changes (change-management.md).",
+    "parallelizable": false,
+    "size": "M",
+    "blockedBy": []
+  },
+  {
+    "id": "WP-059",
+    "phase": 3,
+    "featureIds": [
+      "F-090",
+      "F-003",
+      "F-020",
+      "F-021"
+    ],
+    "objective": "Trainer reads an authorized client journal (F-090, RV1-001): the client list of accepted connections only (AC-F090-01), the client page SCR-042 and the session view SCR-044 as `src/app` route elements composing consent, strength and an empty coaching slot (RV2-016), session rows with date and exercise names and no count (D-353, RV3-002), the previous readable session beside each exercise (C-CH-12, AC-F090-04), denial on the next request after revocation; the four-access-state harness T-010 with its workout-list and session rows, the denied-body scan T-013 and the denied-equals-not-found test T-187, built here so QG-13 holds from the first trainer read path (RV4-004).",
+    "justification": "F-090 (v1-prereq) delivers the core coaching use [B:13], [B:30], [B:472]; QG-13 says the four-state tests always run, so they ship with the first read path. Size M: five contracts, five tests, two screens.",
+    "dependsOn": [
+      "WP-058",
+      "WP-051",
+      "WP-042",
+      "WP-023"
+    ],
+    "decisions": [
+      "D-353",
+      "D-318",
+      "D-424",
+      "ADR-009",
+      "OPEN-304"
+    ],
+    "boundaries": "`src/app` composition plus consent and strength read paths; no trainer aggregate (BR-025); no notes, comments or cue (coaching slots stay empty until WP-055, WP-056, WP-057); no cached client data offline (UI-D09).",
+    "expectedModules": [
+      "src/app/routes/ClientPage.tsx (to be created)",
+      "src/app/routes/ClientSession.tsx (to be created)",
+      "supabase/tests/authorization_four_states.sql (to be created)",
+      "supabase/tests/denied_bodies.sql (to be created)",
+      "tests/find-it/app/scr-042.test.tsx (to be created)",
+      "tests/find-it/app/scr-044.test.tsx (to be created)",
+      "e2e/invite-accept-read.spec.ts (to be created)"
+    ],
+    "contracts": [
+      "C-CO-07 listMyConnections",
+      "C-CO-10 canRead",
+      "C-CO-12 getConnection",
+      "C-ST-12 listSessions",
+      "C-ST-13 getSession",
+      "C-CH-12 selectComparisonSets"
+    ],
+    "tests": [
+      "T-010",
+      "T-013",
+      "T-187",
+      "T-083",
+      "T-086",
+      "T-237",
+      "T-238",
+      "T-239",
+      "T-240",
+      "T-241"
+    ],
+    "acceptance": [
+      "AC-F020-01",
+      "AC-F020-04",
+      "AC-F090-01",
+      "AC-F090-02",
+      "AC-F090-03",
+      "AC-F090-04",
+      "AC-F090-05",
+      "AC-F090-06",
+      "UIAC-SCR030-03",
+      "UIAC-SCR030-04",
+      "UIAC-SCR042-01",
+      "UIAC-SCR042-03",
+      "UIAC-SCR042-04",
+      "UIAC-SCR042-05",
+      "UIAC-SCR042-06",
+      "UIAC-SCR042-08",
+      "UIAC-SCR044-03",
+      "UIAC-SCR044-05",
+      "UIAC-SCR044-07"
+    ],
+    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled. T-010 rows for the workout list and the single session pass in S3.",
+    "risks": [
+      "RISK-009"
+    ],
+    "rollback": "Remove the feature id from `src/app/features.ts` and revert the client commit (ADR-015); its tables stay and its functions are revoked by a forward migration, never dropped (`data-model.md` §6.3).",
+    "docs": "Backlog row (`docs/backlog.md`, to be created by WP-014); `test-matrix.md` status of each listed test; traceability (AC → T → WP) kept by the coverage script (QG-24); `contracts.md` only if a contract changes (change-management.md).",
+    "parallelizable": false,
+    "size": "M",
     "blockedBy": []
   },
   {
@@ -1757,10 +1953,10 @@
       "F-021",
       "F-002"
     ],
-    "objective": "Per-category sharing and revocation: SCR-033 with confirmed and \"Change requested\" states, SCR-034 confirmation with the effect stated, grant history, failure keeps the previous confirmed state, trainer cache cleared on denial.",
+    "objective": "Per-category sharing and revocation: SCR-033 with confirmed and \"Change requested\" states, SCR-034 confirmation with the effect stated, grant history, failure keeps the previous confirmed state, trainer cache cleared on denial. Stale-version answers refetch and say so (RV3-011).",
     "justification": "F-021 (v1-prereq) is the client's control over the boundary [B:45]; testing H in FLOW 02. Size M.",
     "dependsOn": [
-      "WP-050"
+      "WP-058"
     ],
     "decisions": [
       "D-322",
@@ -1784,7 +1980,8 @@
       "T-095",
       "T-096",
       "T-098",
-      "T-099"
+      "T-099",
+      "T-242"
     ],
     "acceptance": [
       "AC-F021-01",
@@ -1793,7 +1990,8 @@
       "UIAC-SCR033-01",
       "UIAC-SCR033-02",
       "UIAC-SCR033-03",
-      "UIAC-SCR034-01"
+      "UIAC-SCR034-01",
+      "UIAC-SCR033-04"
     ],
     "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
     "risks": [
@@ -1811,7 +2009,7 @@
     "featureIds": [
       "F-067"
     ],
-    "objective": "Pending coaching invitations for the issuing trainer: list with label, issue date, reissue count and status, no wording that implies delivery or reading, accepted ones absent; SCR-041.",
+    "objective": "Pending coaching invitations for the issuing trainer: list with label, issue date, reissue count and status, no wording that implies delivery or reading, accepted ones absent; SCR-041. Reissue and cancel of an invitation (moved from WP-050, RV4-017), with stale or gone rows removed (RV3-011).",
     "justification": "F-067 (v1-prereq, 69.0); BR-043. Size S.",
     "dependsOn": [
       "WP-050"
@@ -1833,7 +2031,9 @@
     "tests": [
       "T-162",
       "T-164",
-      "T-165"
+      "T-165",
+      "T-087",
+      "T-093"
     ],
     "acceptance": [
       "AC-F067-01",
@@ -1841,7 +2041,9 @@
       "AC-F067-04",
       "UIAC-SCR041-01",
       "UIAC-SCR041-02",
-      "UIAC-SCR041-03"
+      "UIAC-SCR041-03",
+      "AC-F020-05",
+      "UIAC-SCR041-04"
     ],
     "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
     "risks": [],
@@ -1882,7 +2084,7 @@
       "AC-F020-06",
       "AC-F067-02"
     ],
-    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
+    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; backlog row with the evidence column filled.",
     "risks": [
       "RISK-021"
     ],
@@ -1901,11 +2103,10 @@
       "F-022",
       "F-013"
     ],
-    "objective": "Trainer session notes: publish on a shared confirmed session with the shown revision recorded, authorization checked at publish, idempotent retry, edit with \"Edited\" and first time unchanged, \"Workout changed after this note\", publication and display events; SCR-044 and the notes panel on SCR-022.",
+    "objective": "Trainer session notes: publish on a shared confirmed session with the shown revision recorded, authorization checked at publish, idempotent retry, edit with \"Edited\" and first time unchanged, \"Workout changed after this note\", publication and display events; SCR-044 and the notes panel on SCR-022. Revision 2026-12-09 (FLOW 09): fills the coaching slot of SCR-044 and SCR-022 composed by WP-059; after a revocation the trainer's own notes are denied with the session (D-349, AC-F022-07); adds its note-publication rows to T-010.",
     "justification": "F-022 (v1-prereq, 73.0) is the coaching value of the pilot [B:722]; it is also where the note-publication denial and events are proven. Size L: four contracts, eleven tests, two screens.",
     "dependsOn": [
-      "WP-042",
-      "WP-051"
+      "WP-059"
     ],
     "decisions": [
       "D-325",
@@ -1913,7 +2114,8 @@
       "D-415",
       "OPEN-304",
       "OPEN-307",
-      "OPEN-317"
+      "OPEN-317",
+      "D-349"
     ],
     "boundaries": "coaching domain; composed into SCR-022 through the app slot (UI-D02); no note deletion (OPEN-317).",
     "expectedModules": [
@@ -1921,7 +2123,7 @@
       "src/domains/coaching/ui/ (to be created)",
       "src/domains/coaching/index.ts (to be created)",
       "supabase/migrations/<ts>_coaching_notes.sql (to be created)",
-      "tests/find-it/coaching/scr-044.test.tsx (to be created)"
+      "tests/find-it/coaching/session-notes-panel.test.tsx (to be created)"
     ],
     "contracts": [
       "C-CH-01 publishSessionNote",
@@ -1940,7 +2142,9 @@
       "T-105",
       "T-106",
       "T-107",
-      "T-108"
+      "T-108",
+      "T-228",
+      "T-233"
     ],
     "acceptance": [
       "AC-F022-01",
@@ -1953,11 +2157,12 @@
       "AC-F013-03",
       "UIAC-SCR044-01",
       "UIAC-SCR044-02",
-      "UIAC-SCR044-03",
       "UIAC-SCR044-04",
-      "UIAC-SCR044-05",
       "UIAC-SCR022-01",
-      "UIAC-SCR022-02"
+      "UIAC-SCR022-02",
+      "AC-F022-07",
+      "UIAC-SCR044-08",
+      "UIAC-SCR022-06"
     ],
     "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
     "risks": [],
@@ -1971,47 +2176,44 @@
     "id": "WP-056",
     "phase": 3,
     "featureIds": [
-      "F-068",
-      "F-020",
-      "F-021"
+      "F-068"
     ],
-    "objective": "Trainer client page and pinned preparation note: SCR-042 (connection state, denial on focus after revocation, no cached rows offline) with the trainer-only cue pinned at the top, SCR-043, one cue per pair, unpin removes it, never in a client response, no publication event.",
+    "objective": "Pinned preparation note in the coaching slot of SCR-042 (composed by WP-059): SCR-043, one cue per pair, unpin hides it with Undo (D-348, supersedes D-336), never in a client response, no publication event.",
     "justification": "F-068 (v1-prereq, 64.5); SCR-042 is the trainer's entry to a client. Size S.",
     "dependsOn": [
-      "WP-051"
+      "WP-059"
     ],
     "decisions": [
-      "D-336",
+      "D-348",
       "OPEN-317"
     ],
     "boundaries": "coaching domain; independent of category grants for the cue (it holds no client data).",
     "expectedModules": [
-      "src/domains/coaching/ui/ClientPageScreen.tsx (to be created)",
+      "src/domains/coaching/ui/PreparationNotePanel.tsx (to be created)",
       "supabase/migrations/<ts>_coaching_preparation_notes.sql (to be created)",
-      "tests/find-it/coaching/scr-042.test.tsx (to be created)",
       "tests/find-it/coaching/scr-043.test.tsx (to be created)"
     ],
     "contracts": [
       "C-CH-09 savePreparationNote",
-      "C-CH-10 unpinPreparationNote",
+      "C-CH-10 unpinPreparationNote / undoUnpinPreparationNote",
       "C-CH-11 getPreparationNote"
     ],
     "tests": [
       "T-166",
       "T-167",
       "T-168",
-      "T-169"
+      "T-169",
+      "T-235"
     ],
     "acceptance": [
       "AC-F068-01",
       "AC-F068-02",
       "AC-F068-03",
       "AC-F068-04",
-      "UIAC-SCR042-01",
       "UIAC-SCR042-02",
-      "UIAC-SCR042-03",
-      "UIAC-SCR042-04",
-      "UIAC-SCR043-01"
+      "UIAC-SCR043-01",
+      "AC-F068-05",
+      "UIAC-SCR042-07"
     ],
     "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
     "risks": [],
@@ -2027,11 +2229,10 @@
     "featureIds": [
       "F-069"
     ],
-    "objective": "Client comments on workout sessions: compose box stating who can read it, several comments, edit and delete with undo, visibility following the current grant, no control on drafts; comments panel on SCR-022 and SCR-044.",
+    "objective": "Client comments on workout sessions: compose box stating who can read it, several comments, edit and delete with undo, visibility following the current grant, no control on drafts; comments panel on SCR-022 and SCR-044. Adds its comment rows to T-010; the trainer view names the author as \"{label} ({email})\" (UI-D27).",
     "justification": "F-069 (v1-prereq, 63.0); D-327, D-425. Size M: grant-dependent visibility needs three security tests.",
     "dependsOn": [
-      "WP-042",
-      "WP-051"
+      "WP-059"
     ],
     "decisions": [
       "D-327",
@@ -2053,14 +2254,19 @@
       "T-170",
       "T-171",
       "T-172",
-      "T-173"
+      "T-173",
+      "T-236"
     ],
     "acceptance": [
       "AC-F069-01",
       "AC-F069-02",
       "AC-F069-03",
       "AC-F069-04",
-      "UIAC-SCR022-03"
+      "UIAC-SCR022-03",
+      "AC-F069-05",
+      "UIAC-SCR021-11",
+      "UIAC-SCR022-08",
+      "UIAC-SCR044-06"
     ],
     "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
     "risks": [],
@@ -2076,8 +2282,8 @@
     "featureIds": [
       "F-023"
     ],
-    "objective": "Sheets CSV import: local parsing (RFC 4180 quoting, UTF-8), separate confirmation of delimiter, date order and decimal notation, column mapping, exercise linking by exact name, preview with original cells and row status, duplicate and possible-duplicate detection, one idempotent import operation with batch lineage; SCR-050..SCR-054 and the offer on SCR-020.",
-    "justification": "F-023 (v1-prereq) removes the switching cost from spreadsheets [B:252]; testing H in FLOW 02, hostile-file threat TH-033. Size L: six contracts, thirteen tests, five screens.",
+    "objective": "Sheets CSV import, file to links: local parsing (RFC 4180 quoting, UTF-8), separate confirmation of delimiter, date order and decimal notation, column mapping, exercise linking by exact name (C-TR-09), the hostile-file and property tests; SCR-050, SCR-051, SCR-052 and the offer on SCR-020 (split, RV4-017).",
+    "justification": "F-023 (v1-prereq) removes the switching cost from spreadsheets [B:252]; hostile-file threat TH-033. Size M: three contracts, seven tests, three screens.",
     "dependsOn": [
       "WP-042"
     ],
@@ -2091,34 +2297,25 @@
     "boundaries": "transfer domain; no batch undo (F-053 conditional); no cardio import.",
     "expectedModules": [
       "src/domains/transfer/model/ (to be created)",
-      "src/domains/transfer/data/ (to be created)",
       "src/domains/transfer/ui/ (to be created)",
       "src/domains/transfer/index.ts (to be created)",
-      "supabase/migrations/<ts>_transfer_import.sql (to be created)",
       "tests/transfer/ (to be created)",
-      "tests/find-it/transfer/ (to be created)"
+      "tests/find-it/transfer/scr-050.test.tsx (to be created)",
+      "tests/find-it/transfer/scr-051.test.tsx (to be created)",
+      "tests/find-it/transfer/scr-052.test.tsx (to be created)"
     ],
     "contracts": [
       "C-TR-01 parseCsv",
       "C-TR-02 interpretRows",
-      "C-TR-03 fingerprintRow",
-      "C-TR-04 getImportCandidates",
-      "C-TR-05 buildImportPreview",
-      "C-TR-06 importWorkouts"
+      "C-TR-09 suggestExactMatches"
     ],
     "tests": [
       "T-109",
       "T-110",
       "T-111",
       "T-112",
-      "T-113",
-      "T-114",
-      "T-115",
-      "T-116",
       "T-117",
-      "T-118",
       "T-119",
-      "T-120",
       "T-150"
     ],
     "acceptance": [
@@ -2126,20 +2323,12 @@
       "AC-F023-02",
       "AC-F023-03",
       "AC-F023-04",
-      "AC-F023-05",
-      "AC-F023-06",
-      "AC-F023-07",
-      "AC-F023-08",
       "UIAC-SCR050-01",
       "UIAC-SCR050-02",
       "UIAC-SCR050-03",
       "UIAC-SCR051-01",
       "UIAC-SCR052-01",
       "UIAC-SCR052-02",
-      "UIAC-SCR053-01",
-      "UIAC-SCR053-02",
-      "UIAC-SCR053-03",
-      "UIAC-SCR054-01",
       "UIAC-SCR020-03"
     ],
     "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
@@ -2149,7 +2338,7 @@
     "rollback": "Remove the feature id from `src/app/features.ts` and revert the client commit (ADR-015); its tables stay and its functions are revoked by a forward migration, never dropped (`data-model.md` §6.3).",
     "docs": "Backlog row (`docs/backlog.md`, to be created by WP-014); `test-matrix.md` status of each listed test; traceability (AC → T → WP) kept by the coverage script (QG-24); `contracts.md` only if a contract changes (change-management.md).",
     "parallelizable": true,
-    "size": "L",
+    "size": "M",
     "blockedBy": []
   },
   {
@@ -2226,7 +2415,7 @@
       "T-160"
     ],
     "acceptance": [],
-    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
+    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; backlog row with the evidence column filled.",
     "risks": [
       "RISK-014"
     ],
@@ -2239,20 +2428,156 @@
     ]
   },
   {
+    "id": "WP-063",
+    "phase": 3,
+    "featureIds": [
+      "F-023"
+    ],
+    "objective": "Sheets CSV import, preview and duplicates: row fingerprints, the candidate query that stores nothing, the preview with original cells and the four row statuses, duplicate and possible-duplicate detection; SCR-053 before Import (split from WP-060, RV4-017).",
+    "justification": "BR-041 duplicates and the preview are the safety step before any write. Size S: three contracts, one test, one screen.",
+    "dependsOn": [
+      "WP-060"
+    ],
+    "decisions": [
+      "D-333",
+      "D-417",
+      "OPEN-310",
+      "OPEN-311"
+    ],
+    "boundaries": "transfer domain; reads only; no import write (WP-064).",
+    "expectedModules": [
+      "src/domains/transfer/data/ (to be created)",
+      "tests/find-it/transfer/scr-053.test.tsx (to be created)"
+    ],
+    "contracts": [
+      "C-TR-03 fingerprintRow",
+      "C-TR-04 getImportCandidates",
+      "C-TR-05 buildImportPreview"
+    ],
+    "tests": [
+      "T-116"
+    ],
+    "acceptance": [
+      "AC-F023-03",
+      "AC-F023-04",
+      "AC-F023-08",
+      "UIAC-SCR053-01",
+      "UIAC-SCR053-02",
+      "UIAC-SCR053-03"
+    ],
+    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
+    "risks": [
+      "RISK-019"
+    ],
+    "rollback": "Remove the feature id from `src/app/features.ts` and revert the client commit (ADR-015); its tables stay and its functions are revoked by a forward migration, never dropped (`data-model.md` §6.3).",
+    "docs": "Backlog row (`docs/backlog.md`, to be created by WP-014); `test-matrix.md` status of each listed test; traceability (AC → T → WP) kept by the coverage script (QG-24); `contracts.md` only if a contract changes (change-management.md).",
+    "parallelizable": false,
+    "size": "S",
+    "blockedBy": []
+  },
+  {
+    "id": "WP-064",
+    "phase": 3,
+    "featureIds": [
+      "F-023"
+    ],
+    "objective": "Sheets CSV import, commit and result: one idempotent import operation with batch lineage and new exercises created inside it (UI-D12), no cancel or Back while sending or unconfirmed (RV3-006), imported sets prefilling as recorded (D-346, AC-F023-09), the result summary with plural-safe copy (RV3-012); SCR-053 Import and SCR-054 (split from WP-060, RV4-017).",
+    "justification": "The single write of F-023 and its retry semantics (BR-019). Size M: one contract, five tests, one migration, two screens.",
+    "dependsOn": [
+      "WP-063"
+    ],
+    "decisions": [
+      "D-346",
+      "D-417",
+      "OPEN-306"
+    ],
+    "boundaries": "transfer domain; no batch undo (F-053 conditional); no cardio import.",
+    "expectedModules": [
+      "supabase/migrations/<ts>_transfer_import.sql (to be created)",
+      "tests/find-it/transfer/scr-054.test.tsx (to be created)"
+    ],
+    "contracts": [
+      "C-TR-06 importWorkouts"
+    ],
+    "tests": [
+      "T-113",
+      "T-114",
+      "T-115",
+      "T-118",
+      "T-120",
+      "T-222",
+      "T-234"
+    ],
+    "acceptance": [
+      "AC-F023-05",
+      "AC-F023-06",
+      "AC-F023-07",
+      "AC-F023-09",
+      "UIAC-SCR053-04",
+      "UIAC-SCR054-01"
+    ],
+    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
+    "risks": [
+      "RISK-019"
+    ],
+    "rollback": "Remove the feature id from `src/app/features.ts` and revert the client commit (ADR-015); its tables stay and its functions are revoked by a forward migration, never dropped (`data-model.md` §6.3).",
+    "docs": "Backlog row (`docs/backlog.md`, to be created by WP-014); `test-matrix.md` status of each listed test; traceability (AC → T → WP) kept by the coverage script (QG-24); `contracts.md` only if a contract changes (change-management.md).",
+    "parallelizable": false,
+    "size": "M",
+    "blockedBy": []
+  },
+  {
+    "id": "WP-065",
+    "phase": 3,
+    "featureIds": [
+      "F-001",
+      "F-002"
+    ],
+    "objective": "Conditional explicit consent capture (RV4-013): if OD-5 (LEG-02 Article 9, LEG-03 legal basis) concludes that explicit consent applies, a consent record, a consent step before the first health entry and its texts. If OD-5 concludes otherwise, the package is closed as not needed with the owner decision cited.",
+    "justification": "RISK-020: the legal outcome would change onboarding and the data model; without a package the change would land late on the release path. Size M (conditional).",
+    "dependsOn": [
+      "WP-026"
+    ],
+    "decisions": [
+      "OD-5",
+      "ADR-021"
+    ],
+    "boundaries": "Built only after OD-5; texts approved by the owner (OA-13); a new table or column follows the change-management rules and an ADR.",
+    "expectedModules": [
+      "supabase/migrations/<ts>_consent_record.sql (to be created)",
+      "src/domains/identity/ui/ConsentStep.tsx (to be created)"
+    ],
+    "contracts": [],
+    "tests": [],
+    "acceptance": [],
+    "evidence": "Owner decision on LEG-02/LEG-03 cited; if built: pull request number, `verify` run id on the head sha, find-it file for the consent step at 390 and 1280 px; if not needed: the decision reference.",
+    "risks": [
+      "RISK-020"
+    ],
+    "rollback": "Remove the feature id from `src/app/features.ts` and revert the client commit (ADR-015); its tables stay and its functions are revoked by a forward migration, never dropped (`data-model.md` §6.3).",
+    "docs": "Backlog row (`docs/backlog.md`, to be created by WP-014); `test-matrix.md` status of each listed test; traceability (AC → T → WP) kept by the coverage script (QG-24); `contracts.md` only if a contract changes (change-management.md).",
+    "parallelizable": true,
+    "size": "M",
+    "blockedBy": [
+      "OD-5"
+    ]
+  },
+  {
     "id": "WP-070",
     "phase": 4,
     "featureIds": [
       "F-003",
       "F-001"
     ],
-    "objective": "Cross-domain authorization matrix: the four access states on workout list, single session, nutrition day and note publication (T-010), denied bodies free of content, trainer write denial, no trainer aggregates, unconnected-client denial, denied equals not-found, cross-account read denial.",
-    "justification": "QG-13 tests can only be complete once food, strength and coaching reads exist; they never skip or quarantine (D-602). Size M.",
+    "objective": "Authorization completeness sweep (RV4-004): checks that every trainer read path added its T-010 rows (workout list and session from WP-059, nutrition day from WP-036, notes from WP-055, comments from WP-057), and runs the remaining cross-domain tests: cross-account read denial, trainer write denial, no trainer aggregates, unconnected-client denial.",
+    "justification": "The four-state harness now ships with WP-059 so QG-13 holds during Phase 3; this package confirms completeness once every read path exists (D-602). Size S.",
     "dependsOn": [
       "WP-033",
       "WP-036",
       "WP-042",
       "WP-055",
-      "WP-057"
+      "WP-057",
+      "WP-059"
     ],
     "decisions": [
       "ADR-009",
@@ -2261,20 +2586,17 @@
     ],
     "boundaries": "Tests and fixes only; a failure here blocks every merge (QG-13).",
     "expectedModules": [
-      "supabase/tests/authorization_four_states.sql (to be created)",
-      "supabase/tests/denied_bodies.sql (to be created)"
+      "supabase/tests/authorization_cross_domain.sql (to be created)"
     ],
     "contracts": [
       "C-CO-10 canRead"
     ],
     "tests": [
       "T-003",
-      "T-010",
-      "T-013",
       "T-014",
       "T-015",
       "T-016",
-      "T-187"
+      "T-224"
     ],
     "acceptance": [
       "AC-F003-01",
@@ -2284,28 +2606,28 @@
       "AC-F003-05",
       "AC-F001-03"
     ],
-    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
+    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; backlog row with the evidence column filled.",
     "risks": [
       "RISK-009"
     ],
     "rollback": "Revert the squash commit on `main`; no migration in this package.",
     "docs": "Backlog row (`docs/backlog.md`, to be created by WP-014); `test-matrix.md` status of each listed test; traceability (AC → T → WP) kept by the coverage script (QG-24); `contracts.md` only if a contract changes (change-management.md).",
     "parallelizable": true,
-    "size": "M",
+    "size": "S",
     "blockedBy": []
   },
   {
     "id": "WP-071",
     "phase": 4,
     "featureIds": [],
-    "objective": "Security hardening: secret scan of `src/` and `dist/`, CSP and origin scan of the build, seeded marker values absent from logs and CI output, user text rendered as text in every free-text field, clickjacking defence (in-app frame check by default; header if OD-3 picks a header-capable host).",
+    "objective": "Security hardening: user text rendered as text in every free-text field, clickjacking defence (in-app frame check by default; header if OD-3 picks a header-capable host), the remaining security tests; the secret scan, the CSP/origin scan (WP-022) and the log-marker scan (WP-024) already run from earlier packages (RV4-005).",
     "justification": "QG-05, QG-12; TH-001, TH-022, TH-023, TH-025, TH-026, TH-039, TH-041. Size M.",
     "dependsOn": [
       "WP-045",
       "WP-055",
       "WP-056",
       "WP-057",
-      "WP-060",
+      "WP-064",
       "WP-061",
       "WP-035",
       "WP-034",
@@ -2313,7 +2635,9 @@
       "WP-046",
       "WP-047",
       "WP-048",
-      "WP-052"
+      "WP-052",
+      "WP-058",
+      "WP-059"
     ],
     "decisions": [
       "ADR-021",
@@ -2323,19 +2647,15 @@
     ],
     "boundaries": "Scans and defences; no new feature.",
     "expectedModules": [
-      "tests/security/ (to be created)",
-      "scripts/scan-secrets.mjs (to be created)"
+      "tests/security/ (to be created)"
     ],
     "contracts": [],
     "tests": [
-      "T-177",
-      "T-178",
-      "T-181",
       "T-182",
       "T-188"
     ],
     "acceptance": [],
-    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
+    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; backlog row with the evidence column filled.",
     "risks": [
       "RISK-007",
       "RISK-012"
@@ -2350,7 +2670,7 @@
     "id": "WP-072",
     "phase": 4,
     "featureIds": [],
-    "objective": "Accessibility, responsive and theme hardening on the production build: rules-engine scan of every route in both themes, keyboard-only completion of the main journeys, announced status changes, find-it happy paths at both widths, reflow at 320 px, target sizes; the journey-level find-it tests UIJ-01..UIJ-10.",
+    "objective": "Accessibility, responsive and theme hardening on the production build: keyboard-only completion of the main journeys, announced status changes, find-it happy paths at both widths, target sizes, navigation labels at 200 % text (UI-D29); the journey-level find-it tests UIJ-01..UIJ-12 and the manual passes. The rules-engine scan and the 320 px reflow check run from WP-022 (RV4-031).",
     "justification": "QG-16, QG-17 (WCAG 2.2 AA, D-605); FB find-it practice (ER §K) with the browser layer kept small and inside CI (§Q8). Size L: every route at two widths and two themes.",
     "dependsOn": [
       "WP-071"
@@ -2367,11 +2687,9 @@
     ],
     "contracts": [],
     "tests": [
-      "T-191",
       "T-192",
       "T-193",
       "T-194",
-      "T-195",
       "T-196"
     ],
     "acceptance": [],
@@ -2408,7 +2726,7 @@
       "T-199"
     ],
     "acceptance": [],
-    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
+    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; backlog row with the evidence column filled.",
     "risks": [],
     "rollback": "Revert the client commit; database changes go forward only: a new migration reverses the change (QG-10, ADR-019, `data-model.md` §6.3).",
     "docs": "Backlog row (`docs/backlog.md`, to be created by WP-014); `test-matrix.md` status of each listed test; traceability (AC → T → WP) kept by the coverage script (QG-24); `contracts.md` only if a contract changes (change-management.md).",
@@ -2422,16 +2740,15 @@
     "featureIds": [
       "F-013"
     ],
-    "objective": "Event-write failure behaviour after FLOW 09 settles RISK-015 (recommendation D-611: same transaction, amend F-013 E1), proven with the local-only fault-injection hook.",
-    "justification": "T-043 is blocked until the contradiction between F-013 E1 and ADR-016 is resolved (FLOW 06). Size S.",
+    "objective": "Event-write failure behaviour as settled by FLOW 04 (R-11, D-413: the event insert runs in a subtransaction, so a failing event write leaves a warning and no row while the command commits; F-013 E1 holds; RV5-004), proven with the local-only fault-injection hook.",
+    "justification": "T-043 is testable now that the contradiction is settled (RV5-004; RISK-015 closed). Size S.",
     "dependsOn": [
       "WP-004",
       "WP-028"
     ],
     "decisions": [
       "ADR-016",
-      "D-413",
-      "D-611"
+      "D-413"
     ],
     "boundaries": "measurement domain; fault hook never deployed (QG-10).",
     "expectedModules": [
@@ -2442,10 +2759,8 @@
       "T-043"
     ],
     "acceptance": [],
-    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
-    "risks": [
-      "RISK-015"
-    ],
+    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; backlog row with the evidence column filled.",
+    "risks": [],
     "rollback": "Revert the client commit; database changes go forward only: a new migration reverses the change (QG-10, ADR-019, `data-model.md` §6.3).",
     "docs": "Backlog row (`docs/backlog.md`, to be created by WP-014); `test-matrix.md` status of each listed test; traceability (AC → T → WP) kept by the coverage script (QG-24); `contracts.md` only if a contract changes (change-management.md).",
     "parallelizable": true,
@@ -2458,8 +2773,8 @@
     "featureIds": [
       "F-001"
     ],
-    "objective": "Apply the auth security parameters from WP-003 (code lifetime, attempt limits, session length) in `supabase/config.toml` and check that staging matches.",
-    "justification": "T-183 is blocked on these values (FLOW 06). Size S.",
+    "objective": "Apply the auth security parameters from WP-003 (code lifetime, attempt limits, session length) in `supabase/config.toml` (created by WP-024) and apply the same settings to the hosted staging and production projects by a named mechanism, a provider CLI command or a dashboard checklist, verified in FLOW 11 (RV4-021).",
+    "justification": "T-183 waits on these values, which WP-003 (a team package) decides; the WP-003 edge expresses that, so OPEN-404 is no longer listed as an external blocker (RV4-020). Size S.",
     "dependsOn": [
       "WP-026",
       "WP-003"
@@ -2470,38 +2785,41 @@
     ],
     "boundaries": "Configuration file and its test.",
     "expectedModules": [
-      "supabase/config.toml (to be created)"
+      "supabase/config.toml (changed)",
+      "docs/runbooks/hosted-auth-settings.md (to be created)"
     ],
     "contracts": [],
     "tests": [
       "T-183"
     ],
     "acceptance": [],
-    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.",
+    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; backlog row with the evidence column filled.",
     "risks": [],
     "rollback": "Revert the squash commit on `main`; no migration in this package.",
     "docs": "Backlog row (`docs/backlog.md`, to be created by WP-014); `test-matrix.md` status of each listed test; traceability (AC → T → WP) kept by the coverage script (QG-24); `contracts.md` only if a contract changes (change-management.md).",
     "parallelizable": true,
     "size": "S",
-    "blockedBy": [
-      "OPEN-404"
-    ]
+    "blockedBy": []
   },
   {
     "id": "WP-080",
-    "phase": 5,
+    "phase": 4,
     "featureIds": [],
-    "objective": "Staging and the deploy pipeline: provider project `staging`, GitHub environment `staging` with its secret, `deploy.yml` that deploys only after CI succeeds on the `main` tip and only that sha (migrations, then client), staging four-state checks, migration rehearsal, data-path inventory.",
-    "justification": "ADR-019 and FB `deploy.yml` pattern (ER §D, Configured; delivery trace deploy runs 48014578751, 48181916973). Size L: two workflows, environment setup, three staging tests.",
+    "objective": "Staging and the deploy pipeline as a walking skeleton (RV4-009): provider project `staging`, GitHub environment `staging` with its secret, `deploy.yml` that deploys only after CI succeeds on the `main` tip and only that sha (migrations, then client), a resume or health check of the staging project before S6 (RV4-014), staging four-state checks that grow as features land (T-011), migration rehearsal (T-205 passes vacuously with a recorded reason until production exists, D-715), data-path inventory, and a `workflow_dispatch` rollback input that accepts only a sha that is an ancestor of `main` with a recorded green `verify`, gated by the `production` environment approval (RV4-008). Where the staging client is served is decided in OD-3; recommended option (a): no hosted staging client, S6 serves the S4 build inside the runner against the staging backend (RV4-001).",
+    "justification": "ADR-019 and FB `deploy.yml` pattern (ER §D, Configured; delivery trace deploy runs 48014578751, 48181916973). Re-based on the platform packages so the first contact with a real provider project happens early and WP-080 leaves the critical path (RV4-009). Size L: two workflows, environment setup, three staging tests.",
     "dependsOn": [
-      "WP-070"
+      "WP-022",
+      "WP-024",
+      "WP-026",
+      "WP-029"
     ],
     "decisions": [
       "ADR-005",
       "ADR-018",
       "ADR-019",
       "OD-1",
-      "OD-3"
+      "OD-3",
+      "D-715"
     ],
     "boundaries": "Staging only; synthetic accounts only (D-601); no production job enabled.",
     "expectedModules": [
@@ -2528,7 +2846,11 @@
     "size": "L",
     "blockedBy": [
       "OD-1",
-      "OD-3"
+      "OD-3",
+      "OA-10",
+      "OA-01",
+      "OA-02",
+      "OA-03"
     ]
   },
   {
@@ -2537,7 +2859,7 @@
     "featureIds": [
       "F-001"
     ],
-    "objective": "Real email delivery of sign-in codes: production-grade sender on the chosen domain with tracking off, configured in the staging backend; delivery to a non-team mailbox.",
+    "objective": "Real email delivery of sign-in codes: production-grade sender on the chosen domain with tracking off, configured in the staging backend; delivery to a non-team mailbox; the hosted sign-in email templates (Romanian text, a code rather than a link) and the auth site URLs of staging and production, checked by a staging run that shows the Romanian code email (RV4-026); the test mailbox access for T-215 (RV4-003).",
     "justification": "ADR-007 sole sign-in method; ADR-008 rejects the built-in sender (team-only, 2 per hour). Size S.",
     "dependsOn": [
       "WP-080",
@@ -2548,7 +2870,9 @@
       "OD-2"
     ],
     "boundaries": "Provider settings; no credential in the repository (QG-12).",
-    "expectedModules": [],
+    "expectedModules": [
+      "supabase/templates/sign-in-code.html (to be created)"
+    ],
     "contracts": [],
     "tests": [
       "T-215"
@@ -2563,14 +2887,16 @@
     "parallelizable": true,
     "size": "S",
     "blockedBy": [
-      "OD-2"
+      "OD-2",
+      "OA-06",
+      "OA-08"
     ]
   },
   {
     "id": "WP-082",
     "phase": 5,
     "featureIds": [],
-    "objective": "Rollback rehearsals on staging: redeploy the previous sha and pass the smoke; reverse a deliberately faulty migration with a forward fix.",
+    "objective": "Rollback rehearsals on staging: redeploy the previous sha through the `workflow_dispatch` rollback input of WP-080 and pass the smoke (T-207); reverse a deliberately faulty migration with a forward fix.",
     "justification": "ADR-019 verification (FLOW 13 rehearsal); D-609. Size M.",
     "dependsOn": [
       "WP-080"
@@ -2608,7 +2934,8 @@
     "objective": "Privacy and legal implementation once OD-5 and OPEN-314 are decided: privacy notice link, retention periods in the purge job, operator account deletion and access-request export procedures on synthetic accounts.",
     "justification": "ADR-021, `legal-and-privacy.md` LEG-01..LEG-08; D-601 keeps every environment synthetic until then. Size M.",
     "dependsOn": [
-      "WP-026"
+      "WP-026",
+      "WP-003"
     ],
     "decisions": [
       "ADR-021",
@@ -2625,10 +2952,11 @@
     "contracts": [],
     "tests": [
       "T-189",
-      "T-190"
+      "T-190",
+      "T-227"
     ],
     "acceptance": [],
-    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled. Owner decision references cited.",
+    "evidence": "Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; backlog row with the evidence column filled. Owner decision references cited.",
     "risks": [
       "RISK-002",
       "RISK-020"
@@ -2639,14 +2967,15 @@
     "size": "M",
     "blockedBy": [
       "OD-5",
-      "OPEN-314"
+      "OPEN-314",
+      "OA-13"
     ]
   },
   {
     "id": "WP-084",
     "phase": 5,
     "featureIds": [],
-    "objective": "Release candidate and Gate F: previous-release contract tests, empty quarantine list, release notes, production configuration prepared, GitHub environment `production` with the owner as required reviewer, readiness checklist with run ids.",
+    "objective": "Release candidate and Gate F: previous-release contract tests, empty quarantine list, release notes, production configuration prepared, GitHub environment `production` with the owner as required reviewer, readiness checklist with run ids. T-204 passes vacuously with a recorded reason at the first release (D-715, RV4-022).",
     "justification": "APF FLOW 13 and Gate F; QG-10 (T-204), QG-19, QG-20. Size M.",
     "dependsOn": [
       "WP-071",
@@ -2661,11 +2990,17 @@
       "WP-085",
       "WP-086",
       "WP-053",
-      "WP-062"
+      "WP-062",
+      "WP-070",
+      "WP-087",
+      "WP-065"
     ],
     "decisions": [
       "ADR-019",
-      "D-609"
+      "D-609",
+      "D-715",
+      "D-711",
+      "D-712"
     ],
     "boundaries": "No production deployment (WP-090); no expenditure beyond the owner's decisions.",
     "expectedModules": [
@@ -2691,7 +3026,8 @@
       "OD-2",
       "OD-3",
       "OD-4",
-      "OD-5"
+      "OD-5",
+      "OA-11"
     ]
   },
   {
@@ -2704,7 +3040,8 @@
     "justification": "ADR-002 verification; S8 blocks Gate F; RISK-006, UI-D20. Size S.",
     "dependsOn": [
       "WP-043",
-      "WP-072"
+      "WP-072",
+      "WP-029"
     ],
     "decisions": [
       "ADR-002",
@@ -2725,16 +3062,19 @@
     "docs": "Release checklist (`environments-and-operations.md` §10); backlog row; ADR revision if a decision changed.",
     "parallelizable": true,
     "size": "S",
-    "blockedBy": []
+    "blockedBy": [
+      "OA-14"
+    ]
   },
   {
     "id": "WP-086",
     "phase": 5,
     "featureIds": [],
-    "objective": "Backup and restore rehearsal on staging by the method chosen in OD-4 (`environments-and-operations.md` §9).",
+    "objective": "Backup and restore rehearsal on staging by the method chosen in OD-4 (`environments-and-operations.md` §9), plus a restore from a pre-migration dump made by WP-087 (RV4-002). Whether staging gets paid provider backups for this rehearsal is part of OD-4 (RV4-015); without them the provider-backup restore path is first exercised in production.",
     "justification": "ADR-020; RISK-001. Size S.",
     "dependsOn": [
-      "WP-080"
+      "WP-080",
+      "WP-087"
     ],
     "decisions": [
       "ADR-020",
@@ -2755,6 +3095,39 @@
     ],
     "rollback": "Not applicable (rehearsal).",
     "docs": "Release checklist (`environments-and-operations.md` §10); backlog row; ADR revision if a decision changed.",
+    "parallelizable": true,
+    "size": "S",
+    "blockedBy": [
+      "OD-4",
+      "OA-09"
+    ]
+  },
+  {
+    "id": "WP-087",
+    "phase": 5,
+    "featureIds": [],
+    "objective": "Pre-migration dump (RV4-002) as the owner-run runbook OA-07 of `environments-and-operations.md` §11 (ADR-020): write `docs/runbooks/pre-migration-dump.md` from it, add the release-checklist row that records only the file name and SHA-256, and rehearse it once on staging with synthetic data, restored in WP-086. The dump runs from the operator machine with the storage chosen in OD-4, never in CI (QG-14).",
+    "justification": "WP-090 requires a dump reference and no package turned the OA-07 runbook into a rehearsed, documented step. Size S.",
+    "dependsOn": [
+      "WP-080"
+    ],
+    "decisions": [
+      "ADR-020",
+      "OD-4"
+    ],
+    "boundaries": "No production data in CI artifacts or logs (QG-14); the dump file never enters the repository, CI or logs; only its name and hash are recorded (OA-07).",
+    "expectedModules": [
+      "docs/runbooks/pre-migration-dump.md (to be created)"
+    ],
+    "contracts": [],
+    "tests": [],
+    "acceptance": [],
+    "evidence": "A staging dump made by the documented step, its file name and SHA-256 in the checklist row, and a restore from it in WP-086.",
+    "risks": [
+      "RISK-001"
+    ],
+    "rollback": "Revert the squash commit on `main`; no migration in this package.",
+    "docs": "Backlog row (`docs/backlog.md`, to be created by WP-014); `test-matrix.md` status of each listed test; traceability (AC → T → WP) kept by the coverage script (QG-24); `contracts.md` only if a contract changes (change-management.md).",
     "parallelizable": true,
     "size": "S",
     "blockedBy": [
@@ -2780,7 +3153,7 @@
       "OD-4",
       "D-609"
     ],
-    "boundaries": "Approved scope only; synthetic production accounts; real participant data only after WP-083 and WP-092.",
+    "boundaries": "Approved scope only; synthetic production accounts; real participant data only after WP-083 and WP-092. A failure to reach the smoke mailbox is reported and retried, never a rollback trigger (RV4-003); smoke accounts are flagged synthetic and excluded from pilot evidence by filtering `readPilotEvents` to the frozen roster (RV4-024).",
     "expectedModules": [
       ".github/workflows/uptime.yml (to be created)",
       "e2e/production-smoke.spec.ts (to be created)"
@@ -2810,7 +3183,15 @@
       "OD-1",
       "OD-2",
       "OD-3",
-      "OD-4"
+      "OD-4",
+      "OA-01",
+      "OA-02",
+      "OA-03",
+      "OA-04",
+      "OA-07",
+      "OA-08",
+      "OA-09",
+      "OA-15"
     ]
   },
   {
@@ -2821,7 +3202,7 @@
       "F-018",
       "F-060"
     ],
-    "objective": "Pilot readiness and measurement evidence: frozen roster, kickoff and zone (OPEN-321), metric definitions (OPEN-316), moderated timing of resume-last-set, export opened in the participants' spreadsheet tools.",
+    "objective": "Pilot readiness and measurement evidence: frozen roster, kickoff and zone (OPEN-321), metric definitions (OPEN-316), moderated timing of resume-last-set, export opened in the participants' spreadsheet tools. Pilot evidence counts roster accounts only; synthetic and smoke accounts are excluded (RV4-024).",
     "justification": "AC-F018-07 and AC-F060-04 are pilot observations (S9, never merge-blocking); they need real participants, so OD-5 and OPEN-321 gate them. Size M.",
     "dependsOn": [
       "WP-090",
@@ -2864,7 +3245,9 @@
       "OD-5",
       "OPEN-304",
       "OPEN-312",
-      "OPEN-321"
+      "OPEN-316",
+      "OPEN-321",
+      "OA-16"
     ]
   }
 ]

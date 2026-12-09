@@ -2,11 +2,17 @@
 
 - Stage: RUN FLOW 05, run 2026-12-08. Baseline sha256 `296dccef…bc0c7`. Routes and shell: `navigation.md`. Tokens and
   controls: `design-system.md`. Component contracts: `components.md`. Tests: `ui-tests.md`.
-- Scope: screens for the 26 eligible features only. Deferred, conditional and blocked features have no screen.
-- **Use-case names are provisional** (FLOW 04 contracts were written in parallel); entity names follow
+- Scope: screens for the 27 eligible features only (26 at FLOW 05, plus F-090 "Trainer reads an authorized client journal",
+  added by FLOW 09 RV1-001 and served by SCR-030, SCR-042, SCR-044 and SCR-045). Deferred, conditional and blocked
+  features have no screen.
+- **Use-case names follow `docs/flow-04/contracts.md`** since the FLOW 09 revision (the `contracts.md` name wins, review
+  pass 2 "Name reconciliation"; the four calls FLOW 05 needed and FLOW 04 lacked were added there as C-CO-12, C-ST-25, C-ST-26 and C-TR-09); entity
+  names follow
   `docs/flow-04/domains.md` (`FoodEntry`, `WorkoutSession`, `PerformedSet`, `WorkoutDraft`, `Invitation`,
-  `Relationship`, `CategoryGrant`, `SessionNote`, `SessionComment`, `PreparationNote`, `ImportBatch`, …). FLOW 09
-  reconciles name drift.
+  `Relationship`, `CategoryGrant`, `SessionNote`, `SessionComment`, `PreparationNote`, `ImportBatch`, …).
+- **Revision 2026-12-09 (FLOW 09).** Corrections from review passes 2, 3 and 5 (RV3-001..RV3-032, RV2-003, RV2-016,
+  RV2-017, RV2-018, RV2-026, RV2-027, RV2-028, RV5-003) are applied in place; the list of changes is in
+  _Revision 2026-12-09 (FLOW 09)_ before the copy register and in `docs/flow-09/corrections-B.md`.
 
 ## Conventions
 
@@ -24,6 +30,10 @@
   copy, and is not in the key table.
 - **State ownership** names one of: _local_ (component state), _server query_ (TanStack Query key, ADR-011), _URL_
   (path or query parameter), _device_ (IndexedDB draft store, ADR-010).
+- **Unconfirmed writes (FLOW 09 RV3-016).** Every server write that carries an operation id has an _Unconfirmed_
+  state, even where a screen below writes "Partial — n/a": a timeout shows `k:state.unconfirmed` and
+  `k:action.retry`, the retry sends the same operation id with the same payload (BR-019), the input stays read-only
+  until a definitive answer, and leaving asks first (SCR-012 pattern). Reads that time out show the Error state.
 - **Save-status vocabulary** (shared, `CMP-023`): `k:state.saving` "Se salvează…" (Saving…) [P];
   `k:state.unconfirmed` "Neconfirmat încă" (Not yet confirmed) [P]; `k:state.savedOnDevice` "Salvat pe acest dispozitiv"
   (Saved on this device) [P]; `k:action.retry` "Încearcă din nou" (Try again) [P].
@@ -33,6 +43,8 @@
   "Anulează ștergerea" (Undo delete) [P]; `k:action.continue` "Continuă" (Continue) [P]; `k:state.loading` "Se încarcă…"
   (Loading…) [P]; `k:error.generic` "Ceva nu a funcționat. Încearcă din nou." (Something went wrong. Try again.) [P];
   `k:error.offlineWrite` "Fără conexiune. Modificarea nu a fost trimisă." (No connection. The change was not sent.) [P];
+  `k:error.offlineAction` "Fără conexiune. Încearcă din nou când ai internet." (No connection. Try again when you are
+  online.) [P] for requests that change nothing (sign-in code, invitation code lookup; RV3-028);
   `k:error.denied` "Nu mai ai acces la aceste date." (You no longer have access to this data.) [P];
   `k:banner.offline` "Fără conexiune — se afișează ultimele date încărcate" (Offline — showing last loaded data) [P];
   `k:conflict.title` "Între timp, înregistrarea a fost modificată. Modificarea ta nu a fost salvată." (Meanwhile, the
@@ -73,17 +85,17 @@
 | SCR-027 | Personal reminder | dialog | strength | F-056 | dialog |
 | SCR-028 | Rename exercise | dialog | strength | F-007 | dialog |
 | SCR-029 | Continue or discard | dialog | strength | F-008 | dialog |
-| SCR-030 | Connections | `/conexiuni` | consent | F-020, F-021, F-067 | page |
-| SCR-031 | Invitation code | `/invitatie` | consent | F-020 | page |
-| SCR-032 | Invitation | `/invitatie/:token` | consent | F-001, F-002, F-020 | page |
+| SCR-030 | Connections | `/conexiuni` | consent | F-020, F-021, F-067, F-090 | page |
+| SCR-031 | Invitation code | `/invitatie` (no fragment) | consent | F-020 | page |
+| SCR-032 | Invitation | `/invitatie#<token>` (fragment; RV3-001) | consent | F-001, F-002, F-020 | page |
 | SCR-033 | Sharing with a trainer | `/conexiuni/antrenor/:relatieId` | consent | F-002, F-021 | page |
 | SCR-034 | Confirm sharing change | dialog | consent | F-021 | dialog |
 | SCR-040 | Invite a client | `/conexiuni/invita` | consent | F-020 | page |
 | SCR-041 | Pending invitations | `/conexiuni/invitatii` | consent | F-020, F-067 | page |
-| SCR-042 | Client page | `/conexiuni/client/:relatieId` | coaching | F-020, F-021, F-068 | page |
+| SCR-042 | Client page | `/conexiuni/client/:relatieId` | app (F-090; consent header, strength list, coaching slot) | F-020, F-021, F-068, F-090 | page |
 | SCR-043 | Preparation note | dialog | coaching | F-068 | dialog |
-| SCR-044 | Client session (trainer) | `/conexiuni/client/:relatieId/sesiune/:sesiuneId` | coaching (strength read components) | F-021, F-022, F-048, F-056, F-069 | page |
-| SCR-045 | Client food day (trainer) | `/conexiuni/client/:relatieId/mancare/:data` | food | F-003, F-017, F-021 | page |
+| SCR-044 | Client session (trainer) | `/conexiuni/client/:relatieId/sesiune/:sesiuneId` | app (F-090; strength read view, coaching slot) | F-021, F-022, F-048, F-056, F-069, F-090 | page |
+| SCR-045 | Client food day (trainer) | `/conexiuni/client/:relatieId/mancare/:data` | food | F-003, F-017, F-021, F-090 | page |
 | SCR-050 | Import 1/5 file and format | `/cont/import` | transfer | F-023 | page |
 | SCR-051 | Import 2/5 columns | `/cont/import/coloane` | transfer | F-023 | page |
 | SCR-052 | Import 3/5 exercises | `/cont/import/exercitii` | transfer | F-023 | page |
@@ -100,7 +112,8 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 
 - **Objective:** create an account or sign in with an email one-time code (ADR-007); sign-up and sign-in are one step.
 - **Features:** F-001. **Route:** RT-02. **Entry points:** first launch; signed-out visit to any route; invitation link
-  while signed out (`?next=/invitatie/<token>`); session expiry; "Ieși din cont".
+  while signed out (`?next=/invitatie`; the token stays in the URL fragment and tab session storage, never in `next`,
+  RV3-001); session expiry; "Ieși din cont".
 - **Layout:**
 
 ```text
@@ -109,7 +122,7 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 │ [CMP-004 banner: expired]    │
 │ h1 Intră în cont sau         │
 │    creează unul              │
-│ (invitation context line)    │  shown when next = /invitatie/…
+│ (invitation context line)    │  shown when next = /invitatie
 │ ┌ CMP-060 SignInForm ──────┐ │
 │ │ step email:              │ │
 │ │  Adresa de e-mail [____] │ │  CMP-011
@@ -120,11 +133,14 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 │ │  [ Intră în cont ]       │ │
 │ │  Trimite alt cod · Schimbă adresa │
 │ └──────────────────────────┘ │
+│ Am un cod de invitație       │  text link (RV3-013)
 └──────────────────────────────┘
 ```
 
 - **Components:** CMP-002, CMP-004, CMP-060 SignInForm, CMP-010, CMP-011, CMP-018.
-- **Data dependencies:** `requestSignInCode(email)`, `verifySignInCode(email, code)`, `getCurrentAccount()` (identity).
+- **Data dependencies:** `requestSignInCode({ email })` (C-ID-01), `verifySignInCode({ email, code })` (C-ID-02),
+  `restoreSession()` (C-ID-03), `getMyProfile()` (C-ID-05) (identity). A pending invitation secret, when present, is
+  held in tab session storage by consent (`readInvitationSecret`, C-CO-11), never in `next` (RV3-001).
 - **State ownership:** local — step (`email` | `code`), email, code, pending, error kind; URL — `next`; server — session
   is held by the backend SDK in `src/platform/backend` (ADR-007), never in component state.
 - **Actions and interactions:** type email → `k:auth.sendCode` "Trimite codul" (Send the code) [P] → step code with
@@ -132,11 +148,13 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
   `k:auth.verify` "Intră în cont" (Sign in) [P] → navigate to `next` if valid (navigation.md § 8) else `/jurnal`
   (replace). `k:auth.resend` "Trimite alt cod" (Send another code) [P] calls `requestSignInCode` again;
   `k:auth.changeEmail` "Schimbă adresa" (Change the address) [P] returns to step email with the email kept.
+  `k:conn.haveCode` "Am un cod de invitație" (text link, RV3-013) sets `next=/invitatie`, so a person invited by code
+  reaches SCR-031 right after sign-in (J-01 step 1).
 - **Validation:** email syntax checked locally before sending (`k:auth.email.invalid` "Scrie o adresă de e-mail
   validă." (Enter a valid email address.) [P]); code non-empty digits; code length is a provider setting decided in
   FLOW 11 and is **not** enforced in the UI (no invented length).
-- **Outcomes:** signed in; a new account lands on an empty journal (AC-F001-01); with `next=/invitatie/<token>` the
-  invitation opens (AC-F001-04). A draft of the same account returns (F-001 E2); a draft of another account stays
+- **Outcomes:** signed in; a new account lands on an empty journal (AC-F001-01); with `next=/invitatie` and a held invitation secret the
+  invitation opens (AC-F001-04) from the secret held in session storage. A draft of the same account returns (F-001 E2); a draft of another account stays
   hidden.
 - **Copy:** `k:auth.title` "Intră în cont sau creează unul" (Sign in or create an account) [P]; `k:auth.email.label`
   "Adresa de e-mail" (Email address) [P]; `k:auth.code.label` "Codul primit pe e-mail" (The code you received by email)
@@ -149,7 +167,7 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 | Empty | Step email with an empty field and the title |
 | Error | Wrong or expired code: `k:auth.failed` "Autentificarea a eșuat." (Sign-in failed.) [P] — no hint whether the email has an account (F-001 E1). Rate limited: `k:auth.tooMany` "Prea multe încercări. Încearcă mai târziu." (Too many attempts. Try later.) [P]. Other: `k:error.generic` |
 | Partial | Code sent but the page was reloaded: step email again with the email kept in session storage for this tab only |
-| Offline | `k:banner.offline`; "Trimite codul" shows `k:error.offlineWrite` |
+| Offline | `k:banner.offline`; "Trimite codul" shows `k:error.offlineAction` (RV3-028) |
 | Expired session | `k:auth.expired` "Sesiunea a expirat. Intră din nou în cont." (Your session expired. Sign in again.) [P] in the banner |
 
 - **Accessibility:** `form` with `aria-labelledby` the `h1`; email `type=email autocomplete=email`; code
@@ -166,6 +184,9 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
   - UIAC-SCR001-03: Given `next=https://evil.example/`, When sign-in succeeds, Then the app opens `/jurnal`.
   - UIAC-SCR001-04: Given a new account, When sign-in succeeds, Then no questionnaire, profile or goal step appears
     before SCR-010 (J-01).
+  - UIAC-SCR001-05: Given a signed-out visitor at 390 and 1280 px, When SCR-001 shows, Then the link "Am un cod de
+    invitație" is found; When it is followed and sign-in succeeds, Then the heading "Cod de invitație" (SCR-031) is
+    shown (RV3-013).
 
 ## SCR-002 Account
 
@@ -177,7 +198,7 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 ```text
 ┌──────────────────────────────┐
 │ h1 Cont                      │
-│ Conectat ca ana@exemplu.ro   │
+│ Cont: ana@exemplu.ro         │
 │ ┌ CMP-061 AccountPanel ────┐ │
 │ │ > Importă dintr-o foaie  │ │ CMP-021 ListRow → SCR-050  (F-023 enabled)
 │ │   de calcul (CSV)        │ │
@@ -189,7 +210,8 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 ```
 
 - **Components:** CMP-061, CMP-021, CMP-010, CMP-013.
-- **Data dependencies:** `getCurrentAccount()`; `signOut()`; `getActiveDraft()` (strength, device) to warn.
+- **Data dependencies:** `getMyProfile()` (C-ID-05); `signOut()` (C-ID-04); `recoverDraft(accountId)` (C-ST-06, strength,
+  device) to warn.
 - **State ownership:** server query `['account']`; device — draft presence.
 - **Actions:** `k:account.import` "Importă dintr-o foaie de calcul (CSV)" (Import from a spreadsheet, CSV) [P];
   `k:account.export` "Exportă antrenamentele mele (CSV)" (Export my workouts, CSV) [P]; `k:account.signOut` "Ieși din
@@ -199,46 +221,53 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 - **Validation:** none.
 - **Outcomes:** sign out clears the server-query cache (no journal data remains in memory, ADR-011) and opens SCR-001;
   the device draft is kept (F-001 E2).
-- **Copy:** `k:account.title` "Cont" (Account) [P]; `k:account.signedInAs` "Conectat ca {email}" (Signed in as {email})
-  [P].
+- **Copy:** `k:account.title` "Cont" (Account) [P]; `k:account.signedInAs` "Cont: {email}" (Account: {email})
+  [P] (gender-neutral, RV3-027).
 - **States:** Loading — email line shows `k:state.loading`; Empty — n/a; Error — `k:error.generic` with retry; Partial —
   rows for features not enabled are absent (ADR-015); Offline — banner; sign out still works locally and shows SCR-001.
 - **Accessibility:** a `nav` list with `aria-label` = `k:account.title`; rows are links; sign out is a button.
 - **Responsive:** single column at both widths.
 - **Proves:** — (entry screen).
 - **UIAC:**
-  - UIAC-SCR002-01: Given a signed-in account, When "Cont" is opened, Then "Conectat ca {email}", the import link and the
+  - UIAC-SCR002-01: Given a signed-in account, When "Cont" is opened, Then "Cont: {email}", the import link and the
     export link are found by role and name.
   - UIAC-SCR002-02: Given a draft on the device, When "Ieși din cont" is pressed, Then the draft warning dialog appears,
     and after confirming, the draft is still in the device store.
 
 ## SCR-003 Page not found
 
-- **Objective:** a safe end for unknown, disabled or unauthorized-by-capability routes (UI-D01).
-- **Route:** RT-04. **Entry:** any unmatched path; trainer routes without the capability; invalid `:data` / `:luna`.
+- **Objective:** a safe end for unknown or disabled routes (UI-D01 as revised by FLOW 09 RV3-009: there is no
+  capability gate).
+- **Route:** RT-04. **Entry:** any unmatched path; a route whose feature is not enabled; invalid `:data` / `:luna`.
+- **Shell (RV3-030):** a signed-in visitor sees SCR-003 inside the full shell, with the navigation and "Cont"; only a
+  signed-out visitor gets the shell without navigation.
 - **Layout:** `h1` `k:notFound.title` "Pagina nu există." (This page does not exist.) [P] and a link
   `k:notFound.home` "Mergi la jurnal" (Go to the journal) [P] (signed out: `k:nav.signIn` "Intră în cont" (Sign in)
   [P]).
 - **Components:** CMP-019 EmptyState, CMP-010. **Data:** none. **State:** none. **States:** static only.
 - **Accessibility:** focus on the `h1`. **Responsive:** centred text.
 - **UIAC:**
-  - UIAC-SCR003-01: Given `canInvite` false (ADR-007 variant, UI-D01), When `/conexiuni/invita` is opened, Then "Pagina
-    nu există." is shown and no invitation form exists.
+  - UIAC-SCR003-01: **Retired 2026-12-09 (FLOW 09 RV3-009).** It tested a `canInvite` capability gate that FLOW 04
+    removed (D-414, D-318 kept); no trainer route is gated by a capability. Not assigned to any work package.
   - UIAC-SCR003-02: Given `/mancare/2026-13-40`, When opened, Then "Pagina nu există." is shown.
+  - UIAC-SCR003-03: Given a signed-in account on `/nu-exista`, When SCR-003 shows, Then "Pagina nu există." and the
+    navigation landmark with its 4 links are found (RV3-030).
 
 ---
 
 ## SCR-010 Journal today
 
-- **Objective:** the landing screen; today's food and workout at a glance with the two first actions (J-01 step 3), the
-  workout in progress first after a return (J-04), and the connection banner after accepting an invitation (J-01 step 4).
+- **Objective:** the landing screen; today's food and workout at a glance with the two first actions (J-01 step 3) and
+  the connection banner after accepting an invitation (J-01 step 4). A launch with a recoverable draft does not stop
+  here: it opens SCR-021 directly (UI-D23, F-019 step 1, RV3-008).
 - **Features:** F-017, F-018, F-019, F-020 (banner). **Route:** RT-05. **Entry:** sign-in; nav "Jurnal"; after accept or
   decline (SCR-032).
 - **Layout:**
 
 ```text
 ┌──────────────────────────────┐
-│ h1 Jurnal          marți, 8 dec. │
+│ h1 Jurnal                    │
+│ marți, 8 dec.                │ p, not part of the h1 (RV3-022)
 │ [CMP-169 ConnectedBanner]    │ only right after acceptance, dismissible
 │ ┌ section Mâncare ─────────┐ │
 │ │ CMP-100 DayTotals (today)│ │ or "Nicio intrare azi."
@@ -246,7 +275,7 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 │ │ > Vezi ziua              │ │ link SCR-011
 │ └──────────────────────────┘ │
 │ ┌ section Antrenament ─────┐ │
-│ │ CMP-134 WorkoutStartCard │ │ "Începe antrenamentul" | "Continuă antrenamentul"
+│ │ CMP-134 WorkoutStartCard │ │ "Începe antrenamentul" | "Continuă antrenamentul" | "Antrenament neconfirmat"
 │ │ last: 7 dec. · 3 seturi  │ │
 │ └──────────────────────────┘ │
 └──────────────────────────────┘
@@ -254,13 +283,16 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 ```
 
 - **Components:** CMP-100, CMP-104, CMP-134, CMP-169, CMP-135 (via SCR-029), CMP-020.
-- **Data dependencies:** `getFoodDay(today)` (food), `getActiveDraft()` (strength, device), `listSessions({limit:1})`
-  (strength), `listMyTrainers()` (consent, only to render the banner after acceptance).
+- **Data dependencies:** `getFoodDay({ date: today })` → `{ entries; totals }` (C-FO-06) with `formatDayTotals` (C-FO-11)
+  (food); `recoverDraft(accountId)` (C-ST-06, device; draft status `active | unconfirmed | unreadable`, RV3-003);
+  `listSessions({})` (C-ST-12; the newest confirmed session only); the connection banner is a slot filled by consent
+  (WP-058) from `listMyConnections()` (C-CO-07), only after acceptance (RV4-018).
 - **State ownership:** server queries `['food','day',date]`, `['strength','sessions']`; device — draft; local — banner
   dismissed; URL — none. The banner is shown only when SCR-032 navigates here with router state `{acceptedRelationshipId}`.
 - **Actions:** `k:journal.addFood` "Adaugă mâncare" (Add food) [P] opens CMP-104 with `k:food.add.label` "Introdu
   valorile de pe etichetă" (Enter label values) [P] → SCR-012 and `k:food.add.energyOnly` "Doar energie" (Energy only)
-  [P] → SCR-013; `k:journal.startWorkout` "Începe antrenamentul" (Start workout) [P] → `startWorkout()` → SCR-021;
+  [P] → SCR-013; `k:journal.startWorkout` "Începe antrenamentul" (Start workout) [P] → `startWorkout({ today; zone })`
+  (C-ST-04) → SCR-021;
   `k:journal.resumeWorkout` "Continuă antrenamentul" (Continue the workout) [P] → SCR-021; `k:journal.seeDay` "Vezi ziua"
   (See the day) [P] → SCR-011.
 - **Validation:** BR-022 — start when a draft exists opens SCR-029 instead (AC-F008-04).
@@ -268,8 +300,8 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 - **Copy:** `k:journal.title` "Jurnal" (Journal) [B:873]; `k:journal.food.heading` "Mâncare" (Food) [P];
   `k:journal.workout.heading` "Antrenament" (Workout) [P]; `k:journal.food.empty` "Nicio intrare azi." (No entries
   today.) [P]; `k:journal.lastSession` "Ultimul: {date} · {sets}" (Last: {date} · {sets}) [P];
-  `k:journal.connected` "Conectat cu {trainer} · Partajat: {categories}" (Connected with {trainer} · Shared:
-  {categories}) [P]; `k:category.none` "nimic" (nothing) [P]; `k:category.workouts` "antrenamente" (workouts) [P];
+  `k:journal.connected` "Conexiune cu {trainer} · Partajat: {categories}" (Connection with {trainer} · Shared:
+  {categories}) [P] (gender-neutral, RV3-027); `k:category.none` "nimic" (nothing) [P]; `k:category.workouts` "antrenamente" (workouts) [P];
   `k:category.food` "jurnalul de mâncare" (the food journal) [P].
 - **States:**
 
@@ -279,11 +311,12 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 | Empty (new account) | "Nicio intrare azi." with "Adaugă mâncare"; workout card with "Începe antrenamentul" and no "Ultimul" line — no numbers shown (AC-F017-05 pattern) |
 | Error | The failing section shows `k:error.generic` + "Încearcă din nou"; the other section stays usable |
 | Partial | Draft present but the last-session query failed: the card shows "Continuă antrenamentul" only |
-| Offline | Banner; last loaded totals; starting a workout works offline (draft on device, D-316) |
+| Unconfirmed finish (RV3-003) | The card shows `k:workouts.unconfirmedCard` "Antrenament neconfirmat" (Unconfirmed workout) [P] with "Încearcă din nou" (same operation id) and `k:workouts.unconfirmedStartBlocked` "Poți începe alt antrenament după ce acesta este confirmat." (You can start another workout once this one is confirmed.) [P]; neither "Începe antrenamentul" nor "Continuă antrenamentul" is offered (UI-D21) |
+| Offline | Banner; last loaded totals; a workout can be started offline with exercises already on the device (draft, D-316); a new exercise cannot be created offline, so a new account's first workout needs a connection (`k:picker.offlineCreate`, RV3-019) |
 | Draft unreadable | Workout card shows `k:workouts.draftUnreadable` (defined on SCR-020) |
 
-- **Accessibility:** two `section`s with `h2` headings; the date is in the `h1` as visible text after the title
-  (`h1` = "Jurnal", subtitle `p`); the banner is `role=status`.
+- **Accessibility:** two `section`s with `h2` headings; `h1` = "Jurnal" and the date is a separate `p` after it
+  (RV3-022); the banner is `role=status`.
 - **Responsive:** 390 px stacked; 1280 px two panes.
 - **Proves:** AC-F001-01, AC-F001-02 (relaunch shows SCR-010, not SCR-001), AC-F008-04 (via SCR-029).
 - **UIAC:**
@@ -291,8 +324,10 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
     antrenamentul" are found as buttons and no "0 kcal" text exists.
   - UIAC-SCR010-02: Given a draft on the device, When SCR-010 opens, Then "Continuă antrenamentul" is shown and "Începe
     antrenamentul" is not.
-  - UIAC-SCR010-03: Given acceptance with workouts ticked for trainer Alex, When SCR-010 opens, Then "Conectat cu Alex ·
+  - UIAC-SCR010-03: Given acceptance with workouts ticked for trainer Alex, When SCR-010 opens, Then "Conexiune cu Alex ·
     Partajat: antrenamente" is shown as a status.
+  - UIAC-SCR010-04: Given a draft whose finish is unconfirmed, When SCR-010 opens, Then "Antrenament neconfirmat" and
+    "Încearcă din nou" are found and neither "Începe antrenamentul" nor "Continuă antrenamentul" exists (RV3-003).
 
 ## SCR-011 Food day
 
@@ -321,9 +356,10 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 ```
 
 - **Components:** CMP-022, CMP-100, CMP-101, CMP-104, CMP-026, CMP-029, CMP-013, CMP-015, CMP-019, CMP-020.
-- **Data dependencies:** `getFoodDay(date)` → `JournalDay` (entries with `journal_date = date`, totals per unit computed
-  by the food model `dayTotals` from unrounded values, BR-012/BR-006); `deleteFoodEntry(id, operationId)`;
-  `restoreFoodEntry(id, operationId)` (Undo).
+- **Data dependencies:** `getFoodDay({ date })` → `{ entries; totals: DayTotals }` (C-FO-06; entries with
+  `journal_date = date`; totals per unit from the server view `food_day_totals` over unrounded values, BR-012/BR-006,
+  RV2-026) and `formatDayTotals` (C-FO-11); `deleteFoodEntry({ entryId; baseRevision })` (C-FO-03);
+  `undoDeleteFoodEntry({ entryId; baseRevision })` (C-FO-04, Undo).
 - **State ownership:** URL `:data`; server query `['food','day',date]` (invalidated by saves, deletes, date changes for
   both old and new dates); local — the pending Undo token.
 - **Actions:** previous/next day (`k:date.prevDay` "Ziua anterioară" (Previous day) [P], `k:date.nextDay` "Ziua
@@ -338,7 +374,7 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
   `k:food.day.totalKj` "Energie înregistrată {kj} kJ" (Logged energy {kj} kJ) [P]; `k:food.entries` "{n} intrare |
   {n} intrări | {n} de intrări" (n entries, plural forms one, few, other) [P]; `k:food.day.empty` "Nicio intrare" (No
   entries) [P]; `k:food.entry.unnamed` "Fără denumire" (No name) [P]; `k:food.entry.energyOnly` "doar energie" (energy
-  only) [P]; an unconfirmed entry carries `k:state.unconfirmed`.
+  only) [P].
 - **Count rule:** the `{entries}` count covers entries of both units; when the day has only kJ entries the first line is
   "Energie înregistrată {kj} kJ · {entries} · acoperire neconfirmată" — key `k:food.day.totalKjOnly` "Energie
   înregistrată {kj} kJ · {entries} · acoperire neconfirmată" (Logged energy {kj} kJ · {entries} · coverage not
@@ -350,7 +386,7 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 | Loading | DateStepper active; totals and list show CMP-020 skeletons |
 | Empty | "Nicio intrare" and **no** total line, no "0 kcal" (BR-012, AC-F017-05); "Adaugă mâncare" stays |
 | Error | `k:error.generic` + "Încearcă din nou" in place of the list; the stepper still works |
-| Partial | An entry whose save is unconfirmed (from SCR-012) shows the tag "Neconfirmat încă" and is **not** counted in the total until confirmed |
+| Partial | n/a: an unconfirmed save stays on SCR-012 or SCR-013, which navigate only after confirmation, so this list holds server-confirmed entries only (RV3-005) |
 | Offline | Banner "Fără conexiune — se afișează ultimele date încărcate"; the last loaded day stays visible; delete and edit show `k:error.offlineWrite`; days never loaded show `k:food.day.offlineNotLoaded` "Ziua aceasta nu a fost încărcată înainte. Revino când ai conexiune." (This day was not loaded before. Come back when you are online.) [P] (F-017 E2) |
 
 - **Accessibility:** the stepper buttons have names "Ziua anterioară"/"Ziua următoare"; the date heading is an `h2`
@@ -411,11 +447,13 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 
 - **Components:** CMP-102 (with CMP-103), CMP-011, CMP-014, CMP-016, CMP-017, CMP-018, CMP-023, CMP-024 (edit
   conflict), CMP-010, CMP-013 (discard).
-- **Data dependencies:** food model `computePortionEnergy(inputs)` (BR-001, unrounded decimal) and
-  `validateLabelEntry(inputs)` (BR-001..BR-005) — pure, imported from `food/index.ts`; `formatEnergy` (BR-006 display
-  rounding, half away from zero); `getFoodEntry(id)` (edit, copy source, replace source); `saveFoodEntry({…, route,
-  journalDate, copiedFrom?, operationId, baseRevision?, elapsedMs?})`;
-  `replaceEnergyOnlyEntry(energyOnlyId, detailedEntry, operationId)` (one server operation, F-033 A1).
+- **Data dependencies:** food model `computePortionEnergy` (C-FO-09; BR-001, unrounded decimal) and
+  `validateFoodEntryInput` (C-FO-10; BR-001..BR-005) — pure, imported from `food/index.ts`; `formatEnergy` (C-FO-11;
+  BR-006 display rounding, half away from zero); `getFoodEntry({ entryId })` (C-FO-07; edit, copy source, replace
+  source); `prefillCopy` (C-FO-12, copy mode); `saveFoodEntry(FoodEntryInput)` (C-FO-01; new and copy; `journalDate`,
+  `copiedFrom?`, `elapsedMs?` in the input); `reviseFoodEntry({ entryId; baseRevision; input })` (C-FO-02; edit, base
+  revision required, RV2-003); `replaceEnergyOnlyEntry({ entryId; baseRevision; input })` (C-FO-05; one server
+  operation, F-033 A1). The operation id is passed through `runCommand` (C-PL-01).
 - **State ownership:** local — every field, `operationId` (generated once per intended save and kept across retries,
   BR-019), `formOpenedAt` (`performance.now()` at mount, for AC-F014-07), dirty flag; URL — mode (`?copiaza`,
   `?inlocuieste`, `:id`), `?data`; server query — source entry for edit/copy/replace.
@@ -466,8 +504,8 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 | Loading | Edit/copy/replace: fields disabled with CMP-020 until the source arrives; new: no loading |
 | Empty | New: all fields empty except prep state "nespecificată pe etichetă" and date = today; preview shows "Completează valorile ca să vezi energia." |
 | Error | Field errors (table above); server rejection (validation) shows the server message key next to the button and returns to editing (SM-4 row 8); edit conflict (stale revision) shows CMP-024 with "Valoarea actuală" and "Modificarea ta" side by side and "Aplică din nou modificarea mea" / "Renunță la modificarea mea" (D-344) |
-| Partial | Timeout: "Intrarea nu este confirmată încă. Valorile sunt păstrate." + "Încearcă din nou" (same operation id, BR-019); the form stays filled (F-014 failure recovery) |
-| Offline | Banner; save shows `k:error.offlineWrite`; values kept; source loading for edit fails with `k:food.day.offlineNotLoaded` if never loaded |
+| Partial | Timeout: "Intrarea nu este confirmată încă. Valorile sunt păstrate." + "Încearcă din nou" (same operation id, BR-019); the form stays filled and read-only until an answer (F-014 failure recovery). Leaving in this state does **not** show the discard prompt: it shows `k:food.form.leaveUnconfirmed` "Intrarea poate fi deja salvată. Verifică ziua înainte de a o adăuga din nou." (The entry may already be saved. Check the day before adding it again.) [P] with `k:food.form.checkDay` "Verifică ziua" (Check the day) [P] → SCR-011 of the journal date, and `k:food.form.stay` "Rămâi aici" (Stay here) [P]; the operation id is kept for this tab until the day has reloaded, so a return retries the same operation (RV3-005) |
+| Offline | Banner; save shows `k:error.offlineWrite`, nothing is stored on the device and the values are kept (D-345, AC-F017-08); source loading for edit fails with `k:food.day.offlineNotLoaded` if never loaded |
 
 - **Accessibility:** basis, unit, prep and measure are `radiogroup`s with visible legends; the preview is an
   `output` element linked by `for` to the value and portion inputs and in a polite live region; numeric inputs use
@@ -477,7 +515,8 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 - **Responsive:** 390 px single column, the unit and measure segmented controls sit to the right of their number fields
   (fields 60%, segmented 40%); 1280 px the same form at 560 px wide.
 - **Proves:** AC-F006-01, AC-F014-01, AC-F014-02, AC-F014-03, AC-F014-04, AC-F014-05, AC-F014-06, AC-F014-07,
-  AC-F017-02 (date edit), AC-F032-01, AC-F032-02, AC-F032-03, AC-F032-04, AC-F033-04.
+  AC-F017-02 (date edit), AC-F017-08 (offline save refused, D-345), AC-F032-01, AC-F032-02, AC-F032-03, AC-F032-04,
+  AC-F033-04.
 - **UIAC:**
   - UIAC-SCR012-01: Given value 60, kcal, "la 100 g" and portion 150 g, When typed, Then "90 kcal" is shown in "Energia
     porției"; When portion becomes 100, Then "60 kcal" is shown, without saving.
@@ -494,6 +533,9 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
   - UIAC-SCR012-07: Given a first save, When it is confirmed, Then the payload carries `elapsedMs`, the milliseconds
     since the form opened (AC-F014-07; F-013 reports it in seconds), measured on the device.
   - UIAC-SCR012-08: Given the value "37,5" typed with a comma, When the preview is computed, Then it uses 37.5.
+  - UIAC-SCR012-09: Given a save left unconfirmed, When the person presses Back, Then "Intrarea poate fi deja salvată.
+    Verifică ziua înainte de a o adăuga din nou." is shown instead of "Renunți la această intrare?", and a retry after
+    "Rămâi aici" carries the same operation id (RV3-005).
 
 ## SCR-013 Energy only
 
@@ -519,8 +561,9 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 ```
 
 - **Components:** CMP-105, CMP-014, CMP-016, CMP-011, CMP-017, CMP-023, CMP-010, CMP-013.
-- **Data dependencies:** `saveEnergyOnlyEntry({value, unit, description?, journalDate, operationId,
-  elapsedMs?})`; food model `validateEnergyOnly`.
+- **Data dependencies:** `saveFoodEntry(EnergyOnlyInput)` (C-FO-01 with `labelEnergyValue`, `energyUnit`, `foodName`,
+  `basis: 'whole_portion'`, `wholePortionConfirmed`, `journalDate`, `elapsedMs?`); food model `validateFoodEntryInput`
+  (C-FO-10).
 - **State ownership:** local — fields, `operationId`, `formOpenedAt`; URL — `?data`.
 - **Actions:** save → SCR-011 with "Intrare salvată"; back with input → discard dialog.
 - **Validation:** value ≥ 0 and numeric (`k:form.number`, `k:form.notNegative`); unit chosen (`k:food.form.unitRequired`);
@@ -532,10 +575,10 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
   `k:food.energy.description` "Descriere (opțional)" (Description, optional) [P]; `k:food.energy.confirm` "Valoarea este
   pentru toată porția pe care am mâncat-o" (This value is for the whole portion I ate) [P].
 - **States:** Loading — none; Empty — fields empty, checkbox unticked, date today; Error — field errors, server error
-  next to the button; Partial — unconfirmed save as SCR-012; Offline — as SCR-012.
+  next to the button; Partial — unconfirmed save as SCR-012, including the leave prompt (RV3-005); Offline — as SCR-012.
 - **Accessibility:** the checkbox's hint is linked by `aria-describedby`; disabled reason announced on press.
 - **Responsive:** as SCR-012.
-- **Proves:** AC-F033-01, AC-F033-02.
+- **Proves:** AC-F017-08 (offline save refused, D-345), AC-F033-01, AC-F033-02.
 - **UIAC:**
   - UIAC-SCR013-01: Given 500 kcal with the box unticked, When save is pressed, Then nothing is sent and the hint
     "Folosește valorile de pe etichetă dacă numărul este pentru altă cantitate." is announced.
@@ -569,11 +612,14 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 ```
 
 - **Components:** CMP-106, CMP-107, CMP-029, CMP-010, CMP-013, CMP-015.
-- **Data dependencies:** `getFoodEntry(id)`; `deleteFoodEntry`, `restoreFoodEntry`.
+- **Data dependencies:** `getFoodEntry({ entryId })` (C-FO-07); `deleteFoodEntry` / `undoDeleteFoodEntry` with
+  `{ entryId; baseRevision }` (C-FO-03, C-FO-04).
 - **State ownership:** URL `:id`; server query `['food','entry',id]`.
 - **Actions:** edit → SCR-012 edit; copy → SCR-012 `?copiaza=:id`; `k:food.detail.replace` "Înlocuiește cu valorile de
-  pe etichetă" (Replace with label values) [P] → SCR-012 `?inlocuieste=:id&data=<journal date>`; delete → confirm → back
-  to SCR-011 with the Undo toast.
+  pe etichetă" (Replace with label values) [P] → SCR-012 `?inlocuieste=:id&data=<journal date>`; delete → confirm → the
+  screen **stays** on SCR-014 in a deleted state (UI-D26, RV3-004): `k:food.detail.deleted` "Intrarea a fost ștearsă."
+  (The entry was deleted.) [P], "Anulează ștergerea" and the link `k:food.detail.goToDay` "Mergi la ziua {date}" (Go
+  to the day {date}) [P]; Undo stays possible until the person leaves the screen, as D-342 states.
 - **Validation:** none.
 - **Outcomes:** read only.
 - **Copy:** `k:food.detail.labelValue` "Valoare pe etichetă" (Label value) [P]; `k:food.detail.state` "Stare" (State)
@@ -593,6 +639,11 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
     "0 g" text exists.
   - UIAC-SCR014-02: Given an energy-only entry, When opened, Then "Înlocuiește cu valorile de pe etichetă" is found; for a
     label entry it is absent.
+  - UIAC-SCR014-03: Given an entry of 7 Dec, When "Șterge" is confirmed, Then SCR-014 still shows, with "Intrarea a fost
+    ștearsă.", "Anulează ștergerea" and the link "Mergi la ziua 7 dec."; pressing "Anulează ștergerea" restores the
+    entry (RV3-004).
+  - UIAC-SCR014-04: Given SCR-011 then SCR-014, When "Înapoi" and then the system Back are used, Then SCR-014 is not shown
+    again (UI-D22, RV3-007).
 
 ---
 
@@ -617,8 +668,10 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 ```
 
 - **Components:** CMP-134, CMP-132, CMP-135 (SCR-029), CMP-023, CMP-019, CMP-020, CMP-010.
-- **Data dependencies:** `getActiveDraft()` (device), `listSessions({cursor})` (paged by date, newest first),
-  `retryFinish(draftId)` (same operation id, D-317), `startWorkout()`.
+- **Data dependencies:** `recoverDraft(accountId)` (C-ST-06, device), `listSessions({ from; to })` (C-ST-12) by
+  calendar-month windows, newest first (C-ST-12 has no cursor; "Arată mai multe" requests the previous month, RV3-010),
+  `finishWorkout({ draft })` (C-ST-08; the retry reuses the draft's stored `finishOperationId`, D-317),
+  `startWorkout({ today; zone })` (C-ST-04).
 - **State ownership:** server query `['strength','sessions']` (infinite); device — draft and its finish status; local —
   import card dismissed (persisted in `localStorage` key `ritm.importOfferDismissed.<accountId>`, a display preference,
   no journal data).
@@ -639,7 +692,7 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 | Loading | Start card renders from the device immediately; list skeleton |
 | Empty | "Niciun antrenament încheiat încă." and "Începe antrenamentul"; no import card |
 | Error | List error with retry; start still works |
-| Partial | Unconfirmed finish: a top row "Neconfirmat încă" with "Încearcă din nou"; the confirmed list below |
+| Partial | Unconfirmed finish: a top row "Neconfirmat încă" with "Încearcă din nou"; the confirmed list below; the start card shows "Antrenament neconfirmat" and no "Începe antrenamentul" (UI-D21, RV3-003) |
 | Offline | Banner; last loaded list; start works (device); retry shows `k:active.offlineFinish` |
 | Draft unreadable | "Antrenamentul nu a putut fi restaurat." in the start card, which then offers "Începe antrenamentul"; the unreadable record stays stored for diagnostics and is never uploaded (F-019 validation) |
 
@@ -654,13 +707,16 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
   - UIAC-SCR020-03: Given one confirmed session and no dismissal, When SCR-020 opens, Then the import offer is found;
     after "Nu acum" it is not shown again on this device.
   - UIAC-SCR020-04: Given a discarded draft, When the app relaunches, Then "Continuă antrenamentul" is not shown.
+  - UIAC-SCR020-05: Given a finish marked unconfirmed, When SCR-020 opens, Then "Începe antrenamentul" is absent and "Poți
+    începe alt antrenament după ce acesta este confirmat." is found (RV3-003).
 
 ## SCR-021 Active workout
 
 - **Objective:** log sets fast with the resume-last-set prefill, keep them safe on the device, and finish with a server
   confirmation (F-008, F-018, F-019); show the rest timer (F-048) and personal reminder (F-056); open plates (F-051).
 - **Features:** F-004, F-007, F-008, F-018, F-019, F-048, F-051, F-056. **Route:** RT-13. **Entry:** start/continue from
-  SCR-010 or SCR-020; relaunch with a draft (J-04 step 1 offers it first through the start card).
+  SCR-010 or SCR-020; a launch at `/` or `/jurnal` with a recoverable draft of this account opens this screen directly
+  (UI-D23, F-019 step 1, RV3-008).
 - **Layout:**
 
 ```text
@@ -689,10 +745,11 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 
 - **Components:** CMP-120, CMP-121, CMP-122, CMP-123, CMP-124, CMP-125, CMP-126, CMP-023, CMP-013, CMP-015, CMP-010.
   Dialogs SCR-024..SCR-028.
-- **Data dependencies:** device — `getActiveDraft()`, `saveDraftSet`, `editDraftSet`, `deleteDraftSet`,
-  `setDraftDate`, `discardWorkout`; server — `finishWorkout(draft, operationId)`, `listExercises()`,
-  `getPrefillSource(exerciseId)` → strength model `selectPrefill` (BR-016, D-312), `getRestTimerSetting(exerciseId)`,
-  `getReminder(exerciseId)`.
+- **Data dependencies:** device — `recoverDraft` (C-ST-06), `saveDraftSet` / `editDraftSet` / `deleteDraftSet` (C-ST-05),
+  `setDraftSessionDate` (C-ST-25; refused while the draft is unconfirmed, D-426), `discardDraft` (C-ST-07); server —
+  `finishWorkout({ draft })` (C-ST-08; the operation id is the draft's stored `finishOperationId`), `searchExercises({
+  text })` (C-ST-01), `getResumePrefill({ exerciseId; draft })` → strength model `selectResumeSet` (C-ST-11; BR-016,
+  D-312), `getRestTimers()` (C-ST-16), `getExerciseReminders()` (C-ST-23); model `restCountdown` (C-ST-17).
 - **State ownership:** device — `WorkoutDraft` (sets, order, units, session date, the finish operation id, finish
   status); local — the SetForm fields, open menus, the running timer (`startedAt` instant and duration; not persisted
   beyond the page except as `startedAt` in session storage so a reload keeps it, D-329); server queries — exercises,
@@ -748,8 +805,9 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 | Loading | Draft renders from the device at once; exercise names and prefills load per block with a skeleton line |
 | Empty | No sets: "Adaugă exercițiu" focused first; Finish `aria-disabled` with the D-314 hint |
 | Error | Set validation errors per field; finish rejected → `k:active.rejected`, draft kept (SM-3 row 11); device storage write fails → `k:active.storageFailed` "Setul nu a putut fi salvat pe acest dispozitiv." (The set could not be saved on this device.) [P], the form keeps the values |
-| Partial | Finish timed out → `k:active.unconfirmed` + "Încearcă din nou" (same id); prefill unavailable (offline, never loaded) → empty fields, no "din …" label |
-| Offline | Banner; sets save to the device; exercise creation and timer/reminder edits show `k:error.offlineWrite`; Finish shows `k:active.offlineFinish` |
+| Partial | Prefill unavailable (offline, never loaded) → empty fields, no "din …" label |
+| Unconfirmed finish (RV3-003, UI-D21) | Finish timed out: `k:active.unconfirmed` and `k:active.unconfirmedReadOnly` "Antrenamentul a fost trimis, dar confirmarea nu a sosit. Seturile nu se mai pot modifica până la răspuns." (The workout was sent but no confirmation arrived. The sets cannot be changed until there is an answer.) [P]. Sets are read-only: no SetForm, no set or exercise menus, no "Adaugă exercițiu", no date edit. "Încheie antrenamentul" becomes "Încearcă din nou", which resends the same operation id with the unchanged draft. "Renunță la antrenament" is replaced by `k:active.unconfirmedNoDiscard` "Antrenamentul poate fi deja salvat. Nu îl poți șterge înainte de răspuns." (The workout may already be saved. You cannot discard it before an answer.) [P]. If the server reports that the session already exists, the draft is cleared and SCR-022 of that session opens with `k:active.alreadySaved` "Antrenamentul era deja salvat." (The workout was already saved.) [P] (`AlreadyConfirmed` outcome of C-ST-08, RV2-010) |
+| Offline | Banner; sets save to the device for exercises already on the device; exercise creation shows `k:picker.offlineCreate` (a new account's first workout therefore needs a connection, RV3-019); timer and reminder edits show `k:error.offlineWrite`; Finish shows `k:active.offlineFinish` |
 | Recovered | After relaunch: `k:active.resumed` as a status line, sets in saved order with original units (AC-F019-01/02) |
 
 - **Accessibility:** each exercise block is a `section` with `h2` = exercise name; the set list is an ordered list whose
@@ -761,8 +819,9 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
   next row, "Salvează setul" full width; the timer bar sticks to the top of `main`. 1280 px: exercise blocks in one
   column at 720 px; Finish and Discard in a right-aligned footer row.
 - **Proves:** AC-F004-01, AC-F007-01 (via SCR-024), AC-F008-01, AC-F008-02, AC-F008-03, AC-F018-01, AC-F018-02,
-  AC-F018-03, AC-F018-04, AC-F018-05, AC-F019-01, AC-F019-02, AC-F048-01, AC-F048-02, AC-F048-04, AC-F051-04,
-  AC-F056-01.
+  AC-F018-03, AC-F018-04, AC-F018-05, AC-F023-09 (an imported set prefills as recorded with "din {date}", D-346),
+  AC-F019-01, AC-F019-02, AC-F048-01, AC-F048-02, AC-F048-04, AC-F051-04,
+  AC-F056-01, AC-F069-04 (no comment control on a draft, RV3-026).
 - **UIAC:**
   - UIAC-SCR021-01: Given TV-016, When "Ramat cu haltera" is added on 8 Dec, Then the load field shows "30", the unit
     "kg", reps "8", and "din 7 dec." is found.
@@ -770,8 +829,9 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
     announced and no set row appears.
   - UIAC-SCR021-03: Given no saved set, When the screen shows, Then "Încheie antrenamentul" is `aria-disabled` and
     "Renunță la antrenament" is enabled.
-  - UIAC-SCR021-04: Given two saved sets and a remount of the route (simulated relaunch), When the screen shows, Then
-    "Antrenament în desfășurare — reluat" and the rows "30 kg × 8", "30 kg × 10" appear in that order.
+  - UIAC-SCR021-04: Given two saved sets in a device draft and a fresh launch of the app at `/` (relaunch), When the app
+    opens, Then SCR-021 is shown without a tap, with "Antrenament în desfășurare — reluat" and the rows "30 kg × 8",
+    "30 kg × 10" in that order (UI-D23, RV3-008).
   - UIAC-SCR021-05: Given the timer enabled at 90 s for the exercise, When a new set is saved, Then "Pauză 01:30" is
     shown; When a saved set is edited, Then no countdown starts.
   - UIAC-SCR021-06: Given a 90 s countdown started at t0 and the page hidden for 60 s, When it becomes visible, Then the
@@ -782,6 +842,11 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
     asta." are shown above the set fields.
   - UIAC-SCR021-09: Given a prefilled set, When the person navigates away without "Salvează setul", Then the draft holds
     no new set.
+  - UIAC-SCR021-10: Given a finish that timed out, When SCR-021 shows, Then "Salvează setul", "Adaugă exercițiu",
+    "Editează setul", "Șterge setul" and "Renunță la antrenament" are absent, "Încearcă din nou" is found, and two
+    presses send one operation id with an unchanged payload (RV3-003).
+  - UIAC-SCR021-11: Given an active draft with saved sets, When SCR-021 shows, Then no "Comentariu" control exists
+    (AC-F069-04, RV3-026).
 
 ## SCR-022 Session (client)
 
@@ -793,7 +858,7 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 
 ```text
 ┌──────────────────────────────┐
-│ h1 Antrenament din 8 dec.    │
+│ h1 Antrenament din 8 dec. [⋮]│ Șterge antrenamentul (D-347)
 │ CMP-136 SessionDetail        │
 │  h2 Ramat cu haltera         │
 │  1. 30 kg × 8      [⋮]       │ Editează setul / Șterge setul (client only)
@@ -801,7 +866,7 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 │ [conflict panel CMP-024]     │ when an edit is stale
 │ ── coachingSlot (src/app) ── │
 │ CMP-180 SessionCoachingPanel │
-│  h2 Notițele antrenorului    │ CMP-181
+│  h2 Notițele antrenorului    │ CMP-181, only with notes or a connection (RV3-032)
 │   Alex · 8 dec., 19:02 · Editată │
 │   „+2 repetări la 30 kg”     │
 │   Antrenamentul a fost modificat după această notiță │ BR-029
@@ -815,16 +880,24 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 ```
 
 - **Components:** CMP-136, CMP-123, CMP-122 (edit dialog), CMP-024, CMP-180..CMP-184, CMP-013, CMP-015.
-- **Data dependencies:** strength — `getSession(id)` (sets, revision), `editSessionSet(sessionId, setId, values,
-  baseRevision, operationId)`, `deleteSessionSet(…)`, `restoreSessionSet(…)`; coaching — `listSessionNotes(sessionId)`
-  (each with `sessionRevisionAtPublication`, `firstPublishedAt`, `editedAt`, author display name),
-  `listSessionComments(sessionId)`, `saveSessionComment`, `editSessionComment`, `deleteSessionComment`,
-  `restoreSessionComment`; consent — `listMyTrainers()` (for the visibility line: trainers with workouts currently
-  shared, D-327).
+- **Data dependencies:** strength — `getSession({ sessionId })` (C-ST-13; sets, revision); a set edit or delete is
+  `reviseWorkoutSession({ sessionId; baseRevision; sessionDate; sets })` with the whole set list (C-ST-09, D-406); Undo of
+  a deleted set is another `reviseWorkoutSession` with the previous set list and the new base revision (RV2-028);
+  coaching slot — `listSessionNotes({ sessionId })` (C-CH-03; each with `reviewedRevision`, `firstPublishedAt`,
+  `editedAt`, author display name and `workoutChangedAfterNote` from `coaching_session_notes_view`, RV2-026),
+  `deleteWorkoutSession` / `undoDeleteWorkoutSession` with `{ sessionId; baseRevision }` (C-ST-10; whole-session soft
+  delete, D-347); `listSessionComments({ sessionId })` (C-CH-08), `addSessionComment` (C-CH-05), `editSessionComment` (C-CH-06),
+  `deleteSessionComment` / `undoDeleteSessionComment` (C-CH-07), `recordNoteDisplayed({ noteId })` (C-CH-04); consent
+  — `listMyConnections()` (C-CO-07, rows where the actor is the client, for the visibility line, D-327).
 - **State ownership:** URL `:id`; server queries `['strength','session',id]`, `['coaching','notes',id]`,
   `['coaching','comments',id]`, `['consent','trainers']`; local — composer text, edit dialog fields, pending Undo.
 - **Actions:** edit set → dialog with CMP-122 → `k:action.saveChanges` → revision +1 (D-343); delete set → confirm →
-  Undo; `k:comment.add` "Adaugă comentariu" (Add comment) [P] opens the composer; `k:comment.save` "Salvează
+  Undo; deleting the only set left is refused before any request with `k:session.lastSet` "Ca să ștergi ultimul set,
+  șterge antrenamentul." (To delete the last set, delete the workout.) [P] (D-347, AC-F018-08); `k:session.delete`
+  "Șterge antrenamentul" (Delete the workout) [P] in the title menu → CMP-013 `k:session.deleteConfirm` "Ștergi
+  antrenamentul? Notițele și comentariile lui dispar odată cu el." (Delete the workout? Its notes and comments go with
+  it.) [P] → SCR-020 (`replace`) with the toast `k:session.deleted` "Antrenament șters" (Workout deleted) [P] and
+  "Anulează ștergerea", which restores the session with its notes and comments (D-347, D-342, AC-F018-09); `k:comment.add` "Adaugă comentariu" (Add comment) [P] opens the composer; `k:comment.save` "Salvează
   comentariul" (Save comment) [P]; comment menu edit/delete with Undo (D-342).
 - **Validation:** set rules as SCR-021; comment non-empty after trimming (BR-030; the save button is `aria-disabled`
   while empty).
@@ -842,9 +915,9 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 | State | Visible |
 | --- | --- |
 | Loading | Sets skeleton; the coaching panel loads separately |
-| Empty | No notes: "Nicio notiță."; no comments: only the composer button |
-| Error | Session not found → `k:session.missing` "Antrenamentul nu mai există." (The workout no longer exists.) [P]; set edit stale → CMP-024 (AC-F004-04); coaching panel error is local to the panel |
-| Partial | Notes loaded, comments failed: comments area shows retry; set edit unconfirmed → `k:state.unconfirmed` + retry with the same id |
+| Empty | No notes and no connection: the "Notițele antrenorului" heading is not rendered (J-05 progressive disclosure, RV3-032); no notes with a connection: "Nicio notiță."; no comments: only the composer button |
+| Error | Session not found → `k:session.missing` "Antrenamentul nu mai există." (The workout no longer exists.) [P] with the link `k:session.goToWorkouts` "Mergi la antrenamente" (Go to workouts) [P] (RV3-030); set edit stale → CMP-024 (AC-F004-04); coaching panel error is local to the panel |
+| Partial | Notes loaded, comments failed: comments area shows retry; set edit unconfirmed → `k:state.unconfirmed` + retry with the same id; comment save, edit or delete unconfirmed → `k:state.unconfirmed` + retry with the same id, composer read-only until an answer (RV3-016) |
 | Offline | Banner; read only; edits and comments show `k:error.offlineWrite` |
 
 - **Accessibility:** notes and comments are `article`s with the author and time in a `header`; "Editată" and the
@@ -852,7 +925,8 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
   is first visible in the foreground (IntersectionObserver while `document.visibilityState === 'visible'`), the panel
   calls `recordNoteDisplayed(noteId)` once (F-013 event, FLOW 04 C-CH-04); it shows no UI text.
 - **Responsive:** 390 px single column; 1280 px two panes: sets left (360 px), coaching panel right (344 px).
-- **Proves:** AC-F004-04, AC-F007-03, AC-F008-01, AC-F018-02, AC-F018-06, AC-F022-01, AC-F022-04, AC-F022-06,
+- **Proves:** AC-F004-04, AC-F007-03, AC-F008-01, AC-F018-02, AC-F018-06, AC-F018-08, AC-F018-09, AC-F069-05
+  (audience line before Save), AC-F022-01, AC-F022-04, AC-F022-06,
   AC-F056-03, AC-F069-01, AC-F069-04 (a draft never opens SCR-022, so no comment control exists for drafts).
 - **UIAC:**
   - UIAC-SCR022-01: Given TV-029, When the client opens the session, Then the note text and "Antrenamentul a fost
@@ -865,6 +939,17 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
     and no extra set row appears.
   - UIAC-SCR022-05: Given a correction 30 × 10 → 30 × 8, When saved, Then the row reads "30 kg × 8" and the set count is
     unchanged.
+  - UIAC-SCR022-06: Given a session with no notes and an account with no connection, When it opens, Then the heading
+    "Notițele antrenorului" is absent and "Adaugă comentariu" with "Vizibil doar pentru tine" is reachable (RV3-032).
+  - UIAC-SCR022-07: Given a session id that no longer exists, When the route opens, Then "Antrenamentul nu mai există."
+    and the link "Mergi la antrenamente" are found (RV3-030).
+  - UIAC-SCR022-08: Given a comment save that times out, When "Încearcă din nou" is pressed twice, Then both requests
+    carry the same operation id and one comment is listed after confirmation (RV3-016).
+  - UIAC-SCR022-09: Given a confirmed session with one set, When "Șterge setul" is pressed, Then "Ca să ștergi ultimul
+    set, șterge antrenamentul." is shown, no request is sent and the set is still listed (AC-F018-08).
+  - UIAC-SCR022-10: Given a session with a trainer note and a comment, When "Șterge antrenamentul" is confirmed, Then
+    SCR-020 no longer lists it and "Antrenament șters" with "Anulează ștergerea" is found; When "Anulează ștergerea" is
+    pressed, Then the session, its note and its comment are found again (AC-F018-09).
 
 ## SCR-023 Calendar
 
@@ -888,12 +973,14 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 ```
 
 - **Components:** CMP-022, CMP-133, CMP-132, CMP-019, CMP-020.
-- **Data dependencies:** `getCalendarMonth(month)` → per-date confirmed session counts and ids (BR-042).
+- **Data dependencies:** `getCalendarMonth({ month })` (C-ST-14) → per-date confirmed session counts (BR-042); the
+  sessions of a picked date come from `listSessions({ from: date; to: date })` (C-ST-12), because C-ST-14 returns counts
+  only (RV3-010).
 - **State ownership:** URL `:luna`; local — selected date (defaults to none; today highlighted); server query
   `['strength','calendar',month]`.
 - **Actions:** month stepper (`k:date.prevMonth` "Luna anterioară" (Previous month) [P], `k:date.nextMonth` "Luna
-  următoare" (Next month) [P]); tap a date → panel lists its sessions; with exactly one session the panel shows one row
-  (one more tap opens it; F-045 says "one session opens" — **UI-D10**: a single session opens SCR-022 directly).
+  următoare" (Next month) [P]); tap a date → with two or more sessions the panel lists them; with exactly one session
+  SCR-022 opens directly (**UI-D10**, F-045 step 2; RV3-021).
 - **Validation:** none.
 - **Outcomes:** read only.
 - **Copy:** `k:calendar.title` "Calendar" (Calendar) [P]; `k:calendar.dayCount` "{date}: {n} antrenament | {date}: {n}
@@ -917,6 +1004,8 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
     is found.
   - UIAC-SCR023-03: Given a draft dated today, When the month opens, Then today's button has no count.
   - UIAC-SCR023-04: Given the first column header, When read, Then it is Monday ("luni").
+  - UIAC-SCR023-05: Given a date with exactly one confirmed session, When its day button is pressed, Then SCR-022 of that
+    session opens (UI-D10, RV3-021).
 
 ## SCR-024 Choose an exercise (dialog)
 
@@ -935,8 +1024,9 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 ```
 
 - **Components:** CMP-127 ExercisePicker, CMP-012, CMP-011.
-- **Data dependencies:** `listExercises()`; `createExercise(name, operationId)`; strength model
-  `normalizeExerciseName` (trim, case-insensitive, NFC; D-309).
+- **Data dependencies:** `searchExercises({ text })` (C-ST-01); `createExercise({ name })` (C-ST-02; returns
+  `created: false` with the existing exercise for an equal name); strength model `normalizeExerciseName` (C-ST-26;
+  the same key as the server `name_key`, D-416, D-309).
 - **State ownership:** local — query text; server query `['strength','exercises']`.
 - **Actions:** type → filter (contains, case-insensitive, NFC); pick → close and add block; `k:picker.create` "Creează
   „{name}”" (Create “{name}”) [P] → create → selected.
@@ -948,8 +1038,9 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
   exercises yet. Type a name to create the first one.) [P]; `k:picker.noMatch` "Niciun exercițiu cu acest nume." (No
   exercise with this name.) [P]; `k:picker.offlineCreate` "Fără conexiune — un exercițiu nou se poate crea doar online."
   (No connection — a new exercise can only be created online.) [P].
-- **States:** Loading — list skeleton; Empty — `k:picker.empty`; Error — retry line in the dialog; Partial — n/a;
-  Offline — cached list usable; create shows `k:picker.offlineCreate`.
+- **States:** Loading — list skeleton; Empty — `k:picker.empty`; Error — retry line in the dialog; Unconfirmed —
+  create timed out → `k:state.unconfirmed` + retry with the same id (RV3-016); Offline — cached list usable; create shows
+  `k:picker.offlineCreate`.
 - **Accessibility:** WAI-ARIA combobox with a listbox; `aria-activedescendant`; Enter picks; Escape closes and returns
   focus to "Adaugă exercițiu".
 - **Responsive:** 390 px full-screen sheet; 1280 px 480 px dialog.
@@ -984,8 +1075,9 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 ```
 
 - **Components:** CMP-128 PlateCalculator, CMP-014, CMP-016, CMP-010, CMP-012.
-- **Data dependencies:** strength model `plateBreakdown(inputs)` (BR-034, exact thousandths, D-331);
-  `getEquipmentInventory()`, `saveEquipmentInventory(inputs, operationId)` (owner-only, after a confirmed calculation).
+- **Data dependencies:** strength model `computePlateBreakdown({ target; equipment })` (C-ST-18; BR-034, exact
+  thousandths, D-331); `getEquipment()` (C-ST-20), `saveEquipment({ baseRevision; equipment })` (C-ST-19; owner-only,
+  after a confirmed calculation).
 - **State ownership:** local — all inputs and the result; server query `['strength','equipment']` for the prefill.
 - **Actions:** `k:plates.calculate` "Confirmă și calculează" (Confirm and calculate) [P] → validate → result; inventory
   saved for next time; close returns focus to "Discuri"; the set fields are unchanged (AC-F051-04).
@@ -1037,15 +1129,16 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
   `k:timer.minutes` "Minute" (Minutes) [P] and `k:timer.seconds` "Secunde" (Seconds) [P] (grouped as
   `k:timer.duration` "Durata pauzei" (Rest duration) [P]); buttons "Salvează", "Anulează".
 - **Components:** CMP-129, CMP-017, CMP-014, CMP-012, CMP-010.
-- **Data dependencies:** `getRestTimerSetting(exerciseId)`, `saveRestTimerSetting(exerciseId, {enabled, seconds},
-  operationId)`.
+- **Data dependencies:** `getRestTimers()` (C-ST-16), `setRestTimer({ exerciseId; baseRevision; enabled;
+  durationSeconds })` (C-ST-15; base revision required, RV2-003).
 - **State ownership:** local fields; server query `['strength','timer',exerciseId]`.
 - **Validation:** enabled requires a duration > 0 s: `k:timer.durationInvalid` "Durata trebuie să fie mai mare decât 0
   secunde." (The duration must be greater than 0 seconds.) [P]; seconds 0–59 whole numbers; no default duration and no
   step size (D-328).
 - **Outcomes:** the setting is stored as a setting, never as rest taken (BR-033).
-- **States:** Loading — fields disabled; Empty — unticked, duration empty; Error — validation, server error with retry;
-  Partial — n/a; Offline — save shows `k:error.offlineWrite`.
+- **States:** Loading — fields disabled; Empty — unticked, duration empty; Error — validation, server error with retry,
+  stale revision → CMP-024; Unconfirmed — save timed out → `k:state.unconfirmed` + retry with the same id (RV3-016);
+  Offline — save shows `k:error.offlineWrite`.
 - **Accessibility:** duration fields are a `fieldset` with legend "Durata pauzei"; disabled while unticked (with
   `aria-disabled` and the reason `k:timer.enableFirst` "Bifează mai întâi opțiunea de mai sus." (Tick the option above
   first.) [P]).
@@ -1065,13 +1158,15 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
   `k:reminder.text` "Ce vrei să-ți amintești" (What you want to remember) [P]; line "Doar tu vezi asta."; buttons
   "Salvează", `k:reminder.remove` "Șterge mementoul" (Remove the reminder) [P] (existing only), "Anulează".
 - **Components:** CMP-130, CMP-011 (textarea), CMP-012, CMP-013, CMP-015.
-- **Data dependencies:** `getReminder(exerciseId)`, `saveReminder(exerciseId, text, operationId, baseRevision?)`,
-  `removeReminder(exerciseId, operationId)`, `restoreReminder(…)` (Undo, D-342).
+- **Data dependencies:** `getExerciseReminders()` (C-ST-23), `saveExerciseReminder({ exerciseId; baseRevision; body
+  })` (C-ST-21), `removeExerciseReminder` / `undoRemoveExerciseReminder` with `{ exerciseId; baseRevision }` (C-ST-22;
+  Undo, D-342).
 - **State ownership:** local text; server query `['strength','reminder',exerciseId]`.
 - **Validation:** non-empty after trimming; save `aria-disabled` when empty (F-056 E1).
 - **Outcomes:** the cue shows above the set fields of that exercise in any session; no set changes (BR-032).
-- **States:** Loading — disabled textarea; Empty — empty textarea; Error — server error with retry; Partial — n/a;
-  Offline — save/remove show `k:error.offlineWrite`. After remove: toast `k:reminder.removed` "Memento șters"
+- **States:** Loading — disabled textarea; Empty — empty textarea; Error — server error with retry; Unconfirmed — save
+  or remove timed out → `k:state.unconfirmed` + retry with the same id (RV3-016); Offline — save/remove show
+  `k:error.offlineWrite`. After remove: toast `k:reminder.removed` "Memento șters"
   (Reminder removed) [P] + "Anulează ștergerea".
 - **Accessibility:** "Doar tu vezi asta." is linked to the textarea by `aria-describedby`; closing with text asks to
   discard (`k:form.discardText` "Renunți la textul scris?" (Discard the text you wrote?) [P]).
@@ -1089,13 +1184,14 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
   nou" (New name) [P]; line `k:rename.history` "Istoricul rămâne la acest exercițiu." (The history stays with this
   exercise.) [P]; "Salvează", "Anulează".
 - **Components:** CMP-131, CMP-011, CMP-012.
-- **Data dependencies:** `renameExercise(id, name, operationId, baseRevision)`; `normalizeExerciseName`.
+- **Data dependencies:** `renameExercise({ exerciseId; baseRevision; name })` (C-ST-03); `normalizeExerciseName`.
 - **State ownership:** local field.
 - **Validation:** non-empty after trimming; equal to another exercise → `k:rename.duplicate` "Ai deja un exercițiu cu
   acest nume." (You already have an exercise with this name.) [P].
 - **Outcomes:** every session shows the new name; sets unchanged (AC-F007-03).
 - **States:** Loading — n/a; Empty — current name prefilled; Error — duplicate, conflict (CMP-024), server error;
-  Offline — `k:error.offlineWrite`.
+  Unconfirmed — rename timed out → `k:state.unconfirmed` + retry with the same id (RV3-016); Offline —
+  `k:error.offlineWrite`.
 - **Accessibility:** the field is focused with its text selected.
 - **Responsive:** sheet / 480 px dialog.
 - **Proves:** AC-F007-03.
@@ -1112,7 +1208,8 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
   `k:resume.body` "Continuă-l sau renunță la el înainte de a începe altul." (Continue it or discard it before starting
   another.) [P]; buttons "Continuă antrenamentul" (primary), "Renunță la antrenament" (→ CMP-013 discard confirm).
 - **Components:** CMP-135, CMP-012, CMP-013.
-- **Data dependencies:** `getActiveDraft()`, `discardWorkout()`, `startWorkout()`.
+- **Data dependencies:** `recoverDraft` (C-ST-06), `discardDraft` (C-ST-07), `startWorkout` (C-ST-04). A draft whose finish
+  is unconfirmed never opens this dialog: the start card offers only the retry (UI-D21).
 - **State ownership:** device draft.
 - **Validation:** BR-022.
 - **Outcomes:** continue → SCR-021 with the existing draft; discard confirmed → a new draft starts.
@@ -1121,8 +1218,10 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 - **Responsive:** centred dialog at both widths (max 400 px).
 - **Proves:** AC-F008-04.
 - **UIAC:**
-  - UIAC-SCR029-01: Given a draft, When `startWorkout` is invoked, Then "Ai un antrenament în desfășurare" is found
-    before any new draft exists.
+  - UIAC-SCR029-01: Given a draft, When CMP-135 is rendered by a component test with `open` set because `startWorkout`
+    returned `session_active`, Then "Ai un antrenament în desfășurare" is found and no new draft exists. This is a
+    component (C) test of CMP-135, not a find-it test, because the race cannot be reached by role and text from the bare
+    app (RV3-026); the race itself is covered by the `startWorkout` unit test of C-ST-04.
 
 ---
 
@@ -1139,7 +1238,7 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 │ h2 Antrenorii mei            │ CMP-160 TrainerList
 │  Alex · Partajat: antrenamente │ row → SCR-033 (CMP-170 SharingSummary)
 │  [ Am un cod de invitație ]  │ → SCR-031
-│ h2 Clienții mei   (capability only) │ CMP-161 ClientList
+│ h2 Clienții mei   (once a client or pending invitation exists) │ CMP-161 ClientList (F-090)
 │  Ana (eticheta ta) · Partajează cu tine: antrenamente │ row → SCR-042
 │  [ Invită un client ]        │ → SCR-040
 │  > Invitații în așteptare (2)│ → SCR-041
@@ -1147,19 +1246,19 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 1280 px: the two sections side by side
 ```
 
-- **Components:** CMP-160, CMP-161, CMP-170, CMP-021, CMP-010, CMP-019, CMP-020. Trainer parts follow UI-D01
-  (navigation.md § 4).
-- **Data dependencies:** `listMyTrainers()` (relationships where the actor is the client, with confirmed grants),
-  `listMyClients()` (trainer capability; relationships where the actor is the trainer, with the private label and the
-  client's email), `countPendingInvitations()` (trainer), `getCurrentAccount()` (capability).
-- **State ownership:** server queries `['consent','trainers']`, `['consent','clients']`, `['consent','pendingCount']`;
-  refetch on focus (ADR-011).
+- **Components:** CMP-160, CMP-161, CMP-170, CMP-021, CMP-010, CMP-019, CMP-020. Trainer parts follow UI-D01 as
+  revised (navigation.md § 4): progressive disclosure, no capability flag (RV3-009).
+- **Data dependencies:** `listMyConnections()` (C-CO-07) split on the device by `myPosition`: "Antrenorii mei" (the actor is
+  the client, with confirmed grants) and "Clienții mei" (the actor is the trainer, with the private label and the
+  client's account email; accepted connections only, F-090); `listPendingInvitations()` (C-CO-06; the count is
+  computed on the device). No capability is read (RV3-009, RV2-018).
+- **State ownership:** server queries `['consent','connections']`, `['consent','pending']`; refetch on focus (ADR-011).
 - **Actions:** rows navigate; buttons as in the layout.
 - **Copy:** `k:conn.title` "Conexiuni" (Connections) [P]; `k:conn.myTrainers` "Antrenorii mei" (My trainers) [P];
   `k:conn.myClients` "Clienții mei" (My clients) [P]; `k:conn.haveCode` "Am un cod de invitație" (I have an invitation
   code) [P]; `k:conn.invite` "Invită un client" (Invite a client) [P]; `k:conn.pending` "Invitații în așteptare ({n})"
-  (Pending invitations, n) [P]; `k:conn.noTrainers` "Nu ești conectat cu niciun antrenor." (You are not connected with
-  any trainer.) [P]; `k:conn.noClients` "Nu ai încă clienți conectați." (You have no connected clients yet.) [P];
+  (Pending invitations, n) [P]; `k:conn.noTrainers` "Nu ai nicio conexiune cu un antrenor." (You have no connection
+  with a trainer.) [P] (gender-neutral, RV3-027); `k:conn.noClients` "Nu ai încă clienți conectați." (You have no connected clients yet.) [P];
   `k:conn.sharedWithTrainer` "Partajat: {categories}" (Shared: {categories}) [P]; `k:conn.sharedWithYou` "Partajează cu
   tine: {categories}" (Shares with you: {categories}) [P]; `k:conn.nothingShared` "Nimic partajat" (Nothing shared)
   [P].
@@ -1168,42 +1267,53 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
   last loaded lists with banner; sharing labels are the last server-confirmed values (labelled as such on SCR-033).
 - **Accessibility:** each list is a `ul` of links whose names include the sharing summary.
 - **Responsive:** 390 px stacked; 1280 px two panes.
-- **Proves:** AC-F020-01 (trainer side: client shows as connected).
+- **Proves:** AC-F020-01 (trainer side: client shows as connected), AC-F090-01 (client list: accepted connections only).
 - **UIAC:**
-  - UIAC-SCR030-01: Given `canInvite` false (ADR-007 variant), When SCR-030 opens, Then "Clienții mei" and "Invită un
-    client" are absent; Given `canInvite` true and no client or pending invitation, Then "Invită un client" is present
-    and "Clienții mei" is absent.
+  - UIAC-SCR030-01: Given an account with no client relationship and no pending invitation, When SCR-030 opens, Then
+    "Invită un client" is present and "Clienții mei" is absent; Given one accepted client, Then "Clienții mei" lists it
+    (progressive disclosure; the `canInvite` half was removed by FLOW 09 RV3-009).
   - UIAC-SCR030-02: Given an accepted pair with workouts shared, When the trainer opens SCR-030, Then the client row with
     "Partajează cu tine: antrenamente" is found; When the client opens SCR-030, Then "Partajat: antrenamente" is found.
+  - UIAC-SCR030-03: Given trainer T1 connected to client A and trainer T2 connected to client B, When T1 opens SCR-030,
+    Then only A's label is listed under "Clienții mei" and nothing of B is found (F-090).
+  - UIAC-SCR030-04: Given T connected to A and B and holding a pending invitation for C, When T opens SCR-030, Then A
+    and B are listed under "Clienții mei" with their shared categories and C appears only under "Invitații în
+    așteptare" (AC-F090-01).
 
 ## SCR-031 Invitation code
 
-- **Objective:** turn a typed code into the invitation screen (F-020, D-319).
-- **Features:** F-020. **Route:** RT-24. **Entry:** SCR-030 "Am un cod de invitație".
+- **Objective:** turn a typed code into the invitation screen (F-020, D-319). Shown on `/invitatie` when the URL has no
+  fragment (RV3-001).
+- **Features:** F-020. **Route:** RT-24. **Entry:** SCR-030 "Am un cod de invitație"; SCR-001 "Am un cod de invitație"
+  after sign-in (RV3-013).
 - **Layout:** `h1` `k:code.title` "Cod de invitație" (Invitation code) [P]; field `k:code.label` "Codul primit de la
   antrenor" (The code you received from your trainer) [P] (`autocapitalize=characters`, spaces and dashes ignored);
   button "Continuă".
 - **Components:** CMP-162, CMP-011, CMP-010.
-- **Data dependencies:** `resolveInvitationCode(code)` → invitation token or reason.
+- **Data dependencies:** `readInvitationSecret(null, typedCode)` (C-CO-11, model; trims, upper-cases and normalizes the
+  code per OPEN-402) then `previewInvitation({ code })` (C-CO-04); no separate lookup call (RV2 name table).
 - **State ownership:** local field.
 - **Validation:** non-empty; format per FLOW 04 token rules (not invented here).
-- **Outcomes:** valid → SCR-032 (`replace`); invalid → `k:code.invalid` "Codul nu este valid. Verifică-l sau cere-i
+- **Outcomes:** valid → SCR-032 on the same path `/invitatie`, with the secret held in memory and tab session
+  storage and no URL change; invalid → `k:code.invalid` "Codul nu este valid. Verifică-l sau cere-i
   antrenorului unul nou." (The code is not valid. Check it or ask your trainer for a new one.) [P]; used, cancelled,
   replaced → SCR-032 shows its no-longer-valid state.
-- **States:** Loading — button spinner; Empty — field empty; Error — invalid; Partial — n/a; Offline —
-  `k:error.offlineWrite`.
+- **States:** Loading — button spinner; Empty — field empty; Error — invalid; Partial — n/a (a read: a timeout is an
+  Error with retry); Offline — `k:error.offlineAction` (RV3-028).
 - **Accessibility:** error linked to the field.
 - **Responsive:** form 400 px max.
 - **Proves:** — (a path into SCR-032; the code itself carries no criterion).
 - **UIAC:**
   - UIAC-SCR031-01: Given an unknown code, When "Continuă" is pressed, Then "Codul nu este valid. Verifică-l sau
     cere-i antrenorului unul nou." is found.
+  - UIAC-SCR031-02: Given offline, When "Continuă" is pressed, Then "Fără conexiune. Încearcă din nou când ai internet."
+    is found and the word "Modificarea" is not (RV3-028).
 
 ## SCR-032 Invitation
 
 - **Objective:** see who invites you, choose what to share (both unticked), accept or decline (F-020, F-002, BR-027).
-- **Features:** F-001 (return after sign-in), F-002, F-020. **Route:** RT-25. **Entry:** invitation link (deep link),
-  SCR-031.
+- **Features:** F-001 (return after sign-in), F-002, F-020. **Route:** RT-25 (`/invitatie#<token>`). **Entry:**
+  invitation link (deep link with the token in the fragment, D-410), SCR-031.
 - **Layout:**
 
 ```text
@@ -1222,14 +1332,19 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 ```
 
 - **Components:** CMP-163, CMP-017, CMP-010, CMP-019 (invalid states), CMP-020.
-- **Data dependencies:** `getInvitationForAcceptance(token)` (signed-in foreground request; this request, not a preview,
-  is the "opened" event, F-013); `acceptInvitation(token, {workouts, nutrition}, operationId)`;
-  `declineInvitation(token, operationId)`.
-- **State ownership:** URL `:token`; server query `['consent','invitation',token]` (no cache across accounts); local —
-  the two ticks, `operationId`.
+- **Data dependencies:** `readInvitationSecret(location.href, null)` (C-CO-11) once on load, then the fragment is removed
+  from the address bar with `history.replaceState` (the history entry keeps only `/invitatie`) and the secret is held
+  in memory and tab session storage until accept, decline or sign-out (UI-D25, RV3-001); `previewInvitation(secret)`
+  (C-CO-04; a signed-in foreground request; this request, not a link preview, records `invitation_opened`, F-013);
+  `acceptInvitation({ ...secret, share: { workouts, nutrition } })` (C-CO-05). Decline calls nothing: it changes
+  nothing on the server (`contracts.md`, RV2-027, RV3-010).
+- **State ownership:** the secret (memory and tab session storage; never in a path, query or `next`); server query
+  `['consent','invitation']` keyed by the secret's hash on the device, not cached across accounts; local — the two
+  ticks, `operationId`.
 - **Actions:** `k:inv.accept` "Accept invitația" (I accept the invitation) [P] → SCR-010 with banner (`replace`);
   `k:inv.decline` "Refuz" (I decline) [P] → SCR-010 with toast `k:inv.declined` "Ai refuzat invitația." (You declined
-  the invitation.) [P]. No payment step exists (AC-F020-08).
+  the invitation.) [P], sending nothing (decline leaves the invitation pending, SM-1 row 7). No payment step exists
+  (AC-F020-08).
 - **Validation:** none on the client side; server outcomes below.
 - **Outcomes:** a `Relationship` (accepted) and two `CategoryGrant`s from the ticks (BR-027, D-321).
 - **Copy:** `k:inv.title` "Invitație de la {trainer}" (Invitation from {trainer}) [B:874]; `k:inv.identity` "{trainer}
@@ -1249,16 +1364,16 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 | Error: used, cancelled or replaced | `k:inv.noLongerValid` "Această invitație nu mai este valabilă; cere-i antrenorului una nouă." (This invitation is no longer valid; ask your trainer for a new one.) [P] (BR-026); no trainer identity is shown |
 | Error: expired | `k:inv.expired` "Această invitație a expirat; cere-i antrenorului una nouă." (This invitation has expired; ask your trainer for a new one.) [P] — shown only once OPEN-305 defines expiry |
 | Error: own invitation | `k:inv.own` "Nu poți accepta propria invitație." (You cannot accept your own invitation.) [P] (D-320) |
-| Error: already connected | `k:inv.alreadyConnected` "Ești deja conectat cu {trainer}." (You are already connected with {trainer}.) [P] + link to SCR-033 (D-320) |
+| Error: already connected | `k:inv.alreadyConnected` "Ai deja o conexiune cu {trainer}." (You already have a connection with {trainer}.) [P] (gender-neutral, RV3-027) + link to SCR-033 (D-320) |
 | Partial | Accept timed out → `k:state.unconfirmed` + "Încearcă din nou" with the same operation id (one relationship) |
-| Offline | Banner; accept/decline show `k:error.offlineWrite`; an invitation never loaded cannot be shown (`k:inv.offline` "Invitația se poate deschide doar cu conexiune." (The invitation can only be opened when online.) [P]) |
+| Offline | Banner; accept shows `k:error.offlineWrite` (decline needs no connection); an invitation never loaded cannot be shown (`k:inv.offline` "Invitația se poate deschide doar cu conexiune." (The invitation can only be opened when online.) [P]) |
 
 - **Accessibility:** the two checkboxes are a `fieldset` with legend = `k:inv.nothingShared`; "Accept invitația" is the
   first button; the trainer identity line is plain text before the form so a screen reader hears it before the choices
   (AC-F020-02).
 - **Responsive:** 390 px single column; 1280 px 560 px card.
 - **Proves:** AC-F001-04, AC-F002-01, AC-F002-03, AC-F020-01, AC-F020-02, AC-F020-03, AC-F020-05, AC-F020-06
-  (depends on OPEN-305), AC-F020-07, AC-F020-08.
+  (depends on OPEN-305), AC-F020-07, AC-F020-08, AC-F020-09 (the scope line under each category, OPEN-304).
 - **UIAC:**
   - UIAC-SCR032-01: Given a valid token, When SCR-032 opens, Then "Invitație de la Alex" and "alex@exemplu.ro" are found
     before the "Accept invitația" button in document order, and both checkboxes are unchecked.
@@ -1266,12 +1381,15 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
     antrenorului una nouă." is found and no checkbox exists.
   - UIAC-SCR032-03: Given the trainer's own token, When opened by the trainer, Then "Nu poți accepta propria invitație."
     is found and no accept button exists.
-  - UIAC-SCR032-04: Given acceptance with nothing ticked, When accepted, Then SCR-010 shows "Conectat cu Alex ·
+  - UIAC-SCR032-04: Given acceptance with nothing ticked, When accepted, Then SCR-010 shows "Conexiune cu Alex ·
     Partajat: nimic".
-  - UIAC-SCR032-05: Given a signed-out visitor on `/invitatie/<token>`, When the page loads, Then no request for the
-    invitation is made until sign-in completes.
+  - UIAC-SCR032-05: Given a signed-out visitor who opens `/invitatie#<token>`, When the page loads, Then no request for
+    the invitation is made until sign-in completes, the address bar shows `/invitatie` without the token, and the
+    sign-in route is `/autentificare?next=/invitatie` (RV3-001).
   - UIAC-SCR032-06: Given the whole flow, When it completes, Then no text containing "plată", "preț" or "cumpără" (payment,
     price, buy) is present.
+  - UIAC-SCR032-07: Given the whole flow from the link through sign-in to acceptance, When it completes, Then no request
+    URL recorded by the fake network layer and no `next` value contains the token (D-410, RV3-001, RV5-003).
 
 ## SCR-033 Sharing with a trainer
 
@@ -1299,10 +1417,11 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 ```
 
 - **Components:** CMP-164, CMP-165, SCR-034 (CMP-013 variant), CMP-029, CMP-020.
-- **Data dependencies:** `getSharing(relationshipId)` (current confirmed grant per category), `getGrantHistory(
-  relationshipId)` (append-only versions with times, AC-F002-02), `changeGrant(relationshipId, category, state,
-  operationId)`.
-- **State ownership:** URL `:relatieId`; server queries `['consent','sharing',rid]`, `['consent','grantHistory',rid]`;
+- **Data dependencies:** `getConnection({ relationshipId })` (C-CO-12, consent; the
+  confirmed grant per category with its version), `getGrantHistory({ relationshipId })` (C-CO-09; append-only versions
+  with times, AC-F002-02), `changeGrant({ relationshipId; category; state; baseVersion })` (C-CO-08; `baseVersion` is
+  the confirmed version on screen, RV3-011, RV2-003).
+- **State ownership:** URL `:relatieId`; server queries `['consent','connection',rid]`, `['consent','grantHistory',rid]`;
   local — per-category request state (`idle | requested | failed`) — **never** an optimistic grant value (D-322).
 - **Actions:** `k:sharing.revoke` "Retrage accesul" (Revoke access) [B:875] or `k:sharing.share` "Partajează" (Share)
   [P] → SCR-034 → confirm → state shows `k:sharing.requested` "Modificare cerută" (Change requested) [P] → server
@@ -1324,7 +1443,7 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 | --- | --- |
 | Loading | Category rows skeleton; buttons hidden |
 | Empty | History: `k:sharing.noHistory` (the acceptance version is listed as the first row, so this shows only if history is unavailable) |
-| Error | Load error with retry; change failure: the previous confirmed state + `k:sharing.failed` (AC-F021-04) |
+| Error | Load error with retry; change failure: the previous confirmed state + `k:sharing.failed` (AC-F021-04); stale version: the screen refetches and shows `k:sharing.stale` "Între timp, partajarea a fost modificată." (Meanwhile, the sharing was changed.) [P] above the refreshed confirmed values, and nothing is resent (RV3-011) |
 | Partial | `k:sharing.requested` on the category being changed; the other category stays interactive |
 | Offline | Banner; last confirmed values; buttons show `k:error.offlineWrite` and send nothing |
 
@@ -1339,6 +1458,8 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
     fost aplicată — încearcă din nou" are shown.
   - UIAC-SCR033-03: Given a confirmed change, When the history is read, Then the new and previous versions are listed
     with their times.
+  - UIAC-SCR033-04: Given a change sent with a stale version, When the server answers stale, Then "Între timp, partajarea
+    a fost modificată." and the refreshed confirmed state are shown and no second request is sent (RV3-011).
 
 ## SCR-034 Confirm sharing change (dialog)
 
@@ -1362,7 +1483,7 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 ## SCR-040 Invite a client (trainer)
 
 - **Objective:** create an invitation with a private label and hand over its link and code (F-020, D-318, D-319).
-- **Features:** F-020. **Route:** RT-19 (trainer capability). **Entry:** SCR-030 "Invită un client".
+- **Features:** F-020. **Route:** RT-19. **Entry:** SCR-030 "Invită un client" (any signed-in account, D-318).
 - **Layout:**
 
 ```text
@@ -1383,8 +1504,11 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 ```
 
 - **Components:** CMP-166, CMP-167, CMP-011, CMP-010, CMP-015.
-- **Data dependencies:** `getCurrentAccount()` (display name present?); `setDisplayName(name, operationId)` (only when
-  missing — asked only when needed, APF line 15); `createInvitation(label, operationId)` → `{link, code}`.
+- **Data dependencies:** `getMyProfile()` (C-ID-05; display name present?); `updateDisplayName({ displayName })`
+  (C-ID-06; only when missing, asked only when needed, APF line 15); `createInvitation({ label })` (C-CO-01) →
+  `IssuedInvitation` (`token`, `code`); the link `<origin><base>/invitatie#<token>` is built on the device (D-410,
+  RV3-001); a replayed create returns `secretsWithheld: true`, and the screen then offers "Creează un link nou"
+  (C-CO-02).
 - **State ownership:** local fields; the created link and code are held in local state only (not cached, not logged).
 - **Actions:** create; `k:invite.copyLink` "Copiază linkul" (Copy the link) [P]; `k:invite.copyCode` "Copiază codul"
   (Copy the code) [P]; `k:invite.share` "Trimite…" (Share…) [P] (Web Share API, shown only when available); copy
@@ -1430,8 +1554,8 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 ```
 
 - **Components:** CMP-168, CMP-167, CMP-029, CMP-013, CMP-019.
-- **Data dependencies:** `listPendingInvitations()` (issuer only, BR-043), `reissueInvitation(id, operationId)`,
-  `cancelInvitation(id, operationId)`.
+- **Data dependencies:** `listPendingInvitations()` (C-CO-06; issuer only, BR-043), `reissueInvitation({
+  invitationId; baseRevision })` (C-CO-02), `cancelInvitation({ invitationId; baseRevision })` (C-CO-03).
 - **State ownership:** server query `['consent','pending']`; local — the newly created link (shown once).
 - **Actions:** `k:pending.reissue` "Creează un link nou" (Create a new link) [P] → CMP-013 `k:pending.reissueConfirm`
   "Linkul și codul vechi nu vor mai funcționa." (The old link and code will stop working.) [P] → new link panel;
@@ -1447,7 +1571,10 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
   OPEN-305 is resolved; `k:pending.empty` "Nicio invitație în așteptare" (No pending invitations) [P].
 - **Wording rule:** no text says "trimisă", "livrată", "văzută" or "deschisă" (sent, delivered, seen, opened)
   (AC-F067-04); "În așteptare" means "not yet accepted" only.
-- **States:** Loading — list skeleton; Empty — `k:pending.empty` (F-067 E1); Error — retry; Partial — reissue timed out →
+- **States:** Loading — list skeleton; Empty — `k:pending.empty` (F-067 E1); Error — retry; a reissue or cancel that
+  returns not found or a status error (accepted or cancelled elsewhere) removes the row and shows the toast
+  `k:pending.gone` "Invitația nu mai este în așteptare." (The invitation is no longer pending.) [P]; a stale revision
+  refetches the list (RV3-011); Partial — reissue timed out →
   unconfirmed + retry (same id); Offline — last list with banner; actions `k:error.offlineWrite`.
 - **Accessibility:** each invitation is a list item with an `h2`-level label and its buttons named with the label
   ("Anulează invitația pentru Ana – luni/joi" via `aria-label`).
@@ -1459,12 +1586,18 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
   - UIAC-SCR041-02: Given any pending item, When displayed, Then none of the words "trimisă", "livrată", "văzută",
     "deschisă" appears.
   - UIAC-SCR041-03: Given no pending invitation, When opened, Then "Nicio invitație în așteptare" is found.
+  - UIAC-SCR041-04: Given an invitation accepted on another device, When "Creează un link nou" is confirmed for it, Then
+    the row is removed and "Invitația nu mai este în așteptare." is announced (RV3-011).
 
 ## SCR-042 Client page (trainer)
 
 - **Objective:** the trainer's private space for one client: pinned preparation note on top, what the client shares
-  now, recent shared workouts and a link to the shared food journal (F-020, F-021, F-068).
-- **Features:** F-020, F-021, F-068. **Route:** RT-21. **Entry:** SCR-030 client row.
+  now, recent shared workouts and a link to the shared food journal (F-090, F-020, F-021, F-068).
+- **Features:** F-090 (the read path), F-020, F-021, F-068 (slot). **Route:** RT-21. **Entry:** SCR-030 client row.
+- **Composition (RV2-016, RV2-017):** the route element lives in `src/app` and belongs to F-090. It composes the
+  consent header (CMP-170), the strength `SessionList` (CMP-132) and the food link, and a coaching slot for the
+  preparation note (CMP-185). With F-068 disabled the slot is empty and the page still works, so the coaching features
+  stay deselectable.
 - **Layout:**
 
 ```text
@@ -1475,21 +1608,28 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 │  or [ Fixează o notă de pregătire ] │
 │ CMP-170 Partajează cu tine: antrenamente │ server-confirmed
 │ h2 Antrenamente              │
-│  CMP-132 SessionList (client's shared sessions) → SCR-044 │
+│  CMP-132 SessionList: date and exercise names, newest first, no counts (D-353) → SCR-044 │
 │ h2 Jurnal de mâncare         │
 │  Jurnalul de mâncare nu este partajat. │ or link "Vezi ziua de azi" → SCR-045
 └──────────────────────────────┘
 1280 px: note and sharing on the left (320 px), sessions on the right
 ```
 
-- **Components:** CMP-185, CMP-170, CMP-132 (from strength, read-only mode), CMP-025 DeniedState, CMP-019, CMP-020.
-- **Data dependencies:** consent — `getClientRelationship(relationshipId)` (label, email, confirmed grants); coaching —
-  `getPreparationNote(relationshipId)`; strength — `listClientSessions(clientId)` (denied when workouts not shared).
+- **Components:** CMP-185, CMP-170, CMP-132 (from strength, read-only mode, `variant="trainer"`: date and exercise
+  names, no set count, RV3-002, D-353), CMP-025
+  DeniedState, CMP-019, CMP-020.
+- **Data dependencies:** app container (F-090) — consent `getConnection({ relationshipId })` (C-CO-12; label, account
+  email, confirmed grants); strength `listSessions({ clientId })` (C-ST-12; denied or empty when workouts are not
+  shared); coaching slot (F-068) `getPreparationNote({ relationshipId })` (C-CH-11). Every read passes `canRead`
+  (C-CO-10) on the server.
 - **State ownership:** URL `:relatieId`; server queries refetched on mount and focus; a denied response clears the
   cached list (ADR-011).
 - **Actions:** `k:prep.pin` "Fixează o notă de pregătire" (Pin a preparation note) [P] → SCR-043; edit → SCR-043;
   `k:prep.delete` "Șterge nota" (Delete the note) [P] → CMP-013 `k:prep.deleteConfirm` "Ștergi nota de pregătire?
-  Textul nu poate fi recuperat." (Delete the preparation note? The text cannot be recovered.) [P] (D-336); session row →
+  Poți anula până părăsești pagina." (Delete the preparation note? You can undo until you leave the page.) [P] (D-348,
+  superseding D-336), which calls `unpinPreparationNote({ relationshipId; baseRevision })` (C-CH-10) and shows the toast
+  `k:prep.deleted` "Notă ștearsă" (Note deleted) [P] with "Anulează ștergerea", which shows the same text again
+  (`undoUnpinPreparationNote`, C-CH-10; AC-F068-05); session row →
   SCR-044; `k:client.foodToday` "Vezi ziua de azi" (See today) [P] → SCR-045.
 - **Validation:** none.
 - **Outcomes:** read only except the preparation note.
@@ -1502,23 +1642,35 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 | State | Visible |
 | --- | --- |
 | Loading | Header from the relationship; sections with skeletons |
-| Empty | Nothing shared: both "not shared" lines, **no** count or total (BR-025, AC-F020-04); shared but no sessions: `k:client.noSessions` |
+| Empty | Nothing shared: both "not shared" lines, **no** count or total (BR-025, AC-F020-04); shared but no sessions: `k:client.noSessions`. Session rows show the date and the exercise names only: no per-session set count is shown to the trainer (BR-025, D-353, AC-F003-04, AC-F090-03, RV3-002) |
 | Error | Relationship not found → SCR-003 content; list error with retry |
 | Denied (revoked while open) | The section shows `k:error.denied` "Nu mai ai acces la aceste date." and the cached rows are removed (BR-024, AC-F021-01) |
 | Partial | Note loaded, sessions denied: each section independent |
 | Offline | Banner; **trainer views do not show cached client journal data offline** (ADR-011: never served from cache alone): sections show `k:client.offline` "Datele clientului se afișează doar cu conexiune." (Client data is shown only when online.) [P]; the preparation note (trainer's own data) stays visible |
 
-- **Accessibility:** the preparation note is an `aside` labelled "Notă de pregătire" placed first in `main`; "Doar tu
-  vezi asta." is visible text.
+- **Accessibility:** the preparation note is an `aside` labelled "Notă de pregătire" placed first after the `h1` header
+  block (the `h1` and email come first, and focus moves to the `h1`, RV3-023); "Doar tu vezi asta." is visible text.
 - **Responsive:** 390 px stacked; 1280 px two panes.
-- **Proves:** AC-F003-04 (no aggregate on the page), AC-F020-01, AC-F020-04, AC-F021-01, AC-F068-01, AC-F068-03.
+- **Proves:** AC-F003-04 (no count or total, now true of the session rows too, RV3-002), AC-F020-01, AC-F020-04,
+  AC-F021-01, AC-F068-01, AC-F068-03, AC-F068-05, AC-F090-02 (page and list per access state), AC-F090-03 (list),
+  AC-F090-05.
 - **UIAC:**
   - UIAC-SCR042-01: Given acceptance with both categories unticked, When the trainer opens the page, Then
     "Antrenamentele nu sunt partajate." and "Jurnalul de mâncare nu este partajat." are found and no session row exists.
-  - UIAC-SCR042-02: Given a pinned note, When the page opens, Then the note is the first landmark content inside `main`.
+  - UIAC-SCR042-02: Given a pinned note, When the page opens, Then the note's `aside` is the first content after the `h1`
+    header block in document order (RV3-023).
   - UIAC-SCR042-03: Given workouts revoked and confirmed, When the page regains focus, Then "Nu mai ai acces la aceste
     date." is shown and no session row remains.
   - UIAC-SCR042-04: Given offline, When the page opens, Then no client session row is rendered from cache.
+  - UIAC-SCR042-05: Given workouts shared and two sessions of 3 and 5 sets, When the trainer opens the page, Then two
+    session rows are found and no text matching `/\d+ (set|seturi|de seturi)/` exists (BR-025, AC-F003-04, RV3-002).
+  - UIAC-SCR042-06: Given F-022, F-068 and F-069 disabled and workouts shared, When the trainer opens SCR-042 and then a
+    session (SCR-044), Then the session rows and the sets are found and no "Notă de pregătire", "Notița ta" or
+    "Comentariile clientului" exists (F-090 without coaching, RV2-016).
+  - UIAC-SCR042-07: Given a pinned note, When "Șterge nota" is confirmed and then "Anulează ștergerea" is pressed before
+    leaving, Then the same note text is shown in "Notă de pregătire" again (AC-F068-05, D-348).
+  - UIAC-SCR042-08: Given workouts shared and TV-016 (sessions of 7 Dec and 8 Dec with "Ramat cu haltera"), When the
+    trainer opens the page, Then the 8 Dec row is first and shows its date and "Ramat cu haltera" (D-353, AC-F090-02).
 
 ## SCR-043 Preparation note (dialog)
 
@@ -1526,16 +1678,16 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 - **Opened from:** SCR-042. **Components:** CMP-186, CMP-011 (textarea), CMP-012.
 - **Layout:** title `k:prep.heading`; textarea `k:prep.text` "Ce vrei să-ți amintești despre acest client" (What you
   want to remember about this client) [P]; line `k:reminder.private`; "Salvează", "Anulează".
-- **Data dependencies:** `savePreparationNote(relationshipId, text, operationId, baseRevision?)`.
+- **Data dependencies:** `savePreparationNote({ relationshipId; baseRevision /* 0 = new */; body })` (C-CH-09).
 - **State ownership:** local text.
 - **Validation:** non-empty after trimming; a second pin is impossible because the existing note opens for editing
   (F-068 E2).
 - **Outcomes:** pinned at the top of SCR-042; never visible to the client; no publication event (AC-F068-04).
-- **States:** Loading — n/a; Empty — empty textarea; Error — server error retry; conflict → CMP-024; Offline —
-  `k:error.offlineWrite`.
+- **States:** Loading — n/a; Empty — empty textarea; Error — server error retry; conflict → CMP-024; Unconfirmed —
+  save timed out → `k:state.unconfirmed` + retry with the same id (RV3-016); Offline — `k:error.offlineWrite`.
 - **Accessibility:** focus in the textarea; discard prompt on close with text (`k:form.discardText`).
 - **Responsive:** sheet / 480 px dialog.
-- **Proves:** AC-F068-01 (with SCR-042), AC-F068-03.
+- **Proves:** AC-F068-01 (with SCR-042), AC-F068-03, AC-F068-05 (with SCR-042).
 - **UIAC:**
   - UIAC-SCR043-01: Given the dialog, When it opens, Then "Doar tu vezi asta." is found and "Salvează" is `aria-disabled`
     while the text is empty.
@@ -1544,13 +1696,20 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 
 - **Objective:** read one shared, confirmed session of a client and publish or edit a session note; read the client's
   comments (F-022, F-069).
-- **Features:** F-021, F-022, F-048, F-056, F-069. **Route:** RT-22. **Entry:** SCR-042 session row.
+- **Features:** F-090 (read view), F-021, F-022 and F-069 (slot), F-048, F-056. **Route:** RT-22. **Entry:** SCR-042
+  session row.
+- **Composition (RV2-016):** built like SCR-022: an `src/app` route element (F-090) renders strength's `SessionDetail`
+  read-only and fills a coaching slot with the trainer-mode panel when F-022 or F-069 is enabled; without them the
+  session is still readable.
 - **Layout:**
 
 ```text
 ┌──────────────────────────────┐
 │ h1 Ana – luni/joi · antrenament din 8 dec. │
 │ CMP-136 SessionDetail (readOnly) │ sets only; no edit menus; no timer or rest values; no reminders
+│  Ramat cu haltera            │
+│   1. 30 kg × 10              │
+│   Data trecută (7 dec.): 30 kg × 8 │ previous readable session, D-353
 │ CMP-180 SessionCoachingPanel (trainer mode) │
 │  h2 Notițele tale            │
 │   „+2 repetări la 30 kg” · 8 dec., 19:02 [Editează notița] │
@@ -1558,15 +1717,19 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 │   Notița ta [____________]   │
 │   [ Adaugă ]                 │ [B:875] publish
 │  h2 Comentariile clientului  │
-│   Am trecut la ramat la scripete · Ana – luni/joi · 8 dec., 19:10 │
+│   Am trecut la ramat la scripete · Ana – luni/joi (ana@exemplu.ro) · 8 dec., 19:10 │
 └──────────────────────────────┘
 ```
 
 - **Components:** CMP-136 (strength, `readOnly`), CMP-180, CMP-181, CMP-182, CMP-183, CMP-025, CMP-013.
-- **Data dependencies:** strength — `getClientSession(clientId, sessionId)` (passes `can_access`; includes the session
-  revision; never includes rest settings, timer values or reminders, AC-F048-03, AC-F056-02); coaching —
-  `listSessionNotes`, `publishSessionNote(sessionId, text, sessionRevisionShown, operationId)`, `editSessionNote(noteId,
-  text, operationId, baseRevision)`, `listSessionComments` (denied without the workouts grant).
+- **Data dependencies:** app container (F-090) — strength `getSession({ sessionId })` (C-ST-13; passes `canRead`,
+  C-CO-10; includes the session revision; never includes rest settings, timer values or reminders, AC-F048-03,
+  AC-F056-02); for each exercise, the sets of the previous readable confirmed session of the same exercise (D-353,
+  AC-F090-04) come from `selectComparisonSets(session, readable)` (C-CH-12, a pure coaching-model function) over
+  `listSessions({ clientId })` (C-ST-12); an exercise with no earlier readable session shows no line; coaching slot (F-022, F-069) — `listSessionNotes({ sessionId })`
+  (C-CH-03), `publishSessionNote({
+  sessionId; reviewedRevision; body })` (C-CH-01), `editSessionNote({ noteId; baseRevision; body })` (C-CH-02),
+  `listSessionComments({ sessionId })` (C-CH-08; empty when not readable).
 - **State ownership:** URL params; server queries refetched on mount and focus, cleared on denial; local — composer
   text, `operationId` per intended publish (kept across retries, AC-F022-05), the session revision shown when typing
   started (D-326).
@@ -1577,7 +1740,9 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
   publish request is in flight (prevents a second intended action).
 - **Outcomes:** one `SessionNote` per publish; the client sees it with author and time.
 - **Copy:** `k:note.mine` "Notițele tale" (Your notes) [P]; `k:note.label` "Notița ta" (Your note) [P];
-  `k:note.clientComments` "Comentariile clientului" (The client's comments) [P]; `k:note.deniedPublish` "Nu mai ai acces
+  `k:note.clientComments` "Comentariile clientului" (The client's comments) [P]; `k:comment.authorTrainerView`
+  "{label} ({email})" (the trainer's label for the client and the client's account email) [P] (UI-D27, RV3-015); `k:trainer.previousSession`
+  "Data trecută ({date}):" (Last time, on {date}:) [P] (D-353); `k:note.deniedPublish` "Nu mai ai acces
   la acest antrenament." (You no longer have access to this workout.) [P] (F-022 E1); `k:note.published` "Notiță
   adăugată" (Note added) [P].
 - **States:**
@@ -1587,15 +1752,16 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 | Loading | Sets skeleton; panel skeleton |
 | Empty | No notes yet: composer only; no comments: `k:note.noComments` "Niciun comentariu." (No comments.) [P] |
 | Error | Publish denied (revoked before or while typing) → `k:note.deniedPublish`, the composer keeps the text on screen (not stored), the session content is cleared (AC-F022-02/03); other errors retry |
-| Denied on load | Whole screen shows CMP-025 `k:error.denied` and a link back to SCR-042 (AC-F021-01, AC-F069-02/03) |
+| Denied on load | Whole screen shows CMP-025 `k:error.denied` and a link back to SCR-042 (AC-F021-01, AC-F069-02/03); after workouts are revoked the trainer's own notes on the session are denied with it (D-349, AC-F022-07) |
 | Partial | Publish timed out → `k:state.unconfirmed` + "Încearcă din nou" with the same operation id |
 | Offline | Banner; client data is not shown from cache (as SCR-042); publish shows `k:error.offlineWrite` |
 
 - **Accessibility:** the composer textarea has the visible label "Notița ta"; after publish focus moves to the new note
   `article`; denial is `role=alert`.
 - **Responsive:** 390 px single column; 1280 px two panes (sets left, notes and comments right).
-- **Proves:** AC-F021-01 (trainer side), AC-F022-01, AC-F022-02, AC-F022-03, AC-F022-05, AC-F022-06, AC-F048-03,
-  AC-F056-02 (no cue shown), AC-F069-01, AC-F069-02, AC-F069-03.
+- **Proves:** AC-F021-01 (trainer side), AC-F022-01, AC-F022-02, AC-F022-03, AC-F022-05, AC-F022-06, AC-F022-07,
+  AC-F048-03, AC-F056-02 (no cue shown), AC-F069-01, AC-F069-02, AC-F069-03, AC-F090-02 (session), AC-F090-03
+  (session), AC-F090-04.
 - **UIAC:**
   - UIAC-SCR044-01: Given workouts shared, When the trainer types "+2 repetări la 30 kg" and presses "Adaugă", Then the
     note appears under "Notițele tale" with the time.
@@ -1606,12 +1772,18 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
   - UIAC-SCR044-04: Given a slow publish, When "Adaugă" is pressed twice, Then one request is sent.
   - UIAC-SCR044-05: Given the session view, When rendered, Then no "Editează setul" or "Șterge setul" control exists
     (BR-046).
+  - UIAC-SCR044-06: Given a comment by client "ana@exemplu.ro" labelled "Ana – luni/joi", When the trainer view renders,
+    Then the comment's author reads "Ana – luni/joi (ana@exemplu.ro)" (AC-F069-01 as interpreted in UI-D27, RV3-015).
+  - UIAC-SCR044-07: Given TV-016 shared (7 Dec 30 kg × 8, 8 Dec 30 kg × 10), When the trainer opens the 8 Dec session,
+    Then "Data trecută (7 dec.): 30 kg × 8" is found under "Ramat cu haltera" (AC-F090-04, D-353).
+  - UIAC-SCR044-08: Given a published note and workouts then revoked and confirmed, When the trainer reopens the session,
+    Then "Nu mai ai acces la aceste date." is shown and the note text is not found (AC-F022-07, D-349).
 
 ## SCR-045 Client food day (trainer)
 
 - **Objective:** read the client's food entries for a day when nutrition is shared — entries only, **no** total, count
   or average (BR-025, F-017 cross-domain).
-- **Features:** F-003 (visible effect), F-017, F-021. **Route:** RT-23. **Entry:** SCR-042.
+- **Features:** F-090 (read path), F-003 (visible effect), F-017, F-021. **Route:** RT-23. **Entry:** SCR-042.
 - **Layout:**
 
 ```text
@@ -1625,21 +1797,26 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 ```
 
 - **Components:** CMP-022, CMP-101 (`readOnly`, `showTotals=false`), CMP-025, CMP-019.
-- **Data dependencies:** `getClientFoodDay(clientId, date)` (passes `can_access` for nutrition; returns entries without
-  any aggregate).
+- **Data dependencies:** `getClientFoodDay({ clientId; date })` (C-FO-08; passes `canRead` for nutrition, C-CO-10;
+  returns entries without any aggregate).
 - **State ownership:** URL params; server query refetched on mount/focus; cleared on denial.
 - **Actions:** day stepper only.
 - **Copy:** `k:tfood.title` "{label} · mâncare" (label · food) [P]; empty: `k:food.day.empty`.
 - **States:** Loading — skeleton; Empty — "Nicio intrare" (no number); Error — retry; Denied — CMP-025 `k:error.denied`
-  (nutrition not shared or revoked); Partial — n/a; Offline — `k:client.offline`, nothing from cache.
+  (nutrition not shared or revoked); Partial — n/a; Offline — `k:client.offline`, nothing from cache. Provisional,
+  **depends on OPEN-304**: if a history window is adopted, a date outside it shows `k:tfood.outsideWindow` "Această zi
+  nu este inclusă în ce îți partajează clientul." (This day is not included in what the client shares with you.) [P]
+  instead of `k:error.denied` ("no longer" would be wrong for data never shared, RV3-020).
 - **Accessibility:** as SCR-011 without menus.
 - **Responsive:** as SCR-011.
-- **Proves:** AC-F003-04 (no trainer aggregate), AC-F021-03.
+- **Proves:** AC-F003-04 (no trainer aggregate), AC-F021-03, AC-F090-02 (nutrition day), AC-F090-03 (day), AC-F090-07.
 - **UIAC:**
   - UIAC-SCR045-01: Given nutrition shared and two entries, When the trainer opens the day, Then both rows are found and
     no text "Energie înregistrată" or "intrări" exists.
   - UIAC-SCR045-02: Given workouts revoked and nutrition shared, When the trainer opens the food day, Then the entries
     are shown (AC-F021-03).
+  - UIAC-SCR045-03: Given entries of 90 kcal and 375 kJ, When the trainer opens the day, Then "90 kcal" and "375 kJ" are
+    found in their own rows and no total line exists (AC-F090-07).
 
 ---
 
@@ -1648,11 +1825,14 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 - **Container:** `CMP-200 ImportWizard` mounted on `/cont/import/*`; holds the SM-5 state in component state (file
   text, format choices, mapping, exercise links, row decisions, batch `operationId`). Leaving `/cont/import/*` discards
   it after the cancel confirmation. Nothing is sent to the server before "Importă" except the duplicate check of
-  fingerprints in SCR-053 (`previewImport`), which stores nothing.
+  fingerprints in SCR-053 (`getImportCandidates`, C-TR-04), which stores nothing.
 - **Step indicator:** `k:import.step` "Pasul {n} din 5" (Step {n} of 5) [P] as text plus an ordered list of step names
   with `aria-current="step"`.
 - **Common actions:** "Continuă" (next, `aria-disabled` until the step is complete), "Înapoi", `k:import.cancel`
-  "Anulează importul" (Cancel the import) [P] → `k:import.cancel.title` confirm.
+  "Anulează importul" (Cancel the import) [P] → `k:import.cancel.title` confirm. "Anulează importul" and "Înapoi" are
+  **not rendered** while the import is sending (SM-5 Importing) or unconfirmed (SM-5 ImportUnconfirmed), because the
+  import may already be committed and the confirm text "Nimic nu s-a salvat" would be false; only "Încearcă din nou"
+  (same operation id) is offered then (RV3-006).
 - **Copy:** `k:import.title` "Import din foaie de calcul (CSV)" (Import from a spreadsheet, CSV) [P].
 
 ## SCR-050 Import 1/5 — file and format
@@ -1677,8 +1857,8 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 ```
 
 - **Components:** CMP-200, CMP-201, CMP-203, CMP-202, CMP-016, CMP-010.
-- **Data dependencies:** transfer model `readCsvText(bytes)` (UTF-8 decode; failure = unreadable), `splitCsv(text,
-  delimiter)` (RFC 4180 quoting), for the raw preview of the first 10 rows (count chosen for display only).
+- **Data dependencies:** transfer model `parseCsv(bytes, delimiter)` (C-TR-01; UTF-8 decode and RFC 4180 quoting;
+  failure = unreadable), for the raw preview of the first 10 rows (count chosen for display only).
 - **State ownership:** wizard (local).
 - **Validation:** file not decodable as text → `k:import.unreadable` "Acest fișier nu poate fi citit ca CSV." (This file
   cannot be read as CSV.) [P] (F-023 E1); "Continuă" requires all three choices.
@@ -1712,8 +1892,8 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 - **Objective:** map columns to date, exercise, load, unit (a column or one fixed unit) and repetitions; optional set
   order and session.
 - **Route:** RT-27. **Components:** CMP-204, CMP-016, CMP-010.
-- **Data dependencies:** transfer model `interpretRows(rows, format, mapping)` (dates by confirmed order, decimals by
-  confirmed notation, BR-038/039).
+- **Data dependencies:** transfer model `interpretRows(table, format, mapping)` (C-TR-02; dates by confirmed order,
+  decimals by confirmed notation, BR-038/039).
 - **State ownership:** wizard.
 - **Validation:** required fields mapped; otherwise `k:import.requiredMissing` "Alege coloanele obligatorii: {fields}."
   (Choose the required columns: {fields}.) [P] and "Continuă" is `aria-disabled` (F-023 E2).
@@ -1738,15 +1918,16 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 
 - **Objective:** link each distinct exercise label to an existing or new exercise, or leave it unlinked (BR-040).
 - **Route:** RT-28. **Components:** CMP-205 (uses strength CMP-127 ExercisePicker in a dialog), CMP-016, CMP-010.
-- **Data dependencies:** `listExercises()`; transfer model `suggestExactMatches(labels, exercises)` (trimmed,
-  case-insensitive, NFC; D-333); `createExercise` (on import confirmation only? **UI-D12:** new exercises are created
-  as part of the import operation, not on this step, so cancelling creates nothing).
+- **Data dependencies:** `searchExercises({ text: '' })` (C-ST-01, all own exercises); transfer model
+  `suggestExactMatches(labels, exercises)` (C-TR-09; the producer of `exerciseLinks` for `buildImportPreview`; equal
+  C-ST-26 keys only, D-333, BR-040); new exercises travel in `importWorkouts.newExercises`
+  (C-TR-06) and are never created on this step (**UI-D12**), so cancelling creates nothing.
 - **State ownership:** wizard; server query exercises.
 - **Copy:** `k:import.exTitle` "Leagă fiecare denumire din fișier de un exercițiu" (Link each label in the file to an
   exercise) [P]; `k:import.exSuggested` "Potrivire exactă: {name}" (Exact match: {name}) [P]; `k:import.exChoose` "Alege
   un exercițiu" (Choose an exercise) [P]; `k:import.exCreate` "Exercițiu nou „{label}”" (New exercise “{label}”) [P];
   `k:import.exLeave` "Lasă nelegat" (Leave unlinked) [P]; `k:import.exUnlinkedNote` "Rândurile cu denumiri nelegate nu
-  se importă." (Rows with unlinked labels are not imported.) [P]; `k:import.exRows` "{n} rânduri" (n rows) [P].
+  se importă." (Rows with unlinked labels are not imported.) [P]; `k:import.exRows` "{n} rând | {n} rânduri | {n} de rânduri" (n rows, plural forms one, few, other) [P] (RV3-012).
 - **Validation:** none blocking; every label shows its state; suggestions are not auto-applied (each needs a tap).
 - **States:** Loading — exercise list; Empty — no labels (no exercise column values) → back to SCR-051 message
   `k:import.exNone` "Coloana exercițiului este goală." (The exercise column is empty.) [P]; Error — retry; Partial —
@@ -1764,18 +1945,21 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 
 - **Objective:** show each row's original cells, interpretation and status; resolve rows; import (BR-041, SM-5).
 - **Route:** RT-29. **Components:** CMP-206, CMP-207 (row resolution dialog), CMP-202, CMP-029, CMP-010.
-- **Data dependencies:** transfer model statuses (`ready`, `needsConfirmation`, `duplicate`, `possibleDuplicate`) from
-  `interpretRows` plus `previewImport(fingerprints)` (server: already imported fingerprints and manual sets on the same
-  dates; stores nothing); `confirmImport(batch, operationId)` (one server operation, BR-019).
+- **Data dependencies:** transfer model `interpretRows` (C-TR-02) and `fingerprintRow` (C-TR-03);
+  `getImportCandidates({ fingerprints; dates })` (C-TR-04; already imported fingerprints and manual sets on the same
+  dates; stores nothing); `buildImportPreview(rows, candidates, exerciseLinks)` (C-TR-05) → `RowStatus` values
+  `ready`, `needs_confirmation`, `duplicate`, `possible_duplicate`; `importWorkouts({ fileFingerprint; format; mapping;
+  newExercises; rows })` (C-TR-06; one server operation, BR-019).
 - **State ownership:** wizard; local — status filter.
 - **Actions:** filter by status; row → CMP-207 with the original cells and inputs to set date (date input), unit
   (kg/lb), or for a possible duplicate `k:import.importAnyway` "Importă oricum" (Import anyway) [P] / `k:import.leave`
   "Lasă deoparte" (Leave aside) [P]; `k:import.confirmRow` "Confirmă rândul" (Confirm the row) [P];
-  `k:import.importN` "Importă {n} rânduri" (Import {n} rows) [P] (`aria-disabled` when n = 0).
+  `k:import.importN` "Importă {n} rând | Importă {n} rânduri | Importă {n} de rânduri" (Import n rows, plural forms one,
+  few, other) [P] (`aria-disabled` when n = 0; RV3-012).
 - **Validation:** BR-038..BR-041; reps integer ≥ 1, load ≥ 0 in row resolution.
-- **Copy:** `k:import.previewTitle` "Previzualizare" (Preview) [P]; `k:import.counts` "{ready} gata · {confirm} de
-  confirmat · {dup} duplicate · {possible} posibile duplicate" (ready · to confirm · duplicates · possible duplicates)
-  [P]; `k:import.status.ready` "Gata" (Ready) [P]; `k:import.status.confirm` "De confirmat" (Needs confirmation) [P];
+- **Copy:** `k:import.previewTitle` "Previzualizare" (Preview) [P]; `k:import.counts` "Gata: {ready} · De confirmat:
+  {confirm} · Duplicate: {dup} · Posibile duplicate: {possible}" (Ready · To confirm · Duplicates · Possible
+  duplicates, label-then-number so no plural agreement is needed, RV3-012) [P]; `k:import.status.ready` "Gata" (Ready) [P]; `k:import.status.confirm` "De confirmat" (Needs confirmation) [P];
   `k:import.status.duplicate` "Duplicat" (Duplicate) [P]; `k:import.status.possible` "Posibil duplicat" (Possible
   duplicate) [P]; `k:import.original` "Celule originale" (Original cells) [P]; `k:import.interpreted` "Interpretare"
   (Interpretation) [P]; `k:import.importing` "Se importă…" (Importing…) [P]; `k:import.unconfirmed` "Importul nu este
@@ -1784,10 +1968,10 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 
 | State | Visible |
 | --- | --- |
-| Loading | `previewImport` running: statuses other than local ones show `k:state.loading` |
+| Loading | `getImportCandidates` running: statuses other than local ones show `k:state.loading` |
 | Empty | No ready rows: `k:import.nothingReady` "Niciun rând gata de import." (No row ready to import.) [P]; Import disabled |
 | Error | Server error on preview or import → `k:error.generic` + retry |
-| Partial | Import timed out → `k:import.unconfirmed` + "Încearcă din nou" (same operation id, imports once) |
+| Partial | Import timed out → `k:import.unconfirmed` + "Încearcă din nou" (same operation id, imports once); "Anulează importul" and "Înapoi" are hidden while sending and unconfirmed (RV3-006) |
 | Offline | Preview and import need a connection: `k:import.needsOnline` "Previzualizarea și importul au nevoie de conexiune." (Preview and import need a connection.) [P]; choices are kept |
 
 - **Accessibility:** at 1280 px a `table` with headers (Rând, Celule originale, Interpretare, Stare); at 390 px each row
@@ -1801,16 +1985,21 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
     confirmat" and the original cell.
   - UIAC-SCR053-03: Given a manual set on the same date and exercise, When previewed, Then the row shows "Posibil
     duplicat" and is not counted in "Importă {n} rânduri" until "Importă oricum".
+  - UIAC-SCR053-04: Given "Importă" pressed and no answer yet, When the step is read while sending and after a timeout,
+    Then "Anulează importul" and "Înapoi" are absent and, after the timeout, "Încearcă din nou" is the only action
+    (RV3-006).
 
 ## SCR-054 Import 5/5 — result
 
 - **Objective:** report what was imported and what was not (SM-5 Imported).
 - **Route:** RT-30. **Components:** CMP-208, CMP-010.
-- **Data dependencies:** the `confirmImport` result (batch id, counts, not-imported rows with reasons, unresolved labels).
-- **Copy:** `k:import.doneTitle` "Import încheiat" (Import finished) [P]; `k:import.doneSummary` "{sets} importate în
-  {sessions}" (sets imported into sessions) [P] using `k:workouts.sets` and `k:import.sessions` "{n} antrenament | {n}
-  antrenamente | {n} de antrenamente" (n workouts, plural forms) [P]; `k:import.notImported` "{n} rânduri nu au fost
-  importate" (n rows were not imported) [P]; `k:import.dupSkipped` "{n} duplicate sărite" (n duplicates skipped) [P];
+- **Data dependencies:** the `importWorkouts` result `ImportSummary` (C-TR-06; batch id, counts, not-imported rows with
+  reasons, unresolved labels).
+- **Copy:** `k:import.doneTitle` "Import încheiat" (Import finished) [P]; `k:import.doneSummary` "Seturi importate:
+  {sets} · Antrenamente: {sessions}" (Sets imported: {sets} · Workouts: {sessions}) [P] (label-then-number, no
+  agreement problem, RV3-012); `k:import.sessions` "{n} antrenament | {n} antrenamente | {n} de antrenamente" (n
+  workouts, plural forms) [P]; `k:import.notImported` "Rânduri neimportate: {n}" (Rows not imported: {n}) [P];
+  `k:import.dupSkipped` "Duplicate sărite: {n}" (Duplicates skipped: {n}) [P];
   `k:import.unlinkedLabels` "Denumiri nelegate: {labels}" (Unlinked labels: {labels}) [P]; `k:import.seeWorkouts` "Vezi
   antrenamentele" (See the workouts) [P].
 - **States:** only reached after confirmation; direct visit without result → SCR-050.
@@ -1818,8 +2007,9 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 - **Responsive:** single column.
 - **Proves:** AC-F023-05 (unresolved list), AC-F023-06 (via "Vezi antrenamentele" → SCR-020), AC-F023-07.
 - **UIAC:**
-  - UIAC-SCR054-01: Given the same file imported twice, When the second result shows, Then "0 seturi" (via plural
-    other) and "{n} duplicate sărite" with n = row count are found.
+  - UIAC-SCR054-01: Given the same file imported twice, When the second result shows, Then "Seturi importate: 0" and
+    "Duplicate sărite: {n}" with n = row count are found (RV3-012; `Intl.PluralRules('ro')` gives `few` for 0, so the
+    label-then-number form avoids the plural entirely).
 
 ## SCR-055 Export workouts
 
@@ -1828,12 +2018,14 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 - **Layout:** `h1` `k:export.title` "Exportă antrenamentele (CSV)" (Export workouts, CSV) [P]; scope paragraph; warning
   paragraph; button `k:export.download` "Descarcă fișierul" (Download the file) [P].
 - **Components:** CMP-209, CMP-010.
-- **Data dependencies:** `exportWorkoutsCsv()` (authenticated request; returns a file; F-013 event server-side).
+- **Data dependencies:** `exportWorkouts()` (C-TR-07; the caller's own id) → `ExportRow[]`, then `formatExportCsv`
+  (C-TR-08) on the device and a `Blob` download; the F-013 event is written server-side.
 - **State ownership:** local request state.
-- **Copy:** `k:export.scope` "Fișierul conține doar antrenamentele tale de forță încheiate: data, exercițiul, ordinea
-  setului, greutatea, unitatea și repetările. Nu conține notițe, comentarii sau jurnalul de mâncare." (The file contains
-  only your finished strength workouts: date, exercise, set order, load, unit and repetitions. It contains no notes,
-  comments or food journal.) [P]; `k:export.leaves` "După descărcare, fișierul nu mai este protejat de controalele de
+- **Copy:** `k:export.scope` "Fișierul conține doar antrenamentele tale de forță încheiate: identificatorul
+  antrenamentului, data, exercițiul, ordinea setului, greutatea, unitatea și repetările. Nu conține notițe, comentarii
+  sau jurnalul de mâncare." (The file contains only your finished strength workouts: workout identifier, date,
+  exercise, set order, load, unit and repetitions. It contains no notes, comments or food journal.) [P] (RV3-029,
+  AC-F060-01); `k:export.leaves` "După descărcare, fișierul nu mai este protejat de controalele de
   acces din Ritm." (After download, the file is no longer protected by Ritm's access controls.) [P] (restates [B:438]);
   `k:export.none` "Niciun antrenament de exportat" (No workouts to export) [P].
 - **Validation:** none.
@@ -1895,12 +2087,15 @@ responses, stored events or external tools are **not UI-visible** and are proven
 | AC-F017-05 | SCR-011 |
 | AC-F017-06 | SCR-011 |
 | AC-F017-07 | SCR-011 |
+| AC-F017-08 | SCR-012, SCR-013 |
 | AC-F018-01 | SCR-021 |
 | AC-F018-02 | SCR-021, SCR-022 |
 | AC-F018-03 | SCR-021 |
 | AC-F018-04 | SCR-021 |
 | AC-F018-05 | SCR-021 |
 | AC-F018-06 | SCR-022 |
+| AC-F018-08 | SCR-022 |
+| AC-F018-09 | SCR-022 |
 | AC-F019-01 | SCR-021 |
 | AC-F019-02 | SCR-021 |
 | AC-F019-03 | SCR-020 |
@@ -1913,6 +2108,7 @@ responses, stored events or external tools are **not UI-visible** and are proven
 | AC-F020-06 | SCR-032, SCR-041 |
 | AC-F020-07 | SCR-032 |
 | AC-F020-08 | SCR-032, SCR-040 |
+| AC-F020-09 | SCR-032 |
 | AC-F021-01 | SCR-033, SCR-042, SCR-044 |
 | AC-F021-02 | SCR-033, SCR-034 |
 | AC-F021-03 | SCR-045 |
@@ -1923,6 +2119,7 @@ responses, stored events or external tools are **not UI-visible** and are proven
 | AC-F022-04 | SCR-022 |
 | AC-F022-05 | SCR-044 |
 | AC-F022-06 | SCR-022, SCR-044 |
+| AC-F022-07 | SCR-044 |
 | AC-F023-01 | SCR-050, SCR-051, SCR-053 |
 | AC-F023-02 | SCR-050, SCR-051, SCR-053 |
 | AC-F023-03 | SCR-053 |
@@ -1931,6 +2128,7 @@ responses, stored events or external tools are **not UI-visible** and are proven
 | AC-F023-06 | SCR-054 |
 | AC-F023-07 | SCR-053, SCR-054 |
 | AC-F023-08 | SCR-053 |
+| AC-F023-09 | SCR-021 |
 | AC-F032-01 | SCR-012 |
 | AC-F032-02 | SCR-011, SCR-012 |
 | AC-F032-03 | SCR-012 |
@@ -1963,10 +2161,18 @@ responses, stored events or external tools are **not UI-visible** and are proven
 | AC-F067-04 | SCR-041 |
 | AC-F068-01 | SCR-042, SCR-043 |
 | AC-F068-03 | SCR-042, SCR-043 |
+| AC-F068-05 | SCR-042, SCR-043 |
 | AC-F069-01 | SCR-022, SCR-044 |
 | AC-F069-02 | SCR-044 |
 | AC-F069-03 | SCR-044 |
-| AC-F069-04 | SCR-022 |
+| AC-F069-04 | SCR-021, SCR-022 |
+| AC-F069-05 | SCR-022 |
+| AC-F090-01 | SCR-030 |
+| AC-F090-02 | SCR-042, SCR-044, SCR-045 |
+| AC-F090-03 | SCR-042, SCR-044, SCR-045 |
+| AC-F090-04 | SCR-044 |
+| AC-F090-05 | SCR-042 |
+| AC-F090-07 | SCR-045 |
 
 ### Unmapped criteria (not UI-visible)
 
@@ -1990,6 +2196,7 @@ responses, stored events or external tools are **not UI-visible** and are proven
 | AC-F060-04 | Opening the file in participants' spreadsheet tools; external tools, depends on OPEN-312 | Pilot check |
 | AC-F068-02 | No client response contains the cue; response-level | SQL policy test (no client screen queries it) |
 | AC-F068-04 | No publication event for a cue | SQL test |
+| AC-F090-06 | Requests by id from an unconnected trainer; no screen issues them | SQL policy test (with T-010, T-013) |
 
 ## Decisions of this document
 
@@ -2001,8 +2208,41 @@ responses, stored events or external tools are **not UI-visible** and are proven
 | UI-D10 | A calendar date with exactly one session opens SCR-022 directly | Always show the day list first | F-045 step 2 says one session opens | 85% | Yes |
 | UI-D11 | The plate calculator takes one unit for all masses | A unit per field | Mixed units are refused anyway (BR-034); a single choice removes the error path | 85% | Yes |
 | UI-D12 | Exercises created during import linking are created by the import operation | Create on the linking step | Cancelling the wizard must store nothing (SM-5) | 85% | Yes |
-| UI-D13 | Comment and note authors are shown by the label the trainer gave (trainer view) and by the trainer's display name (client view); clients are never asked for a display name | Ask every account for a name at sign-up | Minimum onboarding (APF line 15); the trainer already has a private label (D-318) | 85% | Yes |
+| UI-D13 | Comment and note authors are shown by the label the trainer gave (trainer view) and by the trainer's display name (client view); clients are never asked for a display name. Revised by UI-D27 (FLOW 09): the trainer view adds the client's account email | Ask every account for a name at sign-up | Minimum onboarding (APF line 15); the trainer already has a private label (D-318) | 85% | Yes |
 | UI-D14 | The trainer's display name is asked once, on the first invitation, only if missing | Ask at sign-up | Ask only when needed; the client must see the trainer's name [B:472] | 85% | Yes |
+| UI-D21 | A draft whose finish is unconfirmed is read-only until a definitive answer; it counts as the active workout (BR-022), so the start card offers only "Încearcă din nou" and discarding is not offered (FLOW 09 RV3-003) | Keep the draft editable; allow discard | An edited or discarded draft could differ from a session the server already saved; retrying the same operation id with an unchanged payload is the only safe action (BR-019, D-317) | 85% | Yes |
+| UI-D23 | A launch at `/` or `/jurnal` with a recoverable draft of the signed-in account opens SCR-021 directly with "reluat" (FLOW 09 RV3-008) | Offer the draft through the start card only | F-019 step 1 says the app reopens the workout in progress after a relaunch | 85% | Yes |
+| UI-D26 | Deleting a food entry from SCR-014 keeps SCR-014 open in a deleted state with Undo and a link to the day (FLOW 09 RV3-004) | Return to SCR-011 with the Undo toast | D-342 keeps Undo until the person leaves the screen; navigating away immediately would end it | 80% | Yes |
+| UI-D27 | The trainer view names a client comment's author as "{label} ({email})" (FLOW 09 RV3-015; revises UI-D13) | Label only | AC-F069-01 asks for the author; the label is private and may be ambiguous, the account email identifies the person (D-319) | 80% | Yes |
+
+## Revision 2026-12-09 (FLOW 09)
+
+Corrections applied in place from the FLOW 09 review (`docs/flow-09/review-pass-3-ui.md` and passes 1, 2 and 5); the
+decision for every finding is in `docs/flow-09/corrections-B.md`.
+
+- **Invitation token (RV3-001, RV5-003, D-410):** SCR-031 and SCR-032 share `/invitatie`; the token is read from the
+  fragment once and never put in a path, a query or `next` (UI-D25 in `navigation.md`); UIAC-SCR032-05 rewritten,
+  UIAC-SCR032-07 added.
+- **Trainer counts (RV3-002, D-353):** SCR-042 session rows show the date and exercise names, never a set count;
+  UIAC-SCR042-05 added; AC-F003-04 is proved by SCR-042 again.
+- **Unconfirmed finish (RV3-003):** a read-only state on SCR-021, SCR-020 and SCR-010 (UI-D21); UIAC-SCR010-04,
+  UIAC-SCR020-05 and UIAC-SCR021-10 added.
+- **Other UI corrections:** SCR-014 deleted state (RV3-004, UI-D26); unconfirmed food save and leave prompt (RV3-005);
+  no import cancel while sending (RV3-006); relaunch opens the draft (RV3-008, UI-D23); no capability gate (RV3-009,
+  UIAC-SCR003-01 retired); contract names (RV3-010, RV2-027, RV2-028); stale-write states on SCR-033 and SCR-041
+  (RV3-011); Romanian plural-safe import copy (RV3-012); "Am un cod de invitație" on SCR-001 (RV3-013); trainer view of
+  comment authors (RV3-015, UI-D27); unconfirmed states for every server write (RV3-016); offline first workout
+  (RV3-019); out-of-window day message (RV3-020); single-session calendar date (RV3-021); SCR-010 heading (RV3-022);
+  preparation-note order (RV3-023); AC-F069-04 on SCR-021 and UIAC-SCR029-01 as a component test (RV3-026);
+  gender-neutral copy (RV3-027(a)); offline message for non-changes (RV3-028); export scope names the workout identifier
+  (RV3-029); SCR-003 and SCR-022 exits (RV3-030); no empty trainer-notes heading for a solo client (RV3-032).
+- **F-090 (RV1-001, RV2-016, RV2-017):** SCR-030, SCR-042, SCR-044 and SCR-045 serve the trainer read path; SCR-042 and
+  SCR-044 are `src/app` route elements so coaching stays deselectable; AC-F090-01..05 and AC-F090-07 are mapped,
+  AC-F090-06 is server-only.
+- **New FLOW 03 criteria mapped:** AC-F017-08, AC-F018-08, AC-F018-09 (whole-session delete, D-347), AC-F020-09,
+  AC-F022-07, AC-F023-09, AC-F068-05 (reversible unpin, D-348; the D-336 copy was replaced), AC-F069-05.
+- **Totals after the revision:** 35 screens; 136 UIAC ids (135 live, 1 retired); 137 FLOW 03 ACs (118 mapped, 19
+  unmapped); UI-D07..D14, UI-D21, UI-D23, UI-D26 and UI-D27 in this file.
 
 ## Copy register
 
@@ -2015,7 +2255,7 @@ key, Romanian text, English meaning, source (`P` = proposed copy, `B:n` = baseli
 | --- | --- | --- | --- |
 | `account.export` | Exportă antrenamentele mele (CSV) | Export my workouts, CSV | proposed copy |
 | `account.import` | Importă dintr-o foaie de calcul (CSV) | Import from a spreadsheet, CSV | proposed copy |
-| `account.signedInAs` | Conectat ca {email} | Signed in as {email} | proposed copy |
+| `account.signedInAs` | Cont: {email} | Account: {email} | proposed copy |
 | `account.signOut` | Ieși din cont | Sign out | proposed copy |
 | `account.signOutDraft` | Antrenamentul în desfășurare rămâne pe acest dispozitiv și revine doar când intri din nou în acest cont. | The workout in progress stays on this device and returns only when you sign in to this account again. | proposed copy |
 | `account.title` | Cont | Account | proposed copy |
@@ -2030,6 +2270,7 @@ key, Romanian text, English meaning, source (`P` = proposed copy, `B:n` = baseli
 | `action.saveChanges` | Salvează modificările | Save changes | proposed copy |
 | `action.undoDelete` | Anulează ștergerea | Undo delete | proposed copy |
 | `active.addExercise` | Adaugă exercițiu | Add exercise | proposed copy |
+| `active.alreadySaved` | Antrenamentul era deja salvat. | The workout was already saved. | proposed copy |
 | `active.date` | Data antrenamentului | Workout date | proposed copy |
 | `active.deleteSet` | Șterge setul | Delete set | proposed copy |
 | `active.discard` | Renunță la antrenament | Discard workout | proposed copy |
@@ -2052,6 +2293,8 @@ key, Romanian text, English meaning, source (`P` = proposed copy, `B:n` = baseli
 | `active.storageFailed` | Setul nu a putut fi salvat pe acest dispozitiv. | The set could not be saved on this device. | proposed copy |
 | `active.title` | Antrenament în desfășurare | Workout in progress | proposed copy |
 | `active.unconfirmed` | Antrenamentul nu este confirmat încă. Este păstrat pe acest dispozitiv. | The workout is not confirmed yet. It is kept on this device. | proposed copy |
+| `active.unconfirmedNoDiscard` | Antrenamentul poate fi deja salvat. Nu îl poți șterge înainte de răspuns. | The workout may already be saved. You cannot discard it before an answer. | proposed copy |
+| `active.unconfirmedReadOnly` | Antrenamentul a fost trimis, dar confirmarea nu a sosit. Seturile nu se mai pot modifica până la răspuns. | The workout was sent but no confirmation arrived. The sets cannot be changed until there is an answer. | proposed copy |
 | `auth.changeEmail` | Schimbă adresa | Change the address | proposed copy |
 | `auth.code.label` | Codul primit pe e-mail | The code you received by email | proposed copy |
 | `auth.codeSent` | Am trimis un cod la {email}. | We sent a code to {email}. | proposed copy |
@@ -2085,6 +2328,7 @@ key, Romanian text, English meaning, source (`P` = proposed copy, `B:n` = baseli
 | `code.label` | Codul primit de la antrenor | The code you received from your trainer | proposed copy |
 | `code.title` | Cod de invitație | Invitation code | proposed copy |
 | `comment.add` | Adaugă comentariu | Add comment | proposed copy |
+| `comment.authorTrainerView` | {label} ({email}) | the trainer's label for the client and the client's account email | proposed copy |
 | `comment.deleted` | Comentariu șters | Comment deleted | proposed copy |
 | `comment.label` | Comentariu | Comment | proposed copy |
 | `comment.onlyYou` | Vizibil doar pentru tine | Visible only to you | proposed copy |
@@ -2101,7 +2345,7 @@ key, Romanian text, English meaning, source (`P` = proposed copy, `B:n` = baseli
 | `conn.myTrainers` | Antrenorii mei | My trainers | proposed copy |
 | `conn.noClients` | Nu ai încă clienți conectați. | You have no connected clients yet. | proposed copy |
 | `conn.nothingShared` | Nimic partajat | Nothing shared | proposed copy |
-| `conn.noTrainers` | Nu ești conectat cu niciun antrenor. | You are not connected with any trainer. | proposed copy |
+| `conn.noTrainers` | Nu ai nicio conexiune cu un antrenor. | You have no connection with a trainer. | proposed copy |
 | `conn.pending` | Invitații în așteptare ({n}) | Pending invitations, n | proposed copy |
 | `conn.sharedWithTrainer` | Partajat: {categories} | Shared: {categories} | proposed copy |
 | `conn.sharedWithYou` | Partajează cu tine: {categories} | Shares with you: {categories} | proposed copy |
@@ -2114,6 +2358,7 @@ key, Romanian text, English meaning, source (`P` = proposed copy, `B:n` = baseli
 | `date.today` | Azi | Today | proposed copy |
 | `error.denied` | Nu mai ai acces la aceste date. | You no longer have access to this data. | proposed copy |
 | `error.generic` | Ceva nu a funcționat. Încearcă din nou. | Something went wrong. Try again. | proposed copy |
+| `error.offlineAction` | Fără conexiune. Încearcă din nou când ai internet. | No connection. Try again when you are online. | proposed copy |
 | `error.offlineWrite` | Fără conexiune. Modificarea nu a fost trimisă. | No connection. The change was not sent. | proposed copy |
 | `exercise.reminder` | Memento personal | Personal reminder | proposed copy |
 | `exercise.rename` | Redenumește | Rename | proposed copy |
@@ -2123,7 +2368,7 @@ key, Romanian text, English meaning, source (`P` = proposed copy, `B:n` = baseli
 | `export.needsOnline` | Exportul are nevoie de conexiune. | Export needs a connection. | proposed copy |
 | `export.none` | Niciun antrenament de exportat | No workouts to export | proposed copy |
 | `export.preparing` | Se pregătește fișierul… | Preparing the file… | proposed copy |
-| `export.scope` | Fișierul conține doar antrenamentele tale de forță încheiate: data, exercițiul, ordinea setului, greutatea, unitatea și repetările. Nu conține notițe, comentarii sau jurnalul de mâncare. | The file contains only your finished strength workouts: date, exercise, set order, load, unit and repetitions. It contains no notes, comments or food journal. | proposed copy |
+| `export.scope` | Fișierul conține doar antrenamentele tale de forță încheiate: identificatorul antrenamentului, data, exercițiul, ordinea setului, greutatea, unitatea și repetările. Nu conține notițe, comentarii sau jurnalul de mâncare. | The file contains only your finished strength workouts: workout identifier, date, exercise, set order, load, unit and repetitions. It contains no notes, comments or food journal. | proposed copy |
 | `export.title` | Exportă antrenamentele (CSV) | Export workouts, CSV | proposed copy |
 | `food.add.energyOnly` | Doar energie | Energy only | proposed copy |
 | `food.add.label` | Introdu valorile de pe etichetă | Enter label values | proposed copy |
@@ -2139,6 +2384,8 @@ key, Romanian text, English meaning, source (`P` = proposed copy, `B:n` = baseli
 | `food.delete.title` | Ștergi această intrare? | Delete this entry? | proposed copy |
 | `food.deleted` | Intrare ștearsă | Entry deleted | proposed copy |
 | `food.detail.copiedFrom` | Copiat din | Copied from | proposed copy |
+| `food.detail.deleted` | Intrarea a fost ștearsă. | The entry was deleted. | proposed copy |
+| `food.detail.goToDay` | Mergi la ziua {date} | Go to the day {date} | proposed copy |
 | `food.detail.labelValue` | Valoare pe etichetă | Label value | proposed copy |
 | `food.detail.missing` | Intrarea nu mai există. | The entry no longer exists. | proposed copy |
 | `food.detail.portion` | Porție | Portion | B:887 |
@@ -2158,11 +2405,13 @@ key, Romanian text, English meaning, source (`P` = proposed copy, `B:n` = baseli
 | `food.entry.unnamed` | Fără denumire | No name | proposed copy |
 | `food.form.basis` | La ce se referă valoarea de pe etichetă | What the label value refers to | proposed copy |
 | `food.form.basisRequired` | Alege la ce se referă valoarea de pe etichetă | Choose what the label value refers to | proposed copy |
+| `food.form.checkDay` | Verifică ziua | Check the day | proposed copy |
 | `food.form.copiedFrom` | Copiat din {date} | Copied from {date} | proposed copy |
 | `food.form.date` | Data în jurnal | Journal date | proposed copy |
 | `food.form.discard` | Renunță | Discard | proposed copy |
 | `food.form.discard.title` | Renunți la această intrare? | Discard this entry? | proposed copy (defined in navigation.md) |
 | `food.form.keepEditing` | Continuă editarea | Keep editing | proposed copy |
+| `food.form.leaveUnconfirmed` | Intrarea poate fi deja salvată. Verifică ziua înainte de a o adăuga din nou. | The entry may already be saved. Check the day before adding it again. | proposed copy |
 | `food.form.name` | Denumire (opțional) | Name, optional | proposed copy |
 | `food.form.needGrams` | Eticheta este la 100 g. Introdu porția în grame. | The label is per 100 g. Enter the portion in grams. | proposed copy |
 | `food.form.needMl` | Eticheta este la 100 ml. Introdu porția în mililitri. | The label is per 100 mL. Enter the portion in millilitres. | proposed copy |
@@ -2177,6 +2426,7 @@ key, Romanian text, English meaning, source (`P` = proposed copy, `B:n` = baseli
 | `food.form.sameState` | Porția se introduce în aceeași stare ca valoarea de pe etichetă. | Enter the portion in the same state as the label value. | proposed copy |
 | `food.form.save` | Adaugă în jurnal | Add to journal | B:872 |
 | `food.form.sourceDeleted` | Intrarea originală a fost ștearsă. Valorile copiate au rămas. | The original entry was deleted. The copied values remain. | proposed copy |
+| `food.form.stay` | Rămâi aici | Stay here | proposed copy |
 | `food.form.title.copy` | Copie a unei intrări | Copy of an entry | proposed copy |
 | `food.form.title.edit` | Editează intrarea | Edit the entry | proposed copy |
 | `food.form.title.new` | Adaugă din etichetă | Add from a label | proposed copy |
@@ -2203,7 +2453,7 @@ key, Romanian text, English meaning, source (`P` = proposed copy, `B:n` = baseli
 | `import.chooseFile` | Alege fișierul CSV | Choose the CSV file | proposed copy |
 | `import.columnN` | Coloana {n} | Column {n} | proposed copy |
 | `import.confirmRow` | Confirmă rândul | Confirm the row | proposed copy |
-| `import.counts` | {ready} gata · {confirm} de confirmat · {dup} duplicate · {possible} posibile duplicate | ready · to confirm · duplicates · possible duplicates | proposed copy |
+| `import.counts` | Gata: {ready} · De confirmat: {confirm} · Duplicate: {dup} · Posibile duplicate: {possible} | Ready · To confirm · Duplicates · Possible duplicates, label-then-number so no plural agreement is needed, RV3-012 | proposed copy |
 | `import.date.dmy` | zi-lună-an | day-month-year | proposed copy |
 | `import.date.mdy` | lună-zi-an | month-day-year | proposed copy |
 | `import.date.ymd` | an-lună-zi | year-month-day | proposed copy |
@@ -2215,14 +2465,14 @@ key, Romanian text, English meaning, source (`P` = proposed copy, `B:n` = baseli
 | `import.delimiter.comma` | virgulă | comma | proposed copy |
 | `import.delimiter.semicolon` | punct și virgulă | semicolon | proposed copy |
 | `import.delimiter.tab` | tab | tab | proposed copy |
-| `import.doneSummary` | {sets} importate în {sessions} | sets imported into sessions | proposed copy |
+| `import.doneSummary` | Seturi importate: {sets} · Antrenamente: {sessions} | Sets imported: {sets} · Workouts: {sessions} | proposed copy |
 | `import.doneTitle` | Import încheiat | Import finished | proposed copy |
-| `import.dupSkipped` | {n} duplicate sărite | n duplicates skipped | proposed copy |
+| `import.dupSkipped` | Duplicate sărite: {n} | Duplicates skipped: {n} | proposed copy |
 | `import.exChoose` | Alege un exercițiu | Choose an exercise | proposed copy |
 | `import.exCreate` | Exercițiu nou „{label}” | New exercise “{label}” | proposed copy |
 | `import.exLeave` | Lasă nelegat | Leave unlinked | proposed copy |
 | `import.exNone` | Coloana exercițiului este goală. | The exercise column is empty. | proposed copy |
-| `import.exRows` | {n} rânduri | n rows | proposed copy |
+| `import.exRows` | {n} rând \| {n} rânduri \| {n} de rânduri | n rows, plural forms one, few, other | proposed copy |
 | `import.exSuggested` | Potrivire exactă: {name} | Exact match: {name} | proposed copy |
 | `import.exTitle` | Leagă fiecare denumire din fișier de un exercițiu | Link each label in the file to an exercise | proposed copy |
 | `import.exUnlinkedNote` | Rândurile cu denumiri nelegate nu se importă. | Rows with unlinked labels are not imported. | proposed copy |
@@ -2236,14 +2486,14 @@ key, Romanian text, English meaning, source (`P` = proposed copy, `B:n` = baseli
 | `import.formatHint` | Confirmă fiecare alegere separat. | Confirm each choice separately. | proposed copy |
 | `import.importAnyway` | Importă oricum | Import anyway | proposed copy |
 | `import.importing` | Se importă… | Importing… | proposed copy |
-| `import.importN` | Importă {n} rânduri | Import {n} rows | proposed copy |
+| `import.importN` | Importă {n} rând \| Importă {n} rânduri \| Importă {n} de rânduri | Import n rows, plural forms one, few, other | proposed copy |
 | `import.interpreted` | Interpretare | Interpretation | proposed copy |
 | `import.leave` | Lasă deoparte | Leave aside | proposed copy |
 | `import.localNote` | Fișierul este citit pe acest dispozitiv. Nimic nu se salvează până nu apeși „Importă”. | The file is read on this device. Nothing is saved until you press Import. | proposed copy |
 | `import.mapTitle` | Ce conține fiecare coloană | What each column contains | proposed copy |
 | `import.needsOnline` | Previzualizarea și importul au nevoie de conexiune. | Preview and import need a connection. | proposed copy |
 | `import.nothingReady` | Niciun rând gata de import. | No row ready to import. | proposed copy |
-| `import.notImported` | {n} rânduri nu au fost importate | n rows were not imported | proposed copy |
+| `import.notImported` | Rânduri neimportate: {n} | Rows not imported: {n} | proposed copy |
 | `import.original` | Celule originale | Original cells | proposed copy |
 | `import.previewTitle` | Previzualizare | Preview | proposed copy |
 | `import.rawRows` | Primele rânduri, așa cum sunt în fișier | The first rows, as they are in the file | proposed copy |
@@ -2263,7 +2513,7 @@ key, Romanian text, English meaning, source (`P` = proposed copy, `B:n` = baseli
 | `import.unlinkedLabels` | Denumiri nelegate: {labels} | Unlinked labels: {labels} | proposed copy |
 | `import.unreadable` | Acest fișier nu poate fi citit ca CSV. | This file cannot be read as CSV. | proposed copy |
 | `inv.accept` | Accept invitația | I accept the invitation | proposed copy |
-| `inv.alreadyConnected` | Ești deja conectat cu {trainer}. | You are already connected with {trainer}. | proposed copy |
+| `inv.alreadyConnected` | Ai deja o conexiune cu {trainer}. | You already have a connection with {trainer}. | proposed copy |
 | `inv.decline` | Refuz | I decline | proposed copy |
 | `inv.declined` | Ai refuzat invitația. | You declined the invitation. | proposed copy |
 | `inv.expired` | Această invitație a expirat; cere-i antrenorului una nouă. | This invitation has expired; ask your trainer for a new one. | proposed copy |
@@ -2292,7 +2542,7 @@ key, Romanian text, English meaning, source (`P` = proposed copy, `B:n` = baseli
 | `invite.share` | Trimite… | Share… | proposed copy |
 | `invite.title` | Invită un client | Invite a client | proposed copy |
 | `journal.addFood` | Adaugă mâncare | Add food | proposed copy |
-| `journal.connected` | Conectat cu {trainer} · Partajat: {categories} | Connected with {trainer} · Shared: {categories} | proposed copy |
+| `journal.connected` | Conexiune cu {trainer} · Partajat: {categories} | Connection with {trainer} · Shared: {categories} | proposed copy |
 | `journal.food.empty` | Nicio intrare azi. | No entries today. | proposed copy |
 | `journal.food.heading` | Mâncare | Food | proposed copy |
 | `journal.lastSession` | Ultimul: {date} · {sets} | Last: {date} · {sets} | proposed copy |
@@ -2330,6 +2580,7 @@ key, Romanian text, English meaning, source (`P` = proposed copy, `B:n` = baseli
 | `pending.cancelConfirm` | Anulezi invitația pentru {label}? Linkul și codul nu vor mai funcționa. | Cancel the invitation for {label}? The link and code will stop working. | proposed copy |
 | `pending.empty` | Nicio invitație în așteptare | No pending invitations | proposed copy |
 | `pending.expired` | Expirată | Expired | proposed copy |
+| `pending.gone` | Invitația nu mai este în așteptare. | The invitation is no longer pending. | proposed copy |
 | `pending.meta` | Creată pe {date} | Created on {date} | proposed copy |
 | `pending.reissue` | Creează un link nou | Create a new link | proposed copy |
 | `pending.reissueConfirm` | Linkul și codul vechi nu vor mai funcționa. | The old link and code will stop working. | proposed copy |
@@ -2370,7 +2621,8 @@ key, Romanian text, English meaning, source (`P` = proposed copy, `B:n` = baseli
 | `plates.target` | Greutatea dorită | Target load | proposed copy |
 | `plates.title` | Discuri pe fiecare parte | Plates per side | proposed copy |
 | `prep.delete` | Șterge nota | Delete the note | proposed copy |
-| `prep.deleteConfirm` | Ștergi nota de pregătire? Textul nu poate fi recuperat. | Delete the preparation note? The text cannot be recovered. | proposed copy |
+| `prep.deleteConfirm` | Ștergi nota de pregătire? Poți anula până părăsești pagina. | Delete the preparation note? You can undo until you leave the page. | proposed copy |
+| `prep.deleted` | Notă ștearsă | Note deleted | proposed copy |
 | `prep.heading` | Notă de pregătire | Preparation note | proposed copy |
 | `prep.pin` | Fixează o notă de pregătire | Pin a preparation note | proposed copy |
 | `prep.text` | Ce vrei să-ți amintești despre acest client | What you want to remember about this client | proposed copy |
@@ -2387,6 +2639,11 @@ key, Romanian text, English meaning, source (`P` = proposed copy, `B:n` = baseli
 | `resume.body` | Continuă-l sau renunță la el înainte de a începe altul. | Continue it or discard it before starting another. | proposed copy |
 | `resume.title` | Ai un antrenament în desfășurare | You have a workout in progress | proposed copy |
 | `session.comments` | Comentariile tale | Your comments | proposed copy |
+| `session.delete` | Șterge antrenamentul | Delete the workout | proposed copy |
+| `session.deleteConfirm` | Ștergi antrenamentul? Notițele și comentariile lui dispar odată cu el. | Delete the workout? Its notes and comments go with it. | proposed copy |
+| `session.deleted` | Antrenament șters | Workout deleted | proposed copy |
+| `session.goToWorkouts` | Mergi la antrenamente | Go to workouts | proposed copy |
+| `session.lastSet` | Ca să ștergi ultimul set, șterge antrenamentul. | To delete the last set, delete the workout. | proposed copy |
 | `session.missing` | Antrenamentul nu mai există. | The workout no longer exists. | proposed copy |
 | `session.noNotes` | Nicio notiță. | No notes. | proposed copy |
 | `session.notes` | Notițele antrenorului | Trainer notes | proposed copy |
@@ -2411,6 +2668,7 @@ key, Romanian text, English meaning, source (`P` = proposed copy, `B:n` = baseli
 | `sharing.revoke` | Retrage accesul | Revoke access | B:875 |
 | `sharing.share` | Partajează | Share | proposed copy |
 | `sharing.shared` | Partajat | Shared | proposed copy |
+| `sharing.stale` | Între timp, partajarea a fost modificată. | Meanwhile, the sharing was changed. | proposed copy |
 | `sharing.title` | Partajare cu {trainer} | Sharing with {trainer} | proposed copy |
 | `sharing.workouts` | Antrenamente | Workouts | proposed copy |
 | `shell.homeLink` | ritm. — Jurnal | ritm. — Journal | proposed copy (defined in navigation.md) |
@@ -2419,6 +2677,7 @@ key, Romanian text, English meaning, source (`P` = proposed copy, `B:n` = baseli
 | `state.savedOnDevice` | Salvat pe acest dispozitiv | Saved on this device | proposed copy |
 | `state.saving` | Se salvează… | Saving… | proposed copy |
 | `state.unconfirmed` | Neconfirmat încă | Not yet confirmed | proposed copy |
+| `tfood.outsideWindow` | Această zi nu este inclusă în ce îți partajează clientul. | This day is not included in what the client shares with you. | proposed copy |
 | `tfood.title` | {label} · mâncare | label · food | proposed copy |
 | `timer.done` | Pauza s-a încheiat | Rest over | proposed copy |
 | `timer.duration` | Durata pauzei | Rest duration | proposed copy |
@@ -2430,6 +2689,7 @@ key, Romanian text, English meaning, source (`P` = proposed copy, `B:n` = baseli
 | `timer.seconds` | Secunde | Seconds | proposed copy |
 | `timer.stop` | Oprește | Stop | proposed copy |
 | `timer.title` | Cronometru de pauză · {exercise} | Rest timer · {exercise} | proposed copy |
+| `trainer.previousSession` | Data trecută ({date}): | Last time, on {date}: | proposed copy |
 | `workouts.calendar` | Calendar | Calendar | proposed copy |
 | `workouts.draftUnreadable` | Antrenamentul nu a putut fi restaurat. | Could not restore the workout. | proposed copy |
 | `workouts.empty` | Niciun antrenament încheiat încă. | No finished workout yet. | proposed copy |
@@ -2439,7 +2699,9 @@ key, Romanian text, English meaning, source (`P` = proposed copy, `B:n` = baseli
 | `workouts.loadMore` | Arată mai multe | Show more | proposed copy |
 | `workouts.sets` | {n} set \| {n} seturi \| {n} de seturi | n sets, plural forms one, few, other | proposed copy |
 | `workouts.title` | Antrenamente | Workouts | proposed copy |
+| `workouts.unconfirmedCard` | Antrenament neconfirmat | Unconfirmed workout | proposed copy |
+| `workouts.unconfirmedStartBlocked` | Poți începe alt antrenament după ce acesta este confirmat. | You can start another workout once this one is confirmed. | proposed copy |
 
-Total: 426 keys; 416 proposed copy, 10 observed in the baseline.
+Total: 448 keys; 438 proposed copy, 10 observed in the baseline.
 
 <!-- COPY-REGISTER:END -->

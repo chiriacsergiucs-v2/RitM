@@ -2,7 +2,13 @@
 
 - Stage: RUN FLOW 05, run 2026-12-08. Baseline sha256 `296dccef…bc0c7`. Folder layout from ADR-022 and
   `docs/flow-04/domains.md` (`src/app`, `src/platform`, `src/shared`, `src/domains/<d>/{model,data,ui,index.ts}`).
-- Use-case and hook names are **provisional** (FLOW 04 contracts were being written in parallel); FLOW 09 reconciles.
+- Use-case names follow `docs/flow-04/contracts.md` since the FLOW 09 revision; hook names below are derived from them
+  (one hook per contract call).
+- **Revision 2026-12-09 (FLOW 09).** RV3-002 (CMP-132 trainer variant without counts), RV3-003 (CMP-134 unconfirmed
+  state), RV3-009 (CMP-005 has no capability), RV3-010 (hook table on contract names), RV3-015 (CMP-183 author),
+  RV3-017/018 (CMP-003), RV3-024 (CMP-010), RV3-025 (CMP-180 split, CMP-104 and CMP-121 take items as props), RV2-016
+  and RV2-017 (trainer read components composed by `src/app` for F-090), D-347/D-348/D-353 from FLOW 03. Details:
+  `docs/flow-09/corrections-B.md`.
   Types named here (`FoodEntry`, `WorkoutSession`, `PerformedSet`, `WorkoutDraft`, `Load`, `Exercise`,
   `CategoryGrant`, `Relationship`, `Invitation`, `SessionNote`, `SessionComment`, `PreparationNote`, `ImportBatch`,
   `ColumnMapping`, `ImportRowDecision`) are the entities of `domains.md`.
@@ -13,7 +19,7 @@
 | --- | --- | --- | --- |
 | Rendering | `src/domains/<d>/ui/components/*`, `src/shared/ui/*` | Props → markup; local UI state (open, focus, typed text); calls `t()` and `Intl` formatters | Business rules, calculations, access decisions, network or storage calls |
 | Orchestration | `src/domains/<d>/ui/screens/*` (one container per SCR) and `src/domains/<d>/ui/hooks/*` | Query and mutation hooks (TanStack Query, ADR-011), operation-id lifecycle, navigation, mapping error kinds to copy keys | Formulas, validation rules (it calls the model), direct SDK calls |
-| Business rules | `src/domains/<d>/model/*` | Pure functions: `computePortionEnergy`, `validateLabelEntry`, `dayTotals`, `selectPrefill`, `plateBreakdown`, `normalizeExerciseName`, `interpretRows`, row statuses, plural-free value objects | React, I/O, `Date.now()` (time is passed in) |
+| Business rules | `src/domains/<d>/model/*` | Pure functions: `computePortionEnergy`, `validateFoodEntryInput`, `formatDayTotals`, `selectResumeSet`, `computePlateBreakdown`, `normalizeExerciseName` (C-ST-26), `interpretRows`, row statuses, plural-free value objects | React, I/O, `Date.now()` (time is passed in) |
 | Infrastructure | `src/domains/<d>/data/*`, `src/platform/*` | Backend calls (only via `src/platform/backend`), device draft store (`src/platform/device-store`), i18n (`src/platform/i18n`), operation ids (`src/platform/commands`) | UI |
 
 Rules (enforced by `domains.md` EN-1..EN-5 and FLOW 11 lint):
@@ -35,7 +41,7 @@ different domains or screens). Otherwise it lives in its owning domain.
 | CMP-002 | TopBar | `src/app` | AppShell for signed-in and signed-out routes (SCR-001, SCR-003, all others) |
 | CMP-003 | PrimaryNav | `src/app` | AppShell at < 1024 px (bar) and ≥ 1024 px (rail) on every signed-in route |
 | CMP-004 | StatusBanner | `src/app` | AppShell (offline, expired) on every route; SCR-001 |
-| CMP-005 | RouteGuard | `src/app` | RT-02..RT-31 (auth), RT-19..RT-23 (capability), every feature-gated route |
+| CMP-005 | RouteGuard | `src/app` | RT-02..RT-31 (auth), every feature-gated route |
 | CMP-006 | RouteErrorBoundary | `src/app` | Every route element |
 | CMP-010 | Button | `src/shared/ui` | All screens |
 | CMP-011 | TextField | `src/shared/ui` | SCR-001, SCR-012, SCR-013, SCR-022, SCR-024, SCR-027, SCR-028, SCR-031, SCR-040, SCR-043, SCR-044 |
@@ -59,8 +65,8 @@ different domains or screens). Otherwise it lives in its owning domain.
 
 CMP-027 is not assigned (an invite "copy field" was considered and kept inside consent CMP-167 because only one screen
 pair uses it, both in consent). Domain components shared **across domains** go through the owner's `index.ts`:
-CMP-101 (food, used by food SCR-011 and food SCR-045), CMP-123/CMP-132/CMP-136 (strength, used by coaching SCR-042 and
-SCR-044, edge coaching → strength allowed), CMP-127 (strength, used by transfer SCR-052, edge transfer → strength
+CMP-101 (food, used by food SCR-011 and food SCR-045), CMP-123/CMP-132/CMP-136 (strength, used by the `src/app` route
+elements of SCR-042 and SCR-044 for F-090, so coaching can be deselected, RV2-016), CMP-127 (strength, used by transfer SCR-052, edge transfer → strength
 allowed).
 
 ## 3. Contracts
@@ -88,7 +94,7 @@ type MessageKey = import('@/platform/i18n').Key;            // typed Romanian ke
 ```ts
 interface AppShellProps { children: React.ReactNode }
 ```
-External state: `useAccount()` (identity), `useOnlineStatus()` (platform), router location. Local state: none. Side
+External state: `useMyProfile()` (identity), `useOnlineStatus()` (platform), router location. Local state: none. Side
 effects: moves focus to `main h1` on route change; sets `document.title` from the screen title. Dependencies: CMP-002,
 CMP-003, CMP-004, CMP-015. Composition: wraps the route outlet. Tests: C — skip link exists and targets `main`; nav absent
 when signed out; F — UIAC-SCR001-01.
@@ -104,8 +110,9 @@ Renders the wordmark link (`k:shell.homeLink`) and, when `signedIn`, the "Cont" 
 interface PrimaryNavProps { items: ReadonlyArray<{ to: string; labelKey: MessageKey; icon: IconName }> }
 ```
 Items come from `src/app/routes.ts` filtered by enabled features (ADR-015). Layout switches at 1024 px by CSS only (one
-DOM). `aria-current` by path prefix. Tests: C — 4 links by name; current item; F — no wrap or overflow at 390 px
-(browser smoke).
+DOM). `aria-current` by path prefix; the current item carries a 3 px `--primary` bar (UI-D28). Labels may wrap to two
+lines, never truncate (UI-D29). Tests: C — 4 links by name; current item; F — no truncation or page overflow at 390 px
+with 100 % and 200 % text (browser smoke, A-11).
 
 **CMP-004 StatusBanner** — owner: app.
 ```ts
@@ -117,14 +124,13 @@ interface StatusBannerProps { status: 'offline' | 'expired' | null }
 ```ts
 interface RouteGuardProps {
   auth: 'signedIn' | 'signedOut' | 'any';
-  capability?: 'canInvite';
   features: ReadonlyArray<FeatureId>;          // from src/app/features.ts
   children: React.ReactNode;
 }
 ```
-External: `useAccount()`. Side effects: redirect to `/autentificare?next=` (signed-out on S route), to `/jurnal`
-(signed-in on O route); renders SCR-003 content when the capability or feature is missing (UI-D01). Tests: C — the
-three outcomes; F — UIAC-SCR003-01.
+External: `useMyProfile()` and `useRestoreSession()`. Side effects: redirect to `/autentificare?next=` (signed-out on S route), to `/jurnal`
+(signed-in on O route); renders SCR-003 content when a feature is not enabled. No capability is checked (UI-D01 as
+revised, RV3-009). Tests: C — the three outcomes; F — UIAC-SCR003-02, UIAC-SCR003-03.
 
 **CMP-006 RouteErrorBoundary** — owner: app. Props `{ children }`. Catches render faults, shows `k:error.generic` with
 retry (resets the boundary and refetches). Tests: C.
@@ -278,7 +284,8 @@ Tests: C; F — UIAC-SCR002-01/02.
 ```ts
 interface DayTotalsProps { totals: { kcal: Decimal | null; kJ: Decimal | null; entryCount: number } | null }
 ```
-`totals` comes from the food model `dayTotals(entries)` (BR-012, unrounded sums); the component formats with
+`totals` comes from `getFoodDay` (C-FO-06), summed on the server over unrounded values (view `food_day_totals`, BR-012,
+RV2-026); the component formats with
 `formatEnergy` (BR-006, round once) and renders nothing numeric when `entryCount === 0` (AC-F017-05). Tests: C — TV-009,
 TV-013, TV-033 rendering; F — UIAC-SCR011-01..03.
 
@@ -299,7 +306,7 @@ interface LabelEntryFormProps {
   values: LabelEntryInput;                    // raw field values (strings and choices, nulls when unchosen)
   onChange(next: LabelEntryInput): void;
   energy: { value: Decimal; unit: 'kcal' | 'kJ' } | null;  // from computePortionEnergy, null when invalid
-  problems: ReadonlyArray<{ field: keyof LabelEntryInput; messageKey: MessageKey }>; // from validateLabelEntry
+  problems: ReadonlyArray<{ field: keyof LabelEntryInput; messageKey: MessageKey }>; // from validateFoodEntryInput (C-FO-10)
   notices: ReadonlyArray<MessageKey>;          // copiedFrom, sourceDeleted, replaces
   copiedFromDate?: CivilDate;
   saveState: SaveState; onSave(): void;
@@ -311,8 +318,9 @@ checkbox appears only for "as sold"; F — UIAC-SCR012-01..08.
 
 **CMP-103 EnergyPreview** — internal to CMP-102: `{ energy: … | null }`, an `output` element. Tests: C.
 
-**CMP-104 AddFoodMenu** — used by SCR-010, SCR-011: `{ date: CivilDate }`, links to RT-08/RT-09 filtered by enabled
-features (F-033 off → only the label entry). Tests: C.
+**CMP-104 AddFoodMenu** — used by SCR-010, SCR-011: `{ date: CivilDate; items: ReadonlyArray<'label' | 'energyOnly'> }`;
+the container passes the items allowed by the enabled features (F-033 off → only the label entry), so the component
+reads no flag (RV3-025). Tests: C.
 
 **CMP-105 EnergyOnlyForm** — used by SCR-013.
 ```ts
@@ -346,14 +354,14 @@ interface ExerciseBlockProps {
 ```
 Tests: C.
 
-**CMP-121 ExerciseMenu** — CMP-026 configuration with the three items; items for disabled features are absent (F-048,
-F-056). Tests: C.
+**CMP-121 ExerciseMenu** — CMP-026 configuration: `{ items: ReadonlyArray<'timer' | 'reminder' | 'rename'>; onSelect(item): void }`;
+the container omits items of disabled features (F-048, F-056), so the component reads no flag (RV3-025). Tests: C.
 
 **CMP-122 SetForm** — used by SCR-021 (new and edit) and SCR-022 (edit dialog).
 ```ts
 interface SetFormProps {
   load: string; unit: 'kg' | 'lb'; reps: string;
-  prefillFrom: CivilDate | null;               // from selectPrefill; null = no label (same session or empty)
+  prefillFrom: CivilDate | null;               // from selectResumeSet via getResumePrefill (C-ST-11); null = no label (same session or empty)
   problems: ReadonlyArray<{ field: 'load' | 'reps'; messageKey: MessageKey }>;
   onChange(next: { load: string; unit: 'kg' | 'lb'; reps: string }): void;
   onSave(): void; onOpenPlates?(): void;       // absent when F-051 is off
@@ -398,7 +406,7 @@ Tests: C — combobox pattern; F — UIAC-SCR024-01/02.
 interface PlateCalculatorProps {
   inputs: PlateInputs;                          // raw strings + unit + collar choice + pairs
   onChange(next: PlateInputs): void;
-  result: PlateBreakdownView | null;            // from plateBreakdown(), null until confirmed (AC-F051-05)
+  result: PlateBreakdownView | null;            // from computePlateBreakdown (C-ST-18), null until confirmed (AC-F051-05)
   problems: ReadonlyArray<{ field: string; messageKey: MessageKey }>;
   onConfirm(): void;
   inventorySaveFailed: boolean;
@@ -416,17 +424,22 @@ interface RenameExerciseFormProps { name: string; onChange(n: string): void; pro
 ```
 Tests: C each; F — UIAC-SCR026..028.
 
-**CMP-132 SessionList** — used by SCR-020, SCR-023 (day panel) and coaching SCR-042.
+**CMP-132 SessionList** — used by SCR-020, SCR-023 (day panel) and the `src/app` route element of SCR-042 (F-090).
 ```ts
 interface SessionListProps {
-  sessions: ReadonlyArray<{ id: string; date: CivilDate; setCount: number; confirmed: true }>;
+  variant: 'client' | 'trainer';
+  sessions: ReadonlyArray<
+    | { id: string; date: CivilDate; setCount: number; confirmed: true }          // variant 'client'
+    | { id: string; date: CivilDate; exerciseNames: ReadonlyArray<string> }       // variant 'trainer' (D-353)
+  >;
   hrefFor(id: string): string;                  // supplied by the container (client or trainer route)
   pending?: { onRetry(): void } | null;         // unconfirmed finish row (client only)
 }
 ```
-`setCount` is the count of the client's own session for the client; for the trainer route it is a per-session count of
-an authorized session, not an aggregate across sessions (BR-025 concerns totals over entries; a session's own set count
-is part of the readable session — **flagged for FLOW 06 review** with AC-F003-04). Tests: C.
+`setCount` is shown only in the client variant (the client's own sessions). The trainer variant shows the date and the
+exercise names and **no count**: BR-025 and D-353 forbid any count or total over client entries shown to a trainer, so
+the earlier FLOW 06 flag is closed (RV3-002, AC-F003-04, AC-F090-03). Tests: C — the trainer variant renders no
+number; F — UIAC-SCR042-05.
 
 **CMP-133 MonthCalendar** — used by SCR-023.
 ```ts
@@ -438,10 +451,11 @@ weekday; C — grid keyboard pattern; F — UIAC-SCR023-01..04.
 
 **CMP-134 WorkoutStartCard** — used by SCR-010, SCR-020.
 ```ts
-interface WorkoutStartCardProps { draft: { exists: boolean; unreadable: boolean }; last?: { date: CivilDate; setCount: number };
-  onStart(): void; onContinue(): void }
+interface WorkoutStartCardProps { draft: { status: 'none' | 'active' | 'unconfirmed' | 'unreadable' };
+  last?: { date: CivilDate; setCount: number }; onStart(): void; onContinue(): void; onRetryFinish(): void }
 ```
-Tests: C.
+`unconfirmed` shows "Antrenament neconfirmat" with "Încearcă din nou" and neither start nor continue (UI-D21,
+RV3-003). Tests: C — the four statuses; F — UIAC-SCR010-04, UIAC-SCR020-05.
 
 **CMP-135 ResumeOrDiscardDialog** — used from SCR-010 and SCR-020: `{ open: boolean; onContinue(): void; onDiscard(): void; onClose(): void }`.
 Tests: C; F — UIAC-SCR029-01.
@@ -453,10 +467,12 @@ interface SessionDetailProps {
     exercises: ReadonlyArray<{ id: string; name: string; sets: SetListProps['sets'] }> };
   readOnly: boolean;
   onEditSet?(setId: string): void; onDeleteSet?(setId: string): void;
+  previous?: ReadonlyMap<string, { date: CivilDate; sets: SetListProps['sets'] }>;  // trainer view, per exercise (D-353)
   coachingSlot?: React.ReactNode;               // filled in src/app (UI-D02)
 }
 ```
-Never renders timer settings, rest values or reminders (AC-F048-03, AC-F056-02). Tests: C.
+Never renders timer settings, rest values or reminders (AC-F048-03, AC-F056-02). With `previous`, each exercise shows
+"Data trecută ({date}):" and that session's sets (AC-F090-04). Tests: C.
 
 ### consent (`src/domains/consent/ui`)
 
@@ -519,29 +535,37 @@ Tests: C — no forbidden words (AC-F067-04); F — UIAC-SCR041-01..03.
 
 ### coaching (`src/domains/coaching/ui`)
 
-**CMP-180 SessionCoachingPanel** — slot content for SCR-022 (client mode) and SCR-044 (trainer mode).
+**CMP-180 SessionCoachingPanel** — slot content for SCR-022 (client mode) and SCR-044 (trainer mode). Split in two
+(RV3-025): the container `SessionCoachingSlot` in `coaching/ui/screens` holds the hooks (`useListSessionNotes`,
+`useListSessionComments`, `usePublishSessionNote`, `useAddSessionComment`, …) and maps errors to copy keys; the
+rendering panel receives values and intents only.
 ```ts
-interface SessionCoachingPanelProps { sessionId: string; sessionRevision: number; mode: 'client' | 'trainer';
-  relationshipId?: string }                     // trainer mode
+interface SessionCoachingSlotProps { sessionId: string; sessionRevision: number; mode: 'client' | 'trainer';
+  relationshipId?: string }                     // container; trainer mode needs relationshipId
+interface SessionCoachingPanelProps { mode: 'client' | 'trainer'; notes: NoteListProps['notes'];
+  comments: CommentListProps['comments']; composer: NoteComposerProps | CommentComposerProps | null;
+  showNotesHeading: boolean }                  // false for a solo client with no notes (RV3-032)
 ```
-Orchestrates its own queries (`useSessionNotes`, `useSessionComments`, `usePublishNote`, `useSaveComment`) because it is
-mounted in two routes; denial clears its cache entries (ADR-011). Composition: CMP-181..CMP-184. Tests: C both modes; F —
+Denial clears the container's cache entries (ADR-011). Composition: CMP-181..CMP-184. Tests: C both modes; F —
 UIAC-SCR022-01..03, UIAC-SCR044-01..04.
 
 **CMP-181 NoteList** — `{ notes: ReadonlyArray<{ id: string; author: string; firstPublishedAt: string; edited: boolean;
-changedAfter: boolean; text: string }>; onEdit?(id: string): void }`. `changedAfter` is computed by the coaching model
-`noteChangedAfter(note.sessionRevisionAtPublication, currentRevision)` (BR-029). Tests: C.
+changedAfter: boolean; text: string }>; onEdit?(id: string): void }`. `changedAfter` is the server value `workoutChangedAfterNote`
+from `coaching_session_notes_view` (BR-029); the device does not recompute it (RV2-026). Tests: C.
 
 **CMP-182 NoteComposer** — `{ text: string; onChange(t: string): void; onPublish(): void; saveState: SaveState;
 editing: boolean; deniedKey: MessageKey | null }`. Busy blocks a second press (AC-F022-05). Tests: C.
 
 **CMP-183 CommentList** — `{ comments: ReadonlyArray<{ id: string; author: string; at: string; text: string }>;
 actions?: { onEdit(id: string): void; onDelete(id: string): void } }` (actions for the client's own comments only).
+In trainer mode `author` is `k:comment.authorTrainerView` "{label} ({email})" (UI-D27, RV3-015).
 
 **CMP-184 CommentComposer** — `{ text: string; onChange(t: string): void; visibleTo: ReadonlyArray<string>; onSave(): void;
 saveState: SaveState }`; `visibleTo` empty → "Vizibil doar pentru tine" (D-327). Tests: C — UIAC-SCR022-03.
 
-**CMP-185 PreparationNoteCard** — SCR-042: `{ note: { text: string } | null; onPin(): void; onEdit(): void; onDelete(): void }`.
+**CMP-185 PreparationNoteCard** — SCR-042: `{ note: { text: string } | null; onPin(): void; onEdit(): void; onDelete(): void }`;
+the container shows the Undo toast after `onDelete` and calls `undoUnpinPreparationNote` (C-CH-10) on Undo (D-348,
+AC-F068-05).
 **CMP-186 PreparationNoteForm** — SCR-043: `{ text: string; onChange(t: string): void; onSave(): void; saveState: SaveState }`.
 Tests: C; F — UIAC-SCR042-02, UIAC-SCR043-01.
 
@@ -561,7 +585,8 @@ type ImportWizardState = {
 };
 ```
 Local state: the whole wizard (`useReducer`); nothing persisted (privacy: the file never leaves the device before
-Import). Side effects: `previewImport`, `confirmImport` via transfer `data/`. Tests: U — reducer transitions match SM-5
+Import). Side effects: `getImportCandidates` (C-TR-04) and `importWorkouts` (C-TR-06) via transfer `data/`. While
+SM-5 is Importing or ImportUnconfirmed the wizard renders no cancel and no Back (RV3-006). Tests: U — reducer transitions match SM-5
 edges; C — Back keeps choices; F — UIAC-SCR050..054.
 
 **CMP-201 CsvFilePicker** — `{ onFile(f: File): void; errorKey: MessageKey | null }`.
@@ -588,14 +613,15 @@ operation-id lifecycle: one id per intended action, created when the person pres
 
 | Domain | Queries | Mutations |
 | --- | --- | --- |
-| identity | `useAccount` | `useRequestSignInCode`, `useVerifySignInCode`, `useSignOut`, `useSetDisplayName` |
-| food | `useFoodDay(date)`, `useFoodEntry(id)`, `useClientFoodDay(clientId, date)` | `useSaveFoodEntry`, `useSaveEnergyOnlyEntry`, `useReplaceEnergyOnlyEntry`, `useDeleteFoodEntry`, `useRestoreFoodEntry` |
-| strength | `useActiveDraft` (device), `useSessions`, `useSession(id)`, `useCalendarMonth(m)`, `useExercises`, `usePrefillSource(exerciseId)`, `useRestTimerSetting`, `useReminder`, `useEquipmentInventory`, `useClientSessions(clientId)`, `useClientSession(clientId, id)` | `useStartWorkout`, `useSaveDraftSet`, `useEditDraftSet`, `useDeleteDraftSet`, `useDiscardWorkout`, `useFinishWorkout`, `useEditSessionSet`, `useDeleteSessionSet`, `useCreateExercise`, `useRenameExercise`, `useSaveRestTimerSetting`, `useSaveReminder`, `useRemoveReminder`, `useSaveEquipmentInventory` |
-| consent | `useMyTrainers`, `useMyClients`, `usePendingInvitations`, `useInvitationForAcceptance(token)`, `useSharing(rid)`, `useGrantHistory(rid)`, `useClientRelationship(rid)` | `useAcceptInvitation`, `useDeclineInvitation`, `useCreateInvitation`, `useReissueInvitation`, `useCancelInvitation`, `useChangeGrant`, `useResolveInvitationCode` |
-| coaching | `useSessionNotes`, `useSessionComments`, `usePreparationNote` | `usePublishNote`, `useEditNote`, `useSaveComment`, `useEditComment`, `useDeleteComment`, `useSavePreparationNote`, `useDeletePreparationNote` |
-| transfer | — (wizard is local) | `usePreviewImport`, `useConfirmImport`, `useExportWorkouts` |
+| identity | `useMyProfile` (C-ID-05), `useRestoreSession` (C-ID-03) | `useRequestSignInCode` (C-ID-01), `useVerifySignInCode` (C-ID-02), `useSignOut` (C-ID-04), `useUpdateDisplayName` (C-ID-06) |
+| food | `useFoodDay(date)` (C-FO-06), `useFoodEntry(id)` (C-FO-07), `useClientFoodDay(clientId, date)` (C-FO-08) | `useSaveFoodEntry` (C-FO-01, label and energy-only inputs), `useReviseFoodEntry` (C-FO-02), `useReplaceEnergyOnlyEntry` (C-FO-05), `useDeleteFoodEntry` (C-FO-03), `useUndoDeleteFoodEntry` (C-FO-04) |
+| strength | `useRecoverDraft` (C-ST-06, device), `useListSessions({ clientId?, from?, to? })` (C-ST-12), `useSession(id)` (C-ST-13), `useCalendarMonth(m)` (C-ST-14), `useSearchExercises` (C-ST-01), `useResumePrefill(exerciseId)` (C-ST-11), `useRestTimers` (C-ST-16), `useExerciseReminders` (C-ST-23), `useEquipment` (C-ST-20) | `useStartWorkout` (C-ST-04), `useSaveDraftSet` / `useEditDraftSet` / `useDeleteDraftSet` (C-ST-05), `useSetDraftSessionDate` (C-ST-25, device), `useDiscardDraft` (C-ST-07), `useFinishWorkout` (C-ST-08), `useReviseWorkoutSession` (C-ST-09, set edit, set delete and its Undo), `useDeleteWorkoutSession` / `useUndoDeleteWorkoutSession` (C-ST-10), `useCreateExercise` (C-ST-02), `useRenameExercise` (C-ST-03), `useSetRestTimer` (C-ST-15), `useSaveExerciseReminder` (C-ST-21), `useRemoveExerciseReminder` / `useUndoRemoveExerciseReminder` (C-ST-22), `useSaveEquipment` (C-ST-19) |
+| consent | `useMyConnections` (C-CO-07; split into trainers and clients on the device), `usePendingInvitations` (C-CO-06), `usePreviewInvitation(secret)` (C-CO-04, after `readInvitationSecret` C-CO-11), `useConnection(rid)` (C-CO-12), `useGrantHistory(rid)` (C-CO-09) | `useAcceptInvitation` (C-CO-05), `useCreateInvitation` (C-CO-01), `useReissueInvitation` (C-CO-02), `useCancelInvitation` (C-CO-03), `useChangeGrant` (C-CO-08). Decline has no hook: it changes nothing on the server (RV3-010) |
+| coaching | `useListSessionNotes` (C-CH-03), `useListSessionComments` (C-CH-08), `usePreparationNote` (C-CH-11) | `usePublishSessionNote` (C-CH-01), `useEditSessionNote` (C-CH-02), `useRecordNoteDisplayed` (C-CH-04), `useAddSessionComment` (C-CH-05), `useEditSessionComment` (C-CH-06), `useDeleteSessionComment` / `useUndoDeleteSessionComment` (C-CH-07), `useSavePreparationNote` (C-CH-09), `useUnpinPreparationNote` / `useUndoUnpinPreparationNote` (C-CH-10) |
+| transfer | `useImportCandidates` (C-TR-04; stores nothing) | `useImportWorkouts` (C-TR-06), `useExportWorkouts` (C-TR-07) |
 
-Trainer-facing queries (`useClient*`, `useMyClients`, `useSessionNotes` in trainer mode) use `staleTime: 0`,
+Trainer-facing queries (`useClientFoodDay`, `useListSessions` with `clientId`, `useSession` on a trainer route,
+`useConnection`, `useListSessionNotes` in trainer mode) use `staleTime: 0`,
 `refetchOnWindowFocus: true` and remove their cache entry on a `denied` error (ADR-011, UI-D09).
 
 ## 5. Component test policy

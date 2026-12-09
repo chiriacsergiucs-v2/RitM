@@ -47,6 +47,10 @@ parallel. FLOW 10–14 need the owner's feature selection (GAP-004) and stop the
    - Command: `node scripts/build-dashboard.mjs --check`
    - Fix agent: general-purpose
 
+8. C8: The integrated baseline draft is regenerated from the current stage outputs.
+   - Command: `node scripts/build-integrated.mjs --check`
+   - Fix agent: technical-writer
+
 ## Limits
 
 Max loops: 3

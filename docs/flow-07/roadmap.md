@@ -1,22 +1,27 @@
 # FLOW 07 — Implementation roadmap
 
 - Stage: RUN FLOW 07, run 2026-12-09. The packages, their order and their sizes come from `work-packages.json`
-  (59 packages, 117 dependency edges). The dependency graph and the critical path below are generated from
+  (66 packages, 139 dependency edges). The dependency graph and the critical path below are generated from
   that file by a script run in this session; when the JSON changes they are regenerated, never edited by hand.
 - No dates and no durations. Sizes are relative (§6). The roadmap orders work; it does not commit to a calendar.
 - Eligibility is not approval (APF line 14): Phase 2 and later run only for the features the owner selects at Gate E
   (WP-005). Packages of features the owner does not select are marked out of scope there and skipped.
+- **Revision 2026-12-09 (FLOW 09).** Regenerated after the FLOW 09 corrections: WP-050 and WP-060 split (WP-058, WP-063,
+  WP-064; RV4-017); new WP-029 PWA (RV4-007), WP-059 trainer read path for F-090 (RV1-001, RV4-004), WP-065 conditional
+  consent capture (RV4-013) and WP-087 pre-migration dump (RV4-002); staging re-based as a walking skeleton and moved to
+  Phase 4 (RV4-009); owner actions OA-01..OA-16 listed in §8 (OA-01..OA-09 defined in `environments-and-operations.md` §11, OA-10..OA-16 here) and used as blockers (RV4-010); the unrendered template placeholder
+  left in §6.1 by the generator is fixed (RV5-008, RV4-019). Details: `docs/flow-09/corrections-B.md`.
 
 ## 1. Phases
 
 | Phase | Name | Packages | Sizes | Entry | Exit |
 | --- | --- | --- | --- | --- | --- |
 | 0 | Discovery and decision closure | WP-001, WP-002, WP-003, WP-004, WP-005 | S 2, M 3, L 0 | Now; no dependency | WP-004 list handed to FLOW 09; Gate E passed (WP-005). WP-001, WP-002 and WP-003 close when the owner answers and do not hold the phase |
-| 1 | Repository foundation | WP-010, WP-011, WP-012, WP-013, WP-014 | S 2, M 3, L 0 | Now, as process artifacts (D-701) | `verify` runs green on `main` with S0 and the docs checks; agent instructions within the D-704 cap; ledgers in place |
-| 2 | Architectural foundation | WP-020, WP-021, WP-022, WP-023, WP-024, WP-025, WP-026, WP-027, WP-028 | S 0, M 7, L 2 | Gate E passed; Phase 1 done | Shell, design system, EN-1..EN-7, backend local stack, platform commands, sign-in, consent core and measurement merged with their tests green |
-| 3 | Vertical feature delivery | WP-031, WP-032, WP-033, WP-034, WP-035, WP-036, WP-040, WP-041, WP-042, WP-043, WP-044, WP-045, WP-046, WP-047, WP-048, WP-050, WP-051, WP-052, WP-053, WP-055, WP-056, WP-057, WP-060, WP-061, WP-062 | S 13, M 7, L 5 | The Phase 2 packages each feature needs | Every selected feature's ACs and UIACs proven by its tests |
-| 4 | Integration and hardening | WP-070, WP-071, WP-072, WP-073, WP-075, WP-077 | S 3, M 2, L 1 | The features each package crosses | Authorization matrix, security, accessibility, performance and failure-behaviour tests green |
-| 5 | Release preparation | WP-080, WP-081, WP-082, WP-083, WP-084, WP-085, WP-086 | S 3, M 3, L 1 | OD-1 and OD-3 decided (staging); the hardening packages merged | Gate F: release checklist complete with run ids (WP-084) |
+| 1 | Repository foundation | WP-010, WP-011, WP-012, WP-013, WP-014 | S 2, M 3, L 0 | Now, as process artifacts (D-701) | `verify` runs green on `main` with S0 and the docs checks; agent instructions kept short (D-713 replaced the D-704 numeric cap); ledgers in place |
+| 2 | Architectural foundation | WP-020, WP-021, WP-022, WP-023, WP-024, WP-025, WP-026, WP-027, WP-028, WP-029 | S 1, M 7, L 2 | Gate E passed; Phase 1 done | Shell, design system, EN-1..EN-7, backend local stack, platform commands, sign-in, consent core and measurement merged with their tests green |
+| 3 | Vertical feature delivery | WP-031, WP-032, WP-033, WP-034, WP-035, WP-036, WP-040, WP-041, WP-042, WP-043, WP-044, WP-045, WP-046, WP-047, WP-048, WP-050, WP-058, WP-059, WP-051, WP-052, WP-053, WP-055, WP-056, WP-057, WP-060, WP-061, WP-062, WP-063, WP-064, WP-065 | S 14, M 13, L 3 | The Phase 2 packages each feature needs | Every selected feature's ACs and UIACs proven by its tests |
+| 4 | Integration and hardening | WP-070, WP-071, WP-072, WP-073, WP-075, WP-077, WP-080 | S 4, M 1, L 2 | The features each package crosses; for WP-080 the platform packages, OD-1, OD-3 and OA-01, OA-02, OA-03, OA-10 | Authorization sweep, security, accessibility, performance and failure-behaviour tests green; staging deploys the `main` tip |
+| 5 | Release preparation | WP-081, WP-082, WP-083, WP-084, WP-085, WP-086, WP-087 | S 4, M 3, L 0 | Staging running (WP-080); the hardening packages merged; the owner actions of §8 for each package | Gate F: release checklist complete with run ids (WP-084) |
 | 6 | Production deployment | WP-090, WP-092 | S 0, M 2, L 0 | Gate F; OD-1..OD-4 decided; the `production` environment protected | Production smoke green; pilot readiness evidence recorded |
 
 ## 2. Development lifecycle
@@ -114,6 +119,7 @@ flowchart LR
     WP026["WP-026 Accounts and sign-in (M)"]
     WP027["WP-027 Consent core and access predicate (M)"]
     WP028["WP-028 Pilot measurement foundation (M)"]
+    WP029["WP-029 PWA manifest, service worker and update policy (S)"]
   end
   subgraph P3["Phase 3: Vertical feature delivery"]
     WP031["WP-031 Food journal entry model (M)"]
@@ -131,33 +137,39 @@ flowchart LR
     WP046["WP-046 Rest timer (S)"]
     WP047["WP-047 Plate breakdown (M)"]
     WP048["WP-048 Personal exercise reminder (S)"]
-    WP050["WP-050 Invitation and connection (L)"]
+    WP050["WP-050 Invitation create and preview (M)"]
+    WP058["WP-058 Invitation acceptance and connection (M)"]
+    WP059["WP-059 Trainer reads an authorized client journal (M)"]
     WP051["WP-051 Sharing and revocation (M)"]
     WP052["WP-052 Pending invitations (S)"]
     WP053["WP-053 Invitation expiry (blocked) (S)"]
     WP055["WP-055 Trainer session notes (L)"]
-    WP056["WP-056 Client page and preparation note (S)"]
+    WP056["WP-056 Preparation note (S)"]
     WP057["WP-057 Client comments (M)"]
-    WP060["WP-060 Sheets CSV import (L)"]
+    WP060["WP-060 CSV import: file, format, columns, links (M)"]
     WP061["WP-061 Workout CSV export (S)"]
     WP062["WP-062 Export format finalization (blocked) (S)"]
+    WP063["WP-063 CSV import: preview and duplicates (S)"]
+    WP064["WP-064 CSV import: commit and result (M)"]
+    WP065["WP-065 Explicit consent capture (conditional, OD-5) (M)"]
   end
   subgraph P4["Phase 4: Integration and hardening"]
-    WP070["WP-070 Cross-domain authorization matrix (M)"]
+    WP070["WP-070 Authorization completeness sweep (S)"]
     WP071["WP-071 Security hardening (M)"]
     WP072["WP-072 Accessibility, responsive and theme hardening (L)"]
     WP073["WP-073 Performance checks (S)"]
     WP075["WP-075 Event-write failure behaviour (S)"]
     WP077["WP-077 Auth security parameters applied (S)"]
+    WP080["WP-080 Staging walking skeleton and deploy pipeline (L)"]
   end
   subgraph P5["Phase 5: Release preparation"]
-    WP080["WP-080 Staging and deploy pipeline (L)"]
     WP081["WP-081 Real email delivery (S)"]
     WP082["WP-082 Rollback rehearsals (M)"]
     WP083["WP-083 Privacy and legal implementation (M)"]
     WP084["WP-084 Release candidate and Gate F (M)"]
     WP085["WP-085 Device checks (S)"]
     WP086["WP-086 Backup restore rehearsal (S)"]
+    WP087["WP-087 Pre-migration dump (S)"]
   end
   subgraph P6["Phase 6: Production deployment"]
     WP090["WP-090 Production deployment and smoke (M)"]
@@ -189,16 +201,18 @@ flowchart LR
   WP024 --> WP027
   WP020 --> WP027
   WP024 --> WP028
+  WP022 --> WP029
   WP023 --> WP031
   WP026 --> WP031
   WP027 --> WP031
   WP028 --> WP031
+  WP003 --> WP031
   WP031 --> WP032
   WP032 --> WP033
   WP033 --> WP034
   WP033 --> WP035
   WP033 --> WP036
-  WP051 --> WP036
+  WP059 --> WP036
   WP023 --> WP040
   WP026 --> WP040
   WP027 --> WP040
@@ -210,35 +224,43 @@ flowchart LR
   WP042 --> WP044
   WP033 --> WP045
   WP043 --> WP045
-  WP050 --> WP045
   WP042 --> WP046
   WP041 --> WP047
   WP042 --> WP048
+  WP003 --> WP048
+  WP003 --> WP050
   WP023 --> WP050
   WP026 --> WP050
   WP027 --> WP050
   WP028 --> WP050
-  WP050 --> WP051
+  WP050 --> WP058
+  WP058 --> WP059
+  WP051 --> WP059
+  WP042 --> WP059
+  WP023 --> WP059
+  WP058 --> WP051
   WP050 --> WP052
   WP052 --> WP053
-  WP042 --> WP055
-  WP051 --> WP055
-  WP051 --> WP056
-  WP042 --> WP057
-  WP051 --> WP057
+  WP059 --> WP055
+  WP059 --> WP056
+  WP059 --> WP057
   WP042 --> WP060
   WP042 --> WP061
   WP061 --> WP062
+  WP060 --> WP063
+  WP063 --> WP064
+  WP026 --> WP065
   WP033 --> WP070
   WP036 --> WP070
   WP042 --> WP070
   WP055 --> WP070
   WP057 --> WP070
+  WP059 --> WP070
   WP045 --> WP071
   WP055 --> WP071
   WP056 --> WP071
   WP057 --> WP071
-  WP060 --> WP071
+  WP064 --> WP071
   WP061 --> WP071
   WP035 --> WP071
   WP034 --> WP071
@@ -247,6 +269,8 @@ flowchart LR
   WP047 --> WP071
   WP048 --> WP071
   WP052 --> WP071
+  WP058 --> WP071
+  WP059 --> WP071
   WP071 --> WP072
   WP033 --> WP073
   WP042 --> WP073
@@ -255,11 +279,15 @@ flowchart LR
   WP028 --> WP075
   WP026 --> WP077
   WP003 --> WP077
-  WP070 --> WP080
+  WP022 --> WP080
+  WP024 --> WP080
+  WP026 --> WP080
+  WP029 --> WP080
   WP080 --> WP081
   WP026 --> WP081
   WP080 --> WP082
   WP026 --> WP083
+  WP003 --> WP083
   WP071 --> WP084
   WP072 --> WP084
   WP073 --> WP084
@@ -273,47 +301,55 @@ flowchart LR
   WP086 --> WP084
   WP053 --> WP084
   WP062 --> WP084
+  WP070 --> WP084
+  WP087 --> WP084
+  WP065 --> WP084
   WP043 --> WP085
   WP072 --> WP085
+  WP029 --> WP085
   WP080 --> WP086
+  WP087 --> WP086
+  WP080 --> WP087
   WP084 --> WP090
   WP090 --> WP092
   WP083 --> WP092
   WP062 --> WP092
   classDef blocked stroke-dasharray: 5 5,stroke-width:2px
   classDef critical stroke-width:4px
-  class WP001,WP002,WP005,WP053,WP062,WP077,WP080,WP081,WP083,WP084,WP086,WP090,WP092 blocked
-  class WP011,WP012,WP010,WP020,WP021,WP022,WP026,WP040,WP041,WP042,WP055,WP070,WP080,WP082,WP084,WP090,WP092 critical
+  class WP001,WP002,WP005,WP053,WP062,WP065,WP080,WP081,WP083,WP084,WP085,WP086,WP087,WP090,WP092 blocked
+  class WP011,WP012,WP010,WP020,WP021,WP022,WP026,WP040,WP041,WP042,WP059,WP055,WP071,WP072,WP085,WP084,WP090,WP092 critical
 ```
 
 ## 6. Critical path and parallel streams
 
 ### 6.1 Critical path
 
-Weighted by size (S = 1, M = 2, L = 3), the longest chain has weight 38 over 17 packages:
+Weighted by size (S = 1, M = 2, L = 3), the longest chain has weight 39 over 18 packages:
 
-WP-011 (M) → WP-012 (M) → WP-010 (M) → WP-020 (M) → WP-021 (L) → WP-022 (M) → WP-026 (M) → WP-040 (S) → WP-041 (L) → WP-042 (L) → WP-055 (L) → WP-070 (M) → WP-080 (L) → WP-082 (M) → WP-084 (M) → WP-090 (M) → WP-092 (M)
+WP-011 (M) → WP-012 (M) → WP-010 (M) → WP-020 (M) → WP-021 (L) → WP-022 (M) → WP-026 (M) → WP-040 (S) → WP-041 (L) → WP-042 (L) → WP-059 (M) → WP-055 (L) → WP-071 (M) → WP-072 (L) → WP-085 (S) → WP-084 (M) → WP-090 (M) → WP-092 (M)
 
-Two joins on it are outside the team's control: Gate E (WP-005, the owner's scope selection) before WP-020, and OD-1
-and OD-3 before WP-080. Phase 1 starts before Gate E (D-701), so the team's own work reaches WP-020 while the owner
+Joins outside the team's control: Gate E (WP-005, the owner's scope selection) before WP-020; the owner decisions and
+owner actions of §8 before WP-080, WP-081, WP-084, WP-086, WP-087 and WP-090. Phase 1 starts before Gate E (D-701), so the team's own work reaches WP-020 while the owner
 decides. WP-084 also waits for WP-053 (OPEN-305) and WP-062 (OPEN-312); if those items are still open at release
 preparation, the owner either answers them or removes those packages from the release through a scope change
 (`change-management.md` §6), so that a blocked package never holds the release silently.
 
-50 of {{TOTAL}} packages are not blocked, directly or through a dependency, by any owner decision (OD-n).
+55 of 66 packages are not blocked, directly or through a dependency, by OD-1..OD-5; 7 of 66 are
+free of any owner input (no OD-n, OPEN item, GAP-004 or OA-n, directly or inherited): WP-003, WP-004, WP-010, WP-011, WP-012, WP-013, WP-014 (RV5-009).
 
 ### 6.2 Parallel streams
 
-After the shared foundations (WP-023, WP-026, WP-027, WP-028) merge, five streams run side by side. Each package is one
+After the shared foundations (WP-023, WP-026, WP-027, WP-028) merge, five streams run side by side; WP-029 (PWA) and
+WP-080 (staging) follow the platform packages. Each package is one
 branch and one pull request (D-708), so streams only meet at the packages listed as joins.
 
 | Stream | Packages | Joins |
 | --- | --- | --- |
-| Food | WP-031 → WP-032 → WP-033 → WP-034, WP-035; WP-036 | WP-036 needs WP-051; WP-045 needs WP-033 |
-| Strength | WP-040 → WP-041 → WP-042 → WP-043, WP-044, WP-046, WP-048; WP-047 after WP-041 | WP-055, WP-057, WP-060 and WP-061 need WP-042 |
-| Consent and coaching | WP-050 → WP-051, WP-052 → WP-053; WP-055, WP-056, WP-057 | WP-055 and WP-057 need WP-042 |
-| Transfer | WP-060; WP-061 → WP-062 | Start after WP-042 |
-| Operations and owner | WP-001, WP-002, WP-003, WP-004 (any time); WP-075, WP-077; WP-080 onwards when OD-1 and OD-3 are decided | WP-084 gathers every stream |
+| Food | WP-031 → WP-032 → WP-033 → WP-034, WP-035; WP-036 | WP-036 needs WP-059; WP-045 needs WP-033 and WP-043 |
+| Strength | WP-040 → WP-041 → WP-042 → WP-043, WP-044, WP-046, WP-048; WP-047 after WP-041 | WP-059, WP-060 and WP-061 need WP-042 |
+| Consent and coaching | WP-050 → WP-058 → WP-051 → WP-059 → WP-055, WP-056, WP-057; WP-050 → WP-052 → WP-053; WP-065 (if OD-5 requires it) | WP-059 needs WP-042 |
+| Transfer | WP-060 → WP-063 → WP-064; WP-061 → WP-062 | Start after WP-042 |
+| Operations and owner | WP-001, WP-002, WP-003, WP-004 (any time); WP-075, WP-077; WP-080 once the platform packages merge and OD-1, OD-3, OA-01, OA-02, OA-03 and OA-10 are done | WP-084 gathers every stream |
 
 Phase 1 itself has two parallel starts (WP-011 and WP-013); Phase 2 runs WP-021/WP-022, WP-023 and WP-024/WP-025 side
 by side after WP-020.
@@ -330,3 +366,35 @@ by side after WP-020.
   split before implementation, never during it.
 - Each package's `justification` field in `work-packages.json` gives the reason for its size. A size changes only
   through `change-management.md` (class C1), and the graph is regenerated.
+
+## 8. Owner actions
+
+Owner **actions** are things only the owner can do (accounts, credentials, spending, approvals); they are not decisions
+(OD-n) and an agent never does them (WP-001 boundaries). Each is a `blockedBy` entry in `work-packages.json` (D-709,
+RV4-010); the _Blocks_ columns are generated from that file. One registry, two homes: OA-01..OA-09 are defined in
+`environments-and-operations.md` §11 (FLOW 06, operations), and this section adds OA-10..OA-16 for the repository,
+review, legal approval, device and pilot actions that the operations file does not hold; nothing is defined twice.
+
+| OA | Action | Defined in | Blocks directly | Inherited by | Finding |
+| --- | --- | --- | --- | --- | --- |
+| OA-01 | Create the provider projects `staging` and `production` in the chosen region and plan (after OD-1) | `environments-and-operations.md` §11 | WP-080, WP-090 | WP-081, WP-082, WP-084, WP-086, WP-087, WP-092 | RV4-010 |
+| OA-02 | Store the staging and production database secrets and public settings in the GitHub environments | `environments-and-operations.md` §11 | WP-080, WP-090 | WP-081, WP-082, WP-084, WP-086, WP-087, WP-092 | RV4-010 |
+| OA-03 | Create the GitHub environments `staging` and `production`, with the owner as required reviewer on `production` where the plan offers it (else the D-711 substitute) | `environments-and-operations.md` §11 | WP-080, WP-090 | WP-081, WP-082, WP-084, WP-086, WP-087, WP-092 | RV4-010, RV4-028 |
+| OA-04 | Enable GitHub Pages or the ADR-018 alternative (after OD-3) | `environments-and-operations.md` §11 | WP-090 | WP-092 | RV4-001, RV4-010 |
+| OA-05 | Buy and configure the domain and DNS, if a custom domain is chosen; blocks no package until OD-3 chooses one | `environments-and-operations.md` §11 | — | — | RV4-010 |
+| OA-06 | Open the email-provider account, authenticate the sending domain, enter the SMTP credentials (after OD-2) | `environments-and-operations.md` §11 | WP-081 | WP-084, WP-090, WP-092 | RV4-010 |
+| OA-07 | Run the pre-migration dump runbook before each production migration (storage chosen in OD-4); built and rehearsed by WP-087 | `environments-and-operations.md` §11 | WP-090 | WP-092 | RV4-002 |
+| OA-08 | Create a test mailbox per environment for the smoke accounts and store its read credential as an environment secret | `environments-and-operations.md` §11 | WP-081, WP-090 | WP-084, WP-092 | RV4-003 |
+| OA-09 | Buy the backup plan chosen in OD-4, and staging backups if chosen | `environments-and-operations.md` §11 | WP-086, WP-090 | WP-084, WP-092 | RV4-010, RV4-015 |
+| OA-10 | Confirm the GitHub plan and visibility of the repository, which decide Pages, environment and branch protection and Actions minutes | this section | WP-080 | WP-081, WP-082, WP-084, WP-086, WP-087, WP-090, WP-092 | RV4-010, RV4-032 |
+| OA-11 | Protect `main` with `verify` required, squash merges only, branches deleted after merge, auto-merge if wanted, MFA on the GitHub account; or accept the D-712 fallback | this section | WP-084 | WP-090, WP-092 | RV4-032, RISK-010 |
+| OA-12 | Act as approver for the merges that need the owner (D-710) | this section | — | — | RV4-011 |
+| OA-13 | Approve the Romanian privacy notice and the record of processing (LEG-04, LEG-16), and the consent texts if WP-065 is built | this section | WP-083 | WP-084, WP-090, WP-092 | RV4-010 |
+| OA-14 | Provide one Android phone and one iPhone, or testers, for the device checks and sign the records | this section | WP-085 | WP-084, WP-090, WP-092 | RV4-010 |
+| OA-15 | Approve the production deploy and decide any rollback that needs a forward-fix migration | this section | WP-090 | WP-092 | RV4-010 |
+| OA-16 | Freeze the roster, set the pilot zone and kickoff, assign the two observers | this section | WP-092 | — | RV4-025 |
+
+OA-12 blocks no package: it is the review queue for merges that hit a stop condition, an ADR, an authentication or
+authorization model change or a non-additive migration (D-710, about the 26 packages that touch `supabase/` or
+`src/platform/backend`, of which only those kinds need it).
+

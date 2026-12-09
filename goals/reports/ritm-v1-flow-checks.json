@@ -1,0 +1,66 @@
+[
+  {
+    "id": "C1",
+    "statement": "Stage artifacts are present, well-formed, with unique IDs and an unchanged APF.",
+    "command": "node scripts/check-docs.mjs",
+    "exitCode": 0,
+    "pass": true,
+    "tail": "docs check: all pass"
+  },
+  {
+    "id": "C2",
+    "statement": "Every claim about Furniture Builder carries a file:line, PR or run citation.",
+    "command": null,
+    "exitCode": null,
+    "pass": null,
+    "tail": "an independent reviewer's findings list is empty, or every finding is fixed and re-reviewed."
+  },
+  {
+    "id": "C3",
+    "statement": "Baseline citations point inside the baseline, and every cited D, KA, ADR, LEG, GAP and OD ID is defined. This replaces a",
+    "command": "node scripts/check-refs.mjs",
+    "exitCode": 0,
+    "pass": true,
+    "tail": "refs: all resolve (AC=137 BR=48 TV=38 OPEN=30 SCR=35 UIAC=136 CMP=81 T=245 TH=48 QG=27 RISK=23 WP=66 D=126 KA=89 LEG=25 GAP=6 OD=5 ADR=23 F=90)"
+  },
+  {
+    "id": "C4",
+    "statement": "The feature register is consistent (scores recomputed, coverage rule, dependency ids, no cycles, totals).",
+    "command": "node scripts/check-features.mjs",
+    "exitCode": 0,
+    "pass": true,
+    "tail": "features: 90 valid, scores and graph consistent"
+  },
+  {
+    "id": "C5",
+    "statement": "Every cited stable ID (AC, BR, TV, OPEN, F, SCR, UIAC, CMP, T, TH, QG, RISK, WP) resolves to a definition.",
+    "command": "node scripts/check-refs.mjs",
+    "exitCode": 0,
+    "pass": true,
+    "tail": "refs: all resolve (AC=137 BR=48 TV=38 OPEN=30 SCR=35 UIAC=136 CMP=81 T=245 TH=48 QG=27 RISK=23 WP=66 D=126 KA=89 LEG=25 GAP=6 OD=5 ADR=23 F=90)"
+  },
+  {
+    "id": "C6",
+    "statement": "The scope resolver behaves as specified (closure, reasons, cycles, ineligible items, determinism, real register).",
+    "command": "node --test tests/*.test.mjs",
+    "exitCode": 0,
+    "pass": true,
+    "tail": "ok 8 - real register: every V1 feature closure includes accounts, server-side authorization [B:36] and pilot events (architecture §6)\n  ---\n  duration_ms: 2.16451\n  type: 'test'\n  ...\n# Subtest: real register: every feature dependency follows an allowed domain edge (docs/flow-04/domains.md)\nok 9 - real register: every feature dependency follows an allowed domain edge (docs/flow-04/domains.md)\n  ---\n  duration_ms: 2.39082\n  type: 'test'\n  ...\n1..9\n# tests 9\n# suites 0\n# pass 9\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 52.669286"
+  },
+  {
+    "id": "C7",
+    "statement": "The dashboard is regenerated from the current register (no second source of truth).",
+    "command": "node scripts/build-dashboard.mjs --check",
+    "exitCode": 0,
+    "pass": true,
+    "tail": "dashboard: up to date"
+  },
+  {
+    "id": "C8",
+    "statement": "The integrated baseline draft is regenerated from the current stage outputs.",
+    "command": "node scripts/build-integrated.mjs --check",
+    "exitCode": 0,
+    "pass": true,
+    "tail": "integrated: up to date"
+  }
+]

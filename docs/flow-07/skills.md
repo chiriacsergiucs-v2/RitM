@@ -6,6 +6,8 @@
   never copies its text.
 - Furniture Builder evidence is cited as ER §section (`docs/flow-01/engineering-reference.md`) and DT
   (`docs/flow-01/delivery-trace.md`).
+- Revision 2026-12-09 (FLOW 09): §1.3 drops the numeric size cap (D-713 supersedes D-704, RV5-022). Local SQL tests follow
+  `operating-model.md` §3 step 8 as revised by D-714 (RV4-016).
 
 ## 1. Root agent instruction file
 
@@ -37,7 +39,8 @@
 
 ### 1.3 Size and change discipline
 
-- Cap: 120 lines and 8 KB, checked in CI (D-704, evidence for WP-010). FB's file reached 424 lines and 39,343 bytes and
+- No numeric cap (D-713 supersedes D-704's 120 lines and 8 KB, RV5-022). Size is kept down structurally: only the
+  sections of §1.2, no duplicated rule text and no dated history. FB's file reached 424 lines and 39,343 bytes and
   changed 83 times in four weeks (ER §Q1).
 - No rule text that also lives in a skill, a gate or an ADR. A duplication check compares QG rule text with the
   instruction and skill files (`operating-model.md` §1.2).

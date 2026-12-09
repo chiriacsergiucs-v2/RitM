@@ -10,7 +10,7 @@ const walk = (d) =>
     return statSync(p).isDirectory() ? walk(p) : p.endsWith('.md') || p.endsWith('.json') ? [p] : [];
   });
 // Review passes propose new IDs by design (FLOW 09); the integrated documents are checked instead.
-const files = walk('docs').filter((f) => !f.startsWith('docs/baseline/') && !f.startsWith('docs/apf/Ritm-V1-APF') && !f.startsWith('docs/flow-09/review-pass-'));
+const files = walk('docs').filter((f) => !f.startsWith('docs/baseline/') && !f.startsWith('docs/apf/Ritm-V1-APF') && !f.startsWith('docs/flow-09/review-pass-') && f !== 'docs/flow-09/integrated-baseline-draft.md');
 const text = Object.fromEntries(files.map((f) => [f, readFileSync(f, 'utf8')]));
 
 // Families checked: prefix → regex. Families with no definitions yet are skipped (stage not produced).
