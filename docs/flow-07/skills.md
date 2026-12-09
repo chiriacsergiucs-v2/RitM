@@ -1,0 +1,161 @@
+# FLOW 07 — Agent instruction file and skill specifications
+
+- Stage: RUN FLOW 07, run 2026-12-09. These are specifications only. The files they describe are **to be created** by
+  WP-010 in FLOW 11; no `.claude/` file, `CLAUDE.md` or `AGENTS.md` exists in Ritm yet, and this stage creates none.
+- Rules referenced here live in one place each (`operating-model.md` §1.2). A skill names the rule by id or section and
+  never copies its text.
+- Furniture Builder evidence is cited as ER §section (`docs/flow-01/engineering-reference.md`) and DT
+  (`docs/flow-01/delivery-trace.md`).
+
+## 1. Root agent instruction file
+
+### 1.1 Files
+
+| File | Status | Content |
+| --- | --- | --- |
+| `CLAUDE.md` (to be created) | Root instruction file read by Claude Code | The sections of §1.2 |
+| `AGENTS.md` (to be created) | For other agent tools | One line that points to `CLAUDE.md`; no rule text, so the two files cannot drift (ER §Q2 shows the cost of two sources) |
+| `.claude/skills/<name>/SKILL.md` (to be created, seven files) | One per skill of §2 | Procedure only |
+| `.claude/settings.json` (to be created) | Permission allowlist for the Commands table; no style or reply-length hooks (ER §Q12) | Configuration |
+| `.claude/agents/` (to be created) | A small curated set: an implementer, a test author and two read-only reviewers (code and architecture/security) | Briefs; no imported third-party agent packs (ER §Q7, D-705) |
+
+### 1.2 Required sections of `CLAUDE.md`
+
+| # | Section | Content | Links to (never copied) |
+| --- | --- | --- | --- |
+| 1 | Product in one paragraph | What Ritm is, phone-first PWA, roles (athlete, trainer) | `docs/flow-02/` |
+| 2 | Read first | At most five paths: this file's precedence table, `work-packages.json`, `quality-gates.md`, `docs/flow-04/domains.md`, the ADR-000 index | — |
+| 3 | Stack | One line per fixed choice with its ADR id | ADR-002, ADR-003, ADR-004, ADR-005 (or its owner decision, OD-1), ADR-017, ADR-019, ADR-022 |
+| 4 | Repository layout | Folder purposes in one line each | ADR-022, `domains.md` |
+| 5 | Commands | The single Commands table: install, lint, format check, typecheck, related tests, full tests, SQL tests, build, docs check, refs check, coverage check; with where each runs (local or CI) | `test-matrix.md` › CI stages |
+| 6 | Precedence | The five ranks | `operating-model.md` §1.1 |
+| 7 | Hard rules | One line each with its id: scope (APF line 14), authorization in the database (QG-13), migrations forward only (QG-10), no secret in client or repo (QG-11), no telemetry or unlisted origin (QG-12), typed text keys (QG-07), stop conditions | `operating-model.md` §7.2 |
+| 8 | Modes | normal and `auto` | `operating-model.md` §7.1 |
+| 9 | Git and merge | Branch per package, squash, `verify` required, never force-push `main` | `operating-model.md` §4 |
+| 10 | Evidence | Evidence ladder, `PARTIAL: X of Y`, claims need evidence | `operating-model.md` §6 |
+| 11 | Skills | The seven skill names with one-line triggers | `.claude/skills/` |
+
+### 1.3 Size and change discipline
+
+- Cap: 120 lines and 8 KB, checked in CI (D-704, evidence for WP-010). FB's file reached 424 lines and 39,343 bytes and
+  changed 83 times in four weeks (ER §Q1).
+- No rule text that also lives in a skill, a gate or an ADR. A duplication check compares QG rule text with the
+  instruction and skill files (`operating-model.md` §1.2).
+- Every added or changed rule cites the incident or decision it answers (ER §O). Removing a rule cites why the incident
+  no longer applies.
+- No dated history in the file ("user 2026-11-07: …"): FB's file mixed rules with their history, which drove its
+  size (ER §Q1). History lives in the commit and the cited decision.
+- Hooks are reminders and may fail open; every hard rule has a CI check (ER §Q6).
+- No toggles until a rule needs one (`operating-model.md` §8, A4).
+
+## 2. Skills
+
+Seven skills (D-705). Common rules for all of them:
+
+- **Required context** always includes the package entry in `work-packages.json` and the documents it cites.
+- **Permitted decisions** are only those the APF decision policy allows: above 80% confidence, reversible, recorded in
+  the pull request with the alternative rejected.
+- **Prohibitions** in every skill: merging to `main` outside `operating-model.md` §4.3; production deploys without the
+  owner's recorded approval; enabling a feature outside the approved scope; editing an applied migration; weakening a
+  check; stating a subagent's report as checked.
+- **Failure behaviour** in every skill: stop at the first failed precondition or check whose cause is outside the
+  package, report `PARTIAL: X of Y, blocked by Z`, record each unbuilt item in the gaps ledger with its id, and never
+  work around a refusal.
+
+### 2.1 `build` — development
+
+| Field | Specification |
+| --- | --- |
+| Trigger | A request to implement, fix or change something, or "next package"; the default skill |
+| Required context | The package; its dependencies' merged pull requests; the commands table; recent commits in the touched folders |
+| Preconditions | Package in the approved scope (Gate E passed, except Phase 1 under D-701); `dependsOn` merged; `blockedBy` empty; on a package branch, not `main` |
+| Sequence | Lifecycle steps 1-17 of `operating-model.md` §3: select, gather, validate, inspect dependencies, plan, list ACs, then `feature` (or direct implementation for a non-feature package), `test`, integrate, `review`, `documentation`, open the pull request, watch `verify`, merge per §4.3 |
+| Permitted decisions | Internal naming and file layout inside the domain folder; test data; order of commits; asking one batch of questions when confidence is low |
+| Prohibitions | Common list; skipping a lifecycle step without a named blocker; bundling two packages |
+| Verification | Every command of the Commands table that runs locally exits 0; `verify` green on the head sha; every AC id of the package ticked with its test id |
+| Failure behaviour | Common; on a red `verify` fix the cause, then re-run; after two failed attempts at the same cause, stop and report |
+| Outputs | Pull request with plan, AC checklist, QG checklist, evidence ladder; backlog row |
+
+### 2.2 `architecture-validation`
+
+| Field | Specification |
+| --- | --- |
+| Trigger | Step 4 of every package; any change to `supabase/`, `src/platform`, `contracts.md` types, the device store or an origin; on request |
+| Required context | `domains.md` (edges and EN checks), the ADRs the package cites, `contracts.md`, `data-model.md`, the diff |
+| Preconditions | A diff or plan exists |
+| Sequence | 1. List the domains and edges the diff touches. 2. Check each edge against `domains.md`. 3. Check each new type, table, function or policy against the contract and data model. 4. Run the EN checks (WP-023). 5. Decide whether a stop condition of `operating-model.md` §7.2 applies; if yes, require an ADR (next number from the ADR-000 index, D-703). 6. Report |
+| Permitted decisions | Whether the change needs an ADR (it is a stop condition, so the answer is reported, never self-approved) |
+| Prohibitions | Common; editing files (read-only); approving its own implementation |
+| Verification | EN checks green; every new public symbol listed in the domain's `index.ts`; findings list with file and line |
+| Failure behaviour | Common; an unresolvable boundary question becomes an OPEN item through change-management.md |
+| Outputs | Findings by severity (blocking, should fix, note) in the pull request |
+
+### 2.3 `test`
+
+| Field | Specification |
+| --- | --- |
+| Trigger | Step 8 of every package; "add tests"; a bug fix (start with a failing test, QG-09) |
+| Required context | The package's T ids in `test-matrix.md`, the ACs and test vectors (TV ids) they prove, the test harness of the level (unit, SQL, jsdom find-it, Playwright) |
+| Preconditions | The T ids exist in `test-matrix.md`; a T id the package needs but the matrix lacks goes through change-management.md first |
+| Sequence | 1. For each T id, write the test at the level the matrix names. 2. Run it and see it fail for the right reason where the code is not yet there. 3. Run related tests. 4. Record status in the matrix's status column (WP-014) |
+| Permitted decisions | Test structure, fixtures, helper names |
+| Prohibitions | Common; marking a test skipped or quarantined without a QG-20 entry; quarantining an authorization test (QG-13); asserting on generated text that is not a key (QG-07) |
+| Verification | Each T id has one test whose name contains the id; tests pass locally; coverage script (QG-24) shows each AC covered |
+| Failure behaviour | Common; a test that cannot be written because the AC is ambiguous stops the package (change-management.md class C3) |
+| Outputs | Test files; matrix status updates |
+
+### 2.4 `feature` — vertical slice
+
+| Field | Specification |
+| --- | --- |
+| Trigger | A Phase 3 package (one feature) or any package that adds a user-visible capability |
+| Required context | The feature row in `features.json`, its ACs and UIACs, its screens (SCR) and components (CMP), its contracts (C ids), its tables and functions in `data-model.md`, its threats (TH) |
+| Preconditions | The `build` preconditions; the foundations its feature needs are merged (F-001, F-002, F-003, F-013 through WP-020..WP-028) |
+| Sequence | 1. Migration and SQL functions with RLS. 2. SQL tests (authorization first). 3. Domain model and pure logic with unit tests. 4. Data adapter. 5. Screens with typed text keys and design-system components. 6. Find-it tests at 390 and 1280 px. 7. Register the feature in the feature registry (ADR-015). 8. Docs sync |
+| Permitted decisions | Component composition inside the screen spec; query shape inside the contract |
+| Prohibitions | Common; computing authorization in the client; a component not in `components.md` without a change request; a new origin |
+| Verification | The package's tests and ACs; EN checks; build; disabled features absent from the build and chunk sizes reported (QG-18) |
+| Failure behaviour | Common; a screen or contract gap becomes a change request, never an improvised UI |
+| Outputs | One pull request with migration, SQL, domain code, UI, tests, docs |
+
+### 2.5 `review`
+
+| Field | Specification |
+| --- | --- |
+| Trigger | Step 12 of every package; "review this"; always for `supabase/` and `src/platform/backend` changes (QG-25) |
+| Required context | The diff, the package, its ACs, the QG checklist, the threat ids it touches |
+| Preconditions | The reviewer did not write the diff; tools are read-only |
+| Sequence | 1. Check each AC against a test. 2. Walk the QG checklist. 3. Check security items (RLS, secrets, origins, input validation). 4. Check for duplicated rule text and dead code. 5. Report |
+| Permitted decisions | Severity of each finding |
+| Prohibitions | Common; editing; approving when a blocking finding is open |
+| Verification | Each finding has file, line and the rule id it breaks |
+| Failure behaviour | Common; when no separate reviewer agent is available, the review is an in-context pass and the pull request says so (QG-25) |
+| Outputs | Findings list; the implementer's resolution of each is recorded before merge |
+
+### 2.6 `documentation`
+
+| Field | Specification |
+| --- | --- |
+| Trigger | Step 14 of every package; any change to a spec, ADR, ledger or this operating model |
+| Required context | `change-management.md`, the documents the package changed, the backlog and gaps ledgers |
+| Preconditions | The change class is known (change-management.md §3) |
+| Sequence | 1. Update the backlog row and the matrix status. 2. Apply the change-management steps for the class (ADR, revision line, impact list). 3. Run `check-docs`, `check-refs`, `check-features`, the work-package validator and the coverage script. 4. Record unbuilt items in the gaps ledger |
+| Permitted decisions | Wording; table layout |
+| Prohibitions | Common; editing an implemented ADR (supersede instead, D-703); renumbering any id; changing a status without evidence |
+| Verification | All docs checks exit 0 |
+| Failure behaviour | Common |
+| Outputs | Docs diff in the same pull request as the code |
+
+### 2.7 `release`
+
+| Field | Specification |
+| --- | --- |
+| Trigger | The owner asks for a release candidate; Phase 5 and Phase 6 packages |
+| Required context | `environments-and-operations.md` (environments, deploy order, rollback, release checklist), release evidence (QG-19), the open owner items |
+| Preconditions | `main` green; OD-1 and OD-3 decided for any deploy, OD-4 for production, OD-5 for real users; the GitHub `production` environment protected (RISK-017) |
+| Sequence | 1. Freeze the candidate sha. 2. Confirm staging deployed that sha and its checks passed. 3. Rehearse rollback and restore where the checklist requires. 4. Fill the release checklist with run ids. 5. Ask the owner for approval in the `production` environment. 6. After the deploy, run the production smoke. 7. Report each rung of the evidence ladder |
+| Permitted decisions | None beyond ordering of checks; every release decision is the owner's |
+| Prohibitions | Common; deploying a sha other than the one CI verified; running a migration by hand on production |
+| Verification | Checklist complete with run ids; smoke green |
+| Failure behaviour | Common; a failed smoke follows the rollback rule of `environments-and-operations.md` §8 and is reported at once |
+| Outputs | Release checklist; deploy and smoke run ids; rollback record if any |
