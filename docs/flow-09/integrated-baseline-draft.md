@@ -17186,6 +17186,11 @@ Notes:
 | Custom domain, CSP origin list | Build setting | — | — | **[owner]** (OD-3) | **[owner]** (OD-3) | Repository |
 | Smoke-test mailbox address and read credential (T-211, T-215) | Secret | — (mail catcher) | — (mail catcher) | GitHub environment `staging` secret **[owner]** (OA-08) | GitHub environment `production` secret **[owner]** (OA-08) | GitHub environments; the mailbox provider may be a processor (LEG-05) |
 
+Names in the GitHub environments `staging` and `production` (WP-080; the same name in both): variable
+`VITE_BACKEND_URL` (backend URL), variable `VITE_BACKEND_PUBLISHABLE_KEY` (publishable key), secret `RITM_DB_URL`
+(database connection for migrations). `.github/workflows/deploy.yml` and `db-migrate.yml` read only these and fail
+closed when one is missing (`scripts/staging-checks.mjs`). The mailbox names are set with OA-08.
+
 #### 3. Deployment pipeline and permissions
 
 ```mermaid
@@ -19409,7 +19414,7 @@ FLOW 09 is complete as a draft integration. Stop: FLOW 10 needs the owner's sele
 | `docs/flow-06/test-matrix.md` | `9b223eca83f31b79` |
 | `docs/flow-06/threat-model.md` | `97f4fe869400980d` |
 | `docs/flow-06/legal-and-privacy.md` | `de11dd7dd9a279d8` |
-| `docs/flow-06/environments-and-operations.md` | `d7fe8610791fc443` |
+| `docs/flow-06/environments-and-operations.md` | `f577e54b19dfb759` |
 | `docs/flow-06/risk-register.md` | `a67f03d29092d4ca` |
 | `docs/flow-01/traceability-seed.md` | `825cc4928422dde7` |
 | `docs/apf/review.md` | `ceef7f27188d011d` |

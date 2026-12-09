@@ -47,6 +47,11 @@ Notes:
 | Custom domain, CSP origin list | Build setting | — | — | **[owner]** (OD-3) | **[owner]** (OD-3) | Repository |
 | Smoke-test mailbox address and read credential (T-211, T-215) | Secret | — (mail catcher) | — (mail catcher) | GitHub environment `staging` secret **[owner]** (OA-08) | GitHub environment `production` secret **[owner]** (OA-08) | GitHub environments; the mailbox provider may be a processor (LEG-05) |
 
+Names in the GitHub environments `staging` and `production` (WP-080; the same name in both): variable
+`VITE_BACKEND_URL` (backend URL), variable `VITE_BACKEND_PUBLISHABLE_KEY` (publishable key), secret `RITM_DB_URL`
+(database connection for migrations). `.github/workflows/deploy.yml` and `db-migrate.yml` read only these and fail
+closed when one is missing (`scripts/staging-checks.mjs`). The mailbox names are set with OA-08.
+
 ## 3. Deployment pipeline and permissions
 
 ```mermaid

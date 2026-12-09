@@ -64,13 +64,13 @@ or skipped items go to `docs/gaps.md`. Checked by `node scripts/check-ledgers.mj
 | WP-073 | Performance checks | Partially done | CI run 48259894570 green on 6ad3188 (PR #3, not merged): T-199 passes (`query_plans.sql` 11/11: food, session, calendar, exercise and set reads use their client index under row-level security); bundle baseline 663.57 kB JS (185.85 kB gzip), 19.56 kB CSS (4.64 kB gzip), one chunk; open: G-092 (no route chunks) |
 | WP-075 | Event-write failure behaviour | In progress | CI run 48259894570 green on 6ad3188 (PR #3, not merged): T-043 passes (`event_failure.sql` 10/10; migration `20261212000200` adds the operator view `measurement_event_gaps`); `rls_everywhere.sql` 8/8 and `api_surface.sql` 12/12 with the view |
 | WP-077 | Auth security parameters applied | Partially done | CI run 48259894570 green on 6ad3188 (PR #3, not merged): T-183 file half passes (`tests/platform/auth-config.test.ts` 5/5: code lifetime 600 s, 96 verifications per hour per address, session 720h, no inactivity timeout); hosted mechanism in `docs/runbooks/hosted-auth-settings.md`; open: G-090 (per-account limits), G-093 (staging half, OD-1) |
-| WP-080 | Staging walking skeleton and deploy pipeline | Not started | — |
+| WP-080 | Staging walking skeleton and deploy pipeline | Partially done | Local only, not merged (FLOW 13 worktree, 2026-12-09): `.github/workflows/deploy.yml` (deploy guard: main tip after green CI, rollback `sha` input gated by `production`), `db-migrate.yml` (staging migrations, hosted list equals the files, T-205 vacuous pass per D-715), `scripts/staging-checks.mjs` (settings fail closed, FM-12 health); `tests/ci/deploy-guard.test.ts`, `staging-checks.test.ts`, `deploy-workflow.test.ts` and `pnpm check:workflows` pass locally; no Deploy run (blocked by OA-01, OA-02, OA-03, OA-10); open: G-100, G-101, G-102, G-103, G-104, G-105 |
 | WP-081 | Real email delivery | Not started | — |
-| WP-082 | Rollback rehearsals | Not started | — |
+| WP-082 | Rollback rehearsals | Partially done | Local only, not merged (FLOW 13 worktree, 2026-12-09): `docs/runbooks/rollback.md` (T-207 and T-208 procedures, record table) and the rollback input of `.github/workflows/deploy.yml`; rehearsals not run (blocked by OA-01, OA-02, OA-03, OA-10); open: G-106, G-105 |
 | WP-083 | Privacy and legal implementation | Not started | — |
 | WP-084 | Release candidate and Gate F | Not started | — |
 | WP-085 | Device checks | Not started | — |
 | WP-086 | Backup restore rehearsal | Not started | — |
-| WP-087 | Pre-migration dump | Not started | — |
+| WP-087 | Pre-migration dump | Partially done | Local only, not merged (FLOW 13 worktree, 2026-12-09): `docs/runbooks/pre-migration-dump.md` (OA-07 steps, release-checklist row with file name and SHA-256 only); staging rehearsal not run (blocked by OA-01, OA-09); open: G-107 |
 | WP-090 | Production deployment and smoke | Not started | — |
 | WP-092 | Pilot readiness and measurement evidence | Not started | — |
