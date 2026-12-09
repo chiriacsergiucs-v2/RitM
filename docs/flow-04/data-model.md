@@ -844,12 +844,12 @@ begin
     return private.op_finish(p_operation_id, private.err('invalid', '{"field":"labelEnergyValue","code":"required_non_negative"}'));
   end if;
   if (p_entry->>'route') = 'energy_only' then
-    if v_basis <> 'whole_portion' or coalesce((p_entry->>'wholePortionConfirmed')::boolean, false) is false then
+    if coalesce(v_basis, '') <> 'whole_portion' or coalesce((p_entry->>'wholePortionConfirmed')::boolean, false) is false then
       return private.op_finish(p_operation_id, private.err('invalid', '{"field":"wholePortionConfirmed","code":"required"}'));
     end if;
     v_e := v_v;
   else
-    if v_basis not in ('per_100_g', 'per_100_ml', 'per_serving') then
+    if coalesce(v_basis, '') not in ('per_100_g', 'per_100_ml', 'per_serving') then   -- null-safe (SQL three-valued logic)
       return private.op_finish(p_operation_id, private.err('invalid', '{"field":"basis","code":"required"}'));  -- BR-002
     end if;
     v_p := (p_entry->>'portionQuantity')::numeric;
@@ -1387,9 +1387,42 @@ After the last migration of a release, a final migration re-asserts the API surf
 revoke insert, update, delete, truncate on all tables in schema public from anon, authenticated;
 revoke all on all tables in schema public from anon;
 revoke execute on all functions in schema public from public, anon;
--- every exposed command and query is granted by name (contracts.md lists them), for example:
-grant execute on function public.food_save_entry(uuid, jsonb) to authenticated;
--- ... one grant per function in contracts.md §3
+-- every exposed command and query is granted by name (contracts.md §3); nothing else is executable by API roles
+grant execute on function
+  public.identity_update_display_name(uuid, text),
+  public.consent_create_invitation(uuid, text),
+  public.consent_reissue_invitation(uuid, uuid, integer),
+  public.consent_cancel_invitation(uuid, uuid, integer),
+  public.consent_preview_invitation(text, text),
+  public.consent_accept_invitation(uuid, text, text, boolean, boolean),
+  public.consent_change_grant(uuid, uuid, text, text, integer),
+  public.food_save_entry(uuid, jsonb),
+  public.food_revise_entry(uuid, uuid, integer, jsonb),
+  public.food_set_entry_deleted(uuid, uuid, integer, boolean),
+  public.food_replace_energy_only(uuid, uuid, integer, jsonb),
+  public.strength_create_exercise(uuid, text),
+  public.strength_rename_exercise(uuid, uuid, integer, text),
+  public.strength_finish_session(uuid, jsonb),
+  public.strength_revise_session(uuid, uuid, integer, jsonb),
+  public.strength_set_session_deleted(uuid, uuid, integer, boolean),
+  public.strength_set_rest_timer(uuid, uuid, integer, boolean, integer),
+  public.strength_save_equipment(uuid, integer, jsonb),
+  public.strength_save_reminder(uuid, uuid, integer, text),
+  public.strength_set_reminder_deleted(uuid, uuid, integer, boolean),
+  public.strength_resume_set(uuid),
+  public.coaching_publish_note(uuid, uuid, integer, text),
+  public.coaching_edit_note(uuid, uuid, integer, text),
+  public.coaching_record_note_displayed(uuid),
+  public.coaching_add_comment(uuid, uuid, text),
+  public.coaching_edit_comment(uuid, uuid, integer, text),
+  public.coaching_set_comment_deleted(uuid, uuid, integer, boolean),
+  public.coaching_save_prep_note(uuid, uuid, integer, text),
+  public.coaching_unpin_prep_note(uuid, uuid, integer),
+  public.transfer_import_candidates(text[], date[]),
+  public.transfer_import_batch(uuid, jsonb),
+  public.transfer_export_workouts(uuid)
+to authenticated;
+-- views and tables: the select grants are in each domain migration (§4.1-§4.7)
 ```
 
 EN-8 (`supabase/tests/rls_everywhere`) fails when a table in `public` lacks RLS, when `anon` or `authenticated` holds a

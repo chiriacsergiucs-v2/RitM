@@ -18,6 +18,10 @@
 - Placeholders `{name}` are filled by `t(key, values)`; numbers, dates and units are formatted with `Intl` in `ro-RO`
   (decimal comma, e.g. `37,5 kg`; dates as `7 dec.`; ADR-014). Plurals use `Intl.PluralRules('ro')` with the `one`,
   `few`, `other` forms; Romanian adds "de" for 20 and above in `other` (e.g. "1 intrare", "2 intrări", "20 de intrări").
+  In a plural key, ` | ` separates the forms in the order one, few, other.
+- **Sample data in wireframes** ("Iaurt natural", "Ramat cu haltera" [B:872-873]; "Alex" [B:874]; "Ana – luni/joi",
+  "alex@exemplu.ro", "coate aproape" and the comment and note texts) is illustrative content typed by people, not UI
+  copy, and is not in the key table.
 - **State ownership** names one of: _local_ (component state), _server query_ (TanStack Query key, ADR-011), _URL_
   (path or query parameter), _device_ (IndexedDB draft store, ADR-010).
 - **Save-status vocabulary** (shared, `CMP-023`): `k:state.saving` "Se salvează…" (Saving…) [P];
@@ -218,8 +222,8 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 - **Components:** CMP-019 EmptyState, CMP-010. **Data:** none. **State:** none. **States:** static only.
 - **Accessibility:** focus on the `h1`. **Responsive:** centred text.
 - **UIAC:**
-  - UIAC-SCR003-01: Given an account without the trainer capability, When `/conexiuni/invita` is opened, Then "Pagina nu
-    există." is shown and no invitation form exists.
+  - UIAC-SCR003-01: Given `canInvite` false (ADR-007 variant, UI-D01), When `/conexiuni/invita` is opened, Then "Pagina
+    nu există." is shown and no invitation form exists.
   - UIAC-SCR003-02: Given `/mancare/2026-13-40`, When opened, Then "Pagina nu există." is shown.
 
 ---
@@ -410,7 +414,7 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 - **Data dependencies:** food model `computePortionEnergy(inputs)` (BR-001, unrounded decimal) and
   `validateLabelEntry(inputs)` (BR-001..BR-005) — pure, imported from `food/index.ts`; `formatEnergy` (BR-006 display
   rounding, half away from zero); `getFoodEntry(id)` (edit, copy source, replace source); `saveFoodEntry({…, route,
-  journalDate, copiedFrom?, operationId, baseRevision?, elapsedSecondsFromOpen?})`;
+  journalDate, copiedFrom?, operationId, baseRevision?, elapsedMs?})`;
   `replaceEnergyOnlyEntry(energyOnlyId, detailedEntry, operationId)` (one server operation, F-033 A1).
 - **State ownership:** local — every field, `operationId` (generated once per intended save and kept across retries,
   BR-019), `formOpenedAt` (`performance.now()` at mount, for AC-F014-07), dirty flag; URL — mode (`?copiaza`,
@@ -487,8 +491,8 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
     portion and the preparation state, the date is today, and leaving without saving creates nothing.
   - UIAC-SCR012-06: Given a save timeout, When "Încearcă din nou" is pressed twice, Then both requests carry the same
     operation id and the form keeps its values.
-  - UIAC-SCR012-07: Given a first save, When it is confirmed, Then the payload carries the elapsed whole seconds since
-    the form opened (AC-F014-07), measured on the device.
+  - UIAC-SCR012-07: Given a first save, When it is confirmed, Then the payload carries `elapsedMs`, the milliseconds
+    since the form opened (AC-F014-07; F-013 reports it in seconds), measured on the device.
   - UIAC-SCR012-08: Given the value "37,5" typed with a comma, When the preview is computed, Then it uses 37.5.
 
 ## SCR-013 Energy only
@@ -516,7 +520,7 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 
 - **Components:** CMP-105, CMP-014, CMP-016, CMP-011, CMP-017, CMP-023, CMP-010, CMP-013.
 - **Data dependencies:** `saveEnergyOnlyEntry({value, unit, description?, journalDate, operationId,
-  elapsedSecondsFromOpen?})`; food model `validateEnergyOnly`.
+  elapsedMs?})`; food model `validateEnergyOnly`.
 - **State ownership:** local — fields, `operationId`, `formOpenedAt`; URL — `?data`.
 - **Actions:** save → SCR-011 with "Intrare salvată"; back with input → discard dialog.
 - **Validation:** value ≥ 0 and numeric (`k:form.number`, `k:form.notNegative`); unit chosen (`k:food.form.unitRequired`);
@@ -844,8 +848,9 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 | Offline | Banner; read only; edits and comments show `k:error.offlineWrite` |
 
 - **Accessibility:** notes and comments are `article`s with the author and time in a `header`; "Editată" and the
-  BR-029 label are text, not only colour; the composer's visibility line is linked by `aria-describedby`; first note
-  displayed in the foreground triggers the F-013 display event server-side via the note query (no UI text).
+  BR-029 label are text, not only colour; the composer's visibility line is linked by `aria-describedby`; when a note
+  is first visible in the foreground (IntersectionObserver while `document.visibilityState === 'visible'`), the panel
+  calls `recordNoteDisplayed(noteId)` once (F-013 event, FLOW 04 C-CH-04); it shows no UI text.
 - **Responsive:** 390 px single column; 1280 px two panes: sets left (360 px), coaching panel right (344 px).
 - **Proves:** AC-F004-04, AC-F007-03, AC-F008-01, AC-F018-02, AC-F018-06, AC-F022-01, AC-F022-04, AC-F022-06,
   AC-F056-03, AC-F069-01, AC-F069-04 (a draft never opens SCR-022, so no comment control exists for drafts).
@@ -1142,7 +1147,8 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 1280 px: the two sections side by side
 ```
 
-- **Components:** CMP-160, CMP-161, CMP-170, CMP-021, CMP-010, CMP-019, CMP-020.
+- **Components:** CMP-160, CMP-161, CMP-170, CMP-021, CMP-010, CMP-019, CMP-020. Trainer parts follow UI-D01
+  (navigation.md § 4).
 - **Data dependencies:** `listMyTrainers()` (relationships where the actor is the client, with confirmed grants),
   `listMyClients()` (trainer capability; relationships where the actor is the trainer, with the private label and the
   client's email), `countPendingInvitations()` (trainer), `getCurrentAccount()` (capability).
@@ -1164,8 +1170,9 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 - **Responsive:** 390 px stacked; 1280 px two panes.
 - **Proves:** AC-F020-01 (trainer side: client shows as connected).
 - **UIAC:**
-  - UIAC-SCR030-01: Given an account without the trainer capability, When SCR-030 opens, Then "Clienții mei" and
-    "Invită un client" are absent.
+  - UIAC-SCR030-01: Given `canInvite` false (ADR-007 variant), When SCR-030 opens, Then "Clienții mei" and "Invită un
+    client" are absent; Given `canInvite` true and no client or pending invitation, Then "Invită un client" is present
+    and "Clienții mei" is absent.
   - UIAC-SCR030-02: Given an accepted pair with workouts shared, When the trainer opens SCR-030, Then the client row with
     "Partajează cu tine: antrenamente" is found; When the client opens SCR-030, Then "Partajat: antrenamente" is found.
 
@@ -1187,7 +1194,7 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
   `k:error.offlineWrite`.
 - **Accessibility:** error linked to the field.
 - **Responsive:** form 400 px max.
-- **Proves:** — (path into AC-F020-01).
+- **Proves:** — (a path into SCR-032; the code itself carries no criterion).
 - **UIAC:**
   - UIAC-SCR031-01: Given an unknown code, When "Continuă" is pressed, Then "Codul nu este valid. Verifică-l sau
     cere-i antrenorului unul nou." is found.
@@ -1433,9 +1440,9 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
   will stop working.) [P] → row removed.
 - **Validation:** none.
 - **Outcomes:** SM-1 Replaced/Cancelled.
-- **Copy:** `k:pending.title` "Invitații în așteptare" (Pending invitations) [P]; `k:pending.meta` "Creată pe {date} ·
-  {reissues}" (Created on {date} · reissues) [P]; `k:pending.reissues` "niciun link nou | {n} link nou | {n} linkuri noi |
-  {n} de linkuri noi" (no new link, n new links; zero, one, few, other) [P]; `k:pending.status` "În așteptare" (Pending)
+- **Copy:** `k:pending.title` "Invitații în așteptare" (Pending invitations) [P]; `k:pending.meta` "Creată pe {date}"
+  (Created on {date}) [P], followed by ` · ` and `k:pending.reissues` "{n} link nou | {n} linkuri noi | {n} de linkuri
+  noi" (n new links, plural forms one, few, other) [P] only when the reissue count is above 0; `k:pending.status` "În așteptare" (Pending)
   [P]; `k:pending.valid` "Valabilă" (Valid) [P] and `k:pending.expired` "Expirată" (Expired) [P] — shown only once
   OPEN-305 is resolved; `k:pending.empty` "Nicio invitație în așteptare" (No pending invitations) [P].
 - **Wording rule:** no text says "trimisă", "livrată", "văzută" or "deschisă" (sent, delivered, seen, opened)
@@ -1722,7 +1729,7 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
   Offline — works.
 - **Accessibility:** each field is a labelled `select`; the example is linked by `aria-describedby`.
 - **Responsive:** 390 px one field per row; 1280 px two columns of fields.
-- **Proves:** AC-F023-04 (unit source), AC-F023-01/02 (interpretation path).
+- **Proves:** AC-F023-01, AC-F023-02 (interpretation path), AC-F023-04 (unit source).
 - **UIAC:**
   - UIAC-SCR051-01: Given no reps column chosen, When "Continuă" is pressed, Then "Alege coloanele obligatorii:
     Repetările." is announced.
@@ -2003,4 +2010,436 @@ Generated from the `k:` occurrences above by the validation script (`stage-repor
 key, Romanian text, English meaning, source (`P` = proposed copy, `B:n` = baseline line).
 
 <!-- COPY-REGISTER:START -->
+
+| Key | Romanian | English meaning | Source |
+| --- | --- | --- | --- |
+| `account.export` | Exportă antrenamentele mele (CSV) | Export my workouts, CSV | proposed copy |
+| `account.import` | Importă dintr-o foaie de calcul (CSV) | Import from a spreadsheet, CSV | proposed copy |
+| `account.signedInAs` | Conectat ca {email} | Signed in as {email} | proposed copy |
+| `account.signOut` | Ieși din cont | Sign out | proposed copy |
+| `account.signOutDraft` | Antrenamentul în desfășurare rămâne pe acest dispozitiv și revine doar când intri din nou în acest cont. | The workout in progress stays on this device and returns only when you sign in to this account again. | proposed copy |
+| `account.title` | Cont | Account | proposed copy |
+| `action.back` | Înapoi | Back | proposed copy |
+| `action.cancel` | Anulează | Cancel | proposed copy |
+| `action.close` | Închide | Close | proposed copy |
+| `action.continue` | Continuă | Continue | proposed copy |
+| `action.delete` | Șterge | Delete | proposed copy |
+| `action.edit` | Editează | Edit | proposed copy |
+| `action.retry` | Încearcă din nou | Try again | proposed copy |
+| `action.save` | Salvează | Save | proposed copy |
+| `action.saveChanges` | Salvează modificările | Save changes | proposed copy |
+| `action.undoDelete` | Anulează ștergerea | Undo delete | proposed copy |
+| `active.addExercise` | Adaugă exercițiu | Add exercise | proposed copy |
+| `active.date` | Data antrenamentului | Workout date | proposed copy |
+| `active.deleteSet` | Șterge setul | Delete set | proposed copy |
+| `active.discard` | Renunță la antrenament | Discard workout | proposed copy |
+| `active.discardConfirm` | Renunți la acest antrenament? Seturile salvate pe acest dispozitiv se vor pierde. | Discard this workout? The sets saved on this device will be lost. | proposed copy |
+| `active.editSet` | Editează setul | Edit set | proposed copy |
+| `active.finish` | Încheie antrenamentul | Finish workout | proposed copy |
+| `active.finished` | Antrenament salvat | Workout saved | proposed copy |
+| `active.finishNeedsSet` | Salvează cel puțin un set ca să poți încheia. Poți renunța la antrenament. | Save at least one set to finish. You can discard the workout. | proposed copy |
+| `active.loadNotNegative` | Greutatea nu poate fi negativă. | The load cannot be negative. | proposed copy |
+| `active.offlineFinish` | Fără conexiune — antrenamentul rămâne pe acest dispozitiv. | No connection — your workout is kept on this device. | proposed copy |
+| `active.plates` | Discuri | Plates | proposed copy |
+| `active.prefillFrom` | din {date} | from {date} | proposed copy |
+| `active.rejected` | Serverul nu a acceptat antrenamentul. Verifică seturile și încearcă din nou. | The server did not accept the workout. Check the sets and try again. | proposed copy |
+| `active.repsInteger` | Repetările trebuie să fie un număr întreg. | Repetitions must be a whole number. | proposed copy |
+| `active.repsMin` | Repetările trebuie să fie cel puțin 1. | Repetitions must be 1 or more. | proposed copy |
+| `active.resumed` | Antrenament în desfășurare — reluat | Workout in progress — resumed | proposed copy |
+| `active.saveSet` | Salvează setul | Save set | B:873 |
+| `active.setDeleted` | Set șters | Set deleted | proposed copy |
+| `active.setSavedAnnounce` | Set {n} salvat: {summary} | Set {n} saved: {summary} | proposed copy |
+| `active.storageFailed` | Setul nu a putut fi salvat pe acest dispozitiv. | The set could not be saved on this device. | proposed copy |
+| `active.title` | Antrenament în desfășurare | Workout in progress | proposed copy |
+| `active.unconfirmed` | Antrenamentul nu este confirmat încă. Este păstrat pe acest dispozitiv. | The workout is not confirmed yet. It is kept on this device. | proposed copy |
+| `auth.changeEmail` | Schimbă adresa | Change the address | proposed copy |
+| `auth.code.label` | Codul primit pe e-mail | The code you received by email | proposed copy |
+| `auth.codeSent` | Am trimis un cod la {email}. | We sent a code to {email}. | proposed copy |
+| `auth.email.invalid` | Scrie o adresă de e-mail validă. | Enter a valid email address. | proposed copy |
+| `auth.email.label` | Adresa de e-mail | Email address | proposed copy |
+| `auth.expired` | Sesiunea a expirat. Intră din nou în cont. | Your session expired. Sign in again. | proposed copy |
+| `auth.failed` | Autentificarea a eșuat. | Sign-in failed. | proposed copy |
+| `auth.invitationContext` | Intră în cont ca să vezi invitația. | Sign in to see the invitation. | proposed copy |
+| `auth.resend` | Trimite alt cod | Send another code | proposed copy |
+| `auth.sendCode` | Trimite codul | Send the code | proposed copy |
+| `auth.title` | Intră în cont sau creează unul | Sign in or create an account | proposed copy |
+| `auth.tooMany` | Prea multe încercări. Încearcă mai târziu. | Too many attempts. Try later. | proposed copy |
+| `auth.verify` | Intră în cont | Sign in | proposed copy |
+| `banner.offline` | Fără conexiune — se afișează ultimele date încărcate | Offline — showing last loaded data | proposed copy |
+| `calendar.dayCount` | {date}: {n} antrenament \| {date}: {n} antrenamente \| {date}: {n} de antrenamente | date: n workouts, plural forms | proposed copy |
+| `calendar.emptyMonth` | Niciun antrenament înregistrat în această lună | No logged workout this month | proposed copy |
+| `calendar.noLogged` | Niciun antrenament înregistrat în această zi | No logged workout on this date | proposed copy |
+| `calendar.offlineNotLoaded` | Luna aceasta nu a fost încărcată înainte. Revino când ai conexiune. | This month was not loaded before. Come back when you are online. | proposed copy |
+| `calendar.title` | Calendar | Calendar | proposed copy |
+| `category.food` | jurnalul de mâncare | the food journal | proposed copy |
+| `category.none` | nimic | nothing | proposed copy |
+| `category.workouts` | antrenamente | workouts | proposed copy |
+| `client.food` | Jurnal de mâncare | Food journal | proposed copy |
+| `client.foodNotShared` | Jurnalul de mâncare nu este partajat. | The food journal is not shared. | proposed copy |
+| `client.foodToday` | Vezi ziua de azi | See today | proposed copy |
+| `client.noSessions` | Niciun antrenament încheiat. | No finished workout. | proposed copy |
+| `client.offline` | Datele clientului se afișează doar cu conexiune. | Client data is shown only when online. | proposed copy |
+| `client.workouts` | Antrenamente | Workouts | proposed copy |
+| `client.workoutsNotShared` | Antrenamentele nu sunt partajate. | Workouts are not shared. | proposed copy |
+| `code.invalid` | Codul nu este valid. Verifică-l sau cere-i antrenorului unul nou. | The code is not valid. Check it or ask your trainer for a new one. | proposed copy |
+| `code.label` | Codul primit de la antrenor | The code you received from your trainer | proposed copy |
+| `code.title` | Cod de invitație | Invitation code | proposed copy |
+| `comment.add` | Adaugă comentariu | Add comment | proposed copy |
+| `comment.deleted` | Comentariu șters | Comment deleted | proposed copy |
+| `comment.label` | Comentariu | Comment | proposed copy |
+| `comment.onlyYou` | Vizibil doar pentru tine | Visible only to you | proposed copy |
+| `comment.save` | Salvează comentariul | Save comment | proposed copy |
+| `comment.visibleTo` | Vizibil pentru {trainers} cât timp antrenamentele sunt partajate | Visible to {trainers} while workouts are shared | proposed copy |
+| `conflict.current` | Valoarea actuală | Current value | proposed copy |
+| `conflict.drop` | Renunță la modificarea mea | Drop my change | proposed copy |
+| `conflict.mine` | Modificarea ta | Your change | proposed copy |
+| `conflict.reapply` | Aplică din nou modificarea mea | Apply my change again | proposed copy |
+| `conflict.title` | Între timp, înregistrarea a fost modificată. Modificarea ta nu a fost salvată. | Meanwhile, the record was changed. Your change was not saved. | proposed copy |
+| `conn.haveCode` | Am un cod de invitație | I have an invitation code | proposed copy |
+| `conn.invite` | Invită un client | Invite a client | proposed copy |
+| `conn.myClients` | Clienții mei | My clients | proposed copy |
+| `conn.myTrainers` | Antrenorii mei | My trainers | proposed copy |
+| `conn.noClients` | Nu ai încă clienți conectați. | You have no connected clients yet. | proposed copy |
+| `conn.nothingShared` | Nimic partajat | Nothing shared | proposed copy |
+| `conn.noTrainers` | Nu ești conectat cu niciun antrenor. | You are not connected with any trainer. | proposed copy |
+| `conn.pending` | Invitații în așteptare ({n}) | Pending invitations, n | proposed copy |
+| `conn.sharedWithTrainer` | Partajat: {categories} | Shared: {categories} | proposed copy |
+| `conn.sharedWithYou` | Partajează cu tine: {categories} | Shares with you: {categories} | proposed copy |
+| `conn.title` | Conexiuni | Connections | proposed copy |
+| `date.nextDay` | Ziua următoare | Next day | proposed copy |
+| `date.nextMonth` | Luna următoare | Next month | proposed copy |
+| `date.pick` | Alege data | Pick a date | proposed copy |
+| `date.prevDay` | Ziua anterioară | Previous day | proposed copy |
+| `date.prevMonth` | Luna anterioară | Previous month | proposed copy |
+| `date.today` | Azi | Today | proposed copy |
+| `error.denied` | Nu mai ai acces la aceste date. | You no longer have access to this data. | proposed copy |
+| `error.generic` | Ceva nu a funcționat. Încearcă din nou. | Something went wrong. Try again. | proposed copy |
+| `error.offlineWrite` | Fără conexiune. Modificarea nu a fost trimisă. | No connection. The change was not sent. | proposed copy |
+| `exercise.reminder` | Memento personal | Personal reminder | proposed copy |
+| `exercise.rename` | Redenumește | Rename | proposed copy |
+| `exercise.restTimer` | Cronometru de pauză | Rest timer | proposed copy |
+| `export.download` | Descarcă fișierul | Download the file | proposed copy |
+| `export.leaves` | După descărcare, fișierul nu mai este protejat de controalele de acces din Ritm. | After download, the file is no longer protected by Ritm's access controls. | proposed copy |
+| `export.needsOnline` | Exportul are nevoie de conexiune. | Export needs a connection. | proposed copy |
+| `export.none` | Niciun antrenament de exportat | No workouts to export | proposed copy |
+| `export.preparing` | Se pregătește fișierul… | Preparing the file… | proposed copy |
+| `export.scope` | Fișierul conține doar antrenamentele tale de forță încheiate: data, exercițiul, ordinea setului, greutatea, unitatea și repetările. Nu conține notițe, comentarii sau jurnalul de mâncare. | The file contains only your finished strength workouts: date, exercise, set order, load, unit and repetitions. It contains no notes, comments or food journal. | proposed copy |
+| `export.title` | Exportă antrenamentele (CSV) | Export workouts, CSV | proposed copy |
+| `food.add.energyOnly` | Doar energie | Energy only | proposed copy |
+| `food.add.label` | Introdu valorile de pe etichetă | Enter label values | proposed copy |
+| `food.basis.per100g` | la 100 g | per 100 g | proposed copy |
+| `food.basis.per100ml` | la 100 ml | per 100 mL | proposed copy |
+| `food.basis.perServing` | la o porție | per serving | proposed copy |
+| `food.day.empty` | Nicio intrare | No entries | proposed copy |
+| `food.day.offlineNotLoaded` | Ziua aceasta nu a fost încărcată înainte. Revino când ai conexiune. | This day was not loaded before. Come back when you are online. | proposed copy |
+| `food.day.title` | Mâncare | Food | proposed copy |
+| `food.day.total` | Energie înregistrată {kcal} kcal · {entries} · acoperire neconfirmată | Logged energy {kcal} kcal · {entries} · coverage not confirmed | proposed copy |
+| `food.day.totalKj` | Energie înregistrată {kj} kJ | Logged energy {kj} kJ | proposed copy |
+| `food.day.totalKjOnly` | Energie înregistrată {kj} kJ · {entries} · acoperire neconfirmată | Logged energy {kj} kJ · {entries} · coverage not confirmed | proposed copy |
+| `food.delete.title` | Ștergi această intrare? | Delete this entry? | proposed copy |
+| `food.deleted` | Intrare ștearsă | Entry deleted | proposed copy |
+| `food.detail.copiedFrom` | Copiat din | Copied from | proposed copy |
+| `food.detail.labelValue` | Valoare pe etichetă | Label value | proposed copy |
+| `food.detail.missing` | Intrarea nu mai există. | The entry no longer exists. | proposed copy |
+| `food.detail.portion` | Porție | Portion | B:887 |
+| `food.detail.replace` | Înlocuiește cu valorile de pe etichetă | Replace with label values | proposed copy |
+| `food.detail.route` | Mod de introducere | How it was entered | proposed copy |
+| `food.detail.savedAt` | Salvat la | Saved at | proposed copy |
+| `food.detail.state` | Stare | State | proposed copy |
+| `food.energy.confirm` | Valoarea este pentru toată porția pe care am mâncat-o | This value is for the whole portion I ate | proposed copy |
+| `food.energy.confirmHint` | Folosește valorile de pe etichetă dacă numărul este pentru altă cantitate. | Use label values if the number is for another quantity. | proposed copy |
+| `food.energy.description` | Descriere (opțional) | Description, optional | proposed copy |
+| `food.energy.title` | Doar energie | Energy only | proposed copy |
+| `food.energy.value` | Energie | Energy | proposed copy |
+| `food.entries` | {n} intrare \| {n} intrări \| {n} de intrări | n entries, plural forms one, few, other | proposed copy |
+| `food.entry.copy` | Copiază | Copy | proposed copy |
+| `food.entry.energyOnly` | doar energie | energy only | proposed copy |
+| `food.entry.menu` | Opțiuni pentru {name} | Options for {name} | proposed copy |
+| `food.entry.unnamed` | Fără denumire | No name | proposed copy |
+| `food.form.basis` | La ce se referă valoarea de pe etichetă | What the label value refers to | proposed copy |
+| `food.form.basisRequired` | Alege la ce se referă valoarea de pe etichetă | Choose what the label value refers to | proposed copy |
+| `food.form.copiedFrom` | Copiat din {date} | Copied from {date} | proposed copy |
+| `food.form.date` | Data în jurnal | Journal date | proposed copy |
+| `food.form.discard` | Renunță | Discard | proposed copy |
+| `food.form.discard.title` | Renunți la această intrare? | Discard this entry? | proposed copy (defined in navigation.md) |
+| `food.form.keepEditing` | Continuă editarea | Keep editing | proposed copy |
+| `food.form.name` | Denumire (opțional) | Name, optional | proposed copy |
+| `food.form.needGrams` | Eticheta este la 100 g. Introdu porția în grame. | The label is per 100 g. Enter the portion in grams. | proposed copy |
+| `food.form.needMl` | Eticheta este la 100 ml. Introdu porția în mililitri. | The label is per 100 mL. Enter the portion in millilitres. | proposed copy |
+| `food.form.needPrepared` | Valoarea de pe etichetă este pentru produsul așa cum se vinde. Introdu valoarea pentru produsul preparat, dacă eticheta o are. | The label value is for the product as sold. Enter the value for the prepared product, if the label has it. | proposed copy |
+| `food.form.needServings` | Eticheta este la o porție. Introdu numărul de porții. | The label is per serving. Enter the number of servings. | proposed copy |
+| `food.form.portion` | Porția mâncată | Portion eaten | proposed copy |
+| `food.form.portionPositive` | Porția trebuie să fie mai mare decât 0. | The portion must be greater than 0. | proposed copy |
+| `food.form.prep` | Starea produsului pentru valoarea de pe etichetă | Product state for the label value | proposed copy |
+| `food.form.preview` | Energia porției | Portion energy | proposed copy |
+| `food.form.previewEmpty` | Completează valorile ca să vezi energia. | Fill in the values to see the energy. | proposed copy |
+| `food.form.replaces` | Această intrare va înlocui intrarea „doar energie” din {date}. | This entry will replace the energy-only entry from {date}. | proposed copy |
+| `food.form.sameState` | Porția se introduce în aceeași stare ca valoarea de pe etichetă. | Enter the portion in the same state as the label value. | proposed copy |
+| `food.form.save` | Adaugă în jurnal | Add to journal | B:872 |
+| `food.form.sourceDeleted` | Intrarea originală a fost ștearsă. Valorile copiate au rămas. | The original entry was deleted. The copied values remain. | proposed copy |
+| `food.form.title.copy` | Copie a unei intrări | Copy of an entry | proposed copy |
+| `food.form.title.edit` | Editează intrarea | Edit the entry | proposed copy |
+| `food.form.title.new` | Adaugă din etichetă | Add from a label | proposed copy |
+| `food.form.unconfirmed` | Intrarea nu este confirmată încă. Valorile sunt păstrate. | The entry is not confirmed yet. Your values are kept. | proposed copy |
+| `food.form.unit` | Unitate | Unit | proposed copy |
+| `food.form.unitRequired` | Alege unitatea: kcal sau kJ | Choose the unit: kcal or kJ | proposed copy |
+| `food.form.value` | Valoarea energetică de pe etichetă | Energy value on the label | proposed copy |
+| `food.form.weighedPrepared` | Am cântărit porția preparată | I weighed the portion prepared | proposed copy |
+| `food.measure.g` | g | grams | proposed copy |
+| `food.measure.ml` | ml | millilitres | proposed copy |
+| `food.measure.servings` | porții | servings | proposed copy |
+| `food.prep.asSold` | așa cum se vinde | as sold | proposed copy |
+| `food.prep.notStated` | nespecificată pe etichetă | not stated on the label | proposed copy |
+| `food.prep.prepared` | preparat conform instrucțiunilor | prepared as directed | proposed copy |
+| `food.route.copy` | copie | copy | proposed copy |
+| `food.route.label` | din etichetă | from a label | proposed copy |
+| `food.saved` | Intrare salvată | Entry saved | proposed copy |
+| `form.discardText` | Renunți la textul scris? | Discard the text you wrote? | proposed copy |
+| `form.notNegative` | Valoarea nu poate fi negativă. | The value cannot be negative. | proposed copy |
+| `form.number` | Introdu un număr. | Enter a number. | proposed copy |
+| `import.cancel` | Anulează importul | Cancel the import | proposed copy |
+| `import.cancel.title` | Anulezi importul? Nu s-a salvat nimic. | Cancel the import? Nothing was saved. | proposed copy (defined in navigation.md) |
+| `import.chooseColumn` | Alege coloana | Choose the column | proposed copy |
+| `import.chooseFile` | Alege fișierul CSV | Choose the CSV file | proposed copy |
+| `import.columnN` | Coloana {n} | Column {n} | proposed copy |
+| `import.confirmRow` | Confirmă rândul | Confirm the row | proposed copy |
+| `import.counts` | {ready} gata · {confirm} de confirmat · {dup} duplicate · {possible} posibile duplicate | ready · to confirm · duplicates · possible duplicates | proposed copy |
+| `import.date.dmy` | zi-lună-an | day-month-year | proposed copy |
+| `import.date.mdy` | lună-zi-an | month-day-year | proposed copy |
+| `import.date.ymd` | an-lună-zi | year-month-day | proposed copy |
+| `import.dateOrder` | Ordinea datei | Date order | proposed copy |
+| `import.decimal` | Separator zecimal | Decimal separator | proposed copy |
+| `import.decimal.comma` | virgulă, 37,5 | comma, 37,5 | proposed copy |
+| `import.decimal.point` | punct, 37.5 | point, 37.5 | proposed copy |
+| `import.delimiter` | Separator de coloane | Column separator | proposed copy |
+| `import.delimiter.comma` | virgulă | comma | proposed copy |
+| `import.delimiter.semicolon` | punct și virgulă | semicolon | proposed copy |
+| `import.delimiter.tab` | tab | tab | proposed copy |
+| `import.doneSummary` | {sets} importate în {sessions} | sets imported into sessions | proposed copy |
+| `import.doneTitle` | Import încheiat | Import finished | proposed copy |
+| `import.dupSkipped` | {n} duplicate sărite | n duplicates skipped | proposed copy |
+| `import.exChoose` | Alege un exercițiu | Choose an exercise | proposed copy |
+| `import.exCreate` | Exercițiu nou „{label}” | New exercise “{label}” | proposed copy |
+| `import.exLeave` | Lasă nelegat | Leave unlinked | proposed copy |
+| `import.exNone` | Coloana exercițiului este goală. | The exercise column is empty. | proposed copy |
+| `import.exRows` | {n} rânduri | n rows | proposed copy |
+| `import.exSuggested` | Potrivire exactă: {name} | Exact match: {name} | proposed copy |
+| `import.exTitle` | Leagă fiecare denumire din fișier de un exercițiu | Link each label in the file to an exercise | proposed copy |
+| `import.exUnlinkedNote` | Rândurile cu denumiri nelegate nu se importă. | Rows with unlinked labels are not imported. | proposed copy |
+| `import.field.date` | Data | Date | proposed copy |
+| `import.field.exercise` | Exercițiul | Exercise | proposed copy |
+| `import.field.load` | Greutatea | Load | proposed copy |
+| `import.field.order` | Ordinea setului (opțional) | Set order, optional | proposed copy |
+| `import.field.reps` | Repetările | Repetitions | proposed copy |
+| `import.field.session` | Sesiunea (opțional) | Session, optional | proposed copy |
+| `import.field.unit` | Unitatea | Unit | proposed copy |
+| `import.formatHint` | Confirmă fiecare alegere separat. | Confirm each choice separately. | proposed copy |
+| `import.importAnyway` | Importă oricum | Import anyway | proposed copy |
+| `import.importing` | Se importă… | Importing… | proposed copy |
+| `import.importN` | Importă {n} rânduri | Import {n} rows | proposed copy |
+| `import.interpreted` | Interpretare | Interpretation | proposed copy |
+| `import.leave` | Lasă deoparte | Leave aside | proposed copy |
+| `import.localNote` | Fișierul este citit pe acest dispozitiv. Nimic nu se salvează până nu apeși „Importă”. | The file is read on this device. Nothing is saved until you press Import. | proposed copy |
+| `import.mapTitle` | Ce conține fiecare coloană | What each column contains | proposed copy |
+| `import.needsOnline` | Previzualizarea și importul au nevoie de conexiune. | Preview and import need a connection. | proposed copy |
+| `import.nothingReady` | Niciun rând gata de import. | No row ready to import. | proposed copy |
+| `import.notImported` | {n} rânduri nu au fost importate | n rows were not imported | proposed copy |
+| `import.original` | Celule originale | Original cells | proposed copy |
+| `import.previewTitle` | Previzualizare | Preview | proposed copy |
+| `import.rawRows` | Primele rânduri, așa cum sunt în fișier | The first rows, as they are in the file | proposed copy |
+| `import.requiredMissing` | Alege coloanele obligatorii: {fields}. | Choose the required columns: {fields}. | proposed copy |
+| `import.sample` | Exemplu: {value} | Example: {value} | proposed copy |
+| `import.seeWorkouts` | Vezi antrenamentele | See the workouts | proposed copy |
+| `import.sessions` | {n} antrenament \| {n} antrenamente \| {n} de antrenamente | n workouts, plural forms | proposed copy |
+| `import.status.confirm` | De confirmat | Needs confirmation | proposed copy |
+| `import.status.duplicate` | Duplicat | Duplicate | proposed copy |
+| `import.status.possible` | Posibil duplicat | Possible duplicate | proposed copy |
+| `import.status.ready` | Gata | Ready | proposed copy |
+| `import.step` | Pasul {n} din 5 | Step {n} of 5 | proposed copy |
+| `import.title` | Import din foaie de calcul (CSV) | Import from a spreadsheet, CSV | proposed copy |
+| `import.unconfirmed` | Importul nu este confirmat încă. | The import is not confirmed yet. | proposed copy |
+| `import.unitFixed` | aceeași pentru toate rândurile | the same for all rows | proposed copy |
+| `import.unitFromColumn` | dintr-o coloană | from a column | proposed copy |
+| `import.unlinkedLabels` | Denumiri nelegate: {labels} | Unlinked labels: {labels} | proposed copy |
+| `import.unreadable` | Acest fișier nu poate fi citit ca CSV. | This file cannot be read as CSV. | proposed copy |
+| `inv.accept` | Accept invitația | I accept the invitation | proposed copy |
+| `inv.alreadyConnected` | Ești deja conectat cu {trainer}. | You are already connected with {trainer}. | proposed copy |
+| `inv.decline` | Refuz | I decline | proposed copy |
+| `inv.declined` | Ai refuzat invitația. | You declined the invitation. | proposed copy |
+| `inv.expired` | Această invitație a expirat; cere-i antrenorului una nouă. | This invitation has expired; ask your trainer for a new one. | proposed copy |
+| `inv.identity` | {trainer} · {email} | trainer · account identifier | proposed copy |
+| `inv.intro` | {trainer} te invită să vă conectați în Ritm. | {trainer} invites you to connect in Ritm. | proposed copy |
+| `inv.noLongerValid` | Această invitație nu mai este valabilă; cere-i antrenorului una nouă. | This invitation is no longer valid; ask your trainer for a new one. | proposed copy |
+| `inv.nothingShared` | Nimic nu se partajează dacă nu bifezi. | Nothing is shared unless you tick it. | proposed copy |
+| `inv.offline` | Invitația se poate deschide doar cu conexiune. | The invitation can only be opened when online. | proposed copy |
+| `inv.own` | Nu poți accepta propria invitație. | You cannot accept your own invitation. | proposed copy |
+| `inv.scope` | Dacă partajezi o categorie, {trainer} vede tot istoricul ei până când retragi accesul. | If you share a category, {trainer} sees all of its history until you revoke access. | proposed copy |
+| `inv.shareFood` | Partajez jurnalul de mâncare | I share my food journal | proposed copy |
+| `inv.shareWorkouts` | Partajez antrenamentele | I share my workouts | B:874 |
+| `inv.title` | Invitație de la {trainer} | Invitation from {trainer} | B:874 |
+| `invite.code` | Cod | Code | proposed copy |
+| `invite.copied` | Copiat | Copied | proposed copy |
+| `invite.copyCode` | Copiază codul | Copy the code | proposed copy |
+| `invite.copyLink` | Copiază linkul | Copy the link | proposed copy |
+| `invite.create` | Creează invitația | Create the invitation | proposed copy |
+| `invite.displayName` | Numele tău, așa cum îl vede clientul | Your name, as the client sees it | proposed copy |
+| `invite.label` | Etichetă privată pentru client | Private label for the client | proposed copy |
+| `invite.labelHint` | Doar tu vezi eticheta. | Only you see the label. | proposed copy |
+| `invite.labelRequired` | Scrie o etichetă. | Write a label. | proposed copy |
+| `invite.link` | Link de invitație | Invitation link | proposed copy |
+| `invite.nameRequired` | Scrie numele tău. | Write your name. | proposed copy |
+| `invite.sendHint` | Trimite linkul sau codul clientului pe ce canal vrei. | Send the link or the code to the client through any channel you like. | proposed copy |
+| `invite.share` | Trimite… | Share… | proposed copy |
+| `invite.title` | Invită un client | Invite a client | proposed copy |
+| `journal.addFood` | Adaugă mâncare | Add food | proposed copy |
+| `journal.connected` | Conectat cu {trainer} · Partajat: {categories} | Connected with {trainer} · Shared: {categories} | proposed copy |
+| `journal.food.empty` | Nicio intrare azi. | No entries today. | proposed copy |
+| `journal.food.heading` | Mâncare | Food | proposed copy |
+| `journal.lastSession` | Ultimul: {date} · {sets} | Last: {date} · {sets} | proposed copy |
+| `journal.resumeWorkout` | Continuă antrenamentul | Continue the workout | proposed copy |
+| `journal.seeDay` | Vezi ziua | See the day | proposed copy |
+| `journal.startWorkout` | Începe antrenamentul | Start workout | proposed copy |
+| `journal.title` | Jurnal | Journal | B:873 |
+| `journal.workout.heading` | Antrenament | Workout | proposed copy |
+| `nav.account` | Cont | Account | proposed copy |
+| `nav.connections` | Conexiuni | Connections | proposed copy (defined in navigation.md) |
+| `nav.food` | Mâncare | Food | proposed copy (defined in navigation.md) |
+| `nav.journal` | Jurnal | Journal | B:873 (defined in navigation.md) |
+| `nav.signIn` | Intră în cont | Sign in | proposed copy |
+| `nav.workouts` | Antrenamente | Workouts | proposed copy (defined in navigation.md) |
+| `note.changedAfter` | Antrenamentul a fost modificat după această notiță | Workout changed after this note | proposed copy |
+| `note.clientComments` | Comentariile clientului | The client's comments | proposed copy |
+| `note.deniedPublish` | Nu mai ai acces la acest antrenament. | You no longer have access to this workout. | proposed copy |
+| `note.discard.title` | Renunți la notiță? | Discard the note? | proposed copy |
+| `note.editAction` | Editează notița | Edit the note | proposed copy |
+| `note.edited` | Editată | Edited | proposed copy |
+| `note.label` | Notița ta | Your note | proposed copy |
+| `note.meta` | {author} · {datetime} | author · date and time | proposed copy |
+| `note.mine` | Notițele tale | Your notes | proposed copy |
+| `note.noComments` | Niciun comentariu. | No comments. | proposed copy |
+| `note.publish` | Adaugă | Add, publishes the note | B:875 |
+| `note.published` | Notiță adăugată | Note added | proposed copy |
+| `note.saveEdit` | Salvează notița | Save the note | proposed copy |
+| `notFound.home` | Mergi la jurnal | Go to the journal | proposed copy |
+| `notFound.title` | Pagina nu există. | This page does not exist. | proposed copy |
+| `nutrient.carbs` | Carbohidrați | Carbohydrate | proposed copy |
+| `nutrient.fat` | Grăsimi | Fat | proposed copy |
+| `nutrient.protein` | Proteine | Protein | proposed copy |
+| `nutrient.unknown` | necunoscut | unknown | proposed copy |
+| `pending.cancel` | Anulează invitația | Cancel the invitation | proposed copy |
+| `pending.cancelConfirm` | Anulezi invitația pentru {label}? Linkul și codul nu vor mai funcționa. | Cancel the invitation for {label}? The link and code will stop working. | proposed copy |
+| `pending.empty` | Nicio invitație în așteptare | No pending invitations | proposed copy |
+| `pending.expired` | Expirată | Expired | proposed copy |
+| `pending.meta` | Creată pe {date} | Created on {date} | proposed copy |
+| `pending.reissue` | Creează un link nou | Create a new link | proposed copy |
+| `pending.reissueConfirm` | Linkul și codul vechi nu vor mai funcționa. | The old link and code will stop working. | proposed copy |
+| `pending.reissues` | {n} link nou \| {n} linkuri noi \| {n} de linkuri noi | n new links, plural forms one, few, other | proposed copy |
+| `pending.status` | În așteptare | Pending | proposed copy |
+| `pending.title` | Invitații în așteptare | Pending invitations | proposed copy |
+| `pending.valid` | Valabilă | Valid | proposed copy |
+| `picker.create` | Creează „{name}” | Create “{name}” | proposed copy |
+| `picker.empty` | Încă nu ai exerciții. Scrie un nume ca să creezi primul. | You have no exercises yet. Type a name to create the first one. | proposed copy |
+| `picker.exists` | Există deja: {name} | Already exists: {name} | proposed copy |
+| `picker.noMatch` | Niciun exercițiu cu acest nume. | No exercise with this name. | proposed copy |
+| `picker.offlineCreate` | Fără conexiune — un exercițiu nou se poate crea doar online. | No connection — a new exercise can only be created online. | proposed copy |
+| `picker.search` | Caută sau scrie un nume | Search or type a name | proposed copy |
+| `picker.title` | Alege exercițiul | Choose an exercise | proposed copy |
+| `plates.addPair` | Adaugă o pereche | Add a pair | proposed copy |
+| `plates.bar` | Greutatea barei | Bar mass | proposed copy |
+| `plates.barOnly` | Doar bara și închizătorii | Bar and collars only | proposed copy |
+| `plates.barRequired` | Introdu greutatea barei. | Enter the bar mass. | proposed copy |
+| `plates.belowBar` | Greutatea dorită este sub greutatea barei și a închizătorilor. | The target is below the bar and collars. | proposed copy |
+| `plates.calculate` | Confirmă și calculează | Confirm and calculate | proposed copy |
+| `plates.collarMass` | Greutatea unui închizător | Mass of one collar | proposed copy |
+| `plates.collars` | Închizători | Collars | proposed copy |
+| `plates.collarsNo` | Nu le număr | Not counted | proposed copy |
+| `plates.collarsYes` | Le număr | Counted | proposed copy |
+| `plates.infeasible` | Nu se poate forma | Cannot be assembled | proposed copy |
+| `plates.inventoryNotSaved` | Rezultatul este corect, dar echipamentul nu a fost salvat pentru data viitoare. | The result is correct, but the equipment was not saved for next time. | proposed copy |
+| `plates.mixedUnits` | Folosește o singură unitate pentru bară, închizători și discuri. | Use one unit for bar, collars and plates. | proposed copy |
+| `plates.nearest` | Cele mai apropiate: {below} sau {above} | Nearest: {below} or {above} | proposed copy |
+| `plates.nearestAbove` | Cea mai apropiată: {above} | Nearest: {above} | proposed copy |
+| `plates.nearestBelow` | Cea mai apropiată: {below} | Nearest: {below} | proposed copy |
+| `plates.noPairs` | Adaugă perechile de discuri pe care le ai. | Add the plate pairs you have. | proposed copy |
+| `plates.notWritten` | Rezultatul nu modifică setul. Salvează setul separat. | The result does not change the set. Save the set separately. | proposed copy |
+| `plates.pairCount` | Perechi | Pairs | proposed copy |
+| `plates.pairMass` | Greutatea discului | Plate mass | proposed copy |
+| `plates.pairs` | Perechi de discuri disponibile | Available plate pairs | proposed copy |
+| `plates.removePair` | Elimină perechea | Remove the pair | proposed copy |
+| `plates.result` | {plates} pe fiecare parte | {plates} per side | proposed copy |
+| `plates.target` | Greutatea dorită | Target load | proposed copy |
+| `plates.title` | Discuri pe fiecare parte | Plates per side | proposed copy |
+| `prep.delete` | Șterge nota | Delete the note | proposed copy |
+| `prep.deleteConfirm` | Ștergi nota de pregătire? Textul nu poate fi recuperat. | Delete the preparation note? The text cannot be recovered. | proposed copy |
+| `prep.heading` | Notă de pregătire | Preparation note | proposed copy |
+| `prep.pin` | Fixează o notă de pregătire | Pin a preparation note | proposed copy |
+| `prep.text` | Ce vrei să-ți amintești despre acest client | What you want to remember about this client | proposed copy |
+| `reminder.cue` | Memento: {text} | Reminder: {text} | proposed copy |
+| `reminder.private` | Doar tu vezi asta. | Only you can see this. | proposed copy |
+| `reminder.remove` | Șterge mementoul | Remove the reminder | proposed copy |
+| `reminder.removed` | Memento șters | Reminder removed | proposed copy |
+| `reminder.text` | Ce vrei să-ți amintești | What you want to remember | proposed copy |
+| `reminder.title` | Memento personal · {exercise} | Personal reminder · {exercise} | proposed copy |
+| `rename.duplicate` | Ai deja un exercițiu cu acest nume. | You already have an exercise with this name. | proposed copy |
+| `rename.history` | Istoricul rămâne la acest exercițiu. | The history stays with this exercise. | proposed copy |
+| `rename.label` | Nume nou | New name | proposed copy |
+| `rename.title` | Redenumește exercițiul | Rename the exercise | proposed copy |
+| `resume.body` | Continuă-l sau renunță la el înainte de a începe altul. | Continue it or discard it before starting another. | proposed copy |
+| `resume.title` | Ai un antrenament în desfășurare | You have a workout in progress | proposed copy |
+| `session.comments` | Comentariile tale | Your comments | proposed copy |
+| `session.missing` | Antrenamentul nu mai există. | The workout no longer exists. | proposed copy |
+| `session.noNotes` | Nicio notiță. | No notes. | proposed copy |
+| `session.notes` | Notițele antrenorului | Trainer notes | proposed copy |
+| `session.title` | Antrenament din {date} | Workout on {date} | proposed copy |
+| `set.load` | Greutate | Load | proposed copy |
+| `set.reps` | Repetări | Repetitions | proposed copy |
+| `set.summary` | {load} {unit} × {reps} | load unit × reps, e.g. 30 kg × 10 | B:873 |
+| `set.unit` | Unitate | Unit | proposed copy |
+| `sharing.confirmedLabel` | Starea confirmată de server | State confirmed by the server | proposed copy |
+| `sharing.confirmRevokeFood` | {trainer} nu va mai vedea jurnalul tău de mâncare. | {trainer} will no longer see your food journal. | proposed copy |
+| `sharing.confirmRevokeWorkouts` | {trainer} nu va mai vedea antrenamentele tale. | {trainer} will no longer see your workouts. | proposed copy |
+| `sharing.confirmShareFood` | {trainer} va vedea jurnalul tău de mâncare. | {trainer} will see your food journal. | proposed copy |
+| `sharing.confirmShareWorkouts` | {trainer} va vedea antrenamentele tale. | {trainer} will see your workouts. | proposed copy |
+| `sharing.endHint` | Pentru a opri complet partajarea, retrage accesul la ambele categorii. | To stop sharing entirely, revoke access to both categories. | proposed copy |
+| `sharing.failed` | Modificarea nu a fost aplicată — încearcă din nou | Change not applied — try again | proposed copy |
+| `sharing.food` | Jurnal de mâncare | Food journal | proposed copy |
+| `sharing.history` | Istoricul modificărilor | Change history | proposed copy |
+| `sharing.historyRow` | {datetime} · {category}: {state} | date and time · category: state | proposed copy |
+| `sharing.noHistory` | Nicio modificare după acceptare. | No change since acceptance. | proposed copy |
+| `sharing.notShared` | Nepartajat | Not shared | proposed copy |
+| `sharing.requested` | Modificare cerută | Change requested | proposed copy |
+| `sharing.revoke` | Retrage accesul | Revoke access | B:875 |
+| `sharing.share` | Partajează | Share | proposed copy |
+| `sharing.shared` | Partajat | Shared | proposed copy |
+| `sharing.title` | Partajare cu {trainer} | Sharing with {trainer} | proposed copy |
+| `sharing.workouts` | Antrenamente | Workouts | proposed copy |
+| `shell.homeLink` | ritm. — Jurnal | ritm. — Journal | proposed copy (defined in navigation.md) |
+| `shell.skip` | Sari la conținut | Skip to content | proposed copy (defined in navigation.md) |
+| `state.loading` | Se încarcă… | Loading… | proposed copy |
+| `state.savedOnDevice` | Salvat pe acest dispozitiv | Saved on this device | proposed copy |
+| `state.saving` | Se salvează… | Saving… | proposed copy |
+| `state.unconfirmed` | Neconfirmat încă | Not yet confirmed | proposed copy |
+| `tfood.title` | {label} · mâncare | label · food | proposed copy |
+| `timer.done` | Pauza s-a încheiat | Rest over | proposed copy |
+| `timer.duration` | Durata pauzei | Rest duration | proposed copy |
+| `timer.durationInvalid` | Durata trebuie să fie mai mare decât 0 secunde. | The duration must be greater than 0 seconds. | proposed copy |
+| `timer.enable` | Pornește cronometrul după fiecare set nou | Start the timer after each new set | proposed copy |
+| `timer.enableFirst` | Bifează mai întâi opțiunea de mai sus. | Tick the option above first. | proposed copy |
+| `timer.minutes` | Minute | Minutes | proposed copy |
+| `timer.running` | Pauză {time} | Rest {time} | proposed copy |
+| `timer.seconds` | Secunde | Seconds | proposed copy |
+| `timer.stop` | Oprește | Stop | proposed copy |
+| `timer.title` | Cronometru de pauză · {exercise} | Rest timer · {exercise} | proposed copy |
+| `workouts.calendar` | Calendar | Calendar | proposed copy |
+| `workouts.draftUnreadable` | Antrenamentul nu a putut fi restaurat. | Could not restore the workout. | proposed copy |
+| `workouts.empty` | Niciun antrenament încheiat încă. | No finished workout yet. | proposed copy |
+| `workouts.history` | Istoric | History | proposed copy |
+| `workouts.importDismiss` | Nu acum | Not now | proposed copy |
+| `workouts.importOffer` | Ai antrenamentele într-o foaie de calcul? Importă-le (CSV) | Have your workouts in a spreadsheet? Import them, CSV | proposed copy |
+| `workouts.loadMore` | Arată mai multe | Show more | proposed copy |
+| `workouts.sets` | {n} set \| {n} seturi \| {n} de seturi | n sets, plural forms one, few, other | proposed copy |
+| `workouts.title` | Antrenamente | Workouts | proposed copy |
+
+Total: 426 keys; 416 proposed copy, 10 observed in the baseline.
+
 <!-- COPY-REGISTER:END -->

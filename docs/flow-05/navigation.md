@@ -158,8 +158,14 @@ account because every account owns its own journal (F-001 AC-F001-01).
   section and routes RT-19 to RT-23 — are rendered only when `account.canInvite` is true. A non-capable account that
   opens a trainer route by URL sees SCR-003 (not found), never a "forbidden" page that confirms the route exists.
   - Drift recorded for FLOW 09: FLOW 03 D-318 lets any account issue invitations; FLOW 04 ADR-007 grants the trainer
-    capability only to roster members by the pilot operator. The UI reads one flag, `canInvite`; whichever rule FLOW 09
-    keeps, only the server's value changes. Confidence 85%, reversible.
+    capability only to roster members by the pilot operator; the FLOW 04 data model (read at the end of this stage,
+    `docs/flow-04/data-model.md:89`, `contracts.md` C-CO-01) follows D-318 with no role column. The UI reads one flag,
+    `canInvite`: under D-318 it is always true; under ADR-007 it comes from the server. Whichever rule FLOW 09 keeps,
+    only the flag's source changes. Confidence 85%, reversible.
+  - With `canInvite` true, "Invită un client" is a secondary button on `Conexiuni` for every account; the "Clienții mei"
+    section and the "Invitații în așteptare" link appear only once the account has at least one client relationship or
+    pending invitation, so a person who only logs their own journal never sees trainer lists (J-05: the trainer area
+    appears when the account issues a first invitation).
 - The server remains the authority: hiding an entry point is convenience, not protection. Every trainer read still
   passes `can_access` (ADR-009); a denial renders the screen's denied state.
 - A trainer with no capability flag but an accepted relationship as a **client** of another trainer uses the client
