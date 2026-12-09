@@ -1437,7 +1437,7 @@ Each apparent gap was checked against the rest of the baseline before it was rec
 | GAP-001 | Access | **Resolved 2026-12-08:** the owner uploaded the baseline. It had been unreadable (SRC-01). | FLOW 01 knowledge audit, FLOW 02–09 | claude.ai project knowledge is not reachable from Claude Code | Owner commits `Ritm-baseline.md` to `RitM/docs/baseline/` or pastes it into the session | S (owner) |
 | GAP-002 | Access | Other Ritm project knowledge (SRC-02: the Sites prototype, the pitch, the comparator pages) cannot be read. The baseline embeds the findings it relies on. | FLOW 01 inventory, FLOW 02 | Same as GAP-001 | Same as GAP-001 | S (owner) |
 | GAP-003 | Process | No writable versioned store is defined for the baseline (APF-R03). | FLOW 09 integration | APF does not specify one | Owner decides: the repository holds the baseline (recommended, D-002) or an export/import step is defined | S |
-| GAP-004 | Scope | No owner feature selection yet. | FLOW 10–14 | Needs FLOW 09 output plus the owner's selection | Owner selection after FLOW 08/09 | M |
+| GAP-004 | Scope | **Resolved 2026-12-09:** the owner selected every eligible feature (FLOW 10, `docs/flow-10/selection.json`). There had been no owner feature selection. | FLOW 10–14 | Needs FLOW 09 output plus the owner's selection | Owner selection after FLOW 08/09 | M |
 | GAP-006 | Version | The uploaded baseline carries no revision number, so whether it is the latest library revision is unverified. | FLOW 09 integration | Library not reachable | Owner confirms that the upload is current, or re-uploads before FLOW 09 | S (owner) |
 | GAP-005 | Access | Production hosting target and credentials are unknown. | FLOW 14 | Not defined anywhere reachable | Owner decision (FLOW 04/06) | M |
 
@@ -14555,7 +14555,7 @@ The earlier statement that F-013 is not a functional prerequisite was wrong.
 | WP-002 | 0 | Owner and pilot product open items | F-002, F-020, F-021, F-060, F-067 | — | OPEN-304, OPEN-305, OPEN-312, OPEN-314, OPEN-321 | S | yes |
 | WP-003 | 0 | Team security parameters | F-001, F-020 | — | — | S | yes |
 | WP-004 | 0 | Reconciliation list for FLOW 09 | F-003, F-013, F-020, F-060 | — | — | M | yes |
-| WP-005 | 0 | Gate E: scope approval and freeze | — | WP-004 | GAP-004 | M | no |
+| WP-005 | 0 | Gate E: scope approval and freeze | — | WP-004 | — (GAP-004 resolved 2026-12-09, FLOW 10) | M | no |
 | WP-010 | 1 | Agent instructions and skills | — | WP-011, WP-012, WP-013, WP-014 | — | M | yes |
 | WP-011 | 1 | Toolchain | — | — | — | M | yes |
 | WP-012 | 1 | CI with the single `verify` check | — | WP-011, WP-013 | — | M | yes |
@@ -19300,7 +19300,7 @@ FLOW 09 is complete as a draft integration. Stop: FLOW 10 needs the owner's sele
 | `docs/baseline/Ritm-baseline.md` | `296dccef2d216d64` |
 | `docs/flow-01/source-manifest.md` | `575630f03997a954` |
 | `docs/flow-01/knowledge-audit.md` | `ffa0022cdc402ff5` |
-| `docs/flow-01/gap-register.md` | `223c2ed08e6c5460` |
+| `docs/flow-01/gap-register.md` | `1c8f9cd04ff14c50` |
 | `docs/flow-01/engineering-reference.md` | `b3362180dee4533f` |
 | `docs/flow-01/delivery-trace.md` | `a4e7e69c8a749424` |
 | `docs/flow-02/feature-register.md` | `be73b5033c54d801` |
@@ -19348,7 +19348,7 @@ FLOW 09 is complete as a draft integration. Stop: FLOW 10 needs the owner's sele
 | `docs/flow-07/skills.md` | `1816182a2813f9c0` |
 | `docs/flow-07/roadmap.md` | `084ac1fd424837d5` |
 | `docs/flow-08/scope-resolver.md` | `c02ed1a4b9e02cfe` |
-| `docs/flow-07/work-packages.md` | `9bf6a076771cbbe4` |
+| `docs/flow-07/work-packages.md` | `90d44b3884147d3c` |
 | `docs/flow-06/quality-gates.md` | `1a9035cf9035b694` |
 | `docs/flow-06/test-matrix.md` | `8320236509cd383f` |
 | `docs/flow-06/threat-model.md` | `4055178ffde16c0b` |

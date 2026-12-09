@@ -1,0 +1,32 @@
+# FLOW 10 — Consolidated owner decisions
+
+The APF asks FLOW 10 to consolidate only the indispensable owner decisions and to use autonomous defaults for
+reversible choices. Each row names the in-scope packages it blocks (from `scope-manifest.json`). None of them blocks
+the 51 packages whose whole dependency chain needs no owner input.
+
+## Indispensable (block a package)
+
+| Decision | What | Recommendation on file | Blocks |
+| --- | --- | --- | --- |
+| OD-1 | Backend provider, region, plan (ADR-005) | Supabase, EU region, paid plan for production during the pilot | WP-001, WP-080, WP-084, WP-090 |
+| OD-2 | Email sender and domain (ADR-008) | See ADR-008 | WP-001, WP-081, WP-084, WP-090 |
+| OD-3 | Hosting and URL (ADR-018) | GitHub Pages | WP-001 and the deploy packages |
+| OD-4 | Backups (ADR-020) | See ADR-020 | WP-001, WP-086 and the deploy packages |
+| OD-5 | Controller, legal basis, GDPR Art. 9 question, processors, retention (ADR-021) | Legal review. Owner, 2026-12-09: gates the pilot, not Gate E ("No, gate the pilot"); required before any real participant data | WP-001 and the release packages |
+| OPEN-304 | Sharing history depth and access duration | All history until revoked, stated on the acceptance screen (65%, not adopted) | WP-002 (pilot start) |
+| OPEN-305 | Invitation expiry duration | 7 days, labelled as the comparator's value; until decided F-067 ships without the valid/expired split | WP-002 |
+| OPEN-312 | Export file format (team and pilot item that WP-002 waits on) | Comma variant (RFC 4180, ISO dates, decimal point, UTF-8) first, tested with the participants' spreadsheet tools before release | WP-002 |
+| OPEN-314 | Account deletion, export rights, retention, legal basis | Decided with OD-5 | WP-002 |
+| OPEN-321 | Pilot time zone and roster freeze | Facts only the owner has; provide before kickoff [B:722] | WP-002 |
+| OA-01..OA-16 | Owner actions (accounts, secrets, domain, devices, approvals) | Listed in `flow-06/environments-and-operations.md` §11 and `flow-07/roadmap.md` §8 | Deploy, smoke, device and pilot packages |
+
+## Reversible: autonomous defaults kept
+
+These keep the provisional behaviour recorded in `flow-03/decisions.md` and do not block the build: OPEN-303,
+OPEN-309 (D-317 refuses offline finish), OPEN-315, OPEN-317, OPEN-318 and OPEN-325 (no trainer-side disconnect in V1;
+recorded as a pilot risk), OPEN-324, OPEN-326 (Romanian UI per ADR-014), and the Pilot and Team items. Each can change
+later through `flow-07/change-management.md`.
+
+## Not in scope
+
+OPEN-322 (food catalog provider) concerns only blocked features (F-005 and its dependents), none of which is selected.
