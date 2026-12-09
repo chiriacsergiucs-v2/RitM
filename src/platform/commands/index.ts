@@ -35,7 +35,15 @@ export type CommandName =
   | 'strength_save_reminder'
   | 'strength_set_reminder_deleted'
   // transfer (WP-064)
-  | 'transfer_import_batch';
+  | 'transfer_import_batch'
+  // coaching (WP-055, WP-056, WP-057)
+  | 'coaching_publish_note'
+  | 'coaching_edit_note'
+  | 'coaching_save_prep_note'
+  | 'coaching_set_prep_note_hidden'
+  | 'coaching_add_comment'
+  | 'coaching_edit_comment'
+  | 'coaching_set_comment_deleted';
 
 /** The transport the command layer uses; production is the backend door, tests pass a fake (M-net). */
 export type Send = (name: string, args: Record<string, unknown>) => Promise<RpcOutcome>;

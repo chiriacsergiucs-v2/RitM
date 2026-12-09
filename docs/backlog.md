@@ -33,7 +33,7 @@ or skipped items go to `docs/gaps.md`. Checked by `node scripts/check-ledgers.mj
 | WP-033 | Food day view and totals | Partially done | Local run 2026-12-09, no CI run yet: T-058..T-065, UIAC-SCR011-01..06 pass at 390 and 1280 px; open: G-026, G-028 |
 | WP-034 | Copy a previous entry | Partially done | Local run 2026-12-09, no CI run yet: T-121..T-125, UIAC-SCR012-05 pass; open: G-029 |
 | WP-035 | Direct energy entry | Partially done | Local run 2026-12-09, no CI run yet: T-126..T-130, UIAC-SCR013-01..02, UIAC-SCR014-02 pass; open: G-027 |
-| WP-036 | Trainer read of a client food day | Not started | — |
+| WP-036 | Trainer read of a client food day | Partially done | Local run 2026-12-09, no CI run yet: T-097 (authorization_four_states.sql 52/52), UIAC-SCR045-01..03 pass (vitest); open: G-050, G-053 |
 | WP-040 | Exercise library | Partially done | Local run 2026-12-09, no CI run yet: T-030..T-033, UIAC-SCR024-01..02, UIAC-SCR028-01 pass (strength_exercises.sql 20/20, vitest at 390 and 1280 px); open: G-039, G-040; G-030, G-031 paid in a40dffb, not merged |
 | WP-041 | Workout session, sets and idempotent finish | Partially done | Local run 2026-12-09, no CI run yet: T-021, T-024, T-026, T-034..T-037, T-223, UIAC-SCR020-02, UIAC-SCR021-02/03/07/10, UIAC-SCR029-01 pass (strength_finish.sql 26/26, vitest); open: G-033 (T-022), G-034 (T-023) |
 | WP-042 | Set logging, resume last set, history | Partially done | Local run 2026-12-09, no CI run yet: T-025, T-066..T-069, T-071, T-073, T-074, T-151, T-230, T-220 delete and Undo, UIAC-SCR021-01/09, UIAC-SCR022-04/05/07/09 pass (strength_revise.sql 30/30, vitest); open: G-035 (T-231 notes half, UIAC-SCR022-10 notes half), G-036 (T-070), G-041 |
@@ -45,13 +45,13 @@ or skipped items go to `docs/gaps.md`. Checked by `node scripts/check-ledgers.mj
 | WP-048 | Personal exercise reminder | Partially done | Local run 2026-12-09, no CI run yet: T-153..T-155, UIAC-SCR027-01..02, UIAC-SCR021-08 pass (strength_settings.sql, vitest); G-030, G-031 paid in a40dffb, not merged |
 | WP-050 | Invitation create and preview | In progress | local only, not merged: SQL `consent_invitations.sql` 69/69, find-it SCR-030..041 71/71, e2e `coaching-invite.spec.ts` 1/1 at 390 px; T-004, T-041, T-084, T-085, T-091 pass; open: G-021, G-022; G-023 paid in a40dffb, not merged |
 | WP-058 | Invitation acceptance and connection | In progress | local only, not merged: SQL `consent_invitations.sql` 69/69, find-it SCR-030..041 71/71, e2e `coaching-invite.spec.ts` 1/1 at 390 px; T-006, T-008, T-089, T-090, T-092, T-225, T-232 pass; open: G-019, G-024; G-020 paid in a40dffb, not merged |
-| WP-059 | Trainer reads an authorized client journal | Not started | — |
+| WP-059 | Trainer reads an authorized client journal | Partially done | Local run 2026-12-09, no CI run yet: T-010, T-013, T-086, T-187, T-237, T-238 pass (authorization_four_states.sql 52/52, denied_bodies.sql 29/29); T-239, T-240, UIAC-SCR042-01, -03..-08, UIAC-SCR044-03, -05, -07, -08, UIAC-SCR030-03, -04 pass (vitest); T-083, T-241 written, not run; open: G-053, G-054, G-056, G-057, G-058 |
 | WP-051 | Sharing and revocation | In progress | local only, not merged: SQL `consent_invitations.sql` 69/69, find-it SCR-030..041 71/71, e2e `coaching-invite.spec.ts` 1/1 at 390 px; T-096, T-098, T-242 and the T-094 predicate part pass; open: G-016 (T-095), G-017 (T-099), G-018 (T-094 rest) |
 | WP-052 | Pending invitations | In progress | local only, not merged: SQL `consent_invitations.sql` 69/69, find-it SCR-030..041 71/71, e2e `coaching-invite.spec.ts` 1/1 at 390 px; T-087, T-093, T-162, T-164, T-165 pass; no valid/expired split (OPEN-305, G-025) |
 | WP-053 | Invitation expiry (blocked) | Blocked | Blocked by OPEN-305; G-025 |
-| WP-055 | Trainer session notes | Not started | — |
-| WP-056 | Preparation note | Not started | — |
-| WP-057 | Client comments | Not started | — |
+| WP-055 | Trainer session notes | Partially done | Local run 2026-12-09, no CI run yet: T-038, T-040, T-100..T-108, T-233 pass (coaching_notes.sql 38/38); T-107, UIAC-SCR044-01, -02, -04, -06, UIAC-SCR022-01, -02, -06 pass (vitest); open: G-051, G-052, G-055 |
+| WP-056 | Preparation note | Partially done | Local run 2026-12-09, no CI run yet: T-167, T-168, T-169, T-235 pass (coaching_preparation_notes.sql 21/21); T-166, UIAC-SCR042-02, -07, UIAC-SCR043-01 pass (vitest); open: G-051 |
+| WP-057 | Client comments | Partially done | Local run 2026-12-09, no CI run yet: T-170, T-171, T-172 pass (coaching_comments.sql 22/22); T-173 (UIAC-SCR021-11), T-236, UIAC-SCR022-03, -08 pass (vitest); open: G-052 |
 | WP-060 | CSV import: file, format, columns, links | Partially done | Local run 2026-12-09, no CI run yet: T-109..T-112, T-117, T-119, T-150, C-TR-09 parity (vitest `tests/transfer/import-model.test.ts`), UIAC-SCR050-01..03, UIAC-SCR051-01, UIAC-SCR052-01..02, UIAC-SCR020-03 pass (jsdom 390/1280); open: G-070, G-071, G-072, G-073, G-074, G-076, G-077 |
 | WP-061 | Workout CSV export | Partially done | Local run 2026-12-09, no CI run yet: T-156..T-158, T-161, UIAC-SCR055-01..02 pass (strength_export.sql 11/11, vitest); format PROVISIONAL (OPEN-312); open: G-037, G-038 |
 | WP-062 | Export format finalization (blocked) | Not started | — |

@@ -1,0 +1,7 @@
+// coaching screens and panels (FLOW 12). src/app composes them into SCR-022, SCR-042 and SCR-044 (RV2-016).
+export { PreparationNotePanel, type PreparationNotePanelProps } from './PreparationNotePanel.tsx';
+export {
+  SessionCoachingPanel,
+  type CoachingFeatures,
+  type SessionCoachingPanelProps,
+} from './SessionCoachingPanel.tsx';

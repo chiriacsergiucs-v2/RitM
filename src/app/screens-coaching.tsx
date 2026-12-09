@@ -11,13 +11,21 @@ import {
   PendingInvitationsScreen,
   SharingScreen,
 } from '../domains/consent/index.ts';
+import { commentAudience, SessionCoachingPanel } from '../domains/coaching/index.ts';
+import type { Connection } from '../domains/consent/index.ts';
+import { ClientFoodDayScreen } from '../domains/food/index.ts';
 import { t } from '../platform/i18n/index.ts';
-import type { OperationId } from '../shared/ids.ts';
-import { useToast } from '../ui-kit/index.ts';
+import { parseUuid, type OperationId, type Uuid } from '../shared/ids.ts';
+import { civilDateAt, parseCivilDate, type CivilDate } from '../shared/time.ts';
+import { DeniedState, LoadingState, useToast } from '../ui-kit/index.ts';
+import { ClientPage, clientPath, useTrainerConnection } from './ClientPage.tsx';
+import { ClientSession } from './ClientSession.tsx';
+import { NotFound } from './NotFound.tsx';
 import { RouteGuard } from './RouteGuard.tsx';
 import { PATHS } from './routes.ts';
 import { href, useRouter } from './router.tsx';
-import { useServices } from './services.tsx';
+import { useOnlineStatus, useServices } from './services.tsx';
+import { clientLabel, coachingSlot, coachingSwitches, deviceZone } from './trainer-shared.ts';
 
 /** `<origin><base>` of this app, for the invitation link (D-410). */
 const appRoot = (): string => `${window.location.origin}${href('/').replace(/\/$/, '')}`;
@@ -32,7 +40,7 @@ function ConnectionsRoute(): ReactElement {
         invite: href('/conexiuni/invita'),
         pending: href('/conexiuni/invitatii'),
         sharing: (id) => href(`/conexiuni/antrenor/${encodeURIComponent(id)}`),
-        client: null, // SCR-042 is F-090 (WP-059)
+        client: __FEATURE_F_090__ ? (id) => href(clientPath(id)) : null, // SCR-042 (WP-059)
       }}
     />
   );
@@ -122,6 +130,96 @@ function SharingRoute({ relationshipId }: { relationshipId: string }): ReactElem
   return <SharingScreen data={data.consent} accountId={account.id} relationshipId={relationshipId} />;
 }
 
+/**
+ * The coaching slot of SCR-022 (the client's own session; F-022, F-069, RV2-016): the trainers' notes and her comments,
+ * with the comment audience from the server-confirmed connections (D-327). Null when neither feature is on.
+ */
+export function SessionCoachingSlot({ sessionId }: { sessionId: Uuid }): ReactElement | null {
+  const { account, data } = useServices();
+  const [connections, setConnections] = useState<Connection[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    void data.consent.listMyConnections().then((found) => {
+      if (live) setConnections(found.ok ? found.value : []);
+    });
+    return () => {
+      live = false;
+    };
+  }, [data.consent]);
+  const switches = coachingSwitches();
+  if (!account || connections === null || !__FEATURE_F_020__) return null;
+  return (
+    <SessionCoachingPanel
+      mode="client"
+      data={coachingSlot.coaching}
+      accountId={account.id}
+      sessionId={sessionId}
+      features={{ notes: switches.notes, comments: switches.comments }}
+      hasConnection={connections.some((c) => c.myPosition === 'client')}
+      audience={commentAudience(connections)}
+    />
+  );
+}
+
+/** RT-23 SCR-045 (WP-036): the client's food day, read only, no totals (BR-025). */
+function ClientFoodRoute({ relationshipId, date }: { relationshipId: Uuid; date: CivilDate }): ReactElement | null {
+  const { now } = useServices();
+  const { navigate } = useRouter();
+  const online = useOnlineStatus();
+  const [conn] = useTrainerConnection(relationshipId);
+  if (conn.status === 'missing') return <DeniedState backTo={href('/conexiuni')} />;
+  if (conn.status !== 'ready') return <LoadingState rows={3} />;
+  const c = conn.value;
+  return (
+    <ClientFoodDayScreen
+      data={coachingSlot.food}
+      clientId={c.clientId}
+      label={clientLabel(c)}
+      date={date}
+      today={civilDateAt(now(), deviceZone())}
+      online={online}
+      nutritionShared={c.grants.nutrition.state === 'shared'}
+      backHref={href(clientPath(relationshipId))}
+      onDate={(next) => navigate(`${clientPath(relationshipId)}/mancare/${next}`, { replace: true })}
+    />
+  );
+}
+
+/** RT-21..RT-23 (F-090): null when the route is not one of them or its params do not parse. */
+function trainerScreen(routeId: string, params: Record<string, string>): ReactElement | null {
+  const relationship = parseUuid(params.relatieId ?? '');
+  if (!relationship.ok) return <NotFound />;
+  switch (routeId) {
+    case 'RT-21':
+      return (
+        <RouteGuard auth="signedIn" features={['F-020', 'F-090']}>
+          <ClientPage relationshipId={relationship.value} />
+        </RouteGuard>
+      );
+    case 'RT-22': {
+      const session = parseUuid(params.sesiuneId ?? '');
+      if (!session.ok) return <NotFound />;
+      return (
+        <RouteGuard auth="signedIn" features={['F-020', 'F-090']}>
+          <ClientSession relationshipId={relationship.value} sessionId={session.value} />
+        </RouteGuard>
+      );
+    }
+    case 'RT-23': {
+      if (!__FEATURE_F_017__) return null;
+      const date = parseCivilDate(params.data ?? '');
+      if (!date.ok) return <NotFound />;
+      return (
+        <RouteGuard auth="signedIn" features={['F-020', 'F-090', 'F-017']}>
+          <ClientFoodRoute relationshipId={relationship.value} date={date.value} />
+        </RouteGuard>
+      );
+    }
+    default:
+      return null;
+  }
+}
+
 export function coachingScreen(routeId: string, params: Record<string, string>): ReactElement | null {
   // Every consent route sits under F-020; a build without it drops this module's screens and paths (T-201).
   if (!__FEATURE_F_020__) return null;
@@ -156,6 +254,10 @@ export function coachingScreen(routeId: string, params: Record<string, string>):
           <InvitationRoute />
         </RouteGuard>
       );
+    case 'RT-21':
+    case 'RT-22':
+    case 'RT-23':
+      return __FEATURE_F_090__ ? trainerScreen(routeId, params) : null;
     default:
       return null;
   }

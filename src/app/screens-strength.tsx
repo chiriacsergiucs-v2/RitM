@@ -13,6 +13,7 @@ import {
 import { parseUuid } from '../shared/ids.ts';
 import { civilDateAt, isIanaZone, parseCivilMonth, type CivilMonth, type IanaZone } from '../shared/time.ts';
 import { NotFound } from './NotFound.tsx';
+import { SessionCoachingSlot } from './screens-coaching.tsx';
 import { RouteGuard } from './RouteGuard.tsx';
 import { href, useRouter } from './router.tsx';
 import { useOnlineStatus, useServices } from './services.tsx';
@@ -102,7 +103,18 @@ export function strengthScreen(routeId: string, params: Record<string, string>):
         if (!id.ok) return <NotFound />;
         return (
           <RouteGuard auth="signedIn" features={['F-018']}>
-            <Screen render={(ctx) => <SessionScreen ctx={ctx} sessionId={id.value} />} />
+            <Screen
+              render={(ctx) => (
+                <SessionScreen
+                  ctx={ctx}
+                  sessionId={id.value}
+                  // The coaching slot (WP-055, WP-057; RV2-016): notes and comments when F-022 or F-069 is on.
+                  coaching={
+                    __FEATURE_F_022__ || __FEATURE_F_069__ ? <SessionCoachingSlot sessionId={id.value} /> : null
+                  }
+                />
+              )}
+            />
           </RouteGuard>
         );
       }

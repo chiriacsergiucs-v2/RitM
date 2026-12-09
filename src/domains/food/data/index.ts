@@ -84,9 +84,12 @@ function canonical(value: string | null): Decimal | null {
   return (trimmed === '-0' ? '0' : trimmed) as Decimal;
 }
 
-type EntryRow = Omit<FoodEntry, 'labelEnergyValue' | 'energyValue'> & { labelEnergyValue: string; energyValue: string };
+export type EntryRow = Omit<FoodEntry, 'labelEnergyValue' | 'energyValue'> & {
+  labelEnergyValue: string;
+  energyValue: string;
+};
 
-function toEntry(row: EntryRow): FoodEntry {
+export function toEntry(row: EntryRow): FoodEntry {
   return {
     ...row,
     labelEnergyValue: canonical(row.labelEnergyValue) as Decimal,
