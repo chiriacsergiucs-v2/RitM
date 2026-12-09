@@ -152,7 +152,8 @@ const toEquipment = (e: RawEquipment): Equipment => ({
 });
 
 export const backendServer: StrengthServer = {
-  listExercises: () => rows<Exercise>('strength_exercises', 'id,name,revision'),
+  // The owner-only view: the table also holds the exercise names of readable clients (D-433, WP-059).
+  listExercises: () => rows<Exercise>('strength_my_exercises', 'id,name,revision'),
   async createExercise(nameText, opts) {
     return runCommand(CREATE, { p_name: nameText }, opts);
   },

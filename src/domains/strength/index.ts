@@ -5,9 +5,11 @@ export {
   createStrengthData,
   deviceDrafts,
   strengthData,
+  strengthTrainerReads,
   type DraftPort,
   type FinishOutcome,
   type StrengthData,
   type StrengthServer,
+  type StrengthTrainerReads,
 } from './data/index.ts';
 export * from './ui/index.ts';

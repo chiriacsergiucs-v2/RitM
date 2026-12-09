@@ -37,6 +37,20 @@ insert into tap.exposed_function values
   ('public.food_set_entry_deleted(uuid,uuid,integer,boolean)'),     -- C-FO-03, C-FO-04 (WP-034)
   ('public.food_replace_energy_only(uuid,uuid,integer,jsonb)');     -- C-FO-05 (WP-035)
 
+-- Trainer reads and coaching (WP-059, WP-036, WP-055, WP-056, WP-057).
+insert into tap.exposed_function values
+  ('public.strength_list_client_sessions(uuid,date,date)'),         -- C-ST-12 trainer (WP-059)
+  ('public.strength_get_client_session(uuid)'),                     -- C-ST-13 trainer (WP-059)
+  ('public.food_get_client_day(uuid,date)'),                        -- C-FO-08 (WP-036)
+  ('public.coaching_publish_note(uuid,uuid,integer,text)'),         -- C-CH-01 (WP-055)
+  ('public.coaching_edit_note(uuid,uuid,integer,text)'),            -- C-CH-02 (WP-055)
+  ('public.coaching_record_note_displayed(uuid)'),                  -- C-CH-04 (WP-055)
+  ('public.coaching_save_prep_note(uuid,uuid,integer,text)'),       -- C-CH-09 (WP-056)
+  ('public.coaching_set_prep_note_hidden(uuid,uuid,integer,boolean)'), -- C-CH-10 (WP-056)
+  ('public.coaching_add_comment(uuid,uuid,text)'),                  -- C-CH-05 (WP-057)
+  ('public.coaching_edit_comment(uuid,uuid,integer,text)'),         -- C-CH-06 (WP-057)
+  ('public.coaching_set_comment_deleted(uuid,uuid,integer,boolean)'); -- C-CH-07 (WP-057)
+
 create view tap.funcs as
   select p.oid, n.nspname, p.proname, p.prosecdef, p.proconfig, p.prosrc,
          n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' as sig,

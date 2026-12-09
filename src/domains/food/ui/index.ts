@@ -1,3 +1,4 @@
+export { ClientFoodDayScreen, type ClientFoodDayScreenProps } from './ClientFoodDayScreen.tsx';
 export { EnergyOnlyScreen, type EnergyOnlyScreenProps } from './EnergyOnlyScreen.tsx';
 export { FoodDayScreen, type FoodDayScreenProps } from './FoodDayScreen.tsx';
 export { FoodEntryScreen, type FoodEntryScreenProps } from './FoodEntryScreen.tsx';
