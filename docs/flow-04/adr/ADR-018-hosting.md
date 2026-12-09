@@ -1,7 +1,6 @@
 # ADR-018: Hosting: static client on GitHub Pages (recommended) with the managed backend in the EU
 
-- Status: Proposed (owner decision required) — production hosting target and credentials are owner items (GAP-005);
-  repository visibility and a domain may cost money
+- Status: Accepted (owner decision, 2026-12-09: "Accept all defaults"); the recommended option below is the decision. Paying, account creation and secrets stay owner actions (OA-xx).
 - Date: 2026-12-08 · Stage: RUN FLOW 04, first pass
 
 ## Problem
@@ -25,7 +24,7 @@ Where the client is served from (GAP-005).
 | B. A static host with header control (for example Cloudflare Pages or Netlify) | Real CSP and security headers; preview deploys | New provider account and terms; pricing not verified |
 | C. Supabase-hosted static files | One provider | Not a documented primary use; not verified |
 
-## Decision (recommended, pending the owner)
+## Decision (accepted by the owner, 2026-12-09)
 
 Option A, with a custom domain if the owner provides one, and the CSP as a meta tag listing only the backend origin
 (FB ADR-131 pattern). If the owner wants header-level security controls or the repository stays private on a plan

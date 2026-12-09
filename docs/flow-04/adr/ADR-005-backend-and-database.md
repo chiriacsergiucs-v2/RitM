@@ -1,7 +1,6 @@
 # ADR-005: Backend and database: managed Postgres with row-level security (Supabase, EU region) recommended
 
-- Status: Proposed (owner decision required) — picks a provider, may cost money, and places personal data with a
-  processor
+- Status: Accepted (owner decision, 2026-12-09: "Accept all defaults"); the recommended option below is the decision. Paying, account creation and secrets stay owner actions (OA-xx).
 - Date: 2026-12-08 · Stage: RUN FLOW 04, first pass
 
 ## Problem
@@ -43,7 +42,7 @@ Choose between a managed backend and a custom server.
 | C. Firebase (Auth + Firestore) | Managed, generous auth | Document database without SQL transactions across collections in the same way; security rules language separate from the domain; not in the team's reference practice (FB ADR-127 lists it as unknown facts) |
 | D. Self-hosted Postgres + PostgREST (or PocketBase) on a VPS | Low vendor lock-in | Operations, backups, TLS and patching fall on the owner; contradicts minimal operations [APF:15] |
 
-## Decision (recommended, pending the owner)
+## Decision (accepted by the owner, 2026-12-09)
 
 Option A: Supabase, EU region, project owned by the owner's account (the owner holds the keys; no credentials are
 assumed, [APF:21]). Authorization lives in Postgres RLS policies that call one consent predicate (ADR-009); multi-step

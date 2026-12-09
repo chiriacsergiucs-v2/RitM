@@ -8,7 +8,7 @@ or skipped items go to `docs/gaps.md`. Checked by `node scripts/check-ledgers.mj
 
 | ID | Item | Status | Evidence |
 | --- | --- | --- | --- |
-| WP-001 | Owner decisions OD-1..OD-5 | Blocked | Blocked by OD-1, OD-2, OD-3, OD-4, OD-5 (owner answers) |
+| WP-001 | Owner decisions OD-1..OD-5 | Blocked | Blocked by OD-5 (OD-1..OD-4 accepted by the owner 2026-12-09) |
 | WP-002 | Owner and pilot product open items | Blocked | Blocked by OPEN-304, OPEN-305, OPEN-312, OPEN-314, OPEN-321 (owner answers) |
 | WP-003 | Team security parameters | Done | CI run 48245148287 (PR #3, 730f87a); D-439..D-441; OPEN-401/402/403 stay open with provisional bounds per the WP boundary |
 | WP-004 | Reconciliation list for FLOW 09 | Done | CI run 48245148287 (PR #3, 730f87a); reconciliation.md §5, open remainder G-007, G-008 |
