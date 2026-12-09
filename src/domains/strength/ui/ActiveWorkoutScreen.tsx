@@ -300,7 +300,8 @@ export function ActiveWorkoutScreen({ ctx }: { ctx: StrengthContext }): ReactEle
 
       {countdown && run ? (
         <div className="strength__timer" role="timer" aria-live="off">
-          <p>
+          {/* The end is read once by the status region below (T-193, A-09); the ticking text is never announced. */}
+          <p aria-hidden={countdown.done || undefined}>
             {countdown.done
               ? t('timer.done')
               : t('timer.running', { time: formatCountdown(countdown.remainingSeconds) })}
@@ -310,6 +311,10 @@ export function ActiveWorkoutScreen({ ctx }: { ctx: StrengthContext }): ReactEle
           </Button>
         </div>
       ) : null}
+      {/* Mounted before the countdown ends so the polite announcement of "Pauza s-a încheiat" is not missed. */}
+      <p className="visually-hidden" role="status">
+        {countdown?.done && run ? t('timer.done') : ''}
+      </p>
 
       {exerciseOrder(active).map(({ exerciseId, exerciseName }) => {
         const exercise = exerciseOf(exerciseId, exerciseName);

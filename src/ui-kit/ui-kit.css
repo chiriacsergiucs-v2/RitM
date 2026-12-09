@@ -211,6 +211,13 @@ a,
   border-radius: var(--r-sm);
 }
 
+/* A date field's own picker button takes keyboard focus inside the field, where :focus-visible does not reach the
+   field itself; the ring then stays on the field (A-07, T-192). */
+.field__input:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
 textarea.field__input {
   resize: vertical;
   max-height: calc(6 * var(--lh-md) + 2 * var(--s-2));
