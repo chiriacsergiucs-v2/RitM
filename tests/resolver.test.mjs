@@ -57,3 +57,11 @@ test('real register: every eligible feature resolves to an eligible, acyclic clo
   assert.equal(all.releasable, true);
   assert.deepEqual([...all.order].sort(), all.closure);
 });
+
+test('real register: every V1 feature closure includes accounts and server-side authorization [B:36]', () => {
+  const features = JSON.parse(readFileSync(new URL('../docs/flow-02/features.json', import.meta.url)));
+  for (const x of features.filter((f) => ['v1-standalone', 'v1-prereq'].includes(f.classification))) {
+    const { closure } = resolveScope(features, [x.id]);
+    assert.ok(closure.includes('F-001') && closure.includes('F-003'), `${x.id} closure misses F-001 or F-003`);
+  }
+});

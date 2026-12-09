@@ -340,7 +340,8 @@
       "Revision numbers"
     ],
     "dependsOn": [
-      "F-001"
+      "F-001",
+      "F-003"
     ],
     "externalDeps": [],
     "failures": [
@@ -1903,7 +1904,8 @@
     ],
     "dependsOn": [
       "F-002",
-      "F-001"
+      "F-001",
+      "F-003"
     ],
     "externalDeps": [
       "Delivery channel chosen by the trainer"

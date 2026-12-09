@@ -11,7 +11,7 @@ the owner selects V1 scope later (APF line 14).
 | F-001 | Accounts and sign-in | platform | foundational | — | 0 | — | medium |
 | F-002 | Pair relationship and consent-grant model | consent | foundational | — | 0 | F-001 | high |
 | F-003 | Server-side authorization on every protected request | consent | foundational | — | 0 | F-001, F-002 | high |
-| F-004 | Journal persistence and save confirmation | platform | foundational | — | 0 | F-001 | high |
+| F-004 | Journal persistence and save confirmation | platform | foundational | — | 0 | F-001, F-003 | high |
 | F-005 | Food catalog lookup by GTIN and name | food | blocked | — | 0 | F-001 | medium |
 | F-006 | Food journal entry model | food | foundational | — | 0 | F-001, F-004 | high |
 | F-007 | Exercise library | strength | foundational | — | 0 | F-001 | low |
@@ -27,7 +27,7 @@ the owner selects V1 scope later (APF line 14).
 | F-017 | Food journal day view and daily totals | food | v1-prereq | 78.5 | 1 | F-014 | medium |
 | F-018 | Strength set logging with resume last set | strength | v1-standalone | 81.5 | 1 | F-008, F-007, F-004 | high |
 | F-019 | Workout draft recovery | strength | v1-prereq | 77.5 | 1 | F-018 | high |
-| F-020 | Coaching invitation and connection | consent | v1-standalone | 69 | 1 | F-002, F-001 | high |
+| F-020 | Coaching invitation and connection | consent | v1-standalone | 69 | 1 | F-002, F-001, F-003 | high |
 | F-021 | Per-category sharing and revocation | consent | v1-prereq | 66.5 | 1 | F-002, F-003, F-020 | high |
 | F-022 | Trainer session notes | coaching | v1-prereq | 73 | 1 | F-018, F-021 | high |
 | F-023 | Sheets CSV import | import | v1-prereq | 55.5 | 1 | F-018 | medium |
@@ -188,6 +188,8 @@ flowchart LR
   F001 --> F003
   F002 --> F003
   F001 --> F004
+  F003 --> F004
+  F003 --> F020
   F001 --> F006
   F004 --> F006
   F001 --> F007
@@ -352,13 +354,15 @@ Every deferred, blocked and conditional feature, with its reason (copied from `c
 
 ## Minimum foundations
 
+> Revision 2026-12-09 (FLOW 08): F-004 and F-020 now depend on F-003. Journal persistence goes through protected server requests [B:36], and without this edge the scope resolver left server authorization out of 15 eligible closures. This was found by the FLOW 07 review and confirmed by running the resolver.
+
 Transitive prerequisites of all 18 V1-eligible features that are foundational (computed by closure over `dependsOn`):
 
 | ID | Name | Needed by (direct) |
 | --- | --- | --- |
 | F-001 | Accounts and sign-in | F-002, F-003, F-004, F-005, F-006, F-007, F-008, F-009, F-013, F-014, F-020 |
 | F-002 | Pair relationship and consent-grant model | F-003, F-011, F-020, F-021 |
-| F-003 | Server-side authorization on every protected request | F-021, F-063, F-065 |
+| F-003 | Server-side authorization on every protected request | F-004, F-020, F-021, F-063, F-065 |
 | F-004 | Journal persistence and save confirmation | F-006, F-008, F-014, F-018 |
 | F-006 | Food journal entry model | F-012, F-014 |
 | F-007 | Exercise library | F-008, F-018, F-052 |
