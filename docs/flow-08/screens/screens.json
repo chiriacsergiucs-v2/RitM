@@ -1,0 +1,82 @@
+[
+  {
+    "slug": "sign-in",
+    "caption": "Sign-in by emailed code (SCR-001)",
+    "files": [
+      "01-sign-in-390.png",
+      "01-sign-in-1280.png"
+    ]
+  },
+  {
+    "slug": "food-label",
+    "caption": "Food entry from the label values (SCR-012)",
+    "files": [
+      "02-food-label-390.png",
+      "02-food-label-1280.png"
+    ]
+  },
+  {
+    "slug": "food-day",
+    "caption": "Food day with recorded energy (SCR-011)",
+    "files": [
+      "03-food-day-390.png",
+      "03-food-day-1280.png"
+    ]
+  },
+  {
+    "slug": "workout-active",
+    "caption": "Workout in progress (SCR-021)",
+    "files": [
+      "04-workout-active-390.png",
+      "04-workout-active-1280.png"
+    ]
+  },
+  {
+    "slug": "workout-session",
+    "caption": "Finished workout (SCR-022)",
+    "files": [
+      "05-workout-session-390.png",
+      "05-workout-session-1280.png"
+    ]
+  },
+  {
+    "slug": "journal",
+    "caption": "Journal today (SCR-010)",
+    "files": [
+      "06-journal-390.png",
+      "06-journal-1280.png"
+    ]
+  },
+  {
+    "slug": "workouts",
+    "caption": "Workouts and history (SCR-020)",
+    "files": [
+      "07-workouts-390.png",
+      "07-workouts-1280.png"
+    ]
+  },
+  {
+    "slug": "calendar",
+    "caption": "Workout calendar (SCR-023)",
+    "files": [
+      "08-calendar-390.png",
+      "08-calendar-1280.png"
+    ]
+  },
+  {
+    "slug": "connections",
+    "caption": "Connections with trainers and clients (SCR-030)",
+    "files": [
+      "09-connections-390.png",
+      "09-connections-1280.png"
+    ]
+  },
+  {
+    "slug": "account",
+    "caption": "Account (SCR-002)",
+    "files": [
+      "10-account-390.png",
+      "10-account-1280.png"
+    ]
+  }
+]

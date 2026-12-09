@@ -3,7 +3,7 @@ name: Dashboard on Pages
 on:
   push:
     branches: [main]
-    paths: [docs/flow-08/dashboard.html, .github/workflows/pages.yml]
+    paths: [docs/flow-08/dashboard.html, docs/flow-08/screens/**, .github/workflows/pages.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,6 +25,7 @@ jobs:
           node-version: 22
       - run: node scripts/build-dashboard.mjs --check
       - run: mkdir -p site && cp docs/flow-08/dashboard.html site/index.html
+      - run: if [ -d docs/flow-08/screens ]; then cp -r docs/flow-08/screens site/screens; fi
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:

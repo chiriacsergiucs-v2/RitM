@@ -1,15 +1,38 @@
 #!/usr/bin/env node
 // Generates docs/flow-08/dashboard.html from docs/flow-02/features.json (and work-packages.json when present).
-// The dashboard is a derived view: it embeds the source hash; `--check` fails when the HTML is stale.
+// The dashboard is a derived view: it embeds the source hash; `--check` fails when the HTML is stale. When
+// docs/flow-08/screens/screens.json exists (written by e2e/screens.capture.spec.ts), a "First screens" section shows
+// its PNGs, which the Pages workflow copies next to the page.
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const FEATURES = 'docs/flow-02/features.json';
 const WPS = 'docs/flow-07/work-packages.json';
 const OUT = 'docs/flow-08/dashboard.html';
+const SCREENS = 'docs/flow-08/screens/screens.json';
 const featuresRaw = readFileSync(FEATURES, 'utf8');
 const wpsRaw = existsSync(WPS) ? readFileSync(WPS, 'utf8') : '[]';
-const hash = createHash('sha256').update(featuresRaw).update(wpsRaw).digest('hex');
+const screensRaw = existsSync(SCREENS) ? readFileSync(SCREENS, 'utf8') : '[]';
+const hash = createHash('sha256').update(featuresRaw).update(wpsRaw).update(screensRaw).digest('hex');
+const esc = (text) =>
+  String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const screens = JSON.parse(screensRaw);
+const screensHtml = screens.length
+  ? `<section id="screens" aria-labelledby="screens-h"><h2 id="screens-h">First screens</h2>
+<p>Captured from the production build against the local backend (Romanian UI, phone 390 px and desktop 1280 px). Not a live app: the hosted app waits for the staging and production setup.</p>
+${screens
+  .map(
+    (s) =>
+      `<figure><figcaption>${esc(s.caption)}</figcaption><div class="shots">${s.files
+        .map(
+          (f) =>
+            `<a href="screens/${esc(f)}"><img src="screens/${esc(f)}" alt="${esc(s.caption)}, ${esc(f.match(/-(\d+)\.png$/)?.[1] ?? '')} px" loading="lazy"></a>`,
+        )
+        .join('')}</div></figure>`,
+  )
+  .join('\n')}
+</section>`
+  : '';
 const resolver = readFileSync('scripts/scope/resolver.mjs', 'utf8').replace(/^export /gm, '');
 
 const rows = JSON.parse(featuresRaw).map((f) => ({
@@ -53,7 +76,9 @@ button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visi
 th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{position:sticky;top:0;background:var(--bg);font-size:.8rem}
 td:nth-child(2){white-space:nowrap}td.num{text-align:right;font-variant-numeric:tabular-nums}.tag{font-size:.75rem;padding:1px 6px;border-radius:10px;border:1px solid var(--line);white-space:nowrap}
 .inel{color:var(--warn)}.el{color:var(--ok)}#panel{margin-top:16px;border:1px solid var(--line);border-radius:8px;padding:12px}
-#panel h2{font-size:1.05rem;margin:0 0 8px}code{font-size:.85rem}ol,ul{margin:4px 0 8px 20px;padding:0}
+#panel h2,#screens h2{font-size:1.05rem;margin:0 0 8px}
+#screens{margin-top:16px}#screens figure{margin:12px 0;border:1px solid var(--line);border-radius:8px;padding:8px}#screens figcaption{font-weight:600;margin-bottom:6px}
+.shots{display:flex;gap:12px;align-items:flex-start;overflow-x:auto}.shots img{display:block;height:360px;width:auto;border:1px solid var(--line);border-radius:6px}code{font-size:.85rem}ol,ul{margin:4px 0 8px 20px;padding:0}
 </style>
 </head>
 <body>
@@ -74,6 +99,7 @@ td:nth-child(2){white-space:nowrap}td.num{text-align:right;font-variant-numeric:
 <thead><tr><th scope="col">Select</th><th scope="col">ID</th><th scope="col">Name</th><th scope="col">Domain</th><th scope="col">Classification</th><th scope="col">Score</th><th scope="col">Coverage</th><th scope="col">Setup steps</th><th scope="col">Impl.</th><th scope="col">Depends on</th><th scope="col">Work packages</th><th scope="col">Open decisions</th></tr></thead>
 <tbody id="rows"></tbody></table></div>
 <section id="panel" aria-live="polite"><h2>Scope resolution</h2><p>Select features to see their dependency closure.</p></section>
+${screensHtml}
 </main>
 <script>
 ${resolver}
