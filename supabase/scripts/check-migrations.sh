@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# T-203 migration checks (WP-024; TH-038, QG-10, ADR-019). Run from the repository root.
+#   immutable <base-sha>  files under supabase/migrations that exist at <base-sha> are byte-identical at HEAD (only
+#                         additions are allowed). No usable base (first push, zero sha): nothing to compare.
+#   applied               every migration file is applied to the local stack, in file order, and nothing else is.
+set -euo pipefail
+dir=supabase/migrations
+
+case "${1:-}" in
+  immutable)
+    base="${2:-}"
+    if [ -z "$base" ] || [[ "$base" =~ ^0+$ ]] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+      echo "T-203 no usable base ($base): no migration on the base to compare"
+      exit 0
+    fi
+    changed=$(git diff --name-status --no-renames "$base" HEAD -- "$dir" | grep -v -E '^A\s' || true)
+    if [ -n "$changed" ]; then
+      echo "T-203 FAIL: migrations already on the base were changed or removed (forward-only, QG-10):" >&2
+      printf '%s\n' "$changed" >&2
+      exit 1
+    fi
+    echo "T-203 pass: every migration on $base is byte-identical at HEAD"
+    ;;
+  applied)
+    project=$(sed -n 's/^project_id = "\(.*\)"$/\1/p' supabase/config.toml)
+    files=$(find "$dir" -maxdepth 1 -name '*.sql' -printf '%f\n' | sort | sed 's/_.*//')
+    applied=$(docker exec "supabase_db_${project}" psql -U postgres -d postgres -XAt \
+      -c 'select version from supabase_migrations.schema_migrations order by version')
+    if [ -z "$files" ] || [ "$files" != "$applied" ]; then
+      echo "T-203 FAIL: applied migrations differ from the files" >&2
+      diff <(printf '%s\n' "$files") <(printf '%s\n' "$applied") >&2 || true
+      exit 1
+    fi
+    echo "T-203 pass: $(printf '%s\n' "$files" | wc -l) migrations applied in order to an empty database"
+    ;;
+  *)
+    echo "usage: $0 immutable <base-sha> | applied" >&2
+    exit 2
+    ;;
+esac

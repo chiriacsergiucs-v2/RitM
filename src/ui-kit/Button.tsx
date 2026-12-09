@@ -1,0 +1,60 @@
+// CMP-010 Button (design-system.md §6). Native `disabled` is never used (RV3-024): busy and blocked buttons stay
+// focusable with aria-busy / aria-disabled, and the handler ignores presses.
+import { useId, type ReactElement, type ReactNode } from 'react';
+import { Icon, type IconName } from './Icon.tsx';
+
+export interface ButtonProps {
+  variant: 'primary' | 'secondary' | 'text' | 'danger';
+  /** Already translated text. */
+  children: ReactNode;
+  onPress?: () => void;
+  type?: 'button' | 'submit';
+  /** Sets aria-busy, shows a spinner and blocks repeat presses. */
+  busy?: boolean;
+  /** When set: aria-disabled, onPress is not called, onBlockedPress fires; the reason is shown next to the button. */
+  blockedReason?: string;
+  onBlockedPress?: () => void;
+  icon?: IconName;
+}
+
+export function Button({
+  variant,
+  children,
+  onPress,
+  type = 'button',
+  busy = false,
+  blockedReason,
+  onBlockedPress,
+  icon,
+}: ButtonProps): ReactElement {
+  const reasonId = useId();
+  const blocked = blockedReason !== undefined;
+  const className = ['btn', `btn--${variant}`].join(' ');
+  return (
+    <span className="btn-wrap">
+      <button
+        type={type}
+        className={className}
+        aria-busy={busy || undefined}
+        aria-disabled={busy || blocked || undefined}
+        aria-describedby={blocked ? reasonId : undefined}
+        onClick={(event) => {
+          if (busy || blocked) {
+            event.preventDefault();
+            if (!busy && blocked) onBlockedPress?.();
+            return;
+          }
+          onPress?.();
+        }}
+      >
+        {busy ? <span className="spinner" aria-hidden="true" /> : icon ? <Icon name={icon} /> : null}
+        <span className="btn__label">{children}</span>
+      </button>
+      {blocked ? (
+        <span id={reasonId} className="btn__reason">
+          {blockedReason}
+        </span>
+      ) : null}
+    </span>
+  );
+}

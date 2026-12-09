@@ -10,16 +10,29 @@ const OUT = 'docs/flow-08/dashboard.html';
 const featuresRaw = readFileSync(FEATURES, 'utf8');
 const wpsRaw = existsSync(WPS) ? readFileSync(WPS, 'utf8') : '[]';
 const hash = createHash('sha256').update(featuresRaw).update(wpsRaw).digest('hex');
-const resolver = readFileSync('src/scope/resolver.mjs', 'utf8').replace(/^export /gm, '');
+const resolver = readFileSync('scripts/scope/resolver.mjs', 'utf8').replace(/^export /gm, '');
 
 const rows = JSON.parse(featuresRaw).map((f) => ({
-  id: f.id, name: f.name, domain: f.domain, classification: f.classification, score: f.weightedScore,
-  coverage: f.scoreCoverage, dependsOn: f.dependsOn ?? [], confidence: f.confidence, phase: f.phase,
-  setupSteps: f.setup?.steps ?? null, accounts: f.setup?.accounts ?? null, complexity: f.complexity ?? {},
-  openDecisions: f.openDecisions ?? [], classificationReason: f.classificationReason, uxBenefit: f.uxBenefit,
+  id: f.id,
+  name: f.name,
+  domain: f.domain,
+  classification: f.classification,
+  score: f.weightedScore,
+  coverage: f.scoreCoverage,
+  dependsOn: f.dependsOn ?? [],
+  confidence: f.confidence,
+  phase: f.phase,
+  setupSteps: f.setup?.steps ?? null,
+  accounts: f.setup?.accounts ?? null,
+  complexity: f.complexity ?? {},
+  openDecisions: f.openDecisions ?? [],
+  classificationReason: f.classificationReason,
+  uxBenefit: f.uxBenefit,
 }));
 const wpByFeature = {};
-for (const wp of JSON.parse(wpsRaw)) for (const id of wp.featureIds ?? []) (wpByFeature[id] ??= []).push({ id: wp.id, blockedBy: wp.blockedBy ?? [], size: wp.size });
+for (const wp of JSON.parse(wpsRaw))
+  for (const id of wp.featureIds ?? [])
+    (wpByFeature[id] ??= []).push({ id: wp.id, blockedBy: wp.blockedBy ?? [], size: wp.size });
 
 const html = `<!DOCTYPE html>
 <html lang="en">

@@ -89,3 +89,10 @@ ADR-005, ADR-008. Used by ADR-009, ADR-016.
   unchanged.
 - Account deletion is written as SQL (`private.delete_account`, `data-model.md` §4.1, D-434) and verified on a local
   PostgreSQL 16 (`sql-checks.sql` C7); when it is offered stays OPEN-314.
+
+## Revision 2026-12-09 (FLOW 11, WP-003)
+
+- OPEN-404 is closed: code lifetime and attempt limits are D-439, session lifetime is D-440 (`data-model.md` §7), each
+  from a cited standard (OWASP ASVS 4.0.3, NIST SP 800-63B-4). NIST SP 800-63B-4 §3.1.3.1 forbids email for
+  out-of-band authentication, so this ADR's emailed code claims no 800-63B conformance; the values are upper bounds
+  for the same threat (TH-002). Status and confidence unchanged.

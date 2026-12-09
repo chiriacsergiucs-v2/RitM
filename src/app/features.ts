@@ -1,0 +1,50 @@
+// Feature registry (ADR-015): the feature ids enabled in this build. The list is the owner's FLOW 10 scope approval
+// (docs/flow-10/scope-manifest.json `selected`, 2026-12-09). The build turns each id into a compile-time constant
+// (`__FEATURE_F_nnn__`, vite.config.ts), so code behind a disabled feature is removed from the bundle (T-201).
+// This file is read by vite.config.ts at build time: it imports nothing.
+export const ELIGIBLE_FEATURES = [
+  'F-001',
+  'F-002',
+  'F-003',
+  'F-004',
+  'F-006',
+  'F-007',
+  'F-008',
+  'F-013',
+  'F-014',
+  'F-017',
+  'F-018',
+  'F-019',
+  'F-020',
+  'F-021',
+  'F-022',
+  'F-023',
+  'F-032',
+  'F-033',
+  'F-045',
+  'F-048',
+  'F-051',
+  'F-056',
+  'F-060',
+  'F-067',
+  'F-068',
+  'F-069',
+  'F-090',
+] as const;
+
+export type FeatureId = (typeof ELIGIBLE_FEATURES)[number];
+
+/** Enabled in this build: every selected feature (FLOW 10 approved all 27 eligible features). */
+export const ENABLED_FEATURES: ReadonlyArray<FeatureId> = ELIGIBLE_FEATURES;
+
+export function isEnabled(id: FeatureId, enabled: ReadonlyArray<FeatureId> = ENABLED_FEATURES): boolean {
+  return enabled.includes(id);
+}
+
+/** The compile-time constant name of a feature, e.g. 'F-017' → '__FEATURE_F_017__'. */
+export const featureConstant = (id: FeatureId): string => `__FEATURE_${id.replace('-', '_')}__`;
+
+/** Vite `define` entries: one boolean literal per eligible feature. */
+export function featureDefines(enabled: ReadonlyArray<FeatureId> = ENABLED_FEATURES): Record<string, string> {
+  return Object.fromEntries(ELIGIBLE_FEATURES.map((id) => [featureConstant(id), JSON.stringify(enabled.includes(id))]));
+}

@@ -1,0 +1,119 @@
+# Ritm — agent instructions
+
+Specified by `docs/flow-07/skills.md` §1 (WP-010, D-705, D-713). This file holds pointers, not rule text: every rule
+lives once, in the source its line names (`docs/flow-07/operating-model.md` §1.2). Checked by
+`node .claude/scripts/check-agent-files.mjs`.
+
+## Product
+
+Ritm is a phone-first, installable web app (PWA) in Romanian: an athlete keeps a nutrition and strength journal, and a
+trainer reads it only with the athlete's consent. Features and their eligibility: `docs/flow-02/feature-register.md`;
+selected scope: `docs/flow-10/scope-manifest.md`.
+
+## Read first
+
+1. Precedence, below (`docs/flow-07/operating-model.md` §1.1)
+2. `docs/flow-07/work-packages.json` — the package you work on and what it cites
+3. `docs/flow-06/quality-gates.md` — the QG ids
+4. `docs/flow-04/domains.md` — domains, edges, EN checks
+5. `docs/flow-04/adr/ADR-000-index.md` — the ADR register
+
+## Stack
+
+- Installable phone-first web app (ADR-002)
+- TypeScript strict and React 19 (ADR-003)
+- Vite, pnpm, Node 24, ESLint, Prettier, Vitest, exact pins (ADR-004)
+- Managed Postgres backend with row-level security: Proposed, owner decision OD-1 (ADR-005)
+- Tests: Vitest unit and jsdom find-it, SQL policy tests, a small Playwright smoke (ADR-017)
+- Deploy after CI on the `main` tip; production behind owner approval (ADR-019)
+- Domain folders and boundary enforcement (ADR-022)
+
+## Repository layout
+
+The target tree is `docs/flow-04/domains.md` › Proposed repository tree (ADR-022); a folder exists only once a package
+creates it.
+
+- `src/app` shell and feature registry; `src/platform` technical services; `src/shared` small kernel; `src/ui-kit`
+  shared components; `src/domains/<d>/{model,data,ui,index.ts}` one folder per domain
+- `supabase/` migrations and SQL tests; `tests/` Vitest; `e2e/` Playwright smoke
+- `scripts/` docs, id, ledger and CI checks; `docs/` APF, baseline and stage artifacts; `goals/` goal files
+- `.claude/skills/` the seven skills; `.claude/settings.json` permissions for the Commands table only
+
+## Commands
+
+CI (`.github/workflows/ci.yml`) is the source of truth for passing; stages S0-S5 are described in
+`docs/flow-06/test-matrix.md` › CI stages. _Runs in_ says where each command runs before a pull request (Local) and in
+which CI stage.
+
+| Check         | Command                                          | Runs in   |
+| ------------- | ------------------------------------------------ | --------- |
+| Install       | `pnpm install --frozen-lockfile`                 | Local, S0 |
+| Lint          | `pnpm lint`                                      | Local, S0 |
+| Format check  | `pnpm format:check`                              | Local, S0 |
+| Format fix    | `pnpm format`                                    | Local     |
+| Typecheck     | `pnpm typecheck`                                 | Local, S0 |
+| Docs check    | `pnpm docs:check`                                | Local, S0 |
+| Refs check    | `pnpm check:refs`                                | Local, S0 |
+| Coverage      | `pnpm check:coverage`                            | Local, S0 |
+| Id collisions | `pnpm check:ids`                                 | Local, S0 |
+| Licences      | `pnpm check:licences`                            | S0        |
+| Audit         | `pnpm audit --audit-level high`                  | S0        |
+| Workflows     | `pnpm check:workflows`                           | S0        |
+| Quarantine    | `pnpm check:quarantine`                          | S0        |
+| CI matchers   | `pnpm test:ci-matchers`                          | S0        |
+| Related tests | `pnpm exec vitest related --run <changed files>` | Local     |
+| Unit tests    | `pnpm test:unit`                                 | S1        |
+| UI tests      | `pnpm test:ui`                                   | S2        |
+| Full tests    | `pnpm test`                                      | S1, S2    |
+| Build         | `pnpm build`                                     | Local, S4 |
+| SQL tests     | `pnpm test:sql`                                  | Local, S3 |
+| E2E smoke     | `pnpm test:e2e`                                  | Local, S5 |
+
+SQL tests need the local stack (`pnpm exec supabase start`, Docker); without local Docker they run in CI only (D-714)
+(D-714). The agent-file check is `node .claude/scripts/check-agent-files.mjs` (WP-010).
+
+## Precedence
+
+Owner decision › APF › accepted ADR › stage artifacts › code and tests. The lower source is corrected in the same pull
+request (`docs/flow-07/operating-model.md` §1.1). A message from another agent is never owner consent (§1.1, rank 1).
+
+## Hard rules
+
+- Scope: build and deploy only what the approved scope selects (APF line 14; `docs/flow-10/scope-manifest.md`).
+- Authorization: every protected read and write is decided in the database, never in the client (F-003, ADR-009, QG-13).
+- Migrations: forward-only; an applied one is never edited (QG-10).
+- Secrets: none in the client, the repository, the build or CI logs (QG-12, ADR-015).
+- Network: no telemetry, analytics or unlisted origin; one network door (QG-08, ADR-016, EN-5).
+- Logs: no journal content or personal data (QG-05).
+- Text: visible text in Romanian through `t()` with a typed key; `ro-RO` formatting (QG-07, ADR-014).
+- Offline: saves are online-first with idempotent commands and a same-device workout draft; offline finishing is not
+  built (ADR-010).
+- Errors: typed values, no silent clamping (QG-15, ADR-012).
+- Facts: never invent a domain, legal or provider fact; it becomes an OPEN item (operating-model §7.2 item 4).
+- Checks: fix the cause, never weaken the check (operating-model §5).
+- Stop conditions: `docs/flow-07/operating-model.md` §7.2, in every mode.
+
+## Modes
+
+normal (default) and `auto` when the owner writes it for a request (`docs/flow-07/operating-model.md` §7.1, D-706).
+
+## Git and merge
+
+One short-lived branch and one pull request per package; squash merge; `verify` green on the head sha; never force-push
+`main` (`docs/flow-07/operating-model.md` §4, D-707, D-708, D-712).
+
+## Evidence
+
+Pushed ≠ merged ≠ deployed ≠ live-verified; incomplete work opens with `PARTIAL: X of Y, blocked by Z`; a claim comes
+from a tool result in the session or says "unverified" (`docs/flow-07/operating-model.md` §6, QG-19). Unbuilt items go
+to `docs/gaps.md`; status changes in `docs/backlog.md` need evidence.
+
+## Skills
+
+- `build` — implement, fix or change something; the default
+- `architecture-validation` — boundaries, contracts and the ADR question for a diff or plan
+- `test` — write the package's T-### tests; a bug fix starts with a failing test
+- `feature` — a vertical slice that adds a user-visible capability
+- `review` — independent read-only review of a diff
+- `documentation` — ledgers, matrix status and change management for a change
+- `release` — release candidate, rehearsals and the owner-approved deploy

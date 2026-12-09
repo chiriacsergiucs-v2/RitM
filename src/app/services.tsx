@@ -1,0 +1,189 @@
+// What the shell needs from outside: the session, the clock and each domain's `data/` interface. Production restores
+// the device's session at launch (C-ID-03) and resends pending commands (D-427); the find-it harness passes an account
+// and in-memory `data/` fakes (ui-tests.md §2). No global store (ADR-011): the account lives in this provider, and
+// signing out drops it, which unmounts every screen holding server data (T-184).
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
+import { coachingData, type CoachingData } from '../domains/coaching/index.ts';
+import { consentData, type ConsentData } from '../domains/consent/index.ts';
+import { foodData, foodTrainerReads, type FoodData, type FoodTrainerReads } from '../domains/food/index.ts';
+import { identityData, type IdentityData, type Session } from '../domains/identity/index.ts';
+import {
+  strengthData,
+  strengthTrainerReads,
+  type SaveFile,
+  type StrengthData,
+  type StrengthTrainerReads,
+} from '../domains/strength/index.ts';
+import { transferData, type TransferData } from '../domains/transfer/index.ts';
+import { resendPendingCommands } from '../platform/commands/index.ts';
+import type { AccountId } from '../shared/ids.ts';
+import type { IanaZone, Instant } from '../shared/time.ts';
+
+export type Account = { id: AccountId; email: string };
+
+/** Each domain's `data/` interface (production implementation or an in-memory fake with the same type). */
+export interface AppData {
+  identity: IdentityData;
+  food: FoodData;
+  consent: ConsentData;
+  strength: StrengthData;
+  /** The import wizard's `data/` (F-023; G-071). */
+  transfer: TransferData;
+  /** Notes, comments and preparation notes (F-022, F-068, F-069; G-054). */
+  coaching: CoachingData;
+  /** The trainer's reads of a client's workouts and food day (C-ST-12, C-ST-13, C-FO-08; G-054). */
+  strengthTrainer: StrengthTrainerReads;
+  foodTrainer: FoodTrainerReads;
+  /** The device's zone for the strength screens; absent in production (read from the device), fixed by tests (D-334). */
+  zone?: IanaZone;
+  /** SCR-055: where the export file goes; absent in production (a download), captured by tests. */
+  saveFile?: SaveFile;
+  /** D-427: at launch, resend the account's pending commands with their stored ids. */
+  resendPending: (accountId: AccountId) => Promise<unknown>;
+}
+
+export interface AppServices {
+  /** The signed-in account, null when signed out; `undefined` restores the device's session at launch. */
+  account?: Account | null;
+  /** The clock; tests fix it (ADR-013). */
+  now: () => Instant;
+  data: AppData;
+}
+
+export const defaultData: AppData = {
+  identity: identityData,
+  food: foodData,
+  consent: consentData,
+  strength: strengthData,
+  transfer: transferData,
+  coaching: coachingData,
+  strengthTrainer: strengthTrainerReads,
+  foodTrainer: foodTrainerReads,
+  resendPending: (accountId) => resendPendingCommands(accountId),
+};
+
+export const defaultServices: AppServices = {
+  now: () => new Date().toISOString() as Instant,
+  data: defaultData,
+};
+
+/** The value screens read: the session state and the actions that change it. */
+export interface SessionServices {
+  account: Account | null;
+  /** True while the device's session is being restored at launch. */
+  restoring: boolean;
+  /** The session ended without a sign-out from this app (SCR-001 Expired session banner). */
+  expired: boolean;
+  now: () => Instant;
+  data: AppData;
+  signedIn: (session: Session) => void;
+  /** C-ID-04: ends the session on this device, drops the account, then runs `after` in the same update (navigation). */
+  signOut: (after?: () => void) => Promise<void>;
+}
+
+const ServicesContext = createContext<SessionServices>({
+  account: null,
+  restoring: false,
+  expired: false,
+  now: defaultServices.now,
+  data: defaultData,
+  signedIn: () => undefined,
+  signOut: async () => undefined,
+});
+
+const toAccount = (session: Session): Account => ({ id: session.accountId, email: session.email });
+
+export function ServicesProvider({ value, children }: { value: AppServices; children: ReactNode }): ReactElement {
+  const restore = value.account === undefined;
+  const [account, setAccount] = useState<Account | null>(value.account ?? null);
+  const [restoring, setRestoring] = useState(restore);
+  const [expired, setExpired] = useState(false);
+  const accountRef = useRef(account);
+  const leaving = useRef(false);
+  useEffect(() => {
+    accountRef.current = account;
+  }, [account]);
+  const { identity, resendPending } = value.data;
+
+  useEffect(() => {
+    if (!restore) return;
+    let live = true;
+    void identity.restoreSession().then((restored) => {
+      if (!live) return;
+      const session = restored.ok ? restored.value : null;
+      setAccount(session ? toAccount(session) : null);
+      setRestoring(false);
+      if (session) void resendPending(session.accountId);
+    });
+    return () => {
+      live = false;
+    };
+  }, [restore, identity, resendPending]);
+
+  useEffect(
+    () =>
+      identity.watchSession((session) => {
+        if (session === null && accountRef.current !== null && !leaving.current) {
+          setAccount(null);
+          setExpired(true);
+        }
+      }),
+    [identity],
+  );
+
+  const signedIn = useCallback((session: Session) => {
+    setExpired(false);
+    setAccount(toAccount(session));
+  }, []);
+  const signOut = useCallback(
+    async (after?: () => void) => {
+      leaving.current = true;
+      await identity.signOut();
+      leaving.current = false;
+      accountRef.current = null;
+      setExpired(false);
+      setAccount(null);
+      after?.();
+    },
+    [identity],
+  );
+
+  const services = useMemo<SessionServices>(
+    () => ({ account, restoring, expired, now: value.now, data: value.data, signedIn, signOut }),
+    [account, restoring, expired, value.now, value.data, signedIn, signOut],
+  );
+  return <ServicesContext.Provider value={services}>{children}</ServicesContext.Provider>;
+}
+
+export function useServices(): SessionServices {
+  return useContext(ServicesContext);
+}
+
+const subscribeOnline = (notify: () => void) => {
+  window.addEventListener('online', notify);
+  window.addEventListener('offline', notify);
+  return () => {
+    window.removeEventListener('online', notify);
+    window.removeEventListener('offline', notify);
+  };
+};
+
+/** `navigator.onLine`, kept current by the browser's online and offline events (navigation.md §10). */
+export function useOnlineStatus(): boolean {
+  return useSyncExternalStore(
+    subscribeOnline,
+    () => navigator.onLine,
+    () => true,
+  );
+}

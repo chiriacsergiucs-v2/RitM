@@ -1,0 +1,154 @@
+// The composition root: services, router, shell and the mounted routes (ADR-015). An unmatched path renders SCR-003.
+// Screens are composed here from each domain's public index (EN-3); links between domains are built from the route
+// constants (UI-D02).
+import { Fragment, useEffect, type ReactElement } from 'react';
+import { clearHeldInvitation } from '../domains/consent/index.ts';
+import { AccountScreen, SignInScreen, type Session } from '../domains/identity/index.ts';
+import type { MessageKey } from '../platform/i18n/index.ts';
+import { AppShell } from './AppShell.tsx';
+import { NotFound } from './NotFound.tsx';
+import { RouteErrorBoundary } from './RouteErrorBoundary.tsx';
+import { RouteGuard } from './RouteGuard.tsx';
+import { JournalToday } from './routes/JournalToday.tsx';
+import { matchRoute, PATHS, safeNext } from './routes.ts';
+import { coachingScreen } from './screens-coaching.tsx';
+import { foodScreen } from './screens-food.tsx';
+import { strengthScreen } from './screens-strength.tsx';
+import { transferScreen } from './screens-transfer.tsx';
+import { href, RouterProvider, useRouter } from './router.tsx';
+import { defaultServices, ServicesProvider, useServices, type AppServices } from './services.tsx';
+
+/**
+ * RT-01: `/` opens the journal when signed in, sign-in otherwise. With a workout draft of the account on the device it
+ * opens SCR-021 instead, without a tap (UI-D23, RV3-008, UIAC-SCR021-04); an unreadable draft opens the journal, whose
+ * workout card says so.
+ */
+function RootRedirect(): null {
+  const { account, data } = useServices();
+  const { navigate } = useRouter();
+  useEffect(() => {
+    if (!account) return navigate(PATHS.signIn, { replace: true });
+    if (!__FEATURE_F_018__) return navigate(PATHS.journal, { replace: true });
+    let live = true;
+    void data.strength.loadDraft(account.id).then((draft) => {
+      if (live) navigate(draft.ok && draft.value ? '/antrenamente/activ' : PATHS.journal, { replace: true });
+    });
+    return () => {
+      live = false;
+    };
+  }, [account, data, navigate]);
+  return null;
+}
+
+/** RT-02 SCR-001: after sign-in, open `next` when it is a same-origin path (navigation.md §8), else the journal. */
+function SignInRoute(): ReactElement {
+  const { data, signedIn } = useServices();
+  const { search, navigate } = useRouter();
+  const next = safeNext(new URLSearchParams(search).get('next'));
+  const haveCodeHref = __FEATURE_F_020__ ? href(`${PATHS.signIn}?next=${encodeURIComponent(PATHS.invitation)}`) : null;
+  const onSignedIn = (session: Session) => {
+    // One update: the route changes and the account is set together, so no guard sees one without the other.
+    navigate(next ?? PATHS.journal, { replace: true });
+    signedIn(session);
+  };
+  return (
+    <SignInScreen
+      identity={data.identity}
+      invitationContext={next === PATHS.invitation}
+      haveCodeHref={haveCodeHref}
+      onSignedIn={onSignedIn}
+    />
+  );
+}
+
+/** SCR-002 rows of the enabled features (ADR-015): the import (F-023) and export (F-060) entries. */
+const ACCOUNT_LINKS: ReadonlyArray<{ to: string; labelKey: MessageKey }> = [
+  ...(__FEATURE_F_023__ ? [{ to: href('/cont/import'), labelKey: 'account.import' } as const] : []),
+  ...(__FEATURE_F_060__ ? [{ to: href('/cont/export'), labelKey: 'account.export' } as const] : []),
+];
+
+/**
+ * RT-03 SCR-002. Sign-out drops the held invitation secret (UI-D25); with a workout draft on the device it first warns
+ * that the draft stays here (UIAC-SCR002-02); the draft is never removed (F-001 E2).
+ */
+function AccountRoute(): ReactElement {
+  const { account, data, signOut } = useServices();
+  const { navigate } = useRouter();
+  const draftOnDevice = async () => {
+    if (!__FEATURE_F_018__ || !account) return false;
+    const draft = await data.strength.loadDraft(account.id);
+    return draft.ok && draft.value !== null;
+  };
+  return (
+    <AccountScreen
+      identity={data.identity}
+      sessionEmail={account?.email ?? ''}
+      links={ACCOUNT_LINKS}
+      draftOnDevice={draftOnDevice}
+      onSignOut={() =>
+        signOut(() => {
+          if (__FEATURE_F_020__) clearHeldInvitation();
+          navigate(PATHS.signIn, { replace: true });
+        })
+      }
+    />
+  );
+}
+
+function Outlet(): ReactElement | null {
+  const { path } = useRouter();
+  const { restoring } = useServices();
+  if (restoring) return null;
+  const match = matchRoute(path);
+  let screen: ReactElement;
+  switch (match?.route.id) {
+    case 'RT-01':
+      screen = <RootRedirect />;
+      break;
+    case 'RT-02':
+      screen = (
+        <RouteGuard auth="signedOut" features={['F-001']}>
+          <SignInRoute />
+        </RouteGuard>
+      );
+      break;
+    case 'RT-03':
+      screen = (
+        <RouteGuard auth="signedIn" features={['F-001']}>
+          <AccountRoute />
+        </RouteGuard>
+      );
+      break;
+    case 'RT-05':
+      screen = (
+        <RouteGuard auth="signedIn" features={__FEATURE_F_017__ ? ['F-017'] : ['F-018']}>
+          <JournalToday />
+        </RouteGuard>
+      );
+      break;
+    default:
+      screen = (match &&
+        (foodScreen(match.route.id, match.params) ??
+          strengthScreen(match.route.id, match.params) ??
+          coachingScreen(match.route.id, match.params) ??
+          transferScreen(match.route.id))) ?? <NotFound />;
+  }
+  return (
+    <RouteErrorBoundary resetKey={path}>
+      {/* Keyed by path: each route's guard and local state start fresh. */}
+      <Fragment key={path}>{screen}</Fragment>
+    </RouteErrorBoundary>
+  );
+}
+
+export function App({ services = defaultServices }: { services?: AppServices }): ReactElement {
+  return (
+    <ServicesProvider value={services}>
+      <RouterProvider>
+        <AppShell>
+          <Outlet />
+        </AppShell>
+      </RouterProvider>
+    </ServicesProvider>
+  );
+}

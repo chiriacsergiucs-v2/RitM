@@ -1,0 +1,129 @@
+-- EN-9 API surface (WP-024): T-020, T-186, T-226, and the exposed-function list of T-018 ("writes only through
+-- functions"). docs/flow-04/data-model.md §4.8, D-436, D-438; contracts.md §3.
+begin;
+\ir _helpers.psql
+select plan(12);
+
+-- Exposed functions of the feature groups in the series (contracts.md §3, data-model.md §6.3). A package that adds a
+-- group adds its functions here in the same pull request.
+create table tap.exposed_function (signature text primary key);
+insert into tap.exposed_function values
+  ('public.consent_change_grant(uuid,uuid,text,text,integer)'),     -- C-CO-08, consent_core (WP-027)
+  ('public.consent_create_invitation(uuid,text)'),                  -- C-CO-01, consent_invitations (WP-050)
+  ('public.consent_reissue_invitation(uuid,uuid,integer)'),         -- C-CO-02 (WP-052)
+  ('public.consent_cancel_invitation(uuid,uuid,integer)'),          -- C-CO-03 (WP-052)
+  ('public.consent_preview_invitation(text,text)'),                 -- C-CO-04 (WP-050)
+  ('public.consent_accept_invitation(uuid,text,text,boolean,boolean)'), -- C-CO-05 (WP-058)
+  ('public.identity_update_display_name(uuid,text)');               -- C-ID-06, identity_display_name (WP-026)
+-- strength (WP-040..WP-048) and the workout export (WP-061); one statement of their own so domain lists do not collide.
+insert into tap.exposed_function values
+  ('public.strength_create_exercise(uuid,text)'),                   -- C-ST-02 (WP-040)
+  ('public.strength_rename_exercise(uuid,uuid,integer,text)'),      -- C-ST-03 (WP-040)
+  ('public.strength_finish_session(uuid,jsonb)'),                   -- C-ST-08 (WP-041)
+  ('public.strength_resume_set(uuid)'),                             -- C-ST-11 (WP-042)
+  ('public.strength_list_sessions(date,date)'),                     -- C-ST-12 (WP-042)
+  ('public.strength_get_session(uuid)'),                            -- C-ST-13 (WP-042)
+  ('public.strength_revise_session(uuid,uuid,integer,jsonb)'),      -- C-ST-09 (WP-042)
+  ('public.strength_set_session_deleted(uuid,uuid,integer,boolean)'), -- C-ST-10 (WP-042)
+  ('public.strength_set_rest_timer(uuid,uuid,integer,boolean,integer)'), -- C-ST-15 (WP-046)
+  ('public.strength_save_equipment(uuid,integer,jsonb)'),           -- C-ST-19 (WP-047)
+  ('public.strength_save_reminder(uuid,uuid,integer,text)'),        -- C-ST-21 (WP-048)
+  ('public.strength_set_reminder_deleted(uuid,uuid,integer,boolean)'), -- C-ST-22 (WP-048)
+  ('public.transfer_export_workouts()');                            -- C-TR-07 (WP-061)
+
+-- transfer import (WP-063, WP-064); one statement of its own so domain lists do not collide.
+insert into tap.exposed_function values
+  ('public.transfer_import_candidates(text[],date[])'),             -- C-TR-04 (WP-063)
+  ('public.transfer_import_batch(uuid,jsonb)');                     -- C-TR-06 (WP-064)
+
+insert into tap.exposed_function values
+  ('public.food_save_entry(uuid,jsonb)'),                           -- C-FO-01 (WP-031, WP-032, WP-033, WP-035)
+  ('public.food_revise_entry(uuid,uuid,integer,jsonb)'),            -- C-FO-02 (WP-034)
+  ('public.food_set_entry_deleted(uuid,uuid,integer,boolean)'),     -- C-FO-03, C-FO-04 (WP-034)
+  ('public.food_replace_energy_only(uuid,uuid,integer,jsonb)');     -- C-FO-05 (WP-035)
+
+-- Trainer reads and coaching (WP-059, WP-036, WP-055, WP-056, WP-057).
+insert into tap.exposed_function values
+  ('public.strength_list_client_sessions(uuid,date,date)'),         -- C-ST-12 trainer (WP-059)
+  ('public.strength_get_client_session(uuid)'),                     -- C-ST-13 trainer (WP-059)
+  ('public.food_get_client_day(uuid,date)'),                        -- C-FO-08 (WP-036)
+  ('public.coaching_publish_note(uuid,uuid,integer,text)'),         -- C-CH-01 (WP-055)
+  ('public.coaching_edit_note(uuid,uuid,integer,text)'),            -- C-CH-02 (WP-055)
+  ('public.coaching_record_note_displayed(uuid)'),                  -- C-CH-04 (WP-055)
+  ('public.coaching_save_prep_note(uuid,uuid,integer,text)'),       -- C-CH-09 (WP-056)
+  ('public.coaching_set_prep_note_hidden(uuid,uuid,integer,boolean)'), -- C-CH-10 (WP-056)
+  ('public.coaching_add_comment(uuid,uuid,text)'),                  -- C-CH-05 (WP-057)
+  ('public.coaching_edit_comment(uuid,uuid,integer,text)'),         -- C-CH-06 (WP-057)
+  ('public.coaching_set_comment_deleted(uuid,uuid,integer,boolean)'); -- C-CH-07 (WP-057)
+
+create view tap.funcs as
+  select p.oid, n.nspname, p.proname, p.prosecdef, p.proconfig, p.prosrc,
+         n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' as sig,
+         regexp_replace(n.nspname || '.' || p.proname || '(' ||
+           pg_catalog.oidvectortypes(p.proargtypes) || ')', ',\s+', ',', 'g') as plain_sig
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname in ('public', 'private') and p.prokind in ('f', 'p');
+
+-- T-226 (D-436, sql-checks.sql C1).
+select is_empty(
+  $$ select r.rolname || ' ' || f.sig from tap.funcs f cross join (values ('anon'), ('authenticated')) r(rolname)
+     where f.nspname = 'private' and f.proname <> 'can_read' and has_function_privilege(r.rolname, f.oid, 'EXECUTE') $$,
+  'T-226 no private function except can_read is executable by anon or authenticated');
+select ok(has_function_privilege('authenticated', 'private.can_read(uuid,uuid,text,date)', 'EXECUTE')
+          and not has_function_privilege('anon', 'private.can_read(uuid,uuid,text,date)', 'EXECUTE'),
+  'T-226 private.can_read is executable by authenticated only');
+select ok(exists (select 1 from pg_default_acl d where d.defaclrole = 'postgres'::regrole and d.defaclnamespace = 0
+                    and d.defaclobjtype = 'f')
+          and not exists (select 1 from pg_default_acl d, aclexplode(d.defaclacl) a
+                          where d.defaclrole = 'postgres'::regrole and d.defaclnamespace = 0
+                            and d.defaclobjtype = 'f' and a.grantee = 0),
+  'T-226 the migration role''s default privileges revoke EXECUTE from PUBLIC');
+create function private.tap_probe() returns int language sql as $$ select 1 $$;
+select ok(not has_function_privilege('anon', 'private.tap_probe()', 'EXECUTE')
+          and not has_function_privilege('authenticated', 'private.tap_probe()', 'EXECUTE'),
+  'T-226 a function created later in private is not executable by API roles');
+
+-- EN-9: exactly the listed functions are executable by authenticated.
+select is_empty(
+  $$ select signature from tap.exposed_function e
+     where not exists (select 1 from tap.funcs f where f.plain_sig = e.signature
+                         and has_function_privilege('authenticated', f.oid, 'EXECUTE')) $$,
+  'T-018 EN-9 every listed command is executable by authenticated');
+select is_empty(
+  $$ select sig from tap.funcs f where f.nspname = 'public' and has_function_privilege('authenticated', f.oid, 'EXECUTE')
+       and f.plain_sig not in (select signature from tap.exposed_function) $$,
+  'T-018 EN-9 no other public function is executable by authenticated');
+
+-- T-020: the anonymous role (public key only) reaches no table, view or function.
+select is_empty(
+  $$ select sig from tap.funcs f where has_function_privilege('anon', f.oid, 'EXECUTE') $$,
+  'T-020 no public or private function is executable by anon');
+select is_empty(
+  $$ select n.nspname || '.' || c.relname || ' -> ' || coalesce(tap.as_role('anon', null,
+              format('select count(*)::int from %I.%I', n.nspname, c.relname))->>'sqlstate', 'readable')
+     from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relkind in ('r', 'p', 'v', 'm')
+       and tap.as_role('anon', null, format('select count(*)::int from %I.%I', n.nspname, c.relname))->>'sqlstate'
+           is distinct from '42501' $$,
+  'T-020 every table and view in public refuses an anonymous read');
+select is(
+  tap.as_role('anon', null, $$ select public.consent_change_grant(gen_random_uuid(), gen_random_uuid(),
+                                'workouts', 'not_shared', 1) $$)->>'sqlstate',
+  '42501', 'T-020 an anonymous call of a command is refused');
+
+-- T-186: fixed search_path on every security definer function; commands derive the actor from the session.
+select is_empty(
+  $$ select sig from tap.funcs where prosecdef
+       and not exists (select 1 from unnest(coalesce(proconfig, '{}')) c where c like 'search_path=%') $$,
+  'T-186 every security definer function sets a fixed search_path');
+select is_empty(
+  $$ select sig from tap.funcs where nspname = 'public' and prosecdef and prosrc !~ 'auth\.uid\(\)' $$,
+  'T-186 every public security definer function derives the actor from auth.uid()');
+select is_empty(
+  $$ select f.sig from tap.funcs f, pg_proc p, unnest(coalesce(p.proargnames, '{}')) a
+     where p.oid = f.oid and f.nspname = 'public'
+       and a ~* '^p_(actor|user|account|caller|author)(_id)?$' $$,
+  'T-186 no public function takes the actor as a parameter');
+
+select * from finish();
+rollback;

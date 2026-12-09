@@ -1,0 +1,102 @@
+-- Trainer-read fixture (FX-01, FX-02, FX-04; WP-059, WP-036, WP-055..WP-057). Included after `\ir _helpers.psql` by the
+-- trainer and coaching test files, inside their transaction. Not a test file (`supabase test db` runs only `*.sql`).
+-- Trainer T ("Alex") and the four access states of TV-026, one client each:
+--   C1 invitation pending (no relationship); C2 workouts shared, nutrition private; C3 nutrition shared, workouts
+--   private; C4 both shared (the files revoke workouts through consent_change_grant for state 4).
+-- T2 is a trainer with no connection. Each client holds TV-016 (7 Dec "Ramat cu haltera" 30 kg × 8; 8 Dec 30 kg × 10
+-- and 32,5 kg × 8) and an 8 Dec food day of 90 kcal and 375 kJ (AC-F090-07). Synthetic accounts only.
+
+select tap.new_account('7e000000-0000-4000-8000-0000000000a1', 'alex-tr@example.test');
+select tap.new_account('7e000000-0000-4000-8000-0000000000a2', 'other-tr@example.test');
+select tap.new_account('7e000000-0000-4000-8000-0000000000c1', 'c1-tr@example.test');
+select tap.new_account('7e000000-0000-4000-8000-0000000000c2', 'c2-tr@example.test');
+select tap.new_account('7e000000-0000-4000-8000-0000000000c3', 'c3-tr@example.test');
+select tap.new_account('7e000000-0000-4000-8000-0000000000c4', 'c4-tr@example.test');
+update public.identity_profiles set display_name = 'Alex' where id = '7e000000-0000-4000-8000-0000000000a1';
+
+\set t  '''7e000000-0000-4000-8000-0000000000a1'''
+\set t2 '''7e000000-0000-4000-8000-0000000000a2'''
+\set c1 '''7e000000-0000-4000-8000-0000000000c1'''
+\set c2 '''7e000000-0000-4000-8000-0000000000c2'''
+\set c3 '''7e000000-0000-4000-8000-0000000000c3'''
+\set c4 '''7e000000-0000-4000-8000-0000000000c4'''
+\set r2 '''7e7e0000-0000-4000-8000-0000000000c2'''
+\set r3 '''7e7e0000-0000-4000-8000-0000000000c3'''
+\set r4 '''7e7e0000-0000-4000-8000-0000000000c4'''
+
+-- Invitations: C1's pending; C2..C4 accepted, each naming its relationship.
+insert into public.consent_invitations (id, trainer_id, label, token_hash, code_hash, status, accepted_at)
+select ('7e1e0000-0000-4000-8000-0000000000' || k)::uuid, '7e000000-0000-4000-8000-0000000000a1', 'Client ' || k,
+       extensions.digest('7e-token-' || k, 'sha256'), extensions.digest('7e-code-' || k, 'sha256'),
+       case when k = 'c1' then 'pending' else 'accepted' end, case when k = 'c1' then null else now() end
+from unnest(array['c1', 'c2', 'c3', 'c4']) k;
+insert into public.consent_relationships (id, client_id, trainer_id, invitation_id)
+select ('7e7e0000-0000-4000-8000-0000000000' || k)::uuid, ('7e000000-0000-4000-8000-0000000000' || k)::uuid,
+       '7e000000-0000-4000-8000-0000000000a1', ('7e1e0000-0000-4000-8000-0000000000' || k)::uuid
+from unnest(array['c2', 'c3', 'c4']) k;
+insert into public.consent_grant_versions (relationship_id, client_id, trainer_id, category, version, state,
+  changed_by, operation_id)
+select ('7e7e0000-0000-4000-8000-0000000000' || g.k)::uuid, ('7e000000-0000-4000-8000-0000000000' || g.k)::uuid,
+       '7e000000-0000-4000-8000-0000000000a1', g.category, 1, g.state,
+       ('7e000000-0000-4000-8000-0000000000' || g.k)::uuid, gen_random_uuid()
+from (values ('c2', 'workouts', 'shared'), ('c2', 'nutrition', 'not_shared'),
+             ('c3', 'workouts', 'not_shared'), ('c3', 'nutrition', 'shared'),
+             ('c4', 'workouts', 'shared'), ('c4', 'nutrition', 'shared')) g(k, category, state);
+
+-- Journals: TV-016 sessions and the 8 Dec food day for every client.
+insert into public.strength_exercises (id, client_id, name, name_key)
+select ('7e0e0000-0000-4000-8000-0000000000' || k)::uuid, ('7e000000-0000-4000-8000-0000000000' || k)::uuid,
+       'Ramat cu haltera', 'ramat cu haltera'
+from unnest(array['c1', 'c2', 'c3', 'c4']) k;
+insert into public.strength_sessions (id, client_id, session_date, entry_zone, source, revision, created_operation_id)
+select ('7e5' || d || '0000-0000-4000-8000-0000000000' || k)::uuid, ('7e000000-0000-4000-8000-0000000000' || k)::uuid,
+       ('2026-12-0' || d)::date, 'Europe/Bucharest', 'logged', 1, gen_random_uuid()
+from unnest(array['c1', 'c2', 'c3', 'c4']) k cross join unnest(array['7', '8']) d;
+insert into public.strength_sets (id, session_id, client_id, exercise_id, position, load_value, load_unit, reps)
+select gen_random_uuid(), ('7e5' || x.d || '0000-0000-4000-8000-0000000000' || k)::uuid,
+       ('7e000000-0000-4000-8000-0000000000' || k)::uuid, ('7e0e0000-0000-4000-8000-0000000000' || k)::uuid,
+       x.pos, x.load, 'kg', x.reps
+from unnest(array['c1', 'c2', 'c3', 'c4']) k
+cross join (values ('7', 1, 30::numeric, 8), ('8', 1, 30::numeric, 10), ('8', 2, 32.5::numeric, 8)) x(d, pos, load, reps);
+insert into public.food_entries (client_id, route, food_name, label_energy_value, energy_unit, basis, preparation_state,
+  portion_quantity, portion_measure, energy_value, journal_date, entry_zone, created_operation_id, recorded_at)
+select ('7e000000-0000-4000-8000-0000000000' || k)::uuid, 'manual', 'Iaurt natural', 60, 'kcal', 'per_100_g', 'as_sold',
+       150, 'g', 90, '2026-12-08', 'Europe/Bucharest', gen_random_uuid(), '2026-12-08T07:00:00Z'
+from unnest(array['c1', 'c2', 'c3', 'c4']) k;
+insert into public.food_entries (client_id, route, food_name, label_energy_value, energy_unit, basis,
+  whole_portion_confirmed, energy_value, journal_date, entry_zone, created_operation_id, recorded_at)
+select ('7e000000-0000-4000-8000-0000000000' || k)::uuid, 'energy_only', 'Gustare', 375, 'kJ', 'whole_portion', true,
+       375, '2026-12-08', 'Europe/Bucharest', gen_random_uuid(), '2026-12-08T09:00:00Z'
+from unnest(array['c1', 'c2', 'c3', 'c4']) k;
+
+-- Session ids: 7e57… (7 Dec) and 7e58… (8 Dec) of each client.
+create function tap.s(p_client text, p_day int) returns uuid language sql immutable as $$
+  select ('7e5' || p_day || '0000-0000-4000-8000-0000000000' || p_client)::uuid;
+$$;
+create function tap.call(p_sub uuid, p_sql text) returns jsonb language sql as $$
+  select tap.as_role('authenticated', p_sub, p_sql) -> 'value';
+$$;
+-- The reads of the trainer views (C-ST-12, C-ST-13, C-FO-08) as an account calls them.
+create function tap.list(p_sub uuid, p_client uuid) returns jsonb language sql as $$
+  select tap.call(p_sub, format('select public.strength_list_client_sessions(%L::uuid, null, null)', p_client));
+$$;
+create function tap.get(p_sub uuid, p_session uuid) returns jsonb language sql as $$
+  select tap.call(p_sub, format('select public.strength_get_client_session(%L::uuid)', p_session));
+$$;
+create function tap.food(p_sub uuid, p_client uuid) returns jsonb language sql as $$
+  select tap.call(p_sub, format('select public.food_get_client_day(%L::uuid, %L::date)', p_client, '2026-12-08'));
+$$;
+create function tap.publish(p_sub uuid, p_op uuid, p_session uuid, p_reviewed int, p_body text) returns jsonb
+language sql as $$
+  select tap.call(p_sub, format('select public.coaching_publish_note(%L::uuid, %L::uuid, %L::int, %L)',
+    p_op, p_session, p_reviewed, p_body));
+$$;
+create function tap.revoke_workouts(p_client uuid, p_rel uuid) returns jsonb language sql as $$
+  select tap.call(p_client, format(
+    'select public.consent_change_grant(gen_random_uuid(), %L::uuid, ''workouts'', ''not_shared'', 1)', p_rel));
+$$;
+-- Event counts relative to the rows already on the stack (append-only events from earlier local runs).
+create temp table base_events as select event_type, count(*) as n from public.measurement_events group by event_type;
+create function tap.events(p_type text) returns bigint language sql as $$
+  select count(*) - coalesce((select n from base_events where event_type = p_type), 0)
+  from public.measurement_events where event_type = p_type $$;

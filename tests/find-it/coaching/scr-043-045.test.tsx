@@ -1,0 +1,82 @@
+// SCR-043 Preparation note dialog and SCR-045 Client food day (trainer; screens.md; ui-tests.md §3): UIAC-SCR043-01,
+// F-068 E2, UIAC-SCR045-01..03 and T-239 (day part) at 390 and 1280 px (WP-056, WP-036).
+import { screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, test } from 'vitest';
+import { t } from '../../../src/platform/i18n/index.ts';
+import type { Uuid } from '../../../src/shared/ids.ts';
+import type { Instant } from '../../../src/shared/time.ts';
+import { WIDTHS } from '../setup.tsx';
+import { clientRoute, LABEL, renderTrainer, resetCoaching, revoke, trainerWorld } from './coaching-render.tsx';
+
+afterEach(resetCoaching);
+
+describe.each(WIDTHS)('SCR-043 at %i px', (width) => {
+  test('UIAC-SCR043-01 the dialog shows "Doar tu vezi asta." and "Salvează" is aria-disabled while empty', async () => {
+    const world = trainerWorld();
+    const { user } = renderTrainer(world, { route: clientRoute(world), width });
+    await user.click(await screen.findByRole('button', { name: t('prep.pin') }));
+    const dialog = await screen.findByRole('dialog', { name: t('prep.heading') });
+    expect(within(dialog).getByText(t('reminder.private'))).toBeTruthy();
+    const save = within(dialog).getByRole('button', { name: t('action.save') });
+    expect(save.getAttribute('aria-disabled')).toBe('true');
+    await user.type(within(dialog).getByLabelText(t('prep.text')), 'Genunchi stâng sensibil');
+    expect(save.getAttribute('aria-disabled')).not.toBe('true');
+    await user.click(save);
+    const aside = screen.getByRole('complementary', { name: t('prep.heading') });
+    expect(await within(aside).findByText('Genunchi stâng sensibil')).toBeTruthy();
+    // AC-F068-04: no publication event, and the client never reads the cue (the fake answers as the server does).
+    expect(world.coaching.calls.filter((c) => c.name === 'savePreparationNote')).toHaveLength(1);
+  });
+
+  test('F-068 E2 a cue pinned elsewhere meanwhile: the save opens the existing cue for editing, no second cue', async () => {
+    const world = trainerWorld();
+    const { user } = renderTrainer(world, { route: clientRoute(world), width });
+    await user.click(await screen.findByRole('button', { name: t('prep.pin') }));
+    const dialog = await screen.findByRole('dialog', { name: t('prep.heading') });
+    world.coaching.prep.set(world.pair.relationshipId, {
+      relationshipId: world.pair.relationshipId as Uuid,
+      body: 'Cue de pe alt dispozitiv',
+      updatedAt: '2026-12-08T09:00:00.000Z' as Instant,
+      revision: 1,
+      hidden: false,
+    });
+    await user.type(within(dialog).getByLabelText(t('prep.text')), 'Cue nou');
+    await user.click(within(dialog).getByRole('button', { name: t('action.save') }));
+    await waitFor(() =>
+      expect((within(dialog).getByLabelText(t('prep.text')) as HTMLTextAreaElement).value).toBe(
+        'Cue de pe alt dispozitiv',
+      ),
+    );
+    expect(world.coaching.prep.size).toBe(1);
+  });
+});
+
+describe.each(WIDTHS)('SCR-045 at %i px', (width) => {
+  const day = (world: ReturnType<typeof trainerWorld>) => `${clientRoute(world)}/mancare/2026-12-08`;
+
+  test('UIAC-SCR045-01 UIAC-SCR045-03 T-239 two entries in their own rows and units, no total or count', async () => {
+    const world = trainerWorld();
+    renderTrainer(world, { route: day(world), width });
+    expect(await screen.findByRole('heading', { level: 1, name: t('tfood.title', { label: LABEL }) })).toBeTruthy();
+    expect(await screen.findByText('Iaurt natural')).toBeTruthy();
+    expect(screen.getByText('Gustare')).toBeTruthy();
+    expect(screen.getByText(/90 kcal/)).toBeTruthy();
+    expect(screen.getByText(/375 kJ/)).toBeTruthy();
+    const text = document.body.textContent ?? '';
+    expect(text).not.toMatch(/Energie înregistrată|intrări|intrare|Total|total/);
+  });
+
+  test('UIAC-SCR045-02 workouts revoked, nutrition shared: the entries are shown', async () => {
+    const world = trainerWorld();
+    revoke(world, 'workouts');
+    renderTrainer(world, { route: day(world), width });
+    expect(await screen.findByText('Iaurt natural')).toBeTruthy();
+  });
+
+  test('nutrition not shared: the denied state and no entry request', async () => {
+    const world = trainerWorld({ workouts: 'shared', nutrition: 'not_shared' });
+    renderTrainer(world, { route: day(world), width });
+    expect(await screen.findByText(t('error.denied'))).toBeTruthy();
+    expect(world.reads.calls.filter((c) => c.name === 'getClientFoodDay')).toHaveLength(0);
+  });
+});

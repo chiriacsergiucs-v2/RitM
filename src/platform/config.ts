@@ -1,0 +1,13 @@
+// Public build settings (ADR-015, ADR-021). Only values that are safe in the bundle live here: the backend URL and its
+// publishable key (WP-025); no secret is ever a VITE_ variable (T-177 scans src/ and dist/).
+export const config = {
+  /** The path the app is served under, e.g. '/RitM/' (ADR-018). */
+  basePath: import.meta.env.BASE_URL,
+  /** The commit this build was made from (CI sets VITE_BUILD_SHA); shown to the update check (D-428). */
+  buildSha: import.meta.env.VITE_BUILD_SHA ?? 'dev',
+  production: import.meta.env.PROD,
+  /** The backend URL; empty when the build has none (the app then stays signed out and sends nothing). */
+  backendUrl: import.meta.env.VITE_BACKEND_URL ?? '',
+  /** The backend's publishable key (row-level security decides every read and write, ADR-009). */
+  backendKey: import.meta.env.VITE_BACKEND_PUBLISHABLE_KEY ?? '',
+} as const;

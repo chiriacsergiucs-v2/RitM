@@ -1,0 +1,231 @@
+// The one network door (EN-5, ADR-016): the only module that imports the backend SDK or makes a request. It holds the
+// session (ADR-007: persisted on the device, refreshed silently by the SDK), and turns every SDK answer into a value:
+// a transport outcome (`Offline` when the device reports no connection and nothing was sent, `Unconfirmed` when a
+// request was sent and no answer came, D-317), `unauthenticated`, a raised SQLSTATE, or the function's JSON body.
+// No business rule lives here (WP-025 boundaries); authorization is the database's (ADR-009).
+import { createClient, isAuthApiError, type Session as SdkSession, type SupabaseClient } from '@supabase/supabase-js';
+import { config } from '../config.ts';
+import { err, ok, type Result } from '../../shared/result.ts';
+import type { Offline, Transport, Unauthenticated } from '../../shared/errors.ts';
+import type { AccountId } from '../../shared/ids.ts';
+import type { Instant } from '../../shared/time.ts';
+
+/** The signed-in session as the app sees it; the tokens stay inside the SDK (ADR-007). */
+export type BackendSession = { accountId: AccountId; email: string; expiresAt: Instant };
+
+/** Why the auth API refused: a wrong or expired code and an unknown address are one answer (F-001 E1, TH-003). */
+export type AuthRefusal = { kind: 'code_invalid_or_expired' } | { kind: 'rate_limited' } | { kind: 'refused' };
+
+/** The answer to one SQL function call. */
+export type RpcOutcome =
+  { kind: 'answer'; body: unknown } | { kind: 'sql_error'; sqlstate: string } | Unauthenticated | Transport;
+
+/** The SDK's storage key for the session on this device (localStorage, ADR-007). */
+export const SESSION_STORAGE_KEY = 'ritm-auth';
+
+let client: SupabaseClient | null = null;
+
+/** The device's localStorage, named explicitly so the session lives in one known place (relaunch, sign-out). */
+const deviceStorage = {
+  getItem: (key: string): string | null => {
+    try {
+      return globalThis.localStorage?.getItem(key) ?? null;
+    } catch {
+      return null;
+    }
+  },
+  setItem: (key: string, value: string): void => {
+    try {
+      globalThis.localStorage?.setItem(key, value);
+    } catch {
+      // Storage unavailable (private mode quota): the session lasts for this page only.
+    }
+  },
+  removeItem: (key: string): void => {
+    try {
+      globalThis.localStorage?.removeItem(key);
+    } catch {
+      // Nothing was stored.
+    }
+  },
+};
+
+/** True when this build has a backend (VITE_BACKEND_URL and the publishable key); otherwise nothing is ever sent. */
+export function backendConfigured(): boolean {
+  return config.backendUrl !== '' && config.backendKey !== '';
+}
+
+function sdk(): SupabaseClient | null {
+  if (!backendConfigured()) return null;
+  client ??= createClient(config.backendUrl, config.backendKey, {
+    auth: {
+      storageKey: SESSION_STORAGE_KEY,
+      storage: deviceStorage,
+      persistSession: true,
+      autoRefreshToken: true, // session refresh (WP-025): the SDK renews the access token before it expires
+      detectSessionInUrl: false, // the code is typed in the app (ADR-007); a URL never carries a session
+      flowType: 'implicit',
+    },
+  });
+  return client;
+}
+
+const offline = (): boolean => typeof navigator !== 'undefined' && navigator.onLine === false;
+
+function toSession(session: SdkSession | null): BackendSession | null {
+  if (!session) return null;
+  const expires = session.expires_at ? new Date(session.expires_at * 1000).toISOString() : '';
+  return {
+    accountId: session.user.id as AccountId,
+    email: session.user.email ?? '',
+    expiresAt: expires as Instant,
+  };
+}
+
+/** A status-0 or retryable SDK error means the request may have left the device with no answer (D-317). */
+function isTransportFailure(
+  error: { name?: string | undefined; status?: number | undefined } | null | undefined,
+): boolean {
+  return Boolean(
+    error && (error.name === 'AuthRetryableFetchError' || error.status === 0 || error.status === undefined),
+  );
+}
+
+function refusal(error: unknown): AuthRefusal | Transport {
+  if (isAuthApiError(error)) {
+    if (error.status === 429) return { kind: 'rate_limited' };
+    if (error.status >= 500) return { kind: 'unconfirmed' };
+    return { kind: 'code_invalid_or_expired' };
+  }
+  if (isTransportFailure(error as { name?: string; status?: number } | null)) return { kind: 'unconfirmed' };
+  return { kind: 'refused' };
+}
+
+/** C-ID-01 transport: asks the auth API to email a one-time code; the account is created on first sign-in. */
+export async function requestEmailCode(email: string): Promise<Result<void, AuthRefusal | Transport>> {
+  const api = sdk();
+  if (!api || offline()) return err<Offline>({ kind: 'offline' });
+  try {
+    const { error } = await api.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+    return error ? err(refusal(error)) : ok(undefined);
+  } catch {
+    return err({ kind: 'unconfirmed' });
+  }
+}
+
+/** C-ID-02 transport: checks the typed code and starts the session. */
+export async function verifyEmailCode(
+  email: string,
+  code: string,
+): Promise<Result<BackendSession, AuthRefusal | Transport>> {
+  const api = sdk();
+  if (!api || offline()) return err<Offline>({ kind: 'offline' });
+  try {
+    const { data, error } = await api.auth.verifyOtp({ email, token: code, type: 'email' });
+    if (error) return err(refusal(error));
+    const session = toSession(data.session);
+    return session ? ok(session) : err({ kind: 'code_invalid_or_expired' });
+  } catch {
+    return err({ kind: 'unconfirmed' });
+  }
+}
+
+/** The session stored on this device, read without a request (an offline relaunch keeps the account, ADR-010). */
+export function storedSession(): BackendSession | null {
+  try {
+    const raw = globalThis.localStorage?.getItem(SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { user?: { id?: unknown; email?: unknown }; expires_at?: unknown };
+    if (typeof parsed.user?.id !== 'string') return null;
+    const expiresAt = typeof parsed.expires_at === 'number' ? new Date(parsed.expires_at * 1000).toISOString() : '';
+    return {
+      accountId: parsed.user.id as AccountId,
+      email: typeof parsed.user.email === 'string' ? parsed.user.email : '',
+      expiresAt: expiresAt as Instant,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** C-ID-03 transport: the stored session, refreshed silently when its access token has expired. */
+export async function currentSession(): Promise<Result<BackendSession | null, Transport>> {
+  const api = sdk();
+  if (!api) return ok(null);
+  try {
+    const { data, error } = await api.auth.getSession();
+    if (error) return isTransportFailure(error) ? err({ kind: 'unconfirmed' }) : ok(null);
+    return ok(toSession(data.session));
+  } catch {
+    return err({ kind: 'unconfirmed' });
+  }
+}
+
+/**
+ * C-ID-04 transport: removes the session from this device first, then asks the server to revoke it (scope `local`:
+ * this device's session only). Signing out never depends on the network (SCR-002 Offline state).
+ */
+export async function endSession(): Promise<void> {
+  const api = sdk();
+  if (!api) return;
+  try {
+    await api.auth.signOut({ scope: 'local' });
+  } catch {
+    // The SDK removed the local session before sending; a lost revocation request changes nothing on this device.
+  }
+  try {
+    globalThis.localStorage?.removeItem(SESSION_STORAGE_KEY);
+  } catch {
+    // Storage unavailable: nothing was stored.
+  }
+}
+
+/**
+ * Calls `notify` when the session ends without a sign-out from this app (refresh refused, revoked elsewhere) or
+ * starts or changes. Returns the unsubscribe function.
+ */
+export function onSessionChange(notify: (session: BackendSession | null) => void): () => void {
+  const api = sdk();
+  if (!api) return () => undefined;
+  const { data } = api.auth.onAuthStateChange((_event, session) => notify(toSession(session)));
+  return () => data.subscription.unsubscribe();
+}
+
+/** Calls one SQL function in `public` with named arguments (ADR-006: every write is one function call). */
+export async function callFunction(name: string, args: Record<string, unknown>): Promise<RpcOutcome> {
+  const api = sdk();
+  if (!api || offline()) return { kind: 'offline' };
+  try {
+    const { data, error, status } = await api.rpc(name, args);
+    if (!error) return { kind: 'answer', body: data };
+    if (status === 401) return { kind: 'unauthenticated' };
+    if (status === 0 || !error.code) return { kind: 'unconfirmed' };
+    return { kind: 'sql_error', sqlstate: error.code };
+  } catch {
+    return { kind: 'unconfirmed' };
+  }
+}
+
+/** A read of rows the database lets this session see (row-level security decides, ADR-009). */
+export async function query<Row>(
+  table: string,
+  columns: string,
+): Promise<Result<Row[], Unauthenticated | Transport | { kind: 'sql_error'; sqlstate: string }>> {
+  const api = sdk();
+  if (!api || offline()) return err<Offline>({ kind: 'offline' });
+  try {
+    const { data, error, status } = await api.from(table).select(columns);
+    if (!error) return ok((data ?? []) as Row[]);
+    if (status === 401) return err({ kind: 'unauthenticated' });
+    if (status === 0 || !error.code) return err({ kind: 'unconfirmed' });
+    return err({ kind: 'sql_error', sqlstate: error.code });
+  } catch {
+    return err({ kind: 'unconfirmed' });
+  }
+}
+
+/** Tests only: drops the SDK instance so the next call builds a new one (a relaunch). */
+export function resetBackendForTests(): void {
+  client?.auth.stopAutoRefresh().catch(() => undefined);
+  client = null;
+}

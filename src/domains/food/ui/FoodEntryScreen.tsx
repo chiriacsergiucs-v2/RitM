@@ -1,0 +1,253 @@
+// SCR-014 Food entry (F-006, F-017, F-032, F-033; screens.md): one saved entry with every stored input, its energy and
+// its nutrients — "necunoscut" when not entered, never 0 (BR-008) — and the edit, copy, replace and delete actions.
+// Delete keeps the screen in a deleted state with Undo until the client leaves (UI-D26, RV3-004, D-342).
+import { Fragment, useEffect, useState, type ReactElement } from 'react';
+import { t, type MessageKey } from '../../../platform/i18n/index.ts';
+import { newOperationId } from '../../../platform/commands/index.ts';
+import { Button, ConfirmDialog, LoadingState, StatusTag } from '../../../ui-kit/index.ts';
+import type { Decimal } from '../../../shared/decimal.ts';
+import type { Uuid } from '../../../shared/ids.ts';
+import type { FoodEntry } from '../model/types.ts';
+import {
+  BASIS_KEY,
+  commandMessage,
+  decimalText,
+  energyText,
+  entryName,
+  instantText,
+  portionText,
+  PREP_KEY,
+  shortDate,
+  UNIT_KEY,
+  type FoodContext,
+} from './shared.ts';
+import './food.css';
+
+export interface FoodEntryScreenProps extends FoodContext {
+  entryId: Uuid;
+  /** The actions of the enabled features (copy F-032, replace F-033). */
+  canCopy: boolean;
+  canReplace: boolean;
+}
+
+/** CMP-107 NutrientList: null is "necunoscut" (BR-008). Values are grams per label basis as the client entered them. */
+export function NutrientList(props: { protein: Decimal | null; fat: Decimal | null; carbs: Decimal | null }) {
+  const rows: ReadonlyArray<[MessageKey, Decimal | null]> = [
+    ['nutrient.protein', props.protein],
+    ['nutrient.fat', props.fat],
+    ['nutrient.carbs', props.carbs],
+  ];
+  return (
+    <dl className="food__details">
+      {rows.map(([key, value]) => (
+        <Fragment key={key}>
+          <dt>{t(key)}</dt>
+          <dd>{value === null ? t('nutrient.unknown') : `${decimalText(value)} ${t('food.measure.g')}`}</dd>
+        </Fragment>
+      ))}
+    </dl>
+  );
+}
+
+const ROUTE_KEY: Record<FoodEntry['route'], MessageKey> = {
+  manual: 'food.route.label',
+  copy: 'food.route.copy',
+  energy_only: 'food.entry.energyOnly',
+};
+
+/** CMP-106 FoodEntryDetails. */
+function FoodEntryDetails({
+  entry,
+  copiedFrom,
+  ctx,
+}: {
+  entry: FoodEntry;
+  copiedFrom: FoodEntry | null;
+  ctx: FoodContext;
+}) {
+  const label =
+    entry.basis === 'whole_portion'
+      ? `${decimalText(entry.labelEnergyValue)} ${t(UNIT_KEY[entry.energyUnit])}`
+      : `${decimalText(entry.labelEnergyValue)} ${t(UNIT_KEY[entry.energyUnit])} ${t(BASIS_KEY[entry.basis])}`;
+  const portion = portionText(entry);
+  return (
+    <dl className="food__details">
+      <dt>{t('food.detail.labelValue')}</dt>
+      <dd>{label}</dd>
+      {entry.preparationState ? (
+        <>
+          <dt>{t('food.detail.state')}</dt>
+          <dd>{t(PREP_KEY[entry.preparationState])}</dd>
+        </>
+      ) : null}
+      {portion ? (
+        <>
+          <dt>{t('food.detail.portion')}</dt>
+          <dd>{portion}</dd>
+        </>
+      ) : null}
+      <dt>{t('food.form.date')}</dt>
+      <dd>{shortDate(entry.journalDate)}</dd>
+      <dt>{t('food.detail.savedAt')}</dt>
+      <dd>{instantText(entry.recordedAt, entry.entryZone)}</dd>
+      <dt>{t('food.detail.route')}</dt>
+      <dd>{t(ROUTE_KEY[entry.route])}</dd>
+      {copiedFrom ? (
+        <>
+          <dt>{t('food.detail.copiedFrom')}</dt>
+          <dd>
+            <a className="link" href={ctx.nav.href(ctx.nav.entry(copiedFrom.id))}>
+              {shortDate(copiedFrom.journalDate)}
+            </a>
+          </dd>
+        </>
+      ) : null}
+    </dl>
+  );
+}
+
+type Load = { kind: 'loading' } | { kind: 'ready'; entry: FoodEntry } | { kind: 'missing' } | { kind: 'offline' };
+
+export function FoodEntryScreen(props: FoodEntryScreenProps): ReactElement {
+  const { data, accountId, nav, entryId, today, online } = props;
+  const [load, setLoad] = useState<Load>({ kind: 'loading' });
+  const [copiedFrom, setCopiedFrom] = useState<FoodEntry | null>(null);
+  const [confirm, setConfirm] = useState(false);
+  const [message, setMessage] = useState<MessageKey | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    void data.getFoodEntry({ entryId }).then(async (found) => {
+      if (!live) return;
+      if (!found.ok) {
+        setLoad(found.error.kind === 'offline' ? { kind: 'offline' } : { kind: 'missing' });
+        return;
+      }
+      setLoad({ kind: 'ready', entry: found.value });
+      // "Copiat din" only while the source is there (Partial state: a deleted source hides the row).
+      const sourceId = found.value.copiedFrom;
+      if (sourceId) {
+        const source = await data.getFoodEntry({ entryId: sourceId });
+        if (live && source.ok && source.value.deletedAt === null) setCopiedFrom(source.value);
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, [data, entryId]);
+
+  const entry = load.kind === 'ready' ? load.entry : null;
+  const title = entry ? entryName(entry) : t('food.detail.missing');
+  useEffect(() => {
+    document.title = `${title} · ${t('shell.wordmark')}`;
+  }, [title]);
+
+  const write = async (deleted: boolean) => {
+    if (!entry) return;
+    setMessage(null);
+    if (!online) {
+      setMessage('error.offlineWrite');
+      return;
+    }
+    const opts = { operationId: newOperationId(), accountId };
+    const input = { entryId: entry.id, baseRevision: entry.revision };
+    const result = deleted ? await data.deleteFoodEntry(input, opts) : await data.undoDeleteFoodEntry(input, opts);
+    if (result.ok) setLoad({ kind: 'ready', entry: result.value });
+    else setMessage(commandMessage(result.error));
+  };
+
+  const parent = nav.day(entry?.journalDate ?? today);
+  const backButton = (
+    <button type="button" className="btn btn--text back" onClick={() => nav.back(parent)}>
+      <span className="btn__label">{t('action.back')}</span>
+    </button>
+  );
+
+  if (load.kind === 'loading') {
+    return (
+      <div className="screen food">
+        {backButton}
+        <LoadingState rows={4} />
+      </div>
+    );
+  }
+  if (!entry) {
+    return (
+      <div className="screen food">
+        {backButton}
+        <h1 tabIndex={-1} className="screen__title">
+          {t(load.kind === 'offline' ? 'food.day.offlineNotLoaded' : 'food.detail.missing')}
+        </h1>
+        <a className="link" href={nav.href(nav.day(today))}>
+          {t('food.day.title')}
+        </a>
+      </div>
+    );
+  }
+
+  const deleted = entry.deletedAt !== null;
+  return (
+    <div className="screen food">
+      {backButton}
+      <h1 tabIndex={-1} className="screen__title">
+        {title}
+      </h1>
+      <p className="food__row">
+        <span className="food__energy">{energyText(entry.energyValue, entry.energyUnit)}</span>
+        {entry.route === 'energy_only' ? <StatusTag tone="neutral" text={t('food.entry.energyOnly')} /> : null}
+      </p>
+      {deleted ? (
+        <div role="status">
+          <p>{t('food.detail.deleted')}</p>
+          <div className="food__actions">
+            <Button variant="secondary" onPress={() => void write(false)}>
+              {t('action.undoDelete')}
+            </Button>
+            <a className="link" href={nav.href(nav.day(entry.journalDate))}>
+              {t('food.detail.goToDay', { date: shortDate(entry.journalDate) })}
+            </a>
+          </div>
+        </div>
+      ) : null}
+      <FoodEntryDetails entry={entry} copiedFrom={copiedFrom} ctx={props} />
+      <NutrientList protein={entry.proteinPerBasis} fat={entry.fatPerBasis} carbs={entry.carbohydratePerBasis} />
+      {message ? (
+        <p role="alert" className="field__error">
+          {t(message)}
+        </p>
+      ) : null}
+      {deleted ? null : (
+        <div className="food__actions">
+          <a className="btn btn--secondary" href={nav.href(nav.edit(entry.id))}>
+            <span className="btn__label">{t('action.edit')}</span>
+          </a>
+          {props.canCopy ? (
+            <a className="btn btn--secondary" href={nav.href(nav.add({ copy: entry.id }))}>
+              <span className="btn__label">{t('food.entry.copy')}</span>
+            </a>
+          ) : null}
+          <Button variant="danger" onPress={() => (online ? setConfirm(true) : setMessage('error.offlineWrite'))}>
+            {t('action.delete')}
+          </Button>
+          {props.canReplace && entry.route === 'energy_only' ? (
+            <a className="btn btn--secondary" href={nav.href(nav.add({ replace: entry.id, date: entry.journalDate }))}>
+              <span className="btn__label">{t('food.detail.replace')}</span>
+            </a>
+          ) : null}
+        </div>
+      )}
+      <ConfirmDialog
+        open={confirm}
+        title={t('food.delete.title')}
+        confirmLabel={t('action.delete')}
+        cancelLabel={t('action.cancel')}
+        tone="danger"
+        onConfirm={() => {
+          setConfirm(false);
+          void write(true);
+        }}
+        onCancel={() => setConfirm(false)}
+      />
+    </div>
+  );
+}

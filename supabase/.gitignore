@@ -1,0 +1,4 @@
+# Local state written by the provider CLI; never committed.
+.branches
+.temp
+.env

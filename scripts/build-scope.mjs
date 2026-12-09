@@ -4,7 +4,7 @@
 // Usage: node scripts/build-scope.mjs [--check]
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { resolveScope } from '../src/scope/resolver.mjs';
+import { resolveScope } from './scope/resolver.mjs';
 
 const read = (p) => readFileSync(p, 'utf8');
 const sha = (p) => createHash('sha256').update(read(p)).digest('hex');
@@ -30,7 +30,9 @@ if (r.cycles.length) fail.push(`cycles: ${JSON.stringify(r.cycles)}`);
 if (r.issues.length) fail.push(`issues: ${JSON.stringify(r.issues)}`);
 if (!r.releasable) fail.push('closure is not releasable');
 if (r.added.length && !selection.acceptAddedPrerequisites)
-  fail.push(`closure adds unselected prerequisites (must be approved, APF: no silent additions): ${r.added.join(', ')}`);
+  fail.push(
+    `closure adds unselected prerequisites (must be approved, APF: no silent additions): ${r.added.join(', ')}`,
+  );
 if (fail.length) {
   console.error(`scope: ${fail.join('; ')}`);
   process.exit(1);
@@ -42,8 +44,7 @@ const wpIn = wps.filter((p) => !p.featureIds.length || p.featureIds.some((id) =>
 const wpOut = wps.filter((p) => !wpIn.includes(p)).map((p) => p.id);
 const wpInIds = new Set(wpIn.map((p) => p.id));
 for (const p of wpIn)
-  for (const d of p.dependsOn)
-    if (!wpInIds.has(d)) fail.push(`${p.id} depends on out-of-scope ${d}`);
+  for (const d of p.dependsOn) if (!wpInIds.has(d)) fail.push(`${p.id} depends on out-of-scope ${d}`);
 
 // Topological order by phase, then id (Kahn).
 const indeg = Object.fromEntries(wpIn.map((p) => [p.id, p.dependsOn.filter((d) => wpInIds.has(d)).length]));

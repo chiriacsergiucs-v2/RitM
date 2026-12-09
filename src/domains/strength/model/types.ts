@@ -1,0 +1,95 @@
+// strength types (contracts.md §2.5; F-007, F-008, F-018, F-019, F-045, F-048, F-051, F-056). Decimals are canonical
+// strings (D-408); dates are civil dates (D-307); ids are device-generated UUIDs (D-401).
+import type { CommonCommandError, Invalid, NotFound, StaleRevision } from '../../../shared/errors.ts';
+import type { AccountId, OperationId, Uuid } from '../../../shared/ids.ts';
+import type { Decimal } from '../../../shared/decimal.ts';
+import type { CivilDate, IanaZone, Instant } from '../../../shared/time.ts';
+
+export type LoadUnit = 'kg' | 'lb';
+export const LOAD_UNITS: ReadonlyArray<LoadUnit> = ['kg', 'lb'];
+
+export type Exercise = { id: Uuid; name: string; revision: number };
+export type SetInput = {
+  id: Uuid;
+  exerciseId: Uuid;
+  position: number;
+  loadValue: Decimal;
+  loadUnit: LoadUnit;
+  reps: number;
+};
+export type PerformedSet = SetInput & { exerciseName: string; excludedFromComparison: boolean };
+export type WorkoutSession = {
+  id: Uuid;
+  clientId: AccountId;
+  sessionDate: CivilDate;
+  source: 'logged' | 'imported';
+  confirmedAt: Instant;
+  revision: number;
+  deletedAt: Instant | null;
+  sets: PerformedSet[];
+};
+export type DraftSet = SetInput & { exerciseName: string; savedAt: Instant };
+export type RestTimerRun = { exerciseId: Uuid; startedAt: Instant; durationSeconds: number };
+export type WorkoutDraft = {
+  accountId: AccountId;
+  schemaVersion: 1;
+  sessionId: Uuid;
+  sessionDate: CivilDate;
+  entryZone: IanaZone;
+  startedAt: Instant;
+  status: 'in_progress' | 'unconfirmed';
+  finishOperationId: OperationId | null;
+  sets: DraftSet[];
+  restTimerRun: RestTimerRun | null;
+};
+export type SetField = 'loadValue' | 'loadUnit' | 'reps' | 'exerciseId' | 'sets' | 'sessionDate' | 'name';
+/** D-426: the session id is confirmed under another operation id. */
+export type AlreadyConfirmed = { kind: 'already_confirmed'; sessionId: Uuid; revision: number };
+export type StrengthError =
+  Invalid<SetField | 'baseRevision'> | NotFound | StaleRevision<WorkoutSession> | AlreadyConfirmed | CommonCommandError;
+export type DraftError =
+  | { kind: 'session_active'; draft: WorkoutDraft }
+  | { kind: 'unreadable'; raw: unknown }
+  | { kind: 'storage_unavailable' };
+export type ResumePrefill = {
+  loadValue: Decimal;
+  loadUnit: LoadUnit;
+  reps: number;
+  from: { kind: 'this_session' } | { kind: 'previous_session'; sessionDate: CivilDate };
+} | null;
+/** Part (b) of BR-016 as the server answers it (C-ST-11, `strength_resume_set`). */
+export type ResumeSource = {
+  sessionId: Uuid;
+  sessionDate: CivilDate;
+  loadValue: Decimal;
+  loadUnit: LoadUnit;
+  reps: number;
+};
+export type RestTimer = { exerciseId: Uuid; enabled: boolean; durationSeconds: number | null; revision: number };
+export type PlatePair = { mass: Decimal; pairs: number };
+export type Equipment = {
+  unit: LoadUnit;
+  barMass: Decimal;
+  collarsCounted: boolean;
+  collarMass: Decimal | null;
+  platePairs: PlatePair[];
+  revision: number;
+};
+export type PlateResult =
+  | { kind: 'plates'; perSide: { mass: Decimal; count: number }[] }
+  | { kind: 'bar_only' }
+  | { kind: 'cannot_be_assembled'; below: Decimal | null; above: Decimal | null }
+  | { kind: 'below_bar' };
+export type PlateError = Invalid<'unit' | 'barMass' | 'collarMass' | 'platePairs' | 'target'>;
+export type Reminder = { exerciseId: Uuid; body: string; revision: number; deletedAt: Instant | null };
+export type CalendarDay = { date: CivilDate; sessionCount: number };
+/** One CSV row (C-TR-07, BR-037): the original load string and unit. */
+export type ExportRow = {
+  sessionId: Uuid;
+  workoutDate: CivilDate;
+  exercise: string;
+  setOrder: number;
+  load: Decimal;
+  unit: LoadUnit;
+  reps: number;
+};

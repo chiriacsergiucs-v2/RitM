@@ -1,0 +1,44 @@
+// T-201 (QG-18, ADR-015): features not enabled in src/app/features.ts are absent from the build; route chunk sizes are
+// reported (report only: no size budget until FLOW 13 measures a baseline).
+import { describe, expect, test } from 'vitest';
+import { ELIGIBLE_FEATURES, ENABLED_FEATURES, type FeatureId } from '../../src/app/features.ts';
+import { buildApp, scripts } from './build.ts';
+
+// Code that exists today behind a feature constant, and a string only that code carries (navigation.md §1).
+const MARKERS: Partial<Record<FeatureId, string>> = {
+  'F-017': '/mancare',
+  'F-018': '/antrenamente',
+  'F-020': '/conexiuni',
+};
+
+describe('T-201 disabled features are absent from the bundle', () => {
+  test('T-201 this build enables exactly the FLOW 10 selection, and every disabled feature leaves no marker', async () => {
+    expect([...ENABLED_FEATURES].sort()).toEqual([...ELIGIBLE_FEATURES].sort());
+    const js = scripts(await buildApp());
+    for (const [id, marker] of Object.entries(MARKERS)) {
+      expect(js.includes(marker), `${id} enabled: ${marker} present`).toBe(ENABLED_FEATURES.includes(id as FeatureId));
+    }
+  });
+
+  test('T-201 a build with F-020 disabled carries no F-020 code while the rest stays', async () => {
+    const js = scripts(await buildApp({ disable: ['F-020'] }));
+    expect(js).not.toContain('/conexiuni');
+    expect(js).toContain('/mancare');
+    expect(js).toContain('/jurnal');
+  });
+
+  test('T-201 a build with every navigation feature disabled carries none of their paths', async () => {
+    // F-014, F-032 and F-033 mount food routes under /mancare too (navigation.md §3 RT-08, RT-09, RT-11; WP-031..035).
+    const js = scripts(await buildApp({ disable: ['F-014', 'F-017', 'F-018', 'F-020', 'F-032', 'F-033'] }));
+    for (const marker of Object.values(MARKERS)) expect(js).not.toContain(marker);
+  });
+
+  test('T-201 chunk sizes are reported (no budget, QG-18)', async () => {
+    const built = await buildApp();
+    const sizes = Object.entries(built.files)
+      .filter(([name]) => name.startsWith('assets/'))
+      .map(([name, text]) => ({ name, bytes: Buffer.byteLength(text) }));
+    expect(sizes.length).toBeGreaterThan(0);
+    expect(sizes.every((s) => s.bytes > 0)).toBe(true);
+  });
+});

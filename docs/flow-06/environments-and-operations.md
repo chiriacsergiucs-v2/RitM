@@ -43,7 +43,7 @@ Notes:
 | Service key | Secret | Local only | Not present | Backend secret store **[owner]** | Backend secret store **[owner]** | Never in GitHub unless a job needs it; none is designed to |
 | Database connection for migrations | Secret | Local | Local | GitHub environment `staging` secret **[owner]** | GitHub environment `production` secret **[owner]** | GitHub environments |
 | SMTP credentials | Secret | — | — | Backend auth settings **[owner]** | Backend auth settings **[owner]** | Provider |
-| Auth settings: code lifetime, attempt limits, session length (OPEN-404, which replaced OPEN-313) | Provider configuration | `supabase/config.toml` | Same | Applied by migration job or dashboard **[owner]** | Same | Versioned file; dashboard drift checked manually (§7) |
+| Auth settings: code lifetime, attempt limits, session length (D-439, D-440; OPEN-404, which replaced OPEN-313, closed by WP-003) | Provider configuration | `supabase/config.toml` | Same | Applied by migration job or dashboard **[owner]** | Same | Versioned file; dashboard drift checked manually (§7) |
 | Custom domain, CSP origin list | Build setting | — | — | **[owner]** (OD-3) | **[owner]** (OD-3) | Repository |
 | Smoke-test mailbox address and read credential (T-211, T-215) | Secret | — (mail catcher) | — (mail catcher) | GitHub environment `staging` secret **[owner]** (OA-08) | GitHub environment `production` secret **[owner]** (OA-08) | GitHub environments; the mailbox provider may be a processor (LEG-05) |
 

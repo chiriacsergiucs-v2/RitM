@@ -10,8 +10,19 @@ if (!existsSync(file)) {
   process.exit(0);
 }
 const features = JSON.parse(readFileSync(file, 'utf8'));
-const W = { value: 0.25, setup: 0.2, standalone: 0.15, independence: 0.1, feasibility: 0.1, reliability: 0.1, opsBurden: 0.05, extensibility: 0.05 };
-const method = existsSync('docs/flow-02/eligibility-method.md') ? readFileSync('docs/flow-02/eligibility-method.md', 'utf8') : '';
+const W = {
+  value: 0.25,
+  setup: 0.2,
+  standalone: 0.15,
+  independence: 0.1,
+  feasibility: 0.1,
+  reliability: 0.1,
+  opsBurden: 0.05,
+  extensibility: 0.05,
+};
+const method = existsSync('docs/flow-02/eligibility-method.md')
+  ? readFileSync('docs/flow-02/eligibility-method.md', 'utf8')
+  : '';
 const CLASSES = ['foundational', 'v1-standalone', 'v1-prereq', 'conditional', 'deferred', 'blocked'];
 const ids = new Set();
 
@@ -22,7 +33,8 @@ for (const f of features) {
   if (!CLASSES.includes(f.classification)) errors.push(`${f.id}: bad classification ${f.classification}`);
   if (!f.sources?.length) errors.push(`${f.id}: no sources`);
   if (!f.classificationReason) errors.push(`${f.id}: no classification reason`);
-  let sum = 0, cov = 0;
+  let sum = 0,
+    cov = 0;
   for (const [k, w] of Object.entries(W)) {
     const r = f.scores?.[k];
     if (r === null || r === undefined) continue;
@@ -36,9 +48,11 @@ for (const f of features) {
   if (expected === null ? f.weightedScore !== null : Math.abs((f.weightedScore ?? -999) - expected) > 0.05)
     errors.push(`${f.id}: weightedScore ${f.weightedScore} ≠ ${expected}`);
 }
-if (/recalibrat/i.test(method) && /weights? (changed|adjusted) to/i.test(method)) errors.push('method says weights changed: update W in check-features.mjs');
+if (/recalibrat/i.test(method) && /weights? (changed|adjusted) to/i.test(method))
+  errors.push('method says weights changed: update W in check-features.mjs');
 
-for (const f of features) for (const d of f.dependsOn ?? []) if (!ids.has(d)) errors.push(`${f.id}: unknown dependency ${d}`);
+for (const f of features)
+  for (const d of f.dependsOn ?? []) if (!ids.has(d)) errors.push(`${f.id}: unknown dependency ${d}`);
 
 // Cycle detection (DFS, three colours).
 const byId = Object.fromEntries(features.map((f) => [f.id, f]));
@@ -53,11 +67,13 @@ const visit = (id, path) => {
 for (const f of features) visit(f.id, []);
 
 // Register totals agree with the JSON.
-const reg = existsSync('docs/flow-02/feature-register.md') ? readFileSync('docs/flow-02/feature-register.md', 'utf8') : '';
+const reg = existsSync('docs/flow-02/feature-register.md')
+  ? readFileSync('docs/flow-02/feature-register.md', 'utf8')
+  : '';
 if (!reg) errors.push('missing feature-register.md');
 for (const c of CLASSES) {
   const n = features.filter((f) => f.classification === c).length;
-  const m = reg.match(new RegExp(`^\\|\\s*\`?${c}\`?\\s*\\|\\s*(\\d+)\\s*\\|\\s*$`, "m"));
+  const m = reg.match(new RegExp(`^\\|\\s*\`?${c}\`?\\s*\\|\\s*(\\d+)\\s*\\|\\s*$`, 'm'));
   if (!m) errors.push(`register has no totals row for ${c}`);
   else if (Number(m[1]) !== n) errors.push(`register total for ${c} = ${m[1]}, JSON = ${n}`);
 }
