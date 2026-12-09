@@ -4,7 +4,7 @@
 // data stays in memory, ADR-011); the device draft is kept (F-001 E2).
 import { useEffect, useState, type ReactElement } from 'react';
 import { t, type MessageKey } from '../../../platform/i18n/index.ts';
-import { Button } from '../../../ui-kit/index.ts';
+import { Button, ConfirmDialog } from '../../../ui-kit/index.ts';
 import type { IdentityData } from '../data/index.ts';
 import { AccountPanel } from './AccountPanel.tsx';
 
@@ -15,9 +15,16 @@ export interface AccountScreenProps {
   links: ReadonlyArray<{ to: string; labelKey: MessageKey }>;
   /** Ends the session (C-ID-04) and leaves the screen; owned by the shell, which holds the session state. */
   onSignOut(): Promise<void>;
+  /**
+   * Asked at the press of "Ieși din cont": true when a workout draft of this account is on the device, which first
+   * shows `account.signOutDraft` (UIAC-SCR002-02). The shell answers it from the strength draft read (C-ST-25).
+   */
+  draftOnDevice?: () => Promise<boolean>;
 }
 
-export function AccountScreen({ identity, sessionEmail, links, onSignOut }: AccountScreenProps): ReactElement {
+export function AccountScreen(props: AccountScreenProps): ReactElement {
+  const { identity, sessionEmail, links, onSignOut, draftOnDevice } = props;
+  const [warn, setWarn] = useState(false);
   const [email, setEmail] = useState<string | null>(sessionEmail || null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -55,7 +62,30 @@ export function AccountScreen({ identity, sessionEmail, links, onSignOut }: Acco
           </Button>
         </div>
       ) : null}
-      <AccountPanel email={email} links={links} onSignOut={() => void onSignOut()} />
+      <AccountPanel
+        email={email}
+        links={links}
+        onSignOut={() =>
+          void (async () => {
+            // The draft is kept either way (F-001 E2); the warning only says so.
+            if (draftOnDevice && (await draftOnDevice())) setWarn(true);
+            else await onSignOut();
+          })()
+        }
+      />
+      <ConfirmDialog
+        open={warn}
+        title={t('account.signOut')}
+        body={t('account.signOutDraft')}
+        confirmLabel={t('account.signOut')}
+        cancelLabel={t('action.cancel')}
+        tone="neutral"
+        onConfirm={() => {
+          setWarn(false);
+          void onSignOut();
+        }}
+        onCancel={() => setWarn(false)}
+      />
     </div>
   );
 }

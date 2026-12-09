@@ -13,6 +13,7 @@ import type { Instant } from '../../src/shared/time.ts';
 import { fakeConsent } from './fakes/consent.ts';
 import { fakeFood } from './fakes/food.ts';
 import { fakeIdentity } from './fakes/identity.ts';
+import { fakeStrength } from './fakes/strength.ts';
 
 export const WIDTHS = [390, 1280] as const;
 export type Width = (typeof WIDTHS)[number];
@@ -52,6 +53,9 @@ export function renderApp(options: RenderAppOptions = {}): RenderResult & { user
     identity: options.data?.identity ?? fakeIdentity(),
     food: options.data?.food ?? fakeFood(),
     consent: options.data?.consent ?? fakeConsent(),
+    strength: options.data?.strength ?? fakeStrength(),
+    ...(options.data?.zone ? { zone: options.data.zone } : {}),
+    ...(options.data?.saveFile ? { saveFile: options.data.saveFile } : {}),
     resendPending: options.data?.resendPending ?? (async () => undefined),
   };
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });

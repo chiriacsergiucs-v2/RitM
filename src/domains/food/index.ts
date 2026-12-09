@@ -27,6 +27,7 @@ export { foodData, type FoodData, type FoodDay } from './data/index.ts';
 export {
   EnergyOnlyScreen,
   FoodDayScreen,
+  FoodDaySummary,
   FoodEntryScreen,
   LabelEntryScreen,
   type FoodContext,

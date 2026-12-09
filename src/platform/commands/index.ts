@@ -23,7 +23,17 @@ export type CommandName =
   | 'consent_reissue_invitation'
   | 'consent_cancel_invitation'
   | 'consent_accept_invitation'
-  | 'consent_change_grant';
+  | 'consent_change_grant'
+  // strength (WP-040..WP-048)
+  | 'strength_create_exercise'
+  | 'strength_rename_exercise'
+  | 'strength_finish_session'
+  | 'strength_revise_session'
+  | 'strength_set_session_deleted'
+  | 'strength_set_rest_timer'
+  | 'strength_save_equipment'
+  | 'strength_save_reminder'
+  | 'strength_set_reminder_deleted';
 
 /** The transport the command layer uses; production is the backend door, tests pass a fake (M-net). */
 export type Send = (name: string, args: Record<string, unknown>) => Promise<RpcOutcome>;

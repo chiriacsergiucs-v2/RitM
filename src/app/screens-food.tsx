@@ -27,7 +27,7 @@ function deviceZone(): IanaZone {
 }
 
 /** The services and links every food screen needs; null until the account is known (the guard waits for it). */
-function useFoodContext(): FoodContext | null {
+export function useFoodContext(): FoodContext | null {
   const { account, data, now } = useServices();
   const { navigate } = useRouter();
   const online = useOnlineStatus();
