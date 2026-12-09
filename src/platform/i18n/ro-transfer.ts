@@ -1,0 +1,103 @@
+// Romanian keys of the import wizard SCR-050..SCR-054 and the import offer on SCR-020 (FLOW 12 wave B; WP-060,
+// WP-063, WP-064). Kept in its own table so domain work does not collide; merged into `ro`. Texts are the FLOW 05 copy
+// register (docs/flow-05/screens.md › Copy register, all "proposed copy"). A key marked "proposed here" is not in the
+// register and is listed for the copy review (docs/gaps.md G-072). Plural texts hold the one, few and other forms
+// separated by ` | ` (RV3-012).
+export const roTransfer = {
+  'workouts.importOffer': 'Ai antrenamentele într-o foaie de calcul? Importă-le (CSV)',
+  'workouts.importDismiss': 'Nu acum',
+
+  'import.title': 'Import din foaie de calcul (CSV)',
+  'import.step': 'Pasul {n} din 5',
+  /** proposed here: the step names of the ordered step list (screens.md › Import wizard, shared parts). */
+  'import.stepName.1': 'Fișier și format',
+  'import.stepName.2': 'Coloane',
+  'import.stepName.3': 'Exerciții',
+  'import.stepName.4': 'Previzualizare',
+  'import.stepName.5': 'Rezultat',
+  'import.cancel': 'Anulează importul',
+  'import.cancel.title': 'Anulezi importul? Nu s-a salvat nimic.',
+  /** proposed here: the safe button of the cancel confirmation. */
+  'import.cancel.keep': 'Continuă importul',
+
+  'import.chooseFile': 'Alege fișierul CSV',
+  'import.localNote': 'Fișierul este citit pe acest dispozitiv. Nimic nu se salvează până nu apeși „Importă”.',
+  'import.unreadable': 'Acest fișier nu poate fi citit ca CSV.',
+  'import.delimiter': 'Separator de coloane',
+  'import.delimiter.comma': 'virgulă',
+  'import.delimiter.semicolon': 'punct și virgulă',
+  'import.delimiter.tab': 'tab',
+  'import.dateOrder': 'Ordinea datei',
+  'import.date.dmy': 'zi-lună-an',
+  'import.date.mdy': 'lună-zi-an',
+  'import.date.ymd': 'an-lună-zi',
+  'import.decimal': 'Separator zecimal',
+  'import.decimal.point': 'punct, 37.5',
+  'import.decimal.comma': 'virgulă, 37,5',
+  'import.rawRows': 'Primele rânduri, așa cum sunt în fișier',
+  'import.formatHint': 'Confirmă fiecare alegere separat.',
+  'import.columnN': 'Coloana {n}',
+
+  'import.mapTitle': 'Ce conține fiecare coloană',
+  'import.field.date': 'Data',
+  'import.field.exercise': 'Exercițiul',
+  'import.field.load': 'Greutatea',
+  'import.field.unit': 'Unitatea',
+  'import.field.reps': 'Repetările',
+  'import.field.order': 'Ordinea setului (opțional)',
+  'import.field.session': 'Sesiunea (opțional)',
+  'import.chooseColumn': 'Alege coloana',
+  'import.unitFromColumn': 'dintr-o coloană',
+  'import.unitFixed': 'aceeași pentru toate rândurile',
+  'import.sample': 'Exemplu: {value}',
+  'import.requiredMissing': 'Alege coloanele obligatorii: {fields}.',
+
+  'import.exTitle': 'Leagă fiecare denumire din fișier de un exercițiu',
+  'import.exSuggested': 'Potrivire exactă: {name}',
+  'import.exChoose': 'Alege un exercițiu',
+  'import.exCreate': 'Exercițiu nou „{label}”',
+  'import.exLeave': 'Lasă nelegat',
+  'import.exUnlinkedNote': 'Rândurile cu denumiri nelegate nu se importă.',
+  'import.exRows': '{n} rând | {n} rânduri | {n} de rânduri',
+  'import.exNone': 'Coloana exercițiului este goală.',
+  /** proposed here: the chosen existing exercise of a label (SCR-052). */
+  'import.exLinked': 'Legat de: {name}',
+
+  'import.previewTitle': 'Previzualizare',
+  'import.counts': 'Gata: {ready} · De confirmat: {confirm} · Duplicate: {dup} · Posibile duplicate: {possible}',
+  'import.status.ready': 'Gata',
+  'import.status.confirm': 'De confirmat',
+  'import.status.duplicate': 'Duplicat',
+  'import.status.possible': 'Posibil duplicat',
+  /** proposed here: the status of a row whose label is left unlinked (BR-040). */
+  'import.status.unresolved': 'Exercițiu nelegat',
+  /** proposed here: the preview's status filter. */
+  'import.filter': 'Arată',
+  'import.filter.all': 'Toate',
+  /** proposed here: the row column header, the row dialog title and the row number cell. */
+  'import.rowHeader': 'Rând',
+  'import.status': 'Stare',
+  'import.row': 'Rândul {n}',
+  'import.original': 'Celule originale',
+  'import.interpreted': 'Interpretare',
+  'import.importAnyway': 'Importă oricum',
+  'import.leave': 'Lasă deoparte',
+  'import.confirmRow': 'Confirmă rândul',
+  /** proposed here: the row dialog's date error. */
+  'import.dateRequired': 'Alege o dată validă.',
+  'import.importN': 'Importă {n} rând | Importă {n} rânduri | Importă {n} de rânduri',
+  'import.nothingReady': 'Niciun rând gata de import.',
+  'import.needsOnline': 'Previzualizarea și importul au nevoie de conexiune.',
+  'import.importing': 'Se importă…',
+  'import.unconfirmed': 'Importul nu este confirmat încă.',
+  /** proposed here: a definitive server refusal (SM-5 row 20: nothing stored). */
+  'import.rejected': 'Serverul nu a acceptat importul. Nu s-a salvat nimic.',
+
+  'import.doneTitle': 'Import încheiat',
+  'import.doneSummary': 'Seturi importate: {sets} · Antrenamente: {sessions}',
+  'import.sessions': '{n} antrenament | {n} antrenamente | {n} de antrenamente',
+  'import.notImported': 'Rânduri neimportate: {n}',
+  'import.dupSkipped': 'Duplicate sărite: {n}',
+  'import.unlinkedLabels': 'Denumiri nelegate: {labels}',
+  'import.seeWorkouts': 'Vezi antrenamentele',
+} as const satisfies Record<string, string>;

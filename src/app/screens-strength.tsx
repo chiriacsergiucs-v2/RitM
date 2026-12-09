@@ -55,6 +55,7 @@ function useStrengthContext(): StrengthContext | null {
         session: (id) => `${BASE}/sesiune/${id}`,
         calendar: __FEATURE_F_045__ ? (month?: CivilMonth) => `${BASE}/calendar${month ? `/${month}` : ''}` : null,
         exportPath: __FEATURE_F_060__ ? '/cont/export' : null,
+        importPath: __FEATURE_F_023__ ? '/cont/import' : null,
         href,
         go: navigate,
       },

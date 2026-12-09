@@ -1,0 +1,166 @@
+// What every import screen gets from the shell, and the parts the five steps share: the step indicator, the common
+// actions (Continuă, Înapoi, Anulează importul with its confirmation) and the text helpers. Every visible string goes
+// through t() (QG-07, ADR-014). "Anulează importul" and "Înapoi" are not rendered while the import is sending or
+// unconfirmed, because the import may already be committed (RV3-006).
+import { useState, type ReactElement, type ReactNode } from 'react';
+import { LOCALE, t, type MessageKey } from '../../../platform/i18n/index.ts';
+import type { AccountId } from '../../../shared/ids.ts';
+import type { IanaZone } from '../../../shared/time.ts';
+import { Button, ConfirmDialog } from '../../../ui-kit/index.ts';
+import type { TransferData } from '../data/index.ts';
+import { resetWizard, type WizardState } from './wizard.ts';
+
+/** In-app paths, built by src/app from its route constants (UI-D02). */
+export interface TransferNav {
+  file: string;
+  columns: string;
+  exercises: string;
+  preview: string;
+  result: string;
+  account: string;
+  workouts: string;
+  href(path: string): string;
+  go(path: string, options?: { replace?: boolean }): void;
+}
+
+export interface TransferContext {
+  data: TransferData;
+  accountId: AccountId;
+  online: boolean;
+  zone: IanaZone;
+  nav: TransferNav;
+}
+
+const plurals = new Intl.PluralRules(LOCALE);
+/** A register text with ` | `-separated one, few and other forms (RV3-012). */
+export function pluralText(text: string, count: number): string {
+  const [one = '', few = '', other = ''] = text.split(' | ');
+  const category = plurals.select(count);
+  return category === 'one' ? one : category === 'few' ? few : other;
+}
+
+const STEP_NAMES: ReadonlyArray<MessageKey> = [
+  'import.stepName.1',
+  'import.stepName.2',
+  'import.stepName.3',
+  'import.stepName.4',
+  'import.stepName.5',
+];
+
+/** "Pasul n din 5" as text plus the ordered step list with `aria-current="step"`. */
+export function StepIndicator({ step }: { step: 1 | 2 | 3 | 4 | 5 }): ReactElement {
+  return (
+    <div className="import__steps">
+      <p>{t('import.step', { n: String(step) })}</p>
+      <ol>
+        {STEP_NAMES.map((key, i) => (
+          <li key={key} aria-current={i + 1 === step ? 'step' : undefined}>
+            {t(key)}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+export function WizardPage({
+  step,
+  heading,
+  children,
+}: {
+  step: 1 | 2 | 3 | 4 | 5;
+  heading?: string;
+  children: ReactNode;
+}): ReactElement {
+  return (
+    <section className="import">
+      <h1 tabIndex={-1} className="screen__title">
+        {t('import.title')}
+      </h1>
+      <StepIndicator step={step} />
+      {heading ? <h2>{heading}</h2> : null}
+      {children}
+    </section>
+  );
+}
+
+/** "Continuă", "Înapoi" and "Anulează importul" (screens.md › Import wizard, shared parts). */
+export function WizardActions({
+  ctx,
+  state,
+  back,
+  onContinue,
+  blockedReason,
+  onBlockedPress,
+  extra,
+}: {
+  ctx: TransferContext;
+  state: WizardState;
+  back: string | null;
+  onContinue?: () => void;
+  blockedReason?: string | undefined;
+  onBlockedPress?: () => void;
+  extra?: ReactNode;
+}): ReactElement {
+  const [confirming, setConfirming] = useState(false);
+  const busy = state.phase !== 'editing';
+  return (
+    <div className="import__actions">
+      {extra}
+      {onContinue ? (
+        <Button
+          variant="primary"
+          onPress={onContinue}
+          {...(blockedReason === undefined ? {} : { blockedReason })}
+          {...(onBlockedPress ? { onBlockedPress } : {})}
+        >
+          {t('action.continue')}
+        </Button>
+      ) : null}
+      {busy ? null : (
+        <>
+          {back ? (
+            <a className="link" href={ctx.nav.href(back)}>
+              {t('action.back')}
+            </a>
+          ) : null}
+          <Button variant="text" onPress={() => setConfirming(true)}>
+            {t('import.cancel')}
+          </Button>
+        </>
+      )}
+      <ConfirmDialog
+        open={confirming && !busy}
+        title={t('import.cancel.title')}
+        confirmLabel={t('import.cancel')}
+        cancelLabel={t('import.cancel.keep')}
+        tone="danger"
+        onCancel={() => setConfirming(false)}
+        onConfirm={() => {
+          setConfirming(false);
+          resetWizard(ctx.accountId);
+          ctx.nav.go(ctx.nav.account, { replace: true });
+        }}
+      />
+    </div>
+  );
+}
+
+/** The bytes of a chosen file (Blob.arrayBuffer where the browser has it, else FileReader). */
+export async function readFileBytes(file: Blob): Promise<Uint8Array> {
+  if (typeof file.arrayBuffer === 'function') return new Uint8Array(await file.arrayBuffer());
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer));
+    reader.onerror = () => reject(reader.error ?? new Error('read'));
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+/** The batch's file fingerprint: SHA-256 of the bytes, computed on the device (data-model.md §4.7). */
+export async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new Uint8Array(bytes));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export const columnLabel = (index: number): string => t('import.columnN', { n: String(index + 1) });

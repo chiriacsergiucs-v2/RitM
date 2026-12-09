@@ -12,6 +12,7 @@ import { matchRoute, PATHS, safeNext } from './routes.ts';
 import { coachingScreen } from './screens-coaching.tsx';
 import { foodScreen } from './screens-food.tsx';
 import { strengthScreen } from './screens-strength.tsx';
+import { transferScreen } from './screens-transfer.tsx';
 import { href, RouterProvider, useRouter } from './router.tsx';
 import { defaultServices, ServicesProvider, useServices, type AppServices } from './services.tsx';
 
@@ -94,7 +95,8 @@ function Outlet(): ReactElement | null {
       screen = (match &&
         (foodScreen(match.route.id, match.params) ??
           strengthScreen(match.route.id, match.params) ??
-          coachingScreen(match.route.id, match.params))) ?? <NotFound />;
+          coachingScreen(match.route.id, match.params) ??
+          transferScreen(match.route.id))) ?? <NotFound />;
   }
   return (
     <RouteErrorBoundary resetKey={path}>

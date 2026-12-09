@@ -23,7 +23,9 @@ export type CommandName =
   | 'consent_reissue_invitation'
   | 'consent_cancel_invitation'
   | 'consent_accept_invitation'
-  | 'consent_change_grant';
+  | 'consent_change_grant'
+  // transfer (WP-064)
+  | 'transfer_import_batch';
 
 /** The transport the command layer uses; production is the backend door, tests pass a fake (M-net). */
 export type Send = (name: string, args: Record<string, unknown>) => Promise<RpcOutcome>;

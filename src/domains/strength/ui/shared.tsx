@@ -18,6 +18,8 @@ export interface StrengthNav {
   calendar: ((month?: CivilMonth) => string) | null;
   /** Null when F-060 is not enabled. */
   exportPath: string | null;
+  /** Null when F-023 is not enabled: the import offer on SCR-020 (UIAC-SCR020-03). */
+  importPath?: string | null;
   href(path: string): string;
   go(path: string, options?: { replace?: boolean }): void;
 }

@@ -31,6 +31,11 @@ insert into tap.exposed_function values
   ('public.strength_set_reminder_deleted(uuid,uuid,integer,boolean)'), -- C-ST-22 (WP-048)
   ('public.transfer_export_workouts()');                            -- C-TR-07 (WP-061)
 
+-- transfer import (WP-063, WP-064); one statement of its own so domain lists do not collide.
+insert into tap.exposed_function values
+  ('public.transfer_import_candidates(text[],date[])'),             -- C-TR-04 (WP-063)
+  ('public.transfer_import_batch(uuid,jsonb)');                     -- C-TR-06 (WP-064)
+
 insert into tap.exposed_function values
   ('public.food_save_entry(uuid,jsonb)'),                           -- C-FO-01 (WP-031, WP-032, WP-033, WP-035)
   ('public.food_revise_entry(uuid,uuid,integer,jsonb)'),            -- C-FO-02 (WP-034)
