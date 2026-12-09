@@ -1,0 +1,225 @@
+/* App shell layout (navigation.md §1, design-system.md §3 and §8). Tokens only (T-198). */
+.skip-link {
+  position: absolute;
+  left: var(--s-2);
+  top: -100px;
+  z-index: 100;
+  padding: var(--s-2) var(--s-4);
+  background: var(--surface);
+  color: var(--link);
+  border-radius: var(--r-sm);
+}
+
+.skip-link:focus {
+  top: var(--s-2);
+}
+
+.shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  height: var(--topbar-h);
+  padding: 0 var(--s-4);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar__wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.topbar__account {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: var(--target);
+  padding: 0 var(--s-2);
+  font-weight: 600;
+  color: var(--link);
+  text-decoration: none;
+}
+
+.shell__content {
+  min-width: 0;
+}
+
+.main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--s-6) var(--s-4);
+  outline: none;
+}
+
+.shell--nav .main {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 600px) {
+  .main {
+    padding-left: var(--s-6);
+    padding-right: var(--s-6);
+  }
+}
+
+.screen--centred {
+  text-align: center;
+}
+
+.screen__title:focus {
+  outline: none;
+}
+
+.screen__title:focus-visible {
+  outline: 2px solid var(--focus);
+}
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  padding: var(--s-2) var(--s-4);
+}
+
+.banner--none {
+  display: none;
+}
+
+.banner--offline {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.banner--expired,
+.banner--update {
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+/* PrimaryNav (CMP-003): bottom bar below 1024 px, rail from 1024 px; one DOM. */
+.nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.nav__list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav__link {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-1);
+  min-height: 64px;
+  padding: var(--s-2) var(--s-1);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-xs);
+  text-align: center;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.nav__label {
+  overflow-wrap: anywhere;
+}
+
+.nav__icon {
+  display: inline-flex;
+  padding: 2px var(--s-3);
+  border-radius: var(--r-pill);
+}
+
+.nav__link--current {
+  font-weight: 600;
+}
+
+.nav__link--current .nav__icon {
+  background: var(--primary-soft);
+}
+
+.nav__link--current::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: var(--s-2);
+  right: var(--s-2);
+  height: 3px;
+  background: var(--primary);
+}
+
+@media (min-width: 1024px) {
+  .shell--nav {
+    display: grid;
+    grid-template-columns: var(--rail-w) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .shell--nav .topbar {
+    grid-column: 1 / -1;
+  }
+
+  .nav {
+    position: sticky;
+    top: var(--topbar-h);
+    align-self: start;
+    height: calc(100vh - var(--topbar-h));
+    border-top: 0;
+    border-right: 1px solid var(--line);
+    padding: var(--s-2) 0;
+  }
+
+  .nav__list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .nav__link {
+    flex-direction: row;
+    gap: var(--s-3);
+    min-height: 48px;
+    padding: 0 var(--s-4);
+    font-size: var(--fs-md);
+    line-height: var(--lh-md);
+    text-align: left;
+  }
+
+  .nav__link--current::before {
+    top: var(--s-1);
+    bottom: var(--s-1);
+    left: 0;
+    right: auto;
+    width: 3px;
+    height: auto;
+  }
+
+  .shell--nav .main {
+    padding-bottom: var(--s-6);
+  }
+}

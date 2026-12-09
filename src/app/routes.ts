@@ -1,0 +1,71 @@
+// Route constants and the navigation items (navigation.md §1-§3; UI-D02: links between domains are built from these
+// constants, never by importing another domain's screen). A path whose feature is disabled is written only inside its
+// feature constant's branch, so it is absent from a build that disables the feature (T-201).
+import type { MessageKey } from '../platform/i18n/index.ts';
+import type { IconName } from '../ui-kit/index.ts';
+
+export const PATHS = {
+  root: '/',
+  journal: '/jurnal',
+  signIn: '/autentificare',
+  account: '/cont',
+} as const;
+
+export type NavItem = { to: string; labelKey: MessageKey; icon: IconName };
+
+/** Primary navigation (navigation.md §1): four destinations, each mounted only when its feature is enabled. */
+export const NAV_ITEMS: ReadonlyArray<NavItem> = [
+  ...(__FEATURE_F_017__ || __FEATURE_F_018__
+    ? [{ to: PATHS.journal, labelKey: 'nav.journal', icon: 'notebook' } as const]
+    : []),
+  ...(__FEATURE_F_017__ ? [{ to: '/mancare', labelKey: 'nav.food', icon: 'bowl' } as const] : []),
+  ...(__FEATURE_F_018__ ? [{ to: '/antrenamente', labelKey: 'nav.workouts', icon: 'dumbbell' } as const] : []),
+  ...(__FEATURE_F_020__ ? [{ to: '/conexiuni', labelKey: 'nav.connections', icon: 'people' } as const] : []),
+];
+
+/** `aria-current` matching by path prefix (`/mancare/2026-12-07` keeps "Mâncare" current). */
+export function isCurrent(itemPath: string, path: string): boolean {
+  return path === itemPath || path.startsWith(`${itemPath}/`);
+}
+
+/** The in-app parent of a route: its path prefix (navigation.md §6, UI-D22). */
+export function parentOf(path: string): string {
+  const cut = path.replace(/\/+$/, '').lastIndexOf('/');
+  return cut <= 0 ? PATHS.root : path.slice(0, cut);
+}
+
+/**
+ * Mounted routes. Screens arrive with their work packages; each entry is added inside its feature constant's branch.
+ * Today no screen is mounted, so every path renders SCR-003 (RT-04).
+ */
+export type RouteDef = {
+  id: `RT-${string}`;
+  /** Pattern with `:param` segments. */
+  pattern: string;
+  auth: 'signedIn' | 'signedOut' | 'any';
+};
+export const ROUTES: ReadonlyArray<RouteDef> = [];
+
+export function matchRoute(path: string, routes: ReadonlyArray<RouteDef> = ROUTES) {
+  const parts = path.split('/').filter(Boolean);
+  for (const route of routes) {
+    const pattern = route.pattern.split('/').filter(Boolean);
+    if (pattern.length !== parts.length) continue;
+    const params: Record<string, string> = {};
+    const hit = pattern.every((seg, i) => {
+      const part = parts[i] ?? '';
+      if (seg.startsWith(':')) {
+        params[seg.slice(1)] = decodeURIComponent(part);
+        return true;
+      }
+      return seg === part;
+    });
+    if (hit) return { route, params };
+  }
+  return null;
+}
+
+/** Same-origin `next` guard (navigation.md §8): a path that starts with one '/' and is not a protocol-relative URL. */
+export function safeNext(raw: string | null): string | null {
+  return raw && /^\/(?!\/)[^\\]*$/.test(raw) ? raw : null;
+}

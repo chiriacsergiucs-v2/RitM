@@ -66,8 +66,10 @@ which CI stage.
 | UI tests      | `pnpm test:ui`                                   | S2        |
 | Full tests    | `pnpm test`                                      | S1, S2    |
 | Build         | `pnpm build`                                     | Local, S4 |
+| SQL tests     | `pnpm test:sql`                                  | Local, S3 |
+| E2E smoke     | `pnpm test:e2e`                                  | Local, S5 |
 
-SQL tests (S3) have no command yet: WP-024 adds the script and its row here; without local Docker they run in CI only
+SQL tests need the local stack (`pnpm exec supabase start`, Docker); without local Docker they run in CI only (D-714)
 (D-714). The agent-file check is `node .claude/scripts/check-agent-files.mjs` (WP-010).
 
 ## Precedence

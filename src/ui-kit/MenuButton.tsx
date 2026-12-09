@@ -1,0 +1,92 @@
+// CMP-026 MenuButton: a button with aria-haspopup="menu"; arrow keys move between menuitems, Escape closes and
+// returns focus to the button (WAI-ARIA menu button pattern).
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
+import { Icon } from './Icon.tsx';
+
+export interface MenuButtonProps {
+  /** Accessible name of the button (an icon-only row menu, design-system.md §5). */
+  label: string;
+  items: ReadonlyArray<{ label: string; onSelect: () => void; tone?: 'danger' }>;
+}
+
+export function MenuButton({ label, items }: MenuButtonProps): ReactElement {
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const menuId = useId();
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  useEffect(() => {
+    if (open) itemRefs.current[active]?.focus();
+  }, [open, active]);
+
+  const close = () => {
+    setOpen(false);
+    buttonRef.current?.focus();
+  };
+  const onMenuKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    const last = items.length - 1;
+    const moves: Record<string, number> = {
+      ArrowDown: active === last ? 0 : active + 1,
+      ArrowUp: active === 0 ? last : active - 1,
+      Home: 0,
+      End: last,
+    };
+    if (event.key in moves) {
+      event.preventDefault();
+      setActive(moves[event.key] ?? 0);
+    } else if (event.key === 'Escape' || event.key === 'Tab') {
+      event.preventDefault();
+      close();
+    }
+  };
+
+  return (
+    <div className="menu-button">
+      <button
+        ref={buttonRef}
+        type="button"
+        className="btn btn--text btn--icon"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        aria-label={label}
+        onClick={() => {
+          setActive(0);
+          setOpen((o) => !o);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            setActive(event.key === 'ArrowDown' ? 0 : items.length - 1);
+            setOpen(true);
+          }
+        }}
+      >
+        <Icon name="more-vertical" />
+      </button>
+      {open ? (
+        <div id={menuId} role="menu" aria-label={label} className="menu" onKeyDown={onMenuKey}>
+          {items.map((item, index) => (
+            <button
+              key={item.label}
+              ref={(el) => {
+                itemRefs.current[index] = el;
+              }}
+              type="button"
+              role="menuitem"
+              tabIndex={index === active ? 0 : -1}
+              className={item.tone === 'danger' ? 'menu__item menu__item--danger' : 'menu__item'}
+              onClick={() => {
+                close();
+                item.onSelect();
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}

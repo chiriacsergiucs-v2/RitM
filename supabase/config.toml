@@ -1,0 +1,104 @@
+# Ritm local backend (WP-024). Provider CLI local stack only: CI and developer machines, no hosted project (ADR-005
+# Option A is recommended and OD-1 is still open, so nothing here assumes a hosted project). The local stack uses the
+# CLI's public local demo keys; no real credential belongs in this file (QG-12).
+# Reference: https://supabase.com/docs/guides/local-development/cli/config (CLI 2.122.1).
+project_id = "ritm"
+
+[api]
+enabled = true
+port = 54321
+# `private` is never exposed (D-402, EN-8): helpers live there.
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+# Ritm grants every read and every function explicitly (ADR-006, data-model.md §4.8): new objects in `public` get no
+# automatic grants to the API roles.
+auto_expose_new_tables = false
+
+[db]
+port = 54322
+shadow_port = 54320
+health_timeout = "2m"
+# The provider's current major version in this CLI. FLOW 04 verified the SQL on PostgreSQL 16; the SQL tests run here.
+major_version = 17
+
+[db.pooler]
+enabled = false
+
+[db.migrations]
+enabled = true
+
+[db.seed]
+# Synthetic fixtures are created by each SQL test inside its own transaction (test-matrix.md D4); no seed file.
+enabled = false
+
+[realtime]
+enabled = false
+
+[studio]
+enabled = true
+port = 54323
+api_url = "http://127.0.0.1"
+
+# Mail catcher: sign-in codes sent by the local stack are caught here, never delivered (test-matrix.md M-mail, WP-026).
+[local_smtp]
+enabled = true
+port = 54324
+
+[storage]
+# No file storage (D-418, ADR-009).
+enabled = false
+
+[auth]
+enabled = true
+# Local Vite dev server with the GitHub Pages base path (vite.config.ts, ADR-018).
+site_url = "http://127.0.0.1:5173/RitM/"
+additional_redirect_urls = ["http://localhost:5173/RitM/"]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+# Sign-up and sign-in are one step: enter the email, type the code (ADR-007 Option A, R-01).
+enable_signup = true
+enable_anonymous_sign_ins = false
+enable_manual_linking = false
+
+[auth.rate_limit]
+# D-439 caps failed code entries at 100 per hour on one account. The provider limits verifications per IP address, not
+# per account: 8 per 5 minutes is at most 96 per hour from one address, below the bound. A per-account limit is not
+# available in this configuration (recorded in the WP-024 report; WP-077 owns T-183).
+token_verifications = 8
+sign_in_sign_ups = 30
+token_refresh = 150
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+# The typed code proves the address (ADR-007); no separate confirmation link.
+enable_confirmations = false
+secure_password_change = false
+otp_length = 6
+# D-439: the emailed code is valid for at most 10 minutes (600 s) and accepted once.
+otp_expiry = 600
+
+[auth.sessions]
+# D-440: a new sign-in code at most 30 days after the last sign-in, whatever the activity; no inactivity timeout.
+timebox = "720h"
+
+[auth.sms]
+enable_signup = false
+
+[auth.mfa.totp]
+enroll_enabled = false
+verify_enabled = false
+
+[auth.mfa.phone]
+enroll_enabled = false
+verify_enabled = false
+
+[edge_runtime]
+# No edge functions in V1 (ADR-006: commands are SQL functions).
+enabled = false
+
+[analytics]
+# No log collection on the local stack (ADR-002; QG-05 logs carry no content).
+enabled = false

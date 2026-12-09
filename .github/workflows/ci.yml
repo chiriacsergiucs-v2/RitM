@@ -113,18 +113,43 @@ jobs:
     needs: changes
     if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # First run pulls the local stack's images (several hundred MB); later steps take about a minute.
+    timeout-minutes: 20
+    env:
+      # Services the SQL tests do not use (WP-024); the database, auth, REST, gateway and mail catcher start.
+      SUPABASE_EXCLUDE: studio,imgproxy,vector,logflare,realtime,storage-api,edge-runtime,supavisor
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - name: SQL tests on a local backend in Docker (added by WP-024)
+      # Installs the pinned provider CLI from the lockfile (devDependency `supabase`); no account, no secret.
+      - uses: ./.github/actions/setup
+      - name: Migrations already on the base are byte-identical (T-203)
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
         run: |
-          if [ -d supabase ]; then
-            echo "::error::supabase/ exists but S3 is still the WP-012 placeholder: wire the SQL tests here (WP-024)"
-            exit 1
-          fi
-          echo "::notice title=S3 sql::No SQL tests ran: supabase/ does not exist yet (WP-024 adds it and this stage)."
+          if [ "$EVENT" = pull_request ]; then base="$PR_BASE"; else base="$PUSH_BEFORE"; fi
+          bash supabase/scripts/check-migrations.sh immutable "$base"
+      - name: Start the local stack and apply every migration from empty
+        run: pnpm exec supabase start -x "$SUPABASE_EXCLUDE"
+      - name: Every migration applied in order (T-203)
+        run: bash supabase/scripts/check-migrations.sh applied
+      - name: SQL tests (pgTAP)
+        run: |
+          mkdir -p reports
+          pnpm exec supabase test db 2>&1 | tee reports/sql-tests.log
+      - name: Per-test summary with T-### ids
+        if: always()
+        run: bash supabase/scripts/sql-test-summary.sh > reports/sql-summary.md
+      - name: Log-marker scan (T-181)
+        if: always()
+        run: bash supabase/scripts/scan-log-markers.sh reports/sql-tests.log reports/sql-summary.md
+      - name: Stop the local stack
+        if: always()
+        run: pnpm exec supabase stop --no-backup
 
   build:
     name: S4 build
@@ -138,24 +163,39 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: pnpm build
+        env:
+          VITE_BUILD_SHA: ${{ github.sha }}
+      - name: Secret scan of src/ and dist/ (T-177)
+        run: pnpm scan:secrets
+      - name: Bundle presence, CSP and origins (T-201, T-178, T-177)
+        run: pnpm test:build --reporter=default --reporter=json --outputFile.json=reports/build.json
+      - name: Bundle size report (T-201, report only, QG-18)
+        if: always()
+        run: ls -l dist/assets
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-report-build
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 7
 
   e2e:
     name: S5 e2e
     needs: [changes, build]
     if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Browser smoke journeys on the production build (added by WP-022)
-        run: |
-          if [ -d e2e ]; then
-            echo "::error::e2e/ exists but S5 is still the WP-012 placeholder: wire the browser journeys here (WP-022)"
-            exit 1
-          fi
-          echo "::notice title=S5 e2e::No browser tests ran: e2e/ does not exist yet (WP-022 adds it and this stage)."
+      - uses: ./.github/actions/setup
+      - name: Install the Playwright browser (Chromium)
+        run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build
+      - name: Browser smoke on the production build (B3, B5, B8, T-195, T-245)
+        run: pnpm test:e2e
 
   verify:
     name: verify

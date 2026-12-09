@@ -1,0 +1,83 @@
+-- EN-9 API surface (WP-024): T-020, T-186, T-226, and the exposed-function list of T-018 ("writes only through
+-- functions"). docs/flow-04/data-model.md §4.8, D-436, D-438; contracts.md §3.
+begin;
+\ir _helpers.psql
+select plan(12);
+
+-- Exposed functions of the feature groups in the series (contracts.md §3, data-model.md §6.3). A package that adds a
+-- group adds its functions here in the same pull request.
+create table tap.exposed_function (signature text primary key);
+insert into tap.exposed_function values
+  ('public.consent_change_grant(uuid,uuid,text,text,integer)');     -- C-CO-08, consent_core (WP-027)
+
+create view tap.funcs as
+  select p.oid, n.nspname, p.proname, p.prosecdef, p.proconfig, p.prosrc,
+         n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' as sig,
+         regexp_replace(n.nspname || '.' || p.proname || '(' ||
+           pg_catalog.oidvectortypes(p.proargtypes) || ')', ',\s+', ',', 'g') as plain_sig
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname in ('public', 'private') and p.prokind in ('f', 'p');
+
+-- T-226 (D-436, sql-checks.sql C1).
+select is_empty(
+  $$ select r.rolname || ' ' || f.sig from tap.funcs f cross join (values ('anon'), ('authenticated')) r(rolname)
+     where f.nspname = 'private' and f.proname <> 'can_read' and has_function_privilege(r.rolname, f.oid, 'EXECUTE') $$,
+  'T-226 no private function except can_read is executable by anon or authenticated');
+select ok(has_function_privilege('authenticated', 'private.can_read(uuid,uuid,text,date)', 'EXECUTE')
+          and not has_function_privilege('anon', 'private.can_read(uuid,uuid,text,date)', 'EXECUTE'),
+  'T-226 private.can_read is executable by authenticated only');
+select ok(exists (select 1 from pg_default_acl d where d.defaclrole = 'postgres'::regrole and d.defaclnamespace = 0
+                    and d.defaclobjtype = 'f')
+          and not exists (select 1 from pg_default_acl d, aclexplode(d.defaclacl) a
+                          where d.defaclrole = 'postgres'::regrole and d.defaclnamespace = 0
+                            and d.defaclobjtype = 'f' and a.grantee = 0),
+  'T-226 the migration role''s default privileges revoke EXECUTE from PUBLIC');
+create function private.tap_probe() returns int language sql as $$ select 1 $$;
+select ok(not has_function_privilege('anon', 'private.tap_probe()', 'EXECUTE')
+          and not has_function_privilege('authenticated', 'private.tap_probe()', 'EXECUTE'),
+  'T-226 a function created later in private is not executable by API roles');
+
+-- EN-9: exactly the listed functions are executable by authenticated.
+select is_empty(
+  $$ select signature from tap.exposed_function e
+     where not exists (select 1 from tap.funcs f where f.plain_sig = e.signature
+                         and has_function_privilege('authenticated', f.oid, 'EXECUTE')) $$,
+  'T-018 EN-9 every listed command is executable by authenticated');
+select is_empty(
+  $$ select sig from tap.funcs f where f.nspname = 'public' and has_function_privilege('authenticated', f.oid, 'EXECUTE')
+       and f.plain_sig not in (select signature from tap.exposed_function) $$,
+  'T-018 EN-9 no other public function is executable by authenticated');
+
+-- T-020: the anonymous role (public key only) reaches no table, view or function.
+select is_empty(
+  $$ select sig from tap.funcs f where has_function_privilege('anon', f.oid, 'EXECUTE') $$,
+  'T-020 no public or private function is executable by anon');
+select is_empty(
+  $$ select n.nspname || '.' || c.relname || ' -> ' || coalesce(tap.as_role('anon', null,
+              format('select count(*)::int from %I.%I', n.nspname, c.relname))->>'sqlstate', 'readable')
+     from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relkind in ('r', 'p', 'v', 'm')
+       and tap.as_role('anon', null, format('select count(*)::int from %I.%I', n.nspname, c.relname))->>'sqlstate'
+           is distinct from '42501' $$,
+  'T-020 every table and view in public refuses an anonymous read');
+select is(
+  tap.as_role('anon', null, $$ select public.consent_change_grant(gen_random_uuid(), gen_random_uuid(),
+                                'workouts', 'not_shared', 1) $$)->>'sqlstate',
+  '42501', 'T-020 an anonymous call of a command is refused');
+
+-- T-186: fixed search_path on every security definer function; commands derive the actor from the session.
+select is_empty(
+  $$ select sig from tap.funcs where prosecdef
+       and not exists (select 1 from unnest(coalesce(proconfig, '{}')) c where c like 'search_path=%') $$,
+  'T-186 every security definer function sets a fixed search_path');
+select is_empty(
+  $$ select sig from tap.funcs where nspname = 'public' and prosecdef and prosrc !~ 'auth\.uid\(\)' $$,
+  'T-186 every public security definer function derives the actor from auth.uid()');
+select is_empty(
+  $$ select f.sig from tap.funcs f, pg_proc p, unnest(coalesce(p.proargnames, '{}')) a
+     where p.oid = f.oid and f.nspname = 'public'
+       and a ~* '^p_(actor|user|account|caller|author)(_id)?$' $$,
+  'T-186 no public function takes the actor as a parameter');
+
+select * from finish();
+rollback;

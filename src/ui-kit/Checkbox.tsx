@@ -1,0 +1,39 @@
+// CMP-017 Checkbox: 24 px box, the whole label row is the hit area (≥ 44 px).
+import { useId, type ReactElement } from 'react';
+import { FieldError } from './FieldError.tsx';
+
+export interface CheckboxProps {
+  label: string;
+  checked: boolean;
+  onChange(v: boolean): void;
+  hint?: string;
+  error?: string;
+}
+
+export function Checkbox({ label, checked, onChange, hint, error }: CheckboxProps): ReactElement {
+  const id = useId();
+  const hintId = `${id}-hint`;
+  const errorId = `${id}-error`;
+  const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(' ');
+  return (
+    <div className="field">
+      <label className="checkbox" htmlFor={id}>
+        <input
+          id={id}
+          type="checkbox"
+          checked={checked}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy || undefined}
+          onChange={(e) => onChange(e.target.checked)}
+        />
+        <span>{label}</span>
+      </label>
+      {hint ? (
+        <p id={hintId} className="field__hint">
+          {hint}
+        </p>
+      ) : null}
+      {error ? <FieldError id={errorId} message={error} /> : null}
+    </div>
+  );
+}

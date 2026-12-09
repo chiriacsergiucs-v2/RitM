@@ -50,6 +50,121 @@ const FIND_IT_QUERIES = [
   },
 ];
 
+// EN-1 (domains.md › Enforcement; ADR-022): the V1 TypeScript matrix. tests/architecture/boundaries.test.ts re-checks
+// the same matrix on the source text (EN-2) and requires this constant to equal its own and domains.md (EN-7).
+export const DOMAIN_MATRIX = {
+  identity: [],
+  measurement: [],
+  consent: [],
+  food: [],
+  strength: [],
+  coaching: ['strength', 'food', 'consent'],
+  transfer: ['strength'],
+};
+const SRC_DOMAINS = ['identity', 'consent', 'food', 'strength', 'coaching', 'transfer'];
+const ALL_DOMAINS = [...Object.keys(DOMAIN_MATRIX), 'discovery', 'commerce'];
+const alt = (names) => names.join('|');
+
+/** A relative specifier that reaches any of `names` as a domain folder, or src/app. */
+const restrict = (names, message) => ({
+  regex: `^\\.{1,2}/(?:\\.\\./)*(?:domains/)?(?:${alt(names)})(?:/|$)`,
+  message,
+});
+
+const DOMAIN_BLOCKS = SRC_DOMAINS.map((domain) => {
+  const forbidden = ALL_DOMAINS.filter((d) => d !== domain && !DOMAIN_MATRIX[domain].includes(d));
+  const allowed = DOMAIN_MATRIX[domain];
+  return {
+    files: [`src/domains/${domain}/**/*.{ts,tsx}`],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            restrict(
+              forbidden,
+              `EN-1: ${domain} may import only ${allowed.join(', ') || 'no other domain'} (domains.md).`,
+            ),
+            {
+              regex: `^\\.{1,2}/(?:\\.\\./)*(?:${alt(allowed.length ? allowed : ['$^'])})/(?!index\\.tsx?$)`,
+              message: 'EN-3: another domain is reached only through its index.ts.',
+            },
+            { regex: '^\\.{1,2}/(?:\\.\\./)*app(?:/|$)', message: 'A domain never imports src/app (ADR-022).' },
+          ],
+        },
+      ],
+    },
+  };
+});
+
+// Layers (ADR-022 and its RV2-022 revision): platform and shared import no domain, no app and no UI kit; the UI kit
+// imports no domain and no app; model files import no framework, UI kit, backend SDK or device storage (EN-4).
+const LAYER_BLOCKS = [
+  {
+    files: ['src/platform/**/*.{ts,tsx}', 'src/shared/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            restrict(['domains', 'app', 'ui-kit'], 'src/platform and src/shared import no domain, app or UI kit.'),
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/ui-kit/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            restrict(['domains', 'app'], 'src/ui-kit imports src/shared and i18n, never a domain or the app.'),
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/domains/*/model/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^(?:react|react-dom|@supabase/|dexie|idb)',
+              message: 'EN-4: model code is pure (no React, SDK or storage).',
+            },
+            {
+              regex: '(?:^|/)(?:ui-kit|platform|app)(?:/|$)',
+              message: 'EN-4: model code imports only the kernel in src/shared.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+];
+
+// EN-5: network APIs only in src/platform/backend (also checked by tests/architecture/network.test.ts).
+const NETWORK = [
+  { selector: "CallExpression[callee.name='fetch']", message: 'EN-5: requests go through src/platform/backend.' },
+  {
+    selector: "CallExpression[callee.property.name='fetch']",
+    message: 'EN-5: requests go through src/platform/backend.',
+  },
+  {
+    selector: 'NewExpression[callee.name=/^(XMLHttpRequest|WebSocket|EventSource)$/]',
+    message: 'EN-5: requests go through src/platform/backend.',
+  },
+  {
+    selector: "CallExpression[callee.property.name='sendBeacon']",
+    message: 'EN-5: requests go through src/platform/backend.',
+  },
+];
+
 export default defineConfig(
   { ignores: ['dist/', 'node_modules/', '.pnpm-store/', 'coverage/', 'reports/', 'docs/', 'goals/'] },
   js.configs.recommended,
@@ -74,12 +189,24 @@ export default defineConfig(
     plugins: { 'react-hooks': reactHooks },
     rules: {
       ...reactHooks.configs.recommended.rules,
-      'no-restricted-syntax': ['error', ...RAW_HTML, ...JSX_TEXT],
+      'no-restricted-syntax': ['error', ...RAW_HTML, ...JSX_TEXT, ...NETWORK],
     },
+  },
+  {
+    files: ['src/platform/backend/**/*.{ts,tsx}'],
+    rules: { 'no-restricted-syntax': ['error', ...RAW_HTML, ...JSX_TEXT] },
+  },
+  ...DOMAIN_BLOCKS,
+  ...LAYER_BLOCKS,
+  {
+    // The service worker template (WP-029): a classic worker script, written to dist/sw.js by vite.config.ts.
+    files: ['src/app/pwa/sw.js'],
+    languageOptions: { globals: { ...globals.serviceworker, __RITM_PRECACHE__: 'readonly' }, sourceType: 'script' },
+    rules: { 'no-restricted-syntax': ['error', ...NETWORK] },
   },
   { files: LOGGER_FILES, rules: { 'no-console': 'off' } },
   {
-    files: ['tests/**/*.{ts,tsx,mjs}'],
+    files: ['tests/**/*.{ts,tsx,mjs}', 'e2e/**/*.ts'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
     rules: { 'no-restricted-syntax': ['error', ...RAW_HTML] },
   },
@@ -89,7 +216,7 @@ export default defineConfig(
   },
   {
     // Repository tools print their results; they never ship to the client.
-    files: ['scripts/**/*.{js,mjs}', '*.config.{js,ts}', 'eslint.config.js'],
+    files: ['scripts/**/*.{js,mjs}', '*.config.{js,ts}', 'eslint.config.js', 'tests/build/**/*.ts', 'e2e/**/*.ts'],
     languageOptions: { globals: globals.node },
     rules: { 'no-console': 'off' },
   },

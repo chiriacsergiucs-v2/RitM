@@ -1,0 +1,42 @@
+// The Romanian key table (ADR-014, QG-07). Keys and texts come from docs/flow-05/screens.md › Copy register; a key
+// marked "proposed here" is not in the register yet and is listed in the FLOW 11 report for the copy review.
+// `Key` is derived from this object, so an unknown key fails `pnpm typecheck`.
+export const ro = {
+  'shell.skip': 'Sari la conținut',
+  'shell.homeLink': 'ritm. — Jurnal',
+  // The wordmark [B:885]; brand text, set in the UI font (design-system.md).
+  'shell.wordmark': 'ritm.',
+  'nav.journal': 'Jurnal',
+  'nav.food': 'Mâncare',
+  'nav.workouts': 'Antrenamente',
+  'nav.connections': 'Conexiuni',
+  'nav.account': 'Cont',
+  'nav.signIn': 'Intră în cont',
+  'notFound.title': 'Pagina nu există.',
+  'notFound.home': 'Mergi la jurnal',
+  'action.back': 'Înapoi',
+  'action.cancel': 'Anulează',
+  'action.close': 'Închide',
+  'action.continue': 'Continuă',
+  'action.retry': 'Încearcă din nou',
+  'state.loading': 'Se încarcă…',
+  'state.saving': 'Se salvează…',
+  'state.unconfirmed': 'Neconfirmat încă',
+  'state.savedOnDevice': 'Salvat pe acest dispozitiv',
+  'error.generic': 'Ceva nu a funcționat. Încearcă din nou.',
+  'error.denied': 'Nu mai ai acces la aceste date.',
+  'banner.offline': 'Fără conexiune — se afișează ultimele date încărcate',
+  'auth.expired': 'Sesiunea a expirat. Intră din nou în cont.',
+  'conflict.title': 'Între timp, înregistrarea a fost modificată. Modificarea ta nu a fost salvată.',
+  'conflict.current': 'Valoarea actuală',
+  'conflict.mine': 'Modificarea ta',
+  'conflict.reapply': 'Aplică din nou modificarea mea',
+  'conflict.drop': 'Renunță la modificarea mea',
+  'date.prevDay': 'Ziua anterioară',
+  'date.nextDay': 'Ziua următoare',
+  'date.prevMonth': 'Luna anterioară',
+  'date.nextMonth': 'Luna următoare',
+  // Proposed here (D-428, T-245): the installed-app update prompt; not yet in the FLOW 05 copy register.
+  'update.ready': 'O versiune nouă este gata.',
+  'update.reload': 'Reîncarcă',
+} as const satisfies Record<string, string>;
