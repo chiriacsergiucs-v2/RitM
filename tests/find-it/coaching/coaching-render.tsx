@@ -1,12 +1,10 @@
-// Renders the bare app as a trainer (or a client) with the in-memory coaching fakes in the coaching slot (AppData has no
-// coaching or trainer-read entry yet: FLOW 12 report). TV-016: client Ana, sessions of 7 and 8 Dec with "Ramat cu
+// Renders the bare app as a trainer (or a client) with the in-memory coaching fakes as `data.coaching`,
+// `data.strengthTrainer` and `data.foodTrainer` (G-054). TV-016: client Ana, sessions of 7 and 8 Dec with "Ramat cu
 // haltera" (30 kg × 8, then 30 kg × 10), food entries of 90 kcal and 375 kJ on 8 Dec.
 import { cleanup } from '@testing-library/react';
-import { coachingSlot, type CoachingSwitches } from '../../../src/app/trainer-shared.ts';
-import { coachingData } from '../../../src/domains/coaching/index.ts';
+import { coachingParts, type CoachingSwitches } from '../../../src/app/trainer-shared.ts';
 import type { Connection } from '../../../src/domains/consent/index.ts';
-import { foodTrainerReads } from '../../../src/domains/food/index.ts';
-import { strengthTrainerReads, type WorkoutSession } from '../../../src/domains/strength/index.ts';
+import type { WorkoutSession } from '../../../src/domains/strength/index.ts';
 import type { Decimal } from '../../../src/shared/decimal.ts';
 import type { AccountId } from '../../../src/shared/ids.ts';
 import type { CivilDate, Instant } from '../../../src/shared/time.ts';
@@ -87,27 +85,26 @@ export function revoke(world: Trainer, category: 'workouts' | 'nutrition'): void
 type Options = RenderAppOptions & { switches?: Partial<CoachingSwitches> };
 
 export function renderWith(world: { reads?: FakeTrainerReads; coaching: FakeCoaching }, options: Options) {
-  if (world.reads) {
-    coachingSlot.strength = world.reads.strength;
-    coachingSlot.food = world.reads.food;
-  }
-  coachingSlot.coaching = world.coaching;
-  coachingSlot.switches = { notes: true, comments: true, prep: true, ...options.switches };
-  return renderApp(options);
+  Object.assign(coachingParts, { notes: true, comments: true, prep: true, ...options.switches });
+  return renderApp({
+    ...options,
+    data: {
+      ...options.data,
+      coaching: world.coaching,
+      ...(world.reads ? { strengthTrainer: world.reads.strength, foodTrainer: world.reads.food } : {}),
+    },
+  });
 }
 
 export function renderTrainer(world: Trainer, options: Options) {
   return renderWith(world, { account: TRAINER, ...options, data: { consent: world.consent, ...options.data } });
 }
 
-/** Unmounts, lets a closing dialog's history step land, then restores the production slot. */
+/** Unmounts, lets a closing dialog's history step land, then turns every coaching part back on. */
 export async function resetCoaching(): Promise<void> {
   cleanup();
   await new Promise((resolve) => setTimeout(resolve, 30));
-  coachingSlot.strength = strengthTrainerReads;
-  coachingSlot.food = foodTrainerReads;
-  coachingSlot.coaching = coachingData;
-  coachingSlot.switches = { notes: true, comments: true, prep: true };
+  Object.assign(coachingParts, { notes: true, comments: true, prep: true });
 }
 
 export const clientRoute = (world: Trainer): string => `/conexiuni/client/${world.pair.relationshipId}`;

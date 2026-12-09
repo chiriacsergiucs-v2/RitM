@@ -22,7 +22,7 @@ insert into tap.allowed_edge values
   ('transfer', 'strength'), ('transfer', 'consent'), ('transfer', 'measurement'), ('transfer', 'identity'),
   ('discovery', 'food'), ('discovery', 'measurement'), ('discovery', 'identity'),
   ('commerce', 'discovery'), ('commerce', 'identity');
--- EN-8 allow-list: one entry, the operator view measurement_event_gaps (data-model.md §4.8), not built yet.
+-- EN-8 allow-list: one entry, the operator view measurement_event_gaps (data-model.md §4.8; WP-075, 20261212000200).
 create table tap.edge_allow_list (relname text primary key);
 insert into tap.edge_allow_list values ('measurement_event_gaps');
 

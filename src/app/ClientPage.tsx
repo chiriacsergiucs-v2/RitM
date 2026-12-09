@@ -13,7 +13,7 @@ import { civilDateAt, type CivilDate } from '../shared/time.ts';
 import { Button, DeniedState, EmptyState, ListRow, LoadingState } from '../ui-kit/index.ts';
 import { href } from './router.tsx';
 import { useOnlineStatus, useServices } from './services.tsx';
-import { clientLabel, coachingSlot, coachingSwitches, dayText, deviceZone } from './trainer-shared.ts';
+import { clientLabel, coachingSwitches, dayText, deviceZone } from './trainer-shared.ts';
 
 export const clientPath = (relationshipId: string): string => `/conexiuni/client/${encodeURIComponent(relationshipId)}`;
 
@@ -49,7 +49,7 @@ export function useTrainerConnection(relationshipId: Uuid): [Conn, () => void] {
 }
 
 export function ClientPage({ relationshipId }: { relationshipId: Uuid }): ReactElement | null {
-  const { account, now } = useServices();
+  const { account, now, data } = useServices();
   const online = useOnlineStatus();
   const [conn, reload] = useTrainerConnection(relationshipId);
   const today = civilDateAt(now(), deviceZone());
@@ -79,7 +79,7 @@ export function ClientPage({ relationshipId }: { relationshipId: Uuid }): ReactE
         <p>{c.clientEmail}</p>
       </header>
       {switches.prep ? (
-        <PreparationNotePanel data={coachingSlot.coaching} accountId={account.id} relationshipId={c.relationshipId} />
+        <PreparationNotePanel data={data.coaching} accountId={account.id} relationshipId={c.relationshipId} />
       ) : null}
       <Workouts connection={c} online={online} today={today} />
       <section className="client__section" aria-labelledby="client-food">
@@ -101,6 +101,7 @@ export function ClientPage({ relationshipId }: { relationshipId: Uuid }): ReactE
 type Rows = { status: 'loading' } | { status: 'ready'; value: WorkoutSession[] } | { status: 'error' };
 
 function Workouts({ connection, online, today }: { connection: Connection; online: boolean; today: CivilDate }) {
+  const { data } = useServices();
   const shared = connection.grants.workouts.state === 'shared';
   // BR-024: a share seen earlier and then confirmed revoked shows the denied line, and the cached rows go with it.
   const [seenShared, setSeenShared] = useState(shared);
@@ -116,13 +117,13 @@ function Workouts({ connection, online, today }: { connection: Connection; onlin
   useEffect(() => {
     if (!shared || !online) return;
     let live = true;
-    void coachingSlot.strength.listClientSessions(clientId).then((found) => {
+    void data.strengthTrainer.listClientSessions(clientId).then((found) => {
       if (live) setRows(found.ok ? { status: 'ready', value: found.value } : { status: 'error' });
     });
     return () => {
       live = false;
     };
-  }, [clientId, shared, online, attempt, connection]);
+  }, [clientId, shared, online, attempt, connection, data]);
 
   const retry = () => {
     setRows({ status: 'loading' });

@@ -14,10 +14,18 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { coachingData, type CoachingData } from '../domains/coaching/index.ts';
 import { consentData, type ConsentData } from '../domains/consent/index.ts';
-import { foodData, type FoodData } from '../domains/food/index.ts';
+import { foodData, foodTrainerReads, type FoodData, type FoodTrainerReads } from '../domains/food/index.ts';
 import { identityData, type IdentityData, type Session } from '../domains/identity/index.ts';
-import { strengthData, type SaveFile, type StrengthData } from '../domains/strength/index.ts';
+import {
+  strengthData,
+  strengthTrainerReads,
+  type SaveFile,
+  type StrengthData,
+  type StrengthTrainerReads,
+} from '../domains/strength/index.ts';
+import { transferData, type TransferData } from '../domains/transfer/index.ts';
 import { resendPendingCommands } from '../platform/commands/index.ts';
 import type { AccountId } from '../shared/ids.ts';
 import type { IanaZone, Instant } from '../shared/time.ts';
@@ -30,6 +38,13 @@ export interface AppData {
   food: FoodData;
   consent: ConsentData;
   strength: StrengthData;
+  /** The import wizard's `data/` (F-023; G-071). */
+  transfer: TransferData;
+  /** Notes, comments and preparation notes (F-022, F-068, F-069; G-054). */
+  coaching: CoachingData;
+  /** The trainer's reads of a client's workouts and food day (C-ST-12, C-ST-13, C-FO-08; G-054). */
+  strengthTrainer: StrengthTrainerReads;
+  foodTrainer: FoodTrainerReads;
   /** The device's zone for the strength screens; absent in production (read from the device), fixed by tests (D-334). */
   zone?: IanaZone;
   /** SCR-055: where the export file goes; absent in production (a download), captured by tests. */
@@ -51,6 +66,10 @@ export const defaultData: AppData = {
   food: foodData,
   consent: consentData,
   strength: strengthData,
+  transfer: transferData,
+  coaching: coachingData,
+  strengthTrainer: strengthTrainerReads,
+  foodTrainer: foodTrainerReads,
   resendPending: (accountId) => resendPendingCommands(accountId),
 };
 

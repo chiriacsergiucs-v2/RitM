@@ -47,6 +47,14 @@ function draftOf(status: 'in_progress' | 'unconfirmed'): WorkoutDraft {
 const journal = (width: (typeof WIDTHS)[number], strength: FakeStrength, food = fakeFood()) =>
   renderStrength({ route: '/jurnal', width, strength, data: { food } });
 
+/** SCR-010 reached in the app (from SCR-002 by the wordmark link), not at launch: a draft does not redirect (UI-D23). */
+async function journalInApp(width: (typeof WIDTHS)[number], strength: FakeStrength) {
+  const rendered = renderStrength({ route: '/cont', width, strength, data: { food: fakeFood() } });
+  await rendered.user.click(await screen.findByRole('link', { name: t('shell.homeLink') }));
+  expect(await screen.findByRole('heading', { level: 1, name: t('journal.title') })).toBeTruthy();
+  return rendered;
+}
+
 describe.each(WIDTHS)('SCR-010 at %i px', (width) => {
   test('UIAC-SCR010-01 a new account finds "Adaugă mâncare" and "Începe antrenamentul" as buttons and no "0 kcal"', async () => {
     journal(width, fakeStrength());
@@ -68,17 +76,32 @@ describe.each(WIDTHS)('SCR-010 at %i px', (width) => {
   test('UIAC-SCR010-02 with a draft on the device "Continuă antrenamentul" is shown and "Începe antrenamentul" is not', async () => {
     const strength = fakeStrength();
     strength.draft = draftOf('in_progress');
-    journal(width, strength);
+    await journalInApp(width, strength);
     const resume = await screen.findByRole('link', { name: t('journal.resumeWorkout') });
     expect(resume.getAttribute('href')).toBe(href('/antrenamente/activ'));
     expect(screen.queryByRole('button', { name: t('journal.startWorkout') })).toBeNull();
     expect(screen.queryByText(t('journal.startWorkout'))).toBeNull();
   });
 
+  test('UI-D23 a launch at /jurnal with a draft opens SCR-021 without a tap (navigation.md › Draft at launch)', async () => {
+    const strength = fakeStrength();
+    strength.draft = draftOf('in_progress');
+    journal(width, strength);
+    expect(await screen.findByText(t('active.resumed'))).toBeTruthy();
+    expect(appPath()).toBe(href('/antrenamente/activ'));
+    expect(screen.queryByRole('heading', { level: 1, name: t('journal.title') })).toBeNull();
+  });
+
+  test('UI-D23 a launch at /jurnal with no draft stays on SCR-010', async () => {
+    journal(width, fakeStrength());
+    expect(await screen.findByRole('heading', { level: 1, name: t('journal.title') })).toBeTruthy();
+    expect(appPath()).toBe(href('/jurnal'));
+  });
+
   test('UIAC-SCR010-04 an unconfirmed finish shows "Antrenament neconfirmat" and "Încearcă din nou", no start or continue', async () => {
     const strength = fakeStrength();
     strength.draft = draftOf('unconfirmed');
-    const { user } = journal(width, strength);
+    const { user } = await journalInApp(width, strength);
     expect(await screen.findByText(t('workouts.unconfirmedCard'))).toBeTruthy();
     expect(screen.getByText(t('workouts.unconfirmedStartBlocked'))).toBeTruthy();
     expect(screen.queryByText(t('journal.startWorkout'))).toBeNull();

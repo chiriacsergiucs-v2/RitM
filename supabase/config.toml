@@ -65,7 +65,8 @@ enable_manual_linking = false
 [auth.rate_limit]
 # D-439 caps failed code entries at 100 per hour on one account. The provider limits verifications per IP address, not
 # per account: 8 per 5 minutes is at most 96 per hour from one address, below the bound. A per-account limit is not
-# available in this configuration (recorded in the WP-024 report; WP-077 owns T-183).
+# available in this configuration (gap G-090). T-183 checks these values (tests/platform/auth-config.test.ts, WP-077); the
+# hosted projects get them by `supabase config push` (docs/runbooks/hosted-auth-settings.md).
 token_verifications = 8
 sign_in_sign_ups = 30
 token_refresh = 150

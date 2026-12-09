@@ -8,20 +8,12 @@ import {
   FileScreen,
   PreviewScreen,
   ResultScreen,
-  transferData,
   type TransferContext,
-  type TransferData,
 } from '../domains/transfer/index.ts';
 import { isIanaZone, type IanaZone } from '../shared/time.ts';
 import { RouteGuard } from './RouteGuard.tsx';
 import { href, useRouter } from './router.tsx';
 import { useOnlineStatus, useServices } from './services.tsx';
-
-/**
- * The transfer `data/` implementation the screens use. `AppData` (services.tsx, a shared file) has no transfer entry;
- * tests replace this slot with an in-memory fake, as strength does (G-031, G-071).
- */
-export const transferSlot: { data: TransferData; zone: IanaZone | null } = { data: transferData, zone: null };
 
 function deviceZone(): IanaZone {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -31,16 +23,16 @@ function deviceZone(): IanaZone {
 const BASE = __FEATURE_F_023__ ? '/cont/import' : '';
 
 function useTransferContext(): TransferContext | null {
-  const { account } = useServices();
+  const { account, data } = useServices();
   const { navigate } = useRouter();
   const online = useOnlineStatus();
   return useMemo(() => {
     if (!account) return null;
     return {
-      data: transferSlot.data,
+      data: data.transfer,
       accountId: account.id,
       online,
-      zone: transferSlot.zone ?? deviceZone(),
+      zone: data.zone ?? deviceZone(),
       nav: {
         file: BASE,
         columns: `${BASE}/coloane`,
@@ -53,7 +45,7 @@ function useTransferContext(): TransferContext | null {
         go: navigate,
       },
     };
-  }, [account, online, navigate]);
+  }, [account, data, online, navigate]);
 }
 
 function Screen({ render }: { render: (ctx: TransferContext) => ReactElement | null }): ReactElement | null {

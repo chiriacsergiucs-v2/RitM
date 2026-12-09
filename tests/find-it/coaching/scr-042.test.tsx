@@ -79,6 +79,18 @@ describe.each(WIDTHS)('SCR-042 at %i px', (width) => {
     expect(sessionRows()).toHaveLength(0);
   });
 
+  test('T-099 BR-024 a denied list read on focus clears the cached session rows', async () => {
+    const world = trainerWorld();
+    renderTrainer(world, { route: clientRoute(world), width });
+    await waitFor(() => expect(sessionRows()).toHaveLength(2));
+    // The server now returns nothing (row-level security), while the connection still reads as shared.
+    world.reads.readable = () => false;
+    fireEvent.focus(window);
+    expect(await screen.findByText(t('client.noSessions'))).toBeTruthy();
+    expect(sessionRows()).toHaveLength(0);
+    expect(screen.queryByText('Ramat cu haltera')).toBeNull();
+  });
+
   test('UIAC-SCR042-04 offline: no client session row is rendered and the offline line shows', async () => {
     setOnline(false);
     const world = trainerWorld();

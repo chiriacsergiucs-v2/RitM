@@ -1,8 +1,8 @@
 // SCR-020 Workouts and SCR-029 Resume or discard (screens.md; ui-tests.md §3) at 390 and 1280 px with the in-memory
 // strength fake: start, continue, the unconfirmed card, history, an unreadable draft (T-080) and the one-draft rule
-// (T-037, D-315).
-import { screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, test } from 'vitest';
+// (T-037, D-315), and the import offer (UIAC-SCR020-03, F-023).
+import { cleanup, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { href } from '../../../src/app/router.tsx';
 import { addSet, newDraft } from '../../../src/domains/strength/index.ts';
 import { t } from '../../../src/platform/i18n/index.ts';
@@ -11,7 +11,9 @@ import type { Uuid } from '../../../src/shared/ids.ts';
 import { err } from '../../../src/shared/result.ts';
 import type { IanaZone, Instant } from '../../../src/shared/time.ts';
 import { fakeStrength } from '../fakes/strength.ts';
+import { fakeTransfer } from '../fakes/transfer.ts';
 import { CLIENT, expectHeadingOutline, WIDTHS } from '../setup.tsx';
+import { resetTransfer } from '../transfer/transfer-render.tsx';
 import { appPath, renderStrength, resetStrength, setOnline } from './strength-render.tsx';
 
 afterEach(async () => {
@@ -130,5 +132,55 @@ describe.each(WIDTHS)('SCR-020 at %i px', (width) => {
     expect(screen.getByText(t('resume.body'))).toBeTruthy();
     await user.click(screen.getByRole('button', { name: t('journal.resumeWorkout') }));
     await waitFor(() => expect(appPath()).toBe(href('/antrenamente/activ')));
+  });
+});
+
+const withSession = () => {
+  const strength = fakeStrength();
+  const squat = strength.seedExercise('Genuflexiuni');
+  strength.seedSession({ date: '2026-12-07', sets: [{ exercise: squat, load: '60', unit: 'kg', reps: 5 }] });
+  return strength;
+};
+
+// UIAC-SCR020-03 (F-023): the import offer, with the transfer fake (moved from tests/find-it/transfer, G-077).
+describe.each(WIDTHS)('SCR-020 import offer at %i px', (width) => {
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    await resetTransfer();
+  });
+
+  test('UIAC-SCR020-03 the offer is found with one confirmed session and opens the import wizard', async () => {
+    const { user } = renderStrength({
+      route: '/antrenamente',
+      width,
+      strength: withSession(),
+      data: { transfer: fakeTransfer() },
+    });
+    const offer = await screen.findByRole('link', { name: t('workouts.importOffer') });
+    await user.click(offer);
+    expect(await screen.findByRole('heading', { level: 1, name: t('import.title') })).toBeTruthy();
+    expect(screen.getByText(t('import.step', { n: '1' }))).toBeTruthy();
+  });
+
+  test('UIAC-SCR020-03 after "Nu acum" the offer is not shown again on this device', async () => {
+    const strength = withSession();
+    const { user } = renderStrength({ route: '/antrenamente', width, strength });
+    await screen.findByRole('link', { name: t('workouts.importOffer') });
+    await user.click(screen.getByRole('button', { name: t('workouts.importDismiss') }));
+    expect(screen.queryByRole('link', { name: t('workouts.importOffer') })).toBeNull();
+    expect(document.activeElement?.textContent).toBe(t('workouts.history'));
+    // A relaunch on the same device: the harness would clear storage for a fresh device, so keep it this once.
+    cleanup();
+    vi.spyOn(Storage.prototype, 'clear').mockImplementation(() => undefined);
+    renderStrength({ route: '/antrenamente', width, strength });
+    expect(await screen.findByRole('heading', { level: 2, name: t('workouts.history') })).toBeTruthy();
+    expect(await screen.findByText(/Genuflexiuni/)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: t('workouts.importOffer') })).toBeNull();
+  });
+
+  test('no offer when there is no confirmed session yet', async () => {
+    renderStrength({ route: '/antrenamente', width, strength: fakeStrength() });
+    expect(await screen.findByText(t('workouts.empty'))).toBeTruthy();
+    expect(screen.queryByRole('link', { name: t('workouts.importOffer') })).toBeNull();
   });
 });

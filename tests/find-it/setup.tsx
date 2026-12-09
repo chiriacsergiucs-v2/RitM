@@ -10,10 +10,12 @@ import { href } from '../../src/app/router.tsx';
 import type { Account, AppData } from '../../src/app/services.tsx';
 import type { AccountId } from '../../src/shared/ids.ts';
 import type { Instant } from '../../src/shared/time.ts';
+import { fakeCoaching, fakeTrainerReads } from './fakes/coaching.ts';
 import { fakeConsent } from './fakes/consent.ts';
 import { fakeFood } from './fakes/food.ts';
 import { fakeIdentity } from './fakes/identity.ts';
 import { fakeStrength } from './fakes/strength.ts';
+import { fakeTransfer } from './fakes/transfer.ts';
 
 export const WIDTHS = [390, 1280] as const;
 export type Width = (typeof WIDTHS)[number];
@@ -47,6 +49,12 @@ function mediaMatches(query: string, width: number, theme: 'light' | 'dark'): bo
   });
 }
 
+/** The trainer reads default to an empty in-memory fake (nothing readable), unless a test passes its own. */
+function defaultTrainerReads(data: Partial<AppData> | undefined): Pick<AppData, 'strengthTrainer' | 'foodTrainer'> {
+  const reads = fakeTrainerReads({ readable: () => false, nutritionReadable: () => false });
+  return { strengthTrainer: data?.strengthTrainer ?? reads.strength, foodTrainer: data?.foodTrainer ?? reads.food };
+}
+
 export function renderApp(options: RenderAppOptions = {}): RenderResult & { user: UserEvent } {
   const { route = '/', width = 390, account = null, now = '2026-12-08T10:00:00.000Z', theme = 'light' } = options;
   const data: AppData = {
@@ -54,6 +62,9 @@ export function renderApp(options: RenderAppOptions = {}): RenderResult & { user
     food: options.data?.food ?? fakeFood(),
     consent: options.data?.consent ?? fakeConsent(),
     strength: options.data?.strength ?? fakeStrength(),
+    transfer: options.data?.transfer ?? fakeTransfer(),
+    coaching: options.data?.coaching ?? fakeCoaching({ me: CLIENT.id, role: 'client' }),
+    ...defaultTrainerReads(options.data),
     ...(options.data?.zone ? { zone: options.data.zone } : {}),
     ...(options.data?.saveFile ? { saveFile: options.data.saveFile } : {}),
     resendPending: options.data?.resendPending ?? (async () => undefined),

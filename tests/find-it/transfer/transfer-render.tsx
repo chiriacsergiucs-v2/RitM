@@ -1,27 +1,27 @@
-// Renders the bare app with the in-memory transfer fake in the transfer data slot (AppData has no transfer entry:
-// G-071) and drives the import wizard the way a person does: by labels and visible text. The zone is fixed to
+// Renders the bare app with the in-memory transfer fake as `data.transfer` and drives the import wizard the way a person does: by labels and visible text. The zone is fixed to
 // Europe/Bucharest (D-334 vectors).
 import { cleanup, screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
-import { transferSlot } from '../../../src/app/screens-transfer.tsx';
-import { pluralText, resetWizard, transferData } from '../../../src/domains/transfer/index.ts';
+import { pluralText, resetWizard } from '../../../src/domains/transfer/index.ts';
 import { t } from '../../../src/platform/i18n/index.ts';
 import type { IanaZone } from '../../../src/shared/time.ts';
 import type { FakeTransfer } from '../fakes/transfer.ts';
 import { CLIENT, renderApp, type RenderAppOptions } from '../setup.tsx';
 
 export function renderTransfer(options: RenderAppOptions & { transfer: FakeTransfer }) {
-  transferSlot.data = options.transfer;
-  transferSlot.zone = 'Europe/Bucharest' as IanaZone;
-  return renderApp({ account: CLIENT, route: '/cont/import', ...options });
+  const { transfer, ...rest } = options;
+  return renderApp({
+    account: CLIENT,
+    route: '/cont/import',
+    ...rest,
+    data: { ...rest.data, transfer, zone: 'Europe/Bucharest' as IanaZone },
+  });
 }
 
-/** Unmounts, lets a closing dialog's history step land, then resets the slot and the wizard store. */
+/** Unmounts, lets a closing dialog's history step land, then resets the wizard store. */
 export async function resetTransfer(): Promise<void> {
   cleanup();
   await new Promise((resolve) => setTimeout(resolve, 30));
-  transferSlot.data = transferData;
-  transferSlot.zone = null;
   resetWizard();
 }
 

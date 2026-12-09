@@ -14,7 +14,7 @@ import { Button, DeniedState, LoadingState } from '../ui-kit/index.ts';
 import { clientPath, useTrainerConnection } from './ClientPage.tsx';
 import { href } from './router.tsx';
 import { useOnlineStatus, useServices } from './services.tsx';
-import { clientLabel, coachingSlot, coachingSwitches, dayText, deviceZone, setText } from './trainer-shared.ts';
+import { clientLabel, coachingSwitches, dayText, deviceZone, setText } from './trainer-shared.ts';
 
 type Read =
   | { status: 'loading' }
@@ -29,7 +29,7 @@ export function ClientSession({
   relationshipId: Uuid;
   sessionId: Uuid;
 }): ReactElement | null {
-  const { account, now } = useServices();
+  const { account, now, data } = useServices();
   const online = useOnlineStatus();
   const [conn] = useTrainerConnection(relationshipId);
   const [read, setRead] = useState<Read>({ status: 'loading' });
@@ -43,8 +43,8 @@ export function ClientSession({
     if (!clientId || !online) return;
     let live = true;
     void Promise.all([
-      coachingSlot.strength.getClientSession(sessionId),
-      coachingSlot.strength.listClientSessions(clientId),
+      data.strengthTrainer.getClientSession(sessionId),
+      data.strengthTrainer.listClientSessions(clientId),
     ]).then(([one, all]) => {
       if (!live) return;
       if (!one.ok) {
@@ -58,7 +58,7 @@ export function ClientSession({
     return () => {
       live = false;
     };
-  }, [clientId, sessionId, online, attempt]);
+  }, [clientId, sessionId, online, attempt, data]);
 
   // A revocation seen on focus clears the session (BR-024): refetch with the connection.
   useEffect(() => {
@@ -127,7 +127,7 @@ export function ClientSession({
       })}
       <SessionCoachingPanel
         mode="trainer"
-        data={coachingSlot.coaching}
+        data={data.coaching}
         accountId={account.id}
         sessionId={session.id}
         features={{ notes: switches.notes, comments: switches.comments }}

@@ -118,6 +118,21 @@ describe.each(WIDTHS)('SCR-044 at %i px', (width) => {
     expect(within(article).getByText(new RegExp(`^${LABEL} \\(${ANA.email}\\) · `))).toBeTruthy();
   });
 
+  test('T-099 BR-024 a denied read on focus clears the shown session: no set and no note remain', async () => {
+    const world = trainerWorld();
+    const s = sessionOn(world, '2026-12-08');
+    world.coaching.notes.push(note({ sessionId: s.id, trainerId: TRAINER.id, body: 'Notă veche' }));
+    renderTrainer(world, { route: route(world), width });
+    expect(await screen.findByText('30 kg × 10')).toBeTruthy();
+    expect(await screen.findByText('Notă veche')).toBeTruthy();
+    // The server now denies the session (row-level security), while the cached connection still says shared.
+    world.reads.readable = () => false;
+    fireEvent.focus(window);
+    expect(await screen.findByText(t('error.denied'))).toBeTruthy();
+    expect(screen.queryByText('30 kg × 10')).toBeNull();
+    expect(screen.queryByText('Notă veche')).toBeNull();
+  });
+
   test('UIAC-SCR044-08 a published note, then workouts revoked: reopening shows the denied state, not the note', async () => {
     const world = trainerWorld();
     const s = sessionOn(world, '2026-12-08');

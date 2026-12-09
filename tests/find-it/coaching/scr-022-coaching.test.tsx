@@ -4,7 +4,6 @@
 // tests/find-it/strength/scr-021-active.test.tsx: the active workout screen has no coaching slot.
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, test } from 'vitest';
-import { coachingSlot } from '../../../src/app/trainer-shared.ts';
 import { t } from '../../../src/platform/i18n/index.ts';
 import type { Instant } from '../../../src/shared/time.ts';
 import { fakeCoaching, note, type FakeCoaching } from '../fakes/coaching.ts';
@@ -43,8 +42,12 @@ function open(
   }
   const coaching = fakeCoaching({ me: CLIENT.id, role: 'client' });
   options.seed?.(coaching, session.id);
-  coachingSlot.coaching = coaching;
-  const rendered = renderStrength({ route: `/antrenamente/sesiune/${session.id}`, width, strength, data: { consent } });
+  const rendered = renderStrength({
+    route: `/antrenamente/sesiune/${session.id}`,
+    width,
+    strength,
+    data: { consent, coaching },
+  });
   return { ...rendered, coaching, sessionId: session.id };
 }
 
@@ -119,6 +122,36 @@ describe.each(WIDTHS)('SCR-022 coaching at %i px', (width) => {
     const section = sectionOf(screen.getByRole('heading', { level: 2, name: t('session.comments') }));
     await waitFor(() => expect(within(section).getAllByRole('article')).toHaveLength(1));
     expect(within(section).getByText('Am trecut la ramat la scripete')).toBeTruthy();
+  });
+
+  test('UIAC-SCR022-10 T-231 a deleted session takes its note and comment with it; Undo brings both back', async () => {
+    const { user } = open(width, {
+      connected: true,
+      seed: (c, sessionId) => {
+        c.notes.push(note({ sessionId: sessionId as never }));
+        c.comments.push({
+          id: '7e0c0000-0000-4000-8000-000000000001' as never,
+          sessionId: sessionId as never,
+          clientId: CLIENT.id,
+          body: 'Am trecut la ramat la scripete',
+          createdAt: '2026-12-08T18:00:00.000Z' as Instant,
+          editedAt: null,
+          deletedAt: null,
+          revision: 1,
+        });
+      },
+    });
+    expect(await screen.findByText('+2 repetări la 30 kg')).toBeTruthy();
+    expect(await screen.findByText('Am trecut la ramat la scripete')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: t('session.delete') }));
+    const dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: t('action.delete') }));
+    expect(await screen.findByRole('heading', { level: 1, name: t('session.deleted') })).toBeTruthy();
+    expect(screen.queryByText('+2 repetări la 30 kg')).toBeNull();
+    expect(screen.queryByText('Am trecut la ramat la scripete')).toBeNull();
+    await user.click(screen.getByRole('button', { name: t('action.undoDelete') }));
+    expect(await screen.findByText('+2 repetări la 30 kg')).toBeTruthy();
+    expect(await screen.findByText('Am trecut la ramat la scripete')).toBeTruthy();
   });
 
   test('AC-F069 a comment is edited and deleted with Undo', async () => {

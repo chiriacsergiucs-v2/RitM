@@ -25,7 +25,7 @@ import { RouteGuard } from './RouteGuard.tsx';
 import { PATHS } from './routes.ts';
 import { href, useRouter } from './router.tsx';
 import { useOnlineStatus, useServices } from './services.tsx';
-import { clientLabel, coachingSlot, coachingSwitches, deviceZone } from './trainer-shared.ts';
+import { clientLabel, coachingSwitches, deviceZone } from './trainer-shared.ts';
 
 /** `<origin><base>` of this app, for the invitation link (D-410). */
 const appRoot = (): string => `${window.location.origin}${href('/').replace(/\/$/, '')}`;
@@ -151,7 +151,7 @@ export function SessionCoachingSlot({ sessionId }: { sessionId: Uuid }): ReactEl
   return (
     <SessionCoachingPanel
       mode="client"
-      data={coachingSlot.coaching}
+      data={data.coaching}
       accountId={account.id}
       sessionId={sessionId}
       features={{ notes: switches.notes, comments: switches.comments }}
@@ -163,7 +163,7 @@ export function SessionCoachingSlot({ sessionId }: { sessionId: Uuid }): ReactEl
 
 /** RT-23 SCR-045 (WP-036): the client's food day, read only, no totals (BR-025). */
 function ClientFoodRoute({ relationshipId, date }: { relationshipId: Uuid; date: CivilDate }): ReactElement | null {
-  const { now } = useServices();
+  const { now, data } = useServices();
   const { navigate } = useRouter();
   const online = useOnlineStatus();
   const [conn] = useTrainerConnection(relationshipId);
@@ -172,7 +172,7 @@ function ClientFoodRoute({ relationshipId, date }: { relationshipId: Uuid; date:
   const c = conn.value;
   return (
     <ClientFoodDayScreen
-      data={coachingSlot.food}
+      data={data.foodTrainer}
       clientId={c.clientId}
       label={clientLabel(c)}
       date={date}

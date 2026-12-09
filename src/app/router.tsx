@@ -28,11 +28,16 @@ function currentPath(): string {
 
 type HistoryState = { ritmPrev?: string } | null;
 type Navigate = (to: string, options?: { replace?: boolean }) => void;
-type RouterValue = { path: string; search: string; navigate: Navigate };
+/**
+ * `launch` is true while the first path of this app start is shown: no in-app navigation and no history step has
+ * happened yet. A launch at `/jurnal` with a draft opens SCR-021, an in-app visit does not (UI-D23, RV3-008).
+ */
+type RouterValue = { path: string; search: string; navigate: Navigate; launch: boolean };
 const RouterContext = createContext<RouterValue | null>(null);
 
 export function RouterProvider({ children }: { children: ReactNode }): ReactElement {
   const [location, setLocation] = useState(() => ({ path: currentPath(), search: window.location.search }));
+  const [launch, setLaunch] = useState(true);
 
   const navigate = useCallback<Navigate>((to, options) => {
     const prev = currentPath();
@@ -43,11 +48,15 @@ export function RouterProvider({ children }: { children: ReactNode }): ReactElem
     } else {
       window.history.pushState({ ritmPrev: prev }, '', url);
     }
+    setLaunch(false);
     setLocation({ path: currentPath(), search: window.location.search });
   }, []);
 
   useEffect(() => {
-    const onPop = () => setLocation({ path: currentPath(), search: window.location.search });
+    const onPop = () => {
+      setLaunch(false);
+      setLocation({ path: currentPath(), search: window.location.search });
+    };
     const onClick = (event: MouseEvent) => {
       if (
         event.defaultPrevented ||
@@ -75,7 +84,7 @@ export function RouterProvider({ children }: { children: ReactNode }): ReactElem
     };
   }, [navigate]);
 
-  const value = useMemo(() => ({ ...location, navigate }), [location, navigate]);
+  const value = useMemo(() => ({ ...location, navigate, launch }), [location, navigate, launch]);
   return <RouterContext.Provider value={value}>{children}</RouterContext.Provider>;
 }
 
