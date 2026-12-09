@@ -42,7 +42,7 @@ test.describe('keyboard only (local stack)', () => {
     await activate(page, page.getByRole('button', { name: 'Adaugă mâncare' }));
     await activate(page, page.getByRole('link', { name: 'Introdu valorile de pe etichetă' }));
     await typeInto(page, page.getByRole('textbox', { name: 'Valoarea energetică de pe etichetă' }), '60');
-    await chooseByKeyboard(page, page.getByRole('radiogroup', { name: 'Unitate' }), 'kcal');
+    await chooseByKeyboard(page, page.getByRole('radiogroup', { name: 'Unitate', exact: true }), 'kcal');
     await chooseByKeyboard(
       page,
       page.getByRole('radiogroup', { name: 'La ce se referă valoarea de pe etichetă' }),
@@ -67,7 +67,7 @@ test.describe('keyboard only (local stack)', () => {
     await activate(page, picker.getByRole('button', { name: 'Creează „Ramat cu bara”' }));
     await expect(page.getByRole('heading', { level: 2, name: 'Ramat cu bara' })).toBeVisible();
     await typeInto(page, page.getByRole('textbox', { name: 'Greutate' }), '37,5');
-    await chooseByKeyboard(page, page.getByRole('radiogroup', { name: 'Unitate' }), 'kg');
+    await chooseByKeyboard(page, page.getByRole('radiogroup', { name: 'Unitate', exact: true }), 'kg');
     await typeInto(page, page.getByRole('textbox', { name: 'Repetări' }), '8');
     await activate(page, page.getByRole('button', { name: 'Salvează setul' }));
     await expect(page.getByText('37,5 kg × 8').first()).toBeVisible();

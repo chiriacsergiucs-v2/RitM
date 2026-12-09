@@ -30,7 +30,7 @@ export async function expectFocusVisible(page: Page): Promise<void> {
       const style = getComputedStyle(node);
       if (style.outlineStyle !== 'none' && Number.parseFloat(style.outlineWidth) >= 2) return 'visible';
     }
-    return `no ring on ${el.tagName.toLowerCase()} "${(el.textContent ?? '').trim().slice(0, 40)}"`;
+    return `no ring on ${el.tagName.toLowerCase()} type=${el.getAttribute('type') ?? ''} name=${el.getAttribute('aria-label') ?? el.getAttribute('name') ?? ''} class=${el.className} parent=${el.parentElement?.className ?? ''} "${(el.textContent ?? '').trim().slice(0, 40)}"`;
   });
   if (state !== 'none') expect(state).toBe('visible');
 }

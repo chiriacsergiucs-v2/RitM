@@ -255,6 +255,13 @@
   margin-top: var(--s-6);
 }
 
+/* A link on its own line is a pointer target, not an inline link in a sentence (SC 2.5.8, T-196; A-10). */
+.signin__invite .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+}
+
 @media (min-width: 600px) {
   .signin {
     max-width: 400px;
