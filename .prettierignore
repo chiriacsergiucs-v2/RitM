@@ -9,3 +9,5 @@ dist/
 docs/
 # Goal files and their reports: written and checked by the goal runner.
 goals/
+# Local agent worktrees (other checkouts of this repository, git-ignored).
+.claude/worktrees/

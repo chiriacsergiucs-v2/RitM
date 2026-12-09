@@ -166,7 +166,18 @@ const NETWORK = [
 ];
 
 export default defineConfig(
-  { ignores: ['dist/', 'node_modules/', '.pnpm-store/', 'coverage/', 'reports/', 'docs/', 'goals/'] },
+  {
+    ignores: [
+      'dist/',
+      'node_modules/',
+      '.pnpm-store/',
+      'coverage/',
+      'reports/',
+      'docs/',
+      'goals/',
+      '.claude/worktrees/',
+    ],
+  },
   js.configs.recommended,
   tseslint.configs.strict,
   {
