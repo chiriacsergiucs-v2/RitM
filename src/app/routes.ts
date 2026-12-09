@@ -9,6 +9,7 @@ export const PATHS = {
   journal: '/jurnal',
   signIn: '/autentificare',
   account: '/cont',
+  invitation: '/invitatie',
 } as const;
 
 export type NavItem = { to: string; labelKey: MessageKey; icon: IconName };
@@ -36,7 +37,7 @@ export function parentOf(path: string): string {
 
 /**
  * Mounted routes. Screens arrive with their work packages; each entry is added inside its feature constant's branch.
- * Today no screen is mounted, so every path renders SCR-003 (RT-04).
+ * Every other path renders SCR-003 (RT-04).
  */
 export type RouteDef = {
   id: `RT-${string}`;
@@ -44,7 +45,15 @@ export type RouteDef = {
   pattern: string;
   auth: 'signedIn' | 'signedOut' | 'any';
 };
-export const ROUTES: ReadonlyArray<RouteDef> = [];
+export const ROUTES: ReadonlyArray<RouteDef> = [
+  ...(__FEATURE_F_001__
+    ? ([
+        { id: 'RT-01', pattern: PATHS.root, auth: 'any' },
+        { id: 'RT-02', pattern: PATHS.signIn, auth: 'signedOut' },
+        { id: 'RT-03', pattern: PATHS.account, auth: 'signedIn' },
+      ] as const)
+    : []),
+];
 
 export function matchRoute(path: string, routes: ReadonlyArray<RouteDef> = ROUTES) {
   const parts = path.split('/').filter(Boolean);
@@ -65,7 +74,13 @@ export function matchRoute(path: string, routes: ReadonlyArray<RouteDef> = ROUTE
   return null;
 }
 
-/** Same-origin `next` guard (navigation.md §8): a path that starts with one '/' and is not a protocol-relative URL. */
+/**
+ * Same-origin `next` guard (navigation.md §8, UIAC-SCR001-03): a path that starts with one '/' and is not a
+ * protocol-relative URL; no fragment (an invitation token never travels in `next`, UI-D25); the sign-in route itself is
+ * refused so sign-in never returns to sign-in.
+ */
 export function safeNext(raw: string | null): string | null {
-  return raw && /^\/(?!\/)[^\\]*$/.test(raw) ? raw : null;
+  if (!raw || !/^\/(?!\/)[^\\#]*$/.test(raw)) return null;
+  const path = raw.split('?')[0] ?? '';
+  return path === PATHS.signIn ? null : raw;
 }

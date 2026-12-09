@@ -80,6 +80,17 @@ otp_length = 6
 # D-439: the emailed code is valid for at most 10 minutes (600 s) and accepted once.
 otp_expiry = 600
 
+# ADR-007: the email carries the one-time code typed in the app, not a link (WP-026). The provider sends the
+# magic-link template for a sign-in and, for a new address, may use the confirmation template; both carry the code.
+# The wording is proposed copy (no FLOW 05 key covers the email); real delivery is OD-2 (WP-081).
+[auth.email.template.magic_link]
+subject = "Codul tău Ritm"
+content_path = "./supabase/templates/sign-in-code.html"
+
+[auth.email.template.confirmation]
+subject = "Codul tău Ritm"
+content_path = "./supabase/templates/sign-in-code.html"
+
 [auth.sessions]
 # D-440: a new sign-in code at most 30 days after the last sign-in, whatever the activity; no inactivity timeout.
 timebox = "720h"

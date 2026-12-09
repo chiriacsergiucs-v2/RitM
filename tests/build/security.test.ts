@@ -19,8 +19,18 @@ function csp(html: string): Record<string, string[]> {
   );
 }
 
-/** URL-like strings that are not requests: XML namespace names and React's error-page text (never fetched). */
-const NOT_REQUESTS = [/^http:\/\/www\.w3\.org\//, /^https:\/\/react\.dev\/errors\//];
+/**
+ * URL-like strings that are not requests: XML namespace names, React's error-page text, the backend SDK's
+ * documentation links inside its warning texts, and the auth SDK's default URL constant (`http://localhost:9999`),
+ * which is never used because the client is always built with the backend URL (WP-025). The CSP's connect-src is the
+ * enforcement for real requests (T-178 above).
+ */
+const NOT_REQUESTS = [
+  /^http:\/\/www\.w3\.org\//,
+  /^https:\/\/react\.dev\/errors\//,
+  /^https:\/\/github\.com\/(?:supabase\/supabase-js\/|orgs\/supabase\/discussions\/)/,
+  /^http:\/\/localhost:9999$/,
+];
 
 function thirdPartyOrigins(built: Built, allowed: string[]): string[] {
   const found = new Set<string>();

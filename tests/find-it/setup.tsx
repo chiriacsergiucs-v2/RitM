@@ -7,9 +7,10 @@ import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { expect } from 'vitest';
 import { App } from '../../src/app/App.tsx';
 import { href } from '../../src/app/router.tsx';
-import type { Account } from '../../src/app/services.tsx';
+import type { Account, AppData } from '../../src/app/services.tsx';
 import type { AccountId } from '../../src/shared/ids.ts';
 import type { Instant } from '../../src/shared/time.ts';
+import { fakeIdentity } from './fakes/identity.ts';
 
 export const WIDTHS = [390, 1280] as const;
 export type Width = (typeof WIDTHS)[number];
@@ -19,7 +20,10 @@ export const CLIENT: Account = { id: '0b6a1e1c-6d1f-4b8e-9a51-3f3c1a2b4c5d' as A
 export interface RenderAppOptions {
   route?: string;
   width?: Width;
-  account?: Account | null;
+  /** The signed-in account; `'restore'` lets the app restore the session from `data.identity` as production does. */
+  account?: Account | null | 'restore';
+  /** In-memory `data/` fakes (ui-tests.md §2 rule 1); missing ones get a default fake. */
+  data?: Partial<AppData>;
   /** ISO instant; ADR-013 tests use 2026-12-07 and 2026-12-08 (TV vectors). */
   now?: string;
   theme?: 'light' | 'dark';
@@ -42,6 +46,10 @@ function mediaMatches(query: string, width: number, theme: 'light' | 'dark'): bo
 
 export function renderApp(options: RenderAppOptions = {}): RenderResult & { user: UserEvent } {
   const { route = '/', width = 390, account = null, now = '2026-12-08T10:00:00.000Z', theme = 'light' } = options;
+  const data: AppData = {
+    identity: options.data?.identity ?? fakeIdentity(),
+    resendPending: options.data?.resendPending ?? (async () => undefined),
+  };
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
   window.matchMedia = (query: string) =>
     ({
@@ -54,9 +62,17 @@ export function renderApp(options: RenderAppOptions = {}): RenderResult & { user
       removeListener: () => undefined,
       dispatchEvent: () => false,
     }) as MediaQueryList;
+  // A fresh tab on a fresh device: nothing kept from an earlier test (SCR-001 keeps the typed address per tab).
+  window.sessionStorage.clear();
+  window.localStorage.clear();
   window.history.replaceState(null, '', href(route));
   const user = userEvent.setup();
-  const result = render(<App services={{ account, now: () => now as Instant }} />);
+  const services = {
+    now: () => now as Instant,
+    data,
+    ...(account === 'restore' ? {} : { account }),
+  };
+  const result = render(<App services={services} />);
   return { ...result, user };
 }
 

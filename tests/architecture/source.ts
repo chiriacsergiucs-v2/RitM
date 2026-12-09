@@ -37,7 +37,9 @@ export function specifiers(text: string): Array<{ specifier: string; typeOnly: b
   for (const m of code.matchAll(/\b(import|export)\s+(type\s+)?[^'";]*?\bfrom\s*['"]([^'"]+)['"]/g)) {
     found.push({ specifier: m[3] ?? '', typeOnly: Boolean(m[2]) });
   }
-  for (const m of code.matchAll(/\bimport\s*['"]([^'"]+)['"]/g)) found.push({ specifier: m[1] ?? '', typeOnly: false });
+  // A side-effect import starts a statement; `'account.import': '…'` or `href('/cont/import')` is not one.
+  for (const m of code.matchAll(/(?:^|[;{}])\s*import\s*['"]([^'"]+)['"]/gm))
+    found.push({ specifier: m[1] ?? '', typeOnly: false });
   for (const m of code.matchAll(/\bimport\s*\(\s*['"`]([^'"`]+)['"`]\s*\)/g))
     found.push({ specifier: m[1] ?? '', typeOnly: false });
   for (const m of code.matchAll(/@import\s+(?:url\()?['"]([^'"]+)['"]/g))

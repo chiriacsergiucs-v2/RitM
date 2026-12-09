@@ -223,3 +223,52 @@
     padding-bottom: var(--s-6);
   }
 }
+
+/* SCR-001 and SCR-002 (identity, WP-026): 390 px full-width form; from 600 px a centred 400 px card (screens.md). */
+.signin__form,
+.account {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.signin__form {
+  margin-top: var(--s-4);
+}
+
+.signin__error {
+  color: var(--error);
+  margin: 0;
+}
+
+.signin__sent:empty {
+  display: none;
+}
+
+.signin__secondary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.signin__invite {
+  margin-top: var(--s-6);
+}
+
+@media (min-width: 600px) {
+  .signin {
+    max-width: 400px;
+    margin: 0 auto;
+    padding: var(--s-6);
+    background: var(--surface);
+    border: 1px solid var(--card-border);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-1);
+  }
+}
+
+.account__links .list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}

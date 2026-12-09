@@ -1,30 +1,140 @@
-// What the shell needs from outside: the signed-in account and the clock. Production passes the real session once
-// identity lands (WP-031); the find-it harness passes fakes (ui-tests.md §2). No global store (ADR-011).
-import { createContext, useContext, useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
+// What the shell needs from outside: the session, the clock and each domain's `data/` interface. Production restores
+// the device's session at launch (C-ID-03) and resends pending commands (D-427); the find-it harness passes an account
+// and in-memory `data/` fakes (ui-tests.md §2). No global store (ADR-011): the account lives in this provider, and
+// signing out drops it, which unmounts every screen holding server data (T-184).
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
+import { identityData, type IdentityData, type Session } from '../domains/identity/index.ts';
+import { resendPendingCommands } from '../platform/commands/index.ts';
 import type { AccountId } from '../shared/ids.ts';
 import type { Instant } from '../shared/time.ts';
 
 export type Account = { id: AccountId; email: string };
 
+/** Each domain's `data/` interface (production implementation or an in-memory fake with the same type). */
+export interface AppData {
+  identity: IdentityData;
+  /** D-427: at launch, resend the account's pending commands with their stored ids. */
+  resendPending: (accountId: AccountId) => Promise<unknown>;
+}
+
 export interface AppServices {
-  /** The signed-in account, or null when signed out. */
-  account: Account | null;
+  /** The signed-in account, null when signed out; `undefined` restores the device's session at launch. */
+  account?: Account | null;
   /** The clock; tests fix it (ADR-013). */
   now: () => Instant;
+  data: AppData;
 }
 
-export const defaultServices: AppServices = {
-  account: null,
-  now: () => new Date().toISOString() as Instant,
+export const defaultData: AppData = {
+  identity: identityData,
+  resendPending: (accountId) => resendPendingCommands(accountId),
 };
 
-const ServicesContext = createContext<AppServices>(defaultServices);
+export const defaultServices: AppServices = {
+  now: () => new Date().toISOString() as Instant,
+  data: defaultData,
+};
 
-export function ServicesProvider({ value, children }: { value: AppServices; children: ReactNode }): ReactElement {
-  return <ServicesContext.Provider value={value}>{children}</ServicesContext.Provider>;
+/** The value screens read: the session state and the actions that change it. */
+export interface SessionServices {
+  account: Account | null;
+  /** True while the device's session is being restored at launch. */
+  restoring: boolean;
+  /** The session ended without a sign-out from this app (SCR-001 Expired session banner). */
+  expired: boolean;
+  now: () => Instant;
+  data: AppData;
+  signedIn: (session: Session) => void;
+  /** C-ID-04: ends the session on this device, drops the account, then runs `after` in the same update (navigation). */
+  signOut: (after?: () => void) => Promise<void>;
 }
 
-export function useServices(): AppServices {
+const ServicesContext = createContext<SessionServices>({
+  account: null,
+  restoring: false,
+  expired: false,
+  now: defaultServices.now,
+  data: defaultData,
+  signedIn: () => undefined,
+  signOut: async () => undefined,
+});
+
+const toAccount = (session: Session): Account => ({ id: session.accountId, email: session.email });
+
+export function ServicesProvider({ value, children }: { value: AppServices; children: ReactNode }): ReactElement {
+  const restore = value.account === undefined;
+  const [account, setAccount] = useState<Account | null>(value.account ?? null);
+  const [restoring, setRestoring] = useState(restore);
+  const [expired, setExpired] = useState(false);
+  const accountRef = useRef(account);
+  const leaving = useRef(false);
+  useEffect(() => {
+    accountRef.current = account;
+  }, [account]);
+  const { identity, resendPending } = value.data;
+
+  useEffect(() => {
+    if (!restore) return;
+    let live = true;
+    void identity.restoreSession().then((restored) => {
+      if (!live) return;
+      const session = restored.ok ? restored.value : null;
+      setAccount(session ? toAccount(session) : null);
+      setRestoring(false);
+      if (session) void resendPending(session.accountId);
+    });
+    return () => {
+      live = false;
+    };
+  }, [restore, identity, resendPending]);
+
+  useEffect(
+    () =>
+      identity.watchSession((session) => {
+        if (session === null && accountRef.current !== null && !leaving.current) {
+          setAccount(null);
+          setExpired(true);
+        }
+      }),
+    [identity],
+  );
+
+  const signedIn = useCallback((session: Session) => {
+    setExpired(false);
+    setAccount(toAccount(session));
+  }, []);
+  const signOut = useCallback(
+    async (after?: () => void) => {
+      leaving.current = true;
+      await identity.signOut();
+      leaving.current = false;
+      accountRef.current = null;
+      setExpired(false);
+      setAccount(null);
+      after?.();
+    },
+    [identity],
+  );
+
+  const services = useMemo<SessionServices>(
+    () => ({ account, restoring, expired, now: value.now, data: value.data, signedIn, signOut }),
+    [account, restoring, expired, value.now, value.data, signedIn, signOut],
+  );
+  return <ServicesContext.Provider value={services}>{children}</ServicesContext.Provider>;
+}
+
+export function useServices(): SessionServices {
   return useContext(ServicesContext);
 }
 

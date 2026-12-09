@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { DOMAIN_MATRIX } from '../../eslint.config.js';
 import { checkBoundaries, checkCycles, checkDocs, docsMatrix, MATRIX } from './rules.ts';
-import { readTree, type SourceTree } from './source.ts';
+import { readTree, specifiers, type SourceTree } from './source.ts';
 
 const tree = readTree('src');
 const domainsDoc = readFileSync('docs/flow-04/domains.md', 'utf8');
@@ -94,6 +94,14 @@ describe('T-174 domain boundaries on the source', () => {
 
   test('T-174 EN-1 the ESLint domain matrix equals the code matrix', () => {
     expect(DOMAIN_MATRIX).toEqual(MATRIX);
+  });
+
+  test('T-174 a side-effect import is a statement; the word "import" inside a string is not one', () => {
+    expect(specifiers("import './a.css';\nimport '../b.ts'")).toEqual([
+      { specifier: './a.css', typeOnly: false },
+      { specifier: '../b.ts', typeOnly: false },
+    ]);
+    expect(specifiers("const k = { 'account.import': 'Importă' };\nconst h = href('/cont/import');")).toEqual([]);
   });
 
   test('T-174 the real tree has no boundary violation and no import cycle', () => {

@@ -13,7 +13,7 @@ import { StatusBanner } from './StatusBanner.tsx';
 import { TopBar } from './TopBar.tsx';
 
 export function AppShell({ children }: { children: ReactNode }): ReactElement {
-  const { account } = useServices();
+  const { account, expired } = useServices();
   const { path } = useRouter();
   const online = useOnlineStatus();
   const mainRef = useRef<HTMLElement>(null);
@@ -36,7 +36,7 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
         <TopBar signedIn={signedIn} />
         {signedIn ? <PrimaryNav items={NAV_ITEMS} path={path} /> : null}
         <div className="shell__content">
-          <StatusBanner status={online ? null : 'offline'} />
+          <StatusBanner status={online ? (expired ? 'expired' : null) : 'offline'} />
           <UpdatePrompt />
           <main id="main" ref={mainRef} tabIndex={-1} className="main">
             {children}

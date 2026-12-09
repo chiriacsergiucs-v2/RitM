@@ -6,8 +6,10 @@ import { ROUTES } from '../../src/app/routes.ts';
 const SAMPLES = ['/', '/nu-exista', '/invitatie', '/mancare/2026-13-40'];
 
 export const ROUTE_PATHS: string[] = [
-  ...SAMPLES,
-  ...ROUTES.map((route) =>
-    route.pattern.replace(/:data/g, '2026-12-07').replace(/:luna/g, '2026-12').replace(/:\w+/g, 'x'),
-  ),
+  ...new Set([
+    ...SAMPLES,
+    ...ROUTES.map((route) =>
+      route.pattern.replace(/:data/g, '2026-12-07').replace(/:luna/g, '2026-12').replace(/:\w+/g, 'x'),
+    ),
+  ]),
 ];

@@ -1,0 +1,87 @@
+// In-memory identity `data/` (ui-tests.md §2 rule 1): the same IdentityData interface as production, with a code
+// "mailbox" so a find-it test can type the code that was "sent". A wrong code and an unknown address give the same
+// answer, as the auth API does (F-001 E1).
+import type { IdentityData, Profile, Session } from '../../../src/domains/identity/index.ts';
+import { err, ok } from '../../../src/shared/result.ts';
+import type { AccountId } from '../../../src/shared/ids.ts';
+import type { Instant } from '../../../src/shared/time.ts';
+
+export const GOOD_CODE = '246810';
+
+export interface FakeIdentity extends IdentityData {
+  /** Calls in order, without payloads. */
+  calls: string[];
+  /** The session the fake currently holds (null when signed out). */
+  session: Session | null;
+  /** Ends the session as the server would on expiry or revocation. */
+  expire(): void;
+}
+
+export interface FakeIdentityOptions {
+  /** The session found on the device at launch (C-ID-03). */
+  stored?: Session | null;
+  /** Every request answers `offline` (navigator reports no connection). */
+  offline?: boolean;
+  /** `requestSignInCode` answers `rate_limited`. */
+  rateLimited?: boolean;
+}
+
+const idFor = (email: string): AccountId =>
+  `00000000-0000-4000-8000-${[...email]
+    .reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 1e12, 7)
+    .toString()
+    .padStart(12, '0')}` as AccountId;
+
+export function fakeIdentity(options: FakeIdentityOptions = {}): FakeIdentity {
+  const listeners = new Set<(session: Session | null) => void>();
+  const fake: FakeIdentity = {
+    calls: [],
+    session: options.stored ?? null,
+    expire() {
+      fake.session = null;
+      for (const notify of listeners) notify(null);
+    },
+    async requestSignInCode() {
+      fake.calls.push('requestSignInCode');
+      if (options.offline) return err({ kind: 'offline' });
+      if (options.rateLimited) return err({ kind: 'rate_limited' });
+      return ok(undefined);
+    },
+    async verifySignInCode({ email, code }) {
+      fake.calls.push('verifySignInCode');
+      if (options.offline) return err({ kind: 'offline' });
+      if (code !== GOOD_CODE) return err({ kind: 'code_invalid_or_expired' });
+      fake.session = { accountId: idFor(email), email, expiresAt: '2027-01-07T10:00:00.000Z' as Instant };
+      return ok(fake.session);
+    },
+    async restoreSession() {
+      fake.calls.push('restoreSession');
+      return ok(fake.session);
+    },
+    async signOut() {
+      fake.calls.push('signOut');
+      fake.session = null;
+      for (const notify of listeners) notify(null);
+    },
+    async getMyProfile() {
+      fake.calls.push('getMyProfile');
+      if (!fake.session) return err({ kind: 'unauthenticated' });
+      const profile: Profile = {
+        id: fake.session.accountId,
+        email: fake.session.email,
+        displayName: null,
+        createdAt: '2026-12-08T10:00:00.000Z' as Instant,
+      };
+      return ok(profile);
+    },
+    async updateDisplayName() {
+      fake.calls.push('updateDisplayName');
+      return err({ kind: 'offline' });
+    },
+    watchSession(notify) {
+      listeners.add(notify);
+      return () => listeners.delete(notify);
+    },
+  };
+  return fake;
+}

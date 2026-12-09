@@ -147,6 +147,15 @@ jobs:
       - name: Log-marker scan (T-181)
         if: always()
         run: bash supabase/scripts/scan-log-markers.sh reports/sql-tests.log reports/sql-summary.md
+      - name: Sign-in against the local auth API and mail catcher (T-001, T-005, T-002, T-184; WP-026)
+        run: pnpm test:integration --reporter=default --reporter=json --outputFile.json=reports/integration.json
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-report-sql
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Stop the local stack
         if: always()
         run: pnpm exec supabase stop --no-backup
@@ -185,7 +194,9 @@ jobs:
     needs: [changes, build]
     if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    env:
+      SUPABASE_EXCLUDE: studio,imgproxy,vector,logflare,realtime,storage-api,edge-runtime,supavisor
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -193,9 +204,17 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Install the Playwright browser (Chromium)
         run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm build
-      - name: Browser smoke on the production build (B3, B5, B8, T-195, T-245)
-        run: pnpm test:e2e
+      # The sign-in journey needs the backend (WP-026): the build gets the stack's public URL and publishable key only
+      # (scripts/with-local-stack.mjs passes nothing else).
+      - name: Start the local stack (auth, REST, mail catcher)
+        run: pnpm exec supabase start -x "$SUPABASE_EXCLUDE"
+      - name: Build against the local stack
+        run: node scripts/with-local-stack.mjs pnpm build
+      - name: Browser smoke and sign-in journey on the production build (B3, B5, B8, T-195, T-245, T-002, T-184)
+        run: node scripts/with-local-stack.mjs pnpm test:e2e
+      - name: Stop the local stack
+        if: always()
+        run: pnpm exec supabase stop --no-backup
 
   verify:
     name: verify

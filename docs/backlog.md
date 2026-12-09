@@ -23,8 +23,8 @@ or skipped items go to `docs/gaps.md`. Checked by `node scripts/check-ledgers.mj
 | WP-022 | App shell, feature registry, test harnesses | Not started | — |
 | WP-023 | Architecture enforcement EN-1..EN-7 | Not started | — |
 | WP-024 | Backend foundation on the local stack | Not started | — |
-| WP-025 | Platform commands and device store | Not started | — |
-| WP-026 | Accounts and sign-in | Not started | — |
+| WP-025 | Platform commands and device store | In progress | Built on the session branch, not merged: `src/platform/{backend,commands,device-store}`; T-082, T-202 (vacuous, D-715), T-244 (S2 part) pass locally; open: G-013 |
+| WP-026 | Accounts and sign-in | In progress | Built on the session branch, not merged: identity domain, SCR-001, SCR-002, migration `20261209000500`; T-001, T-005 (S3), T-002, T-184 (S2, S3, S5) pass locally against the local stack; open: G-009, G-010, G-011, G-012 |
 | WP-027 | Consent core and access predicate | Not started | — |
 | WP-028 | Pilot measurement foundation | Not started | — |
 | WP-029 | PWA manifest, service worker and update policy | Not started | — |

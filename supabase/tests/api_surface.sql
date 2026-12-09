@@ -8,7 +8,8 @@ select plan(12);
 -- group adds its functions here in the same pull request.
 create table tap.exposed_function (signature text primary key);
 insert into tap.exposed_function values
-  ('public.consent_change_grant(uuid,uuid,text,text,integer)');     -- C-CO-08, consent_core (WP-027)
+  ('public.consent_change_grant(uuid,uuid,text,text,integer)'),     -- C-CO-08, consent_core (WP-027)
+  ('public.identity_update_display_name(uuid,text)');               -- C-ID-06, identity_display_name (WP-026)
 
 create view tap.funcs as
   select p.oid, n.nspname, p.proname, p.prosecdef, p.proconfig, p.prosrc,

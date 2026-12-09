@@ -10914,6 +10914,13 @@ a basis; the rest stays open with a bound labelled provisional, which a forward 
   RV2-009); persisted pending commands C-PL-04 (D-427, RV2-011) and the client-version check C-PL-05 (D-428, RV2-013);
   set undo through a whole-session revision (RV2-028); C-CH-10 is a reversible hide (D-348); C-TR-07 takes no client
   id; `account_deleted` event type; §3 index and §5 coverage updated (137 ACs).
+- **Revision 2026-12-09 (FLOW 11, WP-025 and WP-026; change class C1, `docs/flow-07/change-management.md`):** as
+  built. `Session` carries the account's `email` (the auth API returns it with the session; the shell shows it before
+  `getMyProfile` answers). C-PL-01's error union also holds `{ kind: 'storage_unavailable' }` (C-PL-04: a command that
+  cannot be recorded on the device is not sent) and the mapped `Invalid` of D-437. C-PL-03 `get(accountId, parse?)`
+  takes the owning domain's reader (strength), so the platform holds no draft shape; an unparsable record is
+  `unreadable` and kept. C-PL-05 is not built: `platform_min_client_version` is executable by `anon` in §4.1 (D-428),
+  which EN-8/T-020 (§4.8) forbid; the conflict is open (G-009).
 - Scope: every use case of the 26 eligible features and F-090 (added in FLOW 09) (`docs/flow-03/functional-specs.md`). Eligibility is not approval
   [APF:14]; a contract is built only for a selected feature (ADR-015).
 - Shape (ADR-006, ADR-012): a **command** writes through one SQL function in `public`, carries a device-generated
@@ -10980,7 +10987,7 @@ only module that imports the backend SDK (EN-5).
 ```ts
 export type Profile = { id: AccountId; email: string; displayName: string | null; createdAt: Instant };
 export type SignInError = { kind: 'code_invalid_or_expired' } | { kind: 'rate_limited' } | Transport;
-export type Session = { accountId: AccountId; expiresAt: Instant };
+export type Session = { accountId: AccountId; email: string; expiresAt: Instant };   // email: FLOW 11 revision
 ```
 
 | ID | Name | Kind | Actor | Input → Output | Errors | Authorization | Idempotency | Implementation | ACs |
@@ -19366,7 +19373,7 @@ FLOW 09 is complete as a draft integration. Stop: FLOW 10 needs the owner's sele
 | `docs/flow-05/design-system.md` | `fee70ee8132cf5a8` |
 | `docs/flow-04/architecture.md` | `b560eab8df273abb` |
 | `docs/flow-04/data-model.md` | `f9a27d541af7b001` |
-| `docs/flow-04/contracts.md` | `60c681aa31dc2280` |
+| `docs/flow-04/contracts.md` | `d1a9c7889c0b3642` |
 | `docs/flow-03/decisions.md` | `df4f3284e0a02de0` |
 | `docs/flow-04/reconciliation.md` | `6e2e82d46b1336d9` |
 | `docs/flow-04/adr/ADR-000-index.md` | `fe416d6a07cf1a47` |
