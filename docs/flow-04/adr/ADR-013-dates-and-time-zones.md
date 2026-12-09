@@ -1,6 +1,7 @@
 # ADR-013: Dates and time zones: UTC instants, client-confirmed civil journal dates, IANA zone names
 
-- Status: Accepted (autonomous, confidence 85%) for the representation; the late-entry date prompt stays Open ([B:843])
+- Status: Accepted (autonomous, confidence 85%) for the representation; the late-entry date prompt moved to OPEN-302
+  (FLOW 03 D-306; revision 2026-12-08)
 - Date: 2026-12-08 · Stage: RUN FLOW 04, first pass
 
 ## Problem
@@ -71,3 +72,9 @@ ADR-003. Used by food, strength, consent (windows) and measurement domains.
 - **Workouts (R-07).** Session date = device local date **at session start**, editable (D-334, BR-045).
 - Source: `docs/flow-04/reconciliation.md` R-05, R-06, R-07. Status: Accepted (autonomous) for the representation;
   no sub-item of this ADR remains open.
+
+## Revision 2026-12-09 (FLOW 09, corrections-A)
+
+- The status line no longer says the late-entry prompt is Open in this ADR; it is OPEN-302 with "no prompt" as the
+  interim behaviour and D-306 as the default (FLOW 09 RV2-019). The Decision text "stays Open under [B:843]" reads as
+  superseded by the 2026-12-08 revision. Ordering of same-date sessions uses the confirmation instant (FLOW 03 D-350).

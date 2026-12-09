@@ -11,6 +11,19 @@
   and logical models, invariants and contracts do not depend on that choice.
 - Decisions of this pass are `D-4xx`, open items `OPEN-4xx`; both are listed in _Decisions and open items of this pass_.
   Confidence is this stage's estimate. Reviewer: an in-context analytical pass, not an independent agent.
+- **Revision 2026-12-09 (FLOW 09):** corrections from review passes 1, 2 and 5 (`docs/flow-09/corrections-A.md`),
+  verified on a local PostgreSQL 16 with `docs/flow-04/sql-checks.sql`. Account deletion no longer fails on accepted
+  invitations (RV2-002); every edit rejects a null base revision and compares with `is distinct from` (RV2-003);
+  same-state grant changes store nothing (RV2-032); `private` functions are not executable by API roles except
+  `can_read` (RV2-006); the `account_created` event moved to a measurement trigger and counterpart names to a
+  consent-owned view, so identity references no other domain (RV2-007, RV2-020); note publication locks the relationship
+  before the grant check and records the grant it checked (RV2-008); route, macro and reviewed-revision inputs are
+  validated and constraint SQLSTATEs are mapped (RV2-009); an already confirmed finish answers `already_confirmed`
+  (RV2-010); deletion, freeze and purge functions are written as SQL and the deletion order is explicit (RV2-004,
+  RV2-015); migrations are one timestamped file per feature group that grants its own functions (RV2-012); restore
+  recovery point stated plainly (RV2-014); exercise names follow readable sessions (RV2-024); export takes no client id
+  (RV2-025); window columns recorded as inert (RV2-029); event commit wording corrected (RV2-005); preparation cues are
+  soft-deleted (FLOW 03 D-348, RV1-011). New decisions D-426..D-438.
 
 ## 1. Conceptual model
 
@@ -65,10 +78,10 @@ storage (IndexedDB) until Finish (D-316, ADR-010).
 | Civil dates | `date` (journal date, session date), no time zone; never derived from an instant after creation. | D-306, D-307, D-334, BR-010, BR-045 |
 | Zone | `entry_zone text` (IANA name) recorded at creation as context; never used to recompute a civil date (reconciliation R-06). Validated against `pg_timezone_names` in the write function. | ADR-013, [B:567] |
 | Decimals | `numeric` (no precision cap) for label energy values, portions, computed energy, loads, bar and plate masses. TS carries them as canonical decimal strings with `.` (type `Decimal`). No binary floating point in stored or compared values. | BR-001 calculation table ("decimal, no binary float"), BR-034 ("exact arithmetic") |
-| Revisions | `revision integer not null default 1 check (revision >= 1)` on every mutable aggregate; every edit carries `base_revision`; mismatch returns `stale_revision`. For one-row-per-key settings `base_revision = 0` means "expect no row". | BR-020, D-344, ADR-006 |
+| Revisions | `revision integer not null default 1 check (revision >= 1)` on every mutable aggregate; every edit carries `base_revision`, which is **mandatory**: null → `invalid` (field `baseRevision`, code `required`) before anything is read or written; the comparison is `p_base is distinct from current` (D-431); mismatch returns `stale_revision`. For one-row-per-key settings `base_revision = 0` means "expect no row". | BR-020, D-344, D-431, ADR-006 |
 | Text | Stored NFC; non-empty after trim where required. Upper length bounds are OPEN-401 (technical guard, not a product rule). | ADR-014, D-324 not adopted in FLOW 03 |
 | Categories | `'workouts' | 'nutrition'` (consent-owned constants). | [B:472], BR-023 |
-| Deletes | Undoable deletes are soft (`deleted_at`), restored by the same command; hard delete only where FLOW 03 says the text is gone (unpinned preparation note, D-336). | D-342, D-336, D-407 |
+| Deletes | Undoable deletes are soft (`deleted_at`), restored by the same command, including unpinned preparation notes (FLOW 03 D-348, which supersedes D-336). Hard deletes happen only in the operator's purge and account-deletion functions (§6.5). | D-342, D-348, D-407 |
 | Naming | Tables `public.<domain>_<plural>`; exposed functions `public.<domain>_<verb>_<noun>`; helpers `private.*` (schema not exposed by the API). | ADR-006, EN-8, D-402 |
 
 ## 3. Logical model
@@ -114,7 +127,8 @@ Invariants: same id + same actor + same command + same hash → the stored resul
 
 Invariants: append-only (D-337); no note text, comment text, loads, repetitions or energy values (BR-044, [B:724],
 AC-F013-02); written in the command's transaction, and a failed event write does not undo the action (BR-044,
-reconciliation R-11).
+reconciliation R-11). The event commits with the command unless its own insert fails; a failed insert leaves a gap
+that the evaluation view `measurement_event_gaps` (§4.2) counts.
 
 ### Entity: PilotSettings (`measurement_pilot_settings`), PilotRosterMember (`measurement_pilot_roster`), PilotPairing (`measurement_pilot_pairings`) — owner: measurement (F-013)
 
@@ -125,7 +139,8 @@ reconciliation R-11).
 | PilotPairing | `trainer_id uuid`, `client_id uuid` (both FK Profile), `added_at instant` |
 
 Invariants: values are owner facts (OPEN-321); none is defaulted. Roster, pairings, kickoff date and zone are frozen
-before the pilot [B:722]: after `frozen_at` is set, a trigger refuses changes. Written only by the operator (service
+before the pilot [B:722]: after `frozen_at` is set, a trigger refuses changes, except the removal of rows whose account
+no longer exists (account deletion, §6.5, D-434). Written only by the operator (service
 role); no client policy. They classify events for evaluation and never gate access (reconciliation R-02).
 
 ### Entity: Invitation (`consent_invitations`) — owner: consent (F-020, F-067; SM-1)
@@ -337,9 +352,10 @@ by a trainer only while that trainer can read the client's workouts (BR-030, D-3
 
 ### Entity: PreparationNote (`coaching_preparation_notes`) — owner: coaching (F-068)
 
-Fields: `relationship_id` (PK, one per pair, D-336), `trainer_id`, `client_id`, `body`, `updated_at`, `revision`.
+Fields: `relationship_id` (PK, one per pair), `trainer_id`, `client_id`, `body`, `updated_at`, `deleted_at?`, `revision`.
 Invariants: readable and writable by the pair's trainer only, never the client (BR-031, AC-F068-02); not a publication
-and emits no publication event (AC-F068-04); unpin deletes the row after confirmation (D-336).
+and emits no publication event (AC-F068-04); unpin sets `deleted_at` and Undo clears it (FLOW 03 D-348, superseding
+D-336); a new pin on a hidden row replaces its text and clears `deleted_at`.
 
 ### Entity: ImportBatch (`transfer_import_batches`) and ImportRow (`transfer_import_rows`) — owner: transfer (F-023; SM-5)
 
@@ -371,10 +387,11 @@ confirmed them (AC-F023-08); the whole batch is one operation (F-023 Failure rec
 
 ## 4. Physical model (Postgres, ADR-005 Option A)
 
-One forward-only migration series (ADR-019). Files are shown here grouped by owning domain in dependency order
-(identity, measurement, consent, food, strength, coaching, transfer). SQL is DDL-level and intended to be applied as
-written in FLOW 11; function bodies are given in full for the shared mechanisms and the critical commands, and as
-signature plus numbered steps for the others (every step is a requirement).
+One forward-only migration series (ADR-019). The SQL is shown here grouped by owning domain in dependency order
+(identity, measurement, consent, food, strength, coaching, transfer); the `0001_…` labels are reading labels only. The
+real files are one per feature group, named `YYYYMMDDHHMMSS_<domain>_<group>.sql` (§6.3, D-438). SQL is DDL-level and
+intended to be applied as written in FLOW 11; function bodies are given in full for the shared mechanisms and the
+critical commands, and as signature plus numbered steps for the others (every step is a requirement).
 
 ### 4.1 Foundation (identity/platform)
 
@@ -383,6 +400,11 @@ signature plus numbered steps for the others (every step is a requirement).
 create schema if not exists private;
 revoke all on schema private from public;
 grant usage on schema private to authenticated;          -- policies call private.can_read as the invoker
+-- Only private.can_read is executable by API roles (granted in 4.3); every other private function runs only from
+-- security definer commands, triggers or the operator (D-436, FLOW 09 RV2-006). The revoke is global for the
+-- migration role: a per-schema `alter default privileges in schema private` cannot remove the global PUBLIC execute
+-- default (PostgreSQL ALTER DEFAULT PRIVILEGES), which is why every private function was executable before.
+alter default privileges revoke execute on functions from public;
 
 -- Supabase grants table privileges to API roles by default; Ritm grants reads explicitly instead (ADR-006).
 alter default privileges in schema public revoke all on tables from anon, authenticated;
@@ -442,27 +464,70 @@ create function private.err(p_kind text, p_detail jsonb default '{}'::jsonb) ret
 create function private.valid_zone(p_zone text) returns boolean language sql stable set search_path = '' as
   $$ select exists (select 1 from pg_catalog.pg_timezone_names where name = p_zone) $$;
 
--- Profile creation on sign-up (F-001). Runs as the table owner.
+-- Profile creation on sign-up (F-001). Runs as the table owner. The account_created event is recorded by a
+-- measurement trigger on identity_profiles (4.2), so identity calls no other domain (D-430, FLOW 09 RV2-007).
 create function private.on_auth_user_created() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   insert into public.identity_profiles (id, email) values (new.id, new.email);
-  perform private.record_event('account_created', jsonb_build_object('actor_id', new.id));
   return new;
 end $$;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function private.on_auth_user_created();
 
+-- Profiles: own row only. Counterpart names come from the consent-owned view consent_counterpart_profiles (4.3).
+grant select on public.identity_profiles to authenticated;
+create policy identity_profiles_self on public.identity_profiles
+  for select to authenticated using (id = auth.uid());
+
+-- Account deletion (operator, OPEN-314 decides when it is offered; D-434). Order: receipts that hold the account's
+-- data under another actor are deleted first (D-435); then the auth user, whose cascade removes the profile and every
+-- owned row. Invitations the account accepted keep their status with accepted_by and relationship_id nulled (4.3).
+-- Pilot events are never rewritten (D-413): they keep the ids. The measurement trigger records account_deleted.
+create function private.delete_account(p_account uuid) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare v_receipts integer;
+begin
+  delete from public.platform_operations
+   where actor_id <> p_account and result->'value'->>'client_id' = p_account::text;
+  get diagnostics v_receipts = row_count;
+  -- Sessions first: their sets cascade before the exercises do. strength_sets -> strength_exercises has no cascade
+  -- (an exercise in use cannot be deleted), so one cascade from auth.users would hit that check mid-way.
+  delete from public.strength_sessions where client_id = p_account;
+  delete from auth.users where id = p_account;
+  if not found then return private.err('not_found'); end if;
+  return private.ok(jsonb_build_object('accountId', p_account, 'otherReceiptsDeleted', v_receipts));
+end $$;
+
+-- Receipt purge by age (OPEN-403 sets the period; it must not exceed the soft-delete purge period, so no receipt
+-- outlives the row it copies, D-435). Not scheduled until OPEN-403 is decided.
+create function private.platform_purge_receipts(p_older_than interval) returns integer
+language plpgsql security definer set search_path = '' as $$
+declare n integer;
+begin
+  delete from public.platform_operations where created_at < now() - p_older_than;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- Oldest supported client build (D-428, FLOW 09 RV2-013). The release whose migration breaks older clients replaces
+-- this function with its own build number; 0 means every build is supported. Read at launch and before each command.
+create function public.platform_min_client_version() returns integer
+language sql stable security definer set search_path = '' as $$ select 0 $$;
+grant execute on function public.platform_min_client_version() to anon, authenticated;
+
 create function public.identity_update_display_name(p_operation_id uuid, p_display_name text) returns jsonb ...;
 -- own profile only; null or blank clears it (D-423); NFC-normalized; returns ok({profile})
 ```
 
-Input that cannot be cast (for example a non-numeric `labelEnergyValue`) raises SQLSTATE `22P02` inside a command; the
-transaction rolls back, nothing is stored, and `platform/backend` maps it to `invalid` (field unknown). The device
-validators reject such input first, so this path signals a client fault or tampering.
-
-`private.record_event` is defined in 4.2 (the migration that creates it precedes the trigger migration in the series;
-the listing here is grouped for reading).
+Errors that are values (ADR-012, D-403) cover every input a function validates. Every command validates each field it
+writes before the insert (types, enumerations, ranges, nulls), so a constraint error is a programming fault. The raised
+SQLSTATEs that can still reach `platform/backend` are mapped explicitly (D-437): `22P02` (cannot cast), `22007`/`22008`
+(bad date), `23502` (not null) and `23514` (check) → `invalid` (field unknown); `23505` (unique) → `operation_conflict`
+(two concurrent imports of one fingerprint, a reused set or session id); any other SQLSTATE → an unexpected-error log
+entry with no payload and `invalid` (field unknown) to the caller. The transaction rolls back in every raised case, so
+nothing is stored. The device validators reject such input first, so these paths signal a client fault or tampering.
+The EN-11 parity suite holds one vector per mapped SQLSTATE.
 
 ### 4.2 Measurement
 
@@ -474,7 +539,7 @@ create table public.measurement_events (
                      'account_created', 'invitation_issued', 'invitation_reissued', 'invitation_cancelled',
                      'invitation_opened', 'invitation_accepted', 'grant_changed', 'food_entry_created',
                      'workout_session_confirmed', 'note_published', 'note_publication_denied', 'note_displayed',
-                     'comment_saved', 'import_batch_confirmed', 'export_downloaded')),
+                     'comment_saved', 'import_batch_confirmed', 'export_downloaded', 'account_deleted')),
   occurred_at      timestamptz not null default now(),
   actor_id         uuid, client_id uuid, trainer_id uuid, relationship_id uuid, invitation_id uuid,
   session_id       uuid, note_id uuid, comment_id uuid, entry_id uuid, batch_id uuid, grant_version_id uuid,
@@ -512,6 +577,24 @@ begin
   end;
 end $$;
 
+-- Account lifecycle events (measurement → identity is an allowed edge; D-430, FLOW 09 RV2-007, RV2-020).
+create function private.on_profile_created() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.record_event('account_created', jsonb_build_object('actor_id', new.id));
+  return new;
+end $$;
+create trigger measurement_account_created after insert on public.identity_profiles
+  for each row execute function private.on_profile_created();
+create function private.on_profile_deleted() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.record_event('account_deleted', jsonb_build_object('actor_id', old.id));   -- ids only (BR-044)
+  return old;
+end $$;
+create trigger measurement_account_deleted after delete on public.identity_profiles
+  for each row execute function private.on_profile_deleted();
+
 -- 0003_measurement_pilot.sql — values are owner facts (OPEN-321); nothing is defaulted
 create table public.measurement_pilot_settings (
   singleton     boolean primary key default true check (singleton),
@@ -535,8 +618,37 @@ create table public.measurement_pilot_pairings (
 alter table public.measurement_pilot_settings enable row level security;
 alter table public.measurement_pilot_roster   enable row level security;
 alter table public.measurement_pilot_pairings enable row level security;
--- A trigger on all three refuses insert/update/delete once measurement_pilot_settings.frozen_at is set [B:722].
+-- Freeze [B:722]: once frozen_at is set, nothing changes, except rows of an account that no longer exists, which
+-- leave with the account deletion cascade (D-434, FLOW 09 RV2-004).
+create function private.forbid_after_freeze() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (select 1 from public.measurement_pilot_settings where frozen_at is not null) then
+    if tg_op = 'DELETE' then          -- nested: a row variable has only its own table's fields
+      if tg_table_name = 'measurement_pilot_roster' then
+        if not exists (select 1 from public.identity_profiles where id = old.account_id) then return old; end if;
+      elsif tg_table_name = 'measurement_pilot_pairings' then
+        if (select count(*) from public.identity_profiles where id in (old.trainer_id, old.client_id)) < 2 then
+          return old;
+        end if;
+      end if;
+    end if;
+    raise exception 'pilot frame frozen: %', tg_table_name;
+  end if;
+  return coalesce(new, old);
+end $$;
+create trigger measurement_pilot_settings_freeze before update or delete on public.measurement_pilot_settings
+  for each row when (old.frozen_at is not null) execute function private.forbid_after_freeze();
+create trigger measurement_pilot_roster_freeze before insert or update or delete on public.measurement_pilot_roster
+  for each row execute function private.forbid_after_freeze();
+create trigger measurement_pilot_pairings_freeze before insert or update or delete on public.measurement_pilot_pairings
+  for each row execute function private.forbid_after_freeze();
+
 ```
+
+`C-ME-03 freezePilot` is the operator's sequence: insert the roster and pairings, set `kickoff_date` and `pilot_zone`,
+then `update measurement_pilot_settings set frozen_at = now()`, in one transaction. Setting `frozen_at` on an unfrozen row
+is allowed (the settings trigger fires only when the old row is already frozen).
 
 ### 4.3 Consent
 
@@ -553,13 +665,15 @@ create table public.consent_invitations (
   expires_at      timestamptz,                                                    -- OPEN-305: no default
   replaces_id     uuid references public.consent_invitations (id),
   reissue_count   integer not null default 0 check (reissue_count >= 0),
-  accepted_by     uuid references public.identity_profiles (id) on delete set null,
-  relationship_id uuid,                                                           -- FK added below
+  accepted_by     uuid references public.identity_profiles (id) on delete set null,   -- nulled by account deletion
+  relationship_id uuid,                                                           -- FK added below (set null)
   issued_at       timestamptz not null default now(),
   accepted_at     timestamptz,
   cancelled_at    timestamptz,
   revision        integer not null default 1 check (revision >= 1),
-  check ((status = 'accepted') = (accepted_by is not null and accepted_at is not null)),
+  -- accepted_by and relationship_id are nulled when the accepting account is deleted; accepted_at stays (D-434,
+  -- FLOW 09 RV2-002: the former check on accepted_by made every connected client undeletable).
+  check ((status = 'accepted') = (accepted_at is not null)),
   check (accepted_by is null or accepted_by <> trainer_id)                        -- D-320
 );
 create index consent_invitations_trainer_pending on public.consent_invitations (trainer_id) where status = 'pending';
@@ -577,7 +691,7 @@ create table public.consent_relationships (
 create unique index consent_relationships_one_per_pair
   on public.consent_relationships (client_id, trainer_id) where state = 'accepted';   -- D-320, AC-F002-03
 alter table public.consent_invitations
-  add foreign key (relationship_id) references public.consent_relationships (id);
+  add foreign key (relationship_id) references public.consent_relationships (id) on delete set null;
 
 create table public.consent_grant_versions (
   id              uuid primary key default gen_random_uuid(),
@@ -597,7 +711,9 @@ create table public.consent_grant_versions (
   unique (relationship_id, category, version),
   check (changed_by = client_id),                                                  -- AC-F002-04
   -- OPEN-304: windows stay null until inclusivity, zone and defaults are decided; dropping this check is the
-  -- migration that adopts them (the predicate below then gains its window clauses).
+  -- migration that adopts them (the predicate below then gains its window clauses). Until then the columns are
+  -- inert: nothing writes them and can_read ignores them (D-412; FLOW 09 RV2-029 kept them rather than adding them
+  -- later, because the window is the build's parameter for OPEN-304, FLOW 03 BR-023).
   check (access_from is null and access_until is null and entries_from is null and entries_until is null)
 );
 create trigger consent_grant_versions_append_only before update on public.consent_grant_versions
@@ -622,18 +738,23 @@ grant select on public.consent_grant_versions to authenticated;
 create policy consent_grant_versions_parties_read on public.consent_grant_versions
   for select to authenticated using (auth.uid() in (client_id, trainer_id));       -- AC-F002-02
 
--- Profiles: own row, and counterparts of an accepted relationship (names on connections, notes and comments).
-grant select on public.identity_profiles to authenticated;
-create policy identity_profiles_self_or_counterpart on public.identity_profiles
-  for select to authenticated using (
-    id = auth.uid() or exists (
+-- Counterpart names (connections, notes, comments): consent decides who is a counterpart, so consent serves the
+-- names (consent → identity is allowed; identity_profiles itself is self-only, D-430, FLOW 09 RV2-007). The view runs
+-- with its owner's rights and filters on the caller explicitly.
+create view public.consent_counterpart_profiles with (security_barrier = true) as
+  select p.id, p.display_name, p.email
+  from public.identity_profiles p
+  where p.id = auth.uid() or exists (
       select 1 from public.consent_relationships r
       where r.state = 'accepted'
-        and ((r.client_id = auth.uid() and r.trainer_id = identity_profiles.id)
-          or (r.trainer_id = auth.uid() and r.client_id = identity_profiles.id))));
+        and ((r.client_id = auth.uid() and r.trainer_id = p.id)
+          or (r.trainer_id = auth.uid() and r.client_id = p.id)));
+grant select on public.consent_counterpart_profiles to authenticated;
 
 -- The single access predicate (ADR-009, BR-023). Default deny; evaluated per request, no cache (BR-024).
--- p_entry_date null = an undated resource of the category (for example an exercise name).
+-- p_entry_date null = an undated resource of the category. Undated resources are visible only through a dated
+-- resource the actor can read now (for exercise names: a set of a readable session, see the strength_exercises policy),
+-- so a future window (OPEN-304) also bounds them (D-433, FLOW 09 RV2-024).
 create function private.can_read(p_actor uuid, p_client uuid, p_category text, p_entry_date date)
 returns boolean language sql stable security definer set search_path = '' as $$
   select coalesce(p_actor = p_client, false) or exists (
@@ -663,8 +784,8 @@ create view public.consent_my_connections with (security_invoker = true) as
          w.state as workouts_state, w.version as workouts_version,
          n.state as nutrition_state, n.version as nutrition_version
   from public.consent_relationships r
-  join public.identity_profiles cp on cp.id = r.client_id
-  join public.identity_profiles tp on tp.id = r.trainer_id
+  join public.consent_counterpart_profiles cp on cp.id = r.client_id
+  join public.consent_counterpart_profiles tp on tp.id = r.trainer_id
   join public.consent_current_grants w on w.relationship_id = r.id and w.category = 'workouts'
   join public.consent_current_grants n on n.relationship_id = r.id and n.category = 'nutrition';
 
@@ -679,7 +800,9 @@ grant select on public.consent_current_grants, public.consent_my_connections, pu
 
 Consent write functions (all `security definer`, `set search_path = ''`, return a `jsonb` Result; each starts with
 `if auth.uid() is null then return private.err('unauthenticated')`, then `private.op_begin`, and ends with
-`private.op_finish`):
+`private.op_finish`). In every step-only function below and in §4.4-§4.7, "revision check" means: `p_base_revision is
+null` → `invalid` (field `baseRevision`, code `required`); `p_base_revision is distinct from current` → `stale_revision`
+with the current record (D-431):
 
 ```sql
 create function public.consent_create_invitation(p_operation_id uuid, p_label text) returns jsonb ...;
@@ -734,8 +857,11 @@ begin
     'relationship_id', p_relationship_id, 'category', p_category, 'state', p_state, 'base_version', p_base_version));
   if v_prior is not null then return v_prior; end if;
 
-  if p_category not in ('workouts', 'nutrition') or p_state not in ('shared', 'not_shared') then
-    return private.op_finish(p_operation_id, private.err('invalid', '{"field":"category_or_state"}'));
+  if coalesce(p_category, '') not in ('workouts', 'nutrition') or coalesce(p_state, '') not in ('shared', 'not_shared') then
+    return private.op_finish(p_operation_id, private.err('invalid', '{"field":"category_or_state","code":"required"}'));
+  end if;
+  if p_base_version is null then                                         -- D-431, FLOW 09 RV2-003
+    return private.op_finish(p_operation_id, private.err('invalid', '{"field":"baseVersion","code":"required"}'));
   end if;
   select * into r from public.consent_relationships where id = p_relationship_id for update;
   if not found or r.client_id <> auth.uid() then                       -- trainers never write grants (AC-F002-04)
@@ -743,9 +869,13 @@ begin
   end if;
   select * into cur from public.consent_grant_versions
    where relationship_id = r.id and category = p_category order by version desc limit 1;
-  if cur.version <> p_base_version then
+  if cur.version is distinct from p_base_version then
     return private.op_finish(p_operation_id,
       private.err('stale_revision', jsonb_build_object('currentVersion', cur.version, 'currentState', cur.state)));
+  end if;
+  if cur.state = p_state then                                            -- same state: no empty version (RV2-032)
+    return private.op_finish(p_operation_id, private.ok(jsonb_build_object(
+      'grantVersionId', cur.id, 'version', cur.version, 'state', cur.state)));
   end if;
   insert into public.consent_grant_versions (relationship_id, client_id, trainer_id, category, version, state,
     changed_by, operation_id)
@@ -759,8 +889,8 @@ begin
 end $$;
 ```
 
-A same-state change (shared → shared) is accepted as a new version only if `p_state <> cur.state`; otherwise it
-returns `ok` with the current version and stores nothing (no empty versions).
+A same-state change (shared → shared) returns `ok` with the current version and stores nothing: no version, no
+`grant_changed` event (TV-038; verified in `sql-checks.sql`, FLOW 09 RV2-032).
 
 ### 4.4 Food
 
@@ -838,6 +968,13 @@ begin
   if v_prior is not null then return v_prior; end if;
 
   -- Validation mirrors food/model validateFoodEntryInput (same test vectors TV-001..TV-014, ADR-012)
+  if coalesce(p_entry->>'route', '') not in ('manual', 'energy_only', 'copy') then        -- FLOW 09 RV2-009
+    return private.op_finish(p_operation_id, private.err('invalid', '{"field":"route","code":"required"}'));
+  end if;
+  if coalesce((p_entry->>'proteinPerBasis')::numeric, 0) < 0 or coalesce((p_entry->>'fatPerBasis')::numeric, 0) < 0
+     or coalesce((p_entry->>'carbohydratePerBasis')::numeric, 0) < 0 then
+    return private.op_finish(p_operation_id, private.err('invalid', '{"field":"macros","code":"non_negative"}'));
+  end if;
   v_basis := p_entry->>'basis';
   v_v := (p_entry->>'labelEnergyValue')::numeric;
   if v_v is null or v_v < 0 then
@@ -1011,8 +1148,11 @@ alter table public.strength_exercise_reminders enable row level security;
 grant select on public.strength_exercises, public.strength_sessions, public.strength_sets,
   public.strength_rest_timers, public.strength_equipment, public.strength_exercise_reminders to authenticated;
 
+-- A trainer sees an exercise name only through a set of a session readable now (D-433): the sets policy applies the
+-- session policy, so an unused name or one used only outside the readable history never leaks (FLOW 09 RV2-024).
 create policy strength_exercises_owner_or_granted on public.strength_exercises for select to authenticated
-  using (client_id = auth.uid() or private.can_read(auth.uid(), client_id, 'workouts', null));
+  using (client_id = auth.uid() or exists (
+    select 1 from public.strength_sets t where t.exercise_id = strength_exercises.id));
 create policy strength_sessions_owner_or_granted on public.strength_sessions for select to authenticated
   using (client_id = auth.uid()
       or (deleted_at is null and private.can_read(auth.uid(), client_id, 'workouts', session_date)));
@@ -1053,7 +1193,7 @@ $$;
 create function public.strength_finish_session(p_operation_id uuid, p_session jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 -- p_session: {id, sessionDate, entryZone, sets: [{id, exerciseId, position, loadValue, loadUnit, reps}], elapsedMs?}
-declare v_prior jsonb; v_set jsonb; v_n int := 0; v_result jsonb;
+declare v_prior jsonb; v_set jsonb; v_n int := 0; v_result jsonb; v_existing public.strength_sessions;
 begin
   if auth.uid() is null then return private.err('unauthenticated'); end if;
   v_prior := private.op_begin(p_operation_id, 'strength_finish_session', p_session - 'elapsedMs');
@@ -1065,9 +1205,20 @@ begin
   if not private.valid_zone(p_session->>'entryZone') then
     return private.op_finish(p_operation_id, private.err('invalid', '{"field":"entryZone","code":"unknown_zone"}'));
   end if;
-  if exists (select 1 from public.strength_sessions where id = (p_session->>'id')::uuid) then
-    -- the session id is already confirmed under another operation id: never a second session
-    return private.op_finish(p_operation_id, private.err('operation_conflict'));
+  select * into v_existing from public.strength_sessions where id = (p_session->>'id')::uuid;
+  if found then
+    -- Never a second session (SM-3 row 11). The caller's own session answers so that the device can clear its draft
+    -- even after its receipt was purged or its first answer was lost (D-426, FLOW 09 RV2-010).
+    if v_existing.client_id <> auth.uid() then
+      return private.op_finish(p_operation_id, private.err('operation_conflict'));
+    end if;
+    if v_existing.created_operation_id = p_operation_id then
+      return private.op_finish(p_operation_id, private.ok(jsonb_build_object('sessionId', v_existing.id,
+        'revision', v_existing.revision, 'confirmedAt', v_existing.confirmed_at,
+        'setCount', (select count(*) from public.strength_sets where session_id = v_existing.id))));
+    end if;
+    return private.op_finish(p_operation_id, private.err('already_confirmed', jsonb_build_object(
+      'sessionId', v_existing.id, 'revision', v_existing.revision)));
   end if;
   for v_set in select * from jsonb_array_elements(p_session->'sets') loop
     v_n := v_n + 1;
@@ -1114,12 +1265,14 @@ create function public.strength_revise_session(p_operation_id uuid, p_session_id
 -- p_session: {sessionDate, sets: [...] full ordered list}; owner only (BR-046, AC-F003-03) else not_found;
 -- revision check -> stale_revision {currentRevision, current: session with sets} (BR-020, TV-023);
 -- validate as finish; delete sets whose id is absent, update those present, insert new ids; keep
--- excluded_from_comparison of existing sets; revision + 1; updated_at = now(). Zero sets -> invalid (use delete).
+-- excluded_from_comparison of existing sets; revision + 1; updated_at = now(). Zero sets -> invalid
+-- (code delete_session_instead; FLOW 03 D-347: the client deletes the session instead).
 -- Notes keep their reviewed_revision, so BR-029 labels follow automatically (TV-029).
 
 create function public.strength_set_session_deleted(p_operation_id uuid, p_session_id uuid, p_base_revision int,
   p_deleted boolean) returns jsonb ...;
--- owner; soft delete or restore (D-342, D-407); revision + 1
+-- owner; revision check; soft delete or restore (D-342, D-347, D-407); revision + 1. A deleted session leaves every
+-- trainer read with its notes and comments (their policies read the session); Undo restores them (FLOW 03 D-347).
 
 create function public.strength_set_rest_timer(p_operation_id uuid, p_exercise_id uuid, p_base_revision int,
   p_enabled boolean, p_duration_seconds int) returns jsonb ...;
@@ -1176,6 +1329,7 @@ create table public.coaching_preparation_notes (
   trainer_id       uuid not null,
   body             text not null check (char_length(btrim(body)) >= 1),                 -- upper bound OPEN-401
   updated_at       timestamptz not null default now(),
+  deleted_at       timestamptz,                                                      -- unpinned (FLOW 03 D-348)
   revision         integer not null default 1 check (revision >= 1),
   foreign key (relationship_id, client_id, trainer_id)
     references public.consent_relationships (id, client_id, trainer_id) on delete cascade
@@ -1209,7 +1363,7 @@ create view public.coaching_session_notes_view with (security_invoker = true) as
          n.first_published_at, n.edited_at, n.revision
   from public.coaching_session_notes n
   join public.strength_sessions s on s.id = n.session_id
-  join public.identity_profiles p on p.id = n.trainer_id;
+  join public.consent_counterpart_profiles p on p.id = n.trainer_id;      -- coaching → consent (D-430)
 grant select on public.coaching_session_notes_view to authenticated;
 ```
 
@@ -1220,7 +1374,8 @@ create function public.coaching_publish_note(p_operation_id uuid, p_session_id u
   p_body text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
-  v_prior jsonb; s public.strength_sessions; r public.consent_relationships; v_grant uuid; v_id uuid; v_result jsonb;
+  v_prior jsonb; s public.strength_sessions; r public.consent_relationships; v_grant uuid; v_state text; v_id uuid;
+  v_result jsonb;
 begin
   if auth.uid() is null then return private.err('unauthenticated'); end if;
   v_prior := private.op_begin(p_operation_id, 'coaching_publish_note', jsonb_build_object(
@@ -1230,12 +1385,21 @@ begin
   if char_length(btrim(coalesce(p_body, ''))) = 0 then
     return private.op_finish(p_operation_id, private.err('invalid', '{"field":"body","code":"empty"}'));
   end if;
+  if p_reviewed_revision is null then                                              -- FLOW 09 RV2-009
+    return private.op_finish(p_operation_id, private.err('invalid', '{"field":"reviewedRevision","code":"required"}'));
+  end if;
   select * into s from public.strength_sessions where id = p_session_id and deleted_at is null for share;
+  -- Lock order (D-432, FLOW 09 RV2-008): the relationship row is locked `for share` before the check, so a concurrent
+  -- consent_change_grant (which locks it `for update`) either committed before this statement or waits until this
+  -- transaction ends. The current workouts grant is read once, under that lock, and used both for the decision and
+  -- for grant_version_id.
   select * into r from public.consent_relationships
-   where client_id = s.client_id and trainer_id = auth.uid() and state = 'accepted';
-  -- The decision is taken now, at the publication request (BR-023, AC-F022-03); `for share` on the session and the
-  -- grant read in the same transaction make the check and the insert one unit.
-  if s.id is null or r.id is null or not private.can_read(auth.uid(), s.client_id, 'workouts', s.session_date) then
+   where client_id = s.client_id and trainer_id = auth.uid() and state = 'accepted' for share;
+  select grant_version_id, state into v_grant, v_state from public.consent_current_grants
+   where relationship_id = r.id and category = 'workouts';
+  -- The decision is taken now, at the publication request (BR-023, AC-F022-03).
+  if s.id is null or r.id is null or v_state is distinct from 'shared'
+     or not private.can_read(auth.uid(), s.client_id, 'workouts', s.session_date) then
     perform private.record_event('note_publication_denied', jsonb_build_object('actor_id', auth.uid(),
       'trainer_id', auth.uid(), 'client_id', s.client_id, 'session_id', p_session_id));
     return private.op_finish(p_operation_id, private.err('denied'));               -- nothing stored (AC-F022-02)
@@ -1243,8 +1407,6 @@ begin
   if p_reviewed_revision < 1 or p_reviewed_revision > s.revision then
     return private.op_finish(p_operation_id, private.err('invalid', '{"field":"reviewedRevision","code":"out_of_range"}'));
   end if;
-  select grant_version_id into v_grant from public.consent_current_grants
-   where relationship_id = r.id and category = 'workouts';
   insert into public.coaching_session_notes (session_id, client_id, trainer_id, relationship_id, grant_version_id,
     body, reviewed_revision, publish_operation_id)
   values (s.id, s.client_id, auth.uid(), r.id, v_grant, btrim(p_body), p_reviewed_revision, p_operation_id)
@@ -1280,12 +1442,15 @@ create function public.coaching_set_comment_deleted(p_operation_id uuid, p_comme
 
 create function public.coaching_save_prep_note(p_operation_id uuid, p_relationship_id uuid, p_base_revision int,
   p_body text) returns jsonb ...;
--- caller must be the relationship's trainer else denied; base 0 = create (one per pair; a create when a row exists
--- -> stale_revision with the current cue, which the UI offers for editing, F-068 E2); no measurement event (AC-F068-04)
+-- caller must be the relationship's trainer else denied; base 0 = create (one per pair; a create when a live row
+-- exists -> stale_revision with the current cue, which the UI offers for editing, F-068 E2); saving on a hidden
+-- (unpinned) row with its current revision replaces the text and clears deleted_at (FLOW 03 D-348); no measurement
+-- event (AC-F068-04)
 
-create function public.coaching_unpin_prep_note(p_operation_id uuid, p_relationship_id uuid, p_base_revision int)
-  returns jsonb ...;
--- trainer only; revision check; delete the row (D-336)
+create function public.coaching_set_prep_note_hidden(p_operation_id uuid, p_relationship_id uuid,
+  p_base_revision int, p_hidden boolean) returns jsonb ...;
+-- trainer only; revision check; unpin sets deleted_at, Undo (p_hidden = false) clears it; revision + 1 (FLOW 03
+-- D-348, superseding the hard delete of D-336)
 ```
 
 ### 4.7 Transfer
@@ -1368,8 +1533,8 @@ create function public.transfer_import_batch(p_operation_id uuid, p_batch jsonb)
 -- 6 record_event('import_batch_confirmed', ids, counts only); ok({batchId, counts, sessionIds})
 
 -- Personal workout export (F-060, BR-037). Owner only; trainers are denied even with workouts shared (AC-F060-03).
-create function public.transfer_export_workouts(p_client_id uuid) returns jsonb ...;
--- 1 unauthenticated -> err; p_client_id <> auth.uid() -> err('denied')
+create function public.transfer_export_workouts() returns jsonb ...;
+-- 1 unauthenticated -> err; the caller's own rows only (auth.uid(); no client id parameter, FLOW 09 RV2-025)
 -- 2 rows: one per set of the caller's live sessions, ordered by session_date, confirmed_at, position:
 --   {sessionId, workoutDate, exercise (current name), setOrder, load (original string form), unit, reps}
 --   No notes, comments, food or reminders (AC-F060-02)
@@ -1380,54 +1545,36 @@ create function public.transfer_export_workouts(p_client_id uuid) returns jsonb 
 
 ### 4.8 Grants and the RLS check
 
-After the last migration of a release, a final migration re-asserts the API surface:
+There is no re-run "API surface" file (FLOW 09 RV2-012: a forward-only, once-applied series cannot re-run a file, and a
+grant list naming every function fails when a feature group is not selected). Instead (D-438):
+
+- The identity foundation file (applied once) revokes the defaults:
 
 ```sql
--- 0099_api_surface.sql (re-run as the last file of every release)
+-- <ts>_identity_foundation.sql (once, first file of the series)
 revoke insert, update, delete, truncate on all tables in schema public from anon, authenticated;
 revoke all on all tables in schema public from anon;
 revoke execute on all functions in schema public from public, anon;
--- every exposed command and query is granted by name (contracts.md §3); nothing else is executable by API roles
-grant execute on function
-  public.identity_update_display_name(uuid, text),
-  public.consent_create_invitation(uuid, text),
-  public.consent_reissue_invitation(uuid, uuid, integer),
-  public.consent_cancel_invitation(uuid, uuid, integer),
-  public.consent_preview_invitation(text, text),
-  public.consent_accept_invitation(uuid, text, text, boolean, boolean),
-  public.consent_change_grant(uuid, uuid, text, text, integer),
-  public.food_save_entry(uuid, jsonb),
-  public.food_revise_entry(uuid, uuid, integer, jsonb),
-  public.food_set_entry_deleted(uuid, uuid, integer, boolean),
-  public.food_replace_energy_only(uuid, uuid, integer, jsonb),
-  public.strength_create_exercise(uuid, text),
-  public.strength_rename_exercise(uuid, uuid, integer, text),
-  public.strength_finish_session(uuid, jsonb),
-  public.strength_revise_session(uuid, uuid, integer, jsonb),
-  public.strength_set_session_deleted(uuid, uuid, integer, boolean),
-  public.strength_set_rest_timer(uuid, uuid, integer, boolean, integer),
-  public.strength_save_equipment(uuid, integer, jsonb),
-  public.strength_save_reminder(uuid, uuid, integer, text),
-  public.strength_set_reminder_deleted(uuid, uuid, integer, boolean),
-  public.strength_resume_set(uuid),
-  public.coaching_publish_note(uuid, uuid, integer, text),
-  public.coaching_edit_note(uuid, uuid, integer, text),
-  public.coaching_record_note_displayed(uuid),
-  public.coaching_add_comment(uuid, uuid, text),
-  public.coaching_edit_comment(uuid, uuid, integer, text),
-  public.coaching_set_comment_deleted(uuid, uuid, integer, boolean),
-  public.coaching_save_prep_note(uuid, uuid, integer, text),
-  public.coaching_unpin_prep_note(uuid, uuid, integer),
-  public.transfer_import_candidates(text[], date[]),
-  public.transfer_import_batch(uuid, jsonb),
-  public.transfer_export_workouts(uuid)
-to authenticated;
--- views and tables: the select grants are in each domain migration (§4.1-§4.7)
+-- private: covered by the global default revoke at the top of this file (§4.1, D-436); no function is re-granted
+-- except private.can_read (§4.3).
 ```
+
+- Each feature-group file ends by granting exactly its own exposed functions, for example:
+
+```sql
+-- <ts>_consent_grants.sql (F-021): last statement of the file
+grant execute on function public.consent_change_grant(uuid, uuid, text, text, integer) to authenticated;
+```
+
+- The exposed functions per group are the `contracts.md` §3 index; the group of each is in §6.3.
 
 EN-8 (`supabase/tests/rls_everywhere`) fails when a table in `public` lacks RLS, when `anon` or `authenticated` holds a
 write privilege on a table, when a function in `public` is executable by `anon`, or when a foreign key points against
-the domain graph (§5).
+the domain graph (§5). EN-9 (`supabase/tests/api_surface`) fails when a function of a selected feature group listed in
+`contracts.md` §3 is not executable by `authenticated`, when any other `public` function is, or when any `private`
+function other than `can_read` is executable by `anon` or `authenticated` (D-436, FLOW 09 RV2-006). EN-8 also scans
+policy expressions, view definitions and function bodies for table names of a domain the owner may not depend on
+(FLOW 09 RV2-007); its allow-list holds one entry, the operator view `measurement_event_gaps` (§6.5).
 
 ## 5. Ownership and cross-domain references
 
@@ -1441,9 +1588,12 @@ the domain graph (§5).
 | `coaching_` | coaching | coaching_session_notes, coaching_session_comments, coaching_preparation_notes | identity, consent, strength |
 | `transfer_` | transfer | transfer_import_batches, transfer_import_rows | identity, strength |
 
-Every edge is in the allowed set of `domains.md` (validated by script, `stage-report.md`). Functions follow the same rule:
-a function in domain A reads or writes only tables of A and of A's allowed dependencies, and calls `private.can_read`
-(consent) and `private.record_event` (measurement). Writes into another domain's tables happen only where the edge
+Every edge is in the allowed set of `domains.md` (validated by script, `stage-report.md`). Functions, triggers, views and
+policies follow the same rule: an object of domain A reads or writes only tables of A and of A's allowed dependencies,
+and calls `private.can_read` (consent) and `private.record_event` (measurement). FLOW 09 (RV2-007, RV2-020) found two
+references outside that rule and removed them: identity's sign-up trigger no longer records an event (measurement owns
+`measurement_account_created` on `identity_profiles`), and the profile policy no longer reads consent (consent owns
+`consent_counterpart_profiles`; coaching joins it for author names). Identity now references no other domain. Writes into another domain's tables happen only where the edge
 allows it and only through that domain's rules: `transfer_import_batch` inserts strength rows with the same checks as
 `strength_finish_session` (FLOW 11 extracts them into `private.strength_insert_session`, owned by strength).
 
@@ -1451,8 +1601,10 @@ allows it and only through that domain's rules: `transfer_import_batch` inserts 
 
 ### 6.1 Transactions
 
-Every command is one SQL function call, therefore one transaction: the operation receipt, the business rows and the
-pilot event commit together or not at all (ADR-006, ADR-010, ADR-016). Composite commands that FLOW 03 requires to be
+Every command is one SQL function call, therefore one transaction: the operation receipt and the business rows commit
+together or not at all; the pilot event commits with them unless its own insert fails, in which case the subtransaction
+in `private.record_event` discards only the event and the command still commits (ADR-006, ADR-010, ADR-016, BR-044,
+reconciliation R-11; FLOW 09 RV2-005 verified this by fault injection). Composite commands that FLOW 03 requires to be
 atomic: accept invitation (relationship + two grant versions + invitation update, F-020); replace energy-only entry
 (new entry + source removal, BR-013); revise session (set list replacement + revision, BR-018); import batch (exercises,
 sessions, sets, batch, rows, F-023). Reads run under RLS in the caller's transaction; a trainer read evaluates the
@@ -1466,10 +1618,10 @@ current grant at that statement (BR-024).
 | Overlapping retries | One record | Primary-key wait in `op_begin` | AC-F004-02 |
 | Same id, changed payload | Conflict, nothing stored | Hash mismatch → `operation_conflict` | TV-022b |
 | Two distinct finishes, identical sets | Two sessions | Different ids → different receipts, different session ids | TV-022c, AC-F004-03 |
-| Finish with a session id already confirmed under another operation | No second session | Session PK check → `operation_conflict` | SM-3 row 11 |
+| Finish with a session id already confirmed | No second session; the device can clear its draft | Same caller and same operation id (receipt purged) → `ok` with the session; same caller, other operation id → `already_confirmed {sessionId, revision}`; another account → `operation_conflict` (D-426) | SM-3 rows 9, 11 |
 | Stale edit (TV-023) | Reject; newer value stays; attempted change kept for review | `base_revision <> revision` → `stale_revision` with the current record; the device keeps the attempted change and shows both (D-344) | TV-023, AC-F004-04 |
 | Exact retry of an applied edit | Returns the applied result | Same operation id → stored result (BR-020 exception) | TV-023 note |
-| Concurrent grant change and note publication | Publication sees either the old or the new grant, never a mix | `consent_change_grant` locks the relationship row `for update`; `coaching_publish_note` reads the grant in its own statement after locking the session; whichever commits first decides; a revocation committed before the publication statement denies it | AC-F022-03, TV-026 row 4 |
+| Concurrent grant change and note publication | Publication sees either the old or the new grant, never a mix, and records the grant it checked | `consent_change_grant` locks the relationship row `for update`; `coaching_publish_note` locks the same row `for share` before reading the grant once (D-432); whichever transaction locks first decides, and a revocation that commits first denies the publication | AC-F022-03, TV-026 row 4; two-connection check in `sql-checks.sql` |
 | Two acceptances of one token | One relationship | Invitation row `for update` | SM-1 row 6 |
 | Multiple editors of one workout | Not merged; one active session per client (D-315); stale edits rejected | Revision per session | OPEN-308 stays open |
 
@@ -1478,15 +1630,36 @@ because multiple editors are open (OPEN-308, [B:408], [B:830]).
 
 ### 6.3 Migrations policy
 
-- One forward-only series under `supabase/migrations/`, file `YYYYMMDDHHMMSS_<domain>_<slug>.sql`; a file is never
-  edited after it reaches staging (ADR-019). Fixes go forward.
+- One forward-only series under `supabase/migrations/`, file `YYYYMMDDHHMMSS_<domain>_<group>.sql`, one file per
+  feature group; a file is never edited after it reaches staging (ADR-019). Fixes go forward. Each file grants its own
+  exposed functions as its last statement (§4.8, D-438).
 - Each migration stays compatible with the previous client release for one release (ADR-019): add columns nullable or
   with a constant default, add functions under new names before removing old ones, never rename a column in place.
 - Destructive changes (dropping a column or table, deleting rows) need an ADR and a pre-migration backup (ADR-019,
   ADR-020).
 - Feature composition (ADR-015, reconciliation R-13): migrations are grouped by feature; the approved scope (FLOW 10)
   decides which groups enter the series before the first production deploy. After that, selecting a feature appends its
-  group; deselecting one never drops its tables (data stays, functions are revoked).
+  group; deselecting one never drops its tables (data stays, functions are revoked by a forward migration). Groups
+  (D-438; a table or function belongs to exactly one group):
+
+| Group file `<ts>_<domain>_<group>.sql` | Features | Objects (§4) |
+| --- | --- | --- |
+| `identity_foundation` | F-001, F-004 | schema `private`, default revokes, `identity_profiles`, `platform_operations`, `op_begin`, `op_finish`, `ok`, `err`, `valid_zone`, sign-up trigger, `delete_account`, `platform_purge_receipts`, `identity_update_display_name` |
+| `measurement_events` | F-013 | `measurement_events`, `forbid_change`, `record_event`, account lifecycle triggers |
+| `measurement_pilot` | F-013 | pilot settings, roster, pairings, freeze trigger |
+| `consent_core` | F-002, F-003, F-020, F-021, F-067 | invitations, relationships, grant versions, `can_read`, counterpart, connection, pending and current-grant views, consent commands |
+| `food_entries` | F-006, F-014, F-017, F-032, F-033 | `food_entries`, `food_day_totals`, food commands, `food_purge_deleted` |
+| `strength_core` | F-007, F-008, F-018, F-019, F-045 | exercises, sessions, sets, calendar view, `strength_resume_set`, exercise and session commands, `strength_purge_deleted` |
+| `strength_rest_timer` | F-048 | `strength_rest_timers`, `strength_set_rest_timer` |
+| `strength_equipment` | F-051 | `strength_equipment`, `strength_save_equipment` |
+| `strength_reminders` | F-056 | `strength_exercise_reminders`, reminder commands |
+| `coaching_notes` | F-022, F-090 | `coaching_session_notes`, notes view, note commands |
+| `coaching_prep_notes` | F-068 | `coaching_preparation_notes`, prep-note commands |
+| `coaching_comments` | F-069 | `coaching_session_comments`, comment commands, `coaching_purge_deleted` |
+| `transfer_import` | F-023 | import batches and rows, `transfer_import_candidates`, `transfer_import_batch` |
+| `transfer_export` | F-060 | `transfer_export_workouts` |
+| `measurement_evaluation` | F-013 (last file of a release) | `measurement_event_gaps` (reads the groups selected) |
+
 - Device store (IndexedDB `ritm`): versioned with the same rules; a record the app cannot read is kept, never deleted
   (F-019 Validation, ADR-010).
 - Example of an additive conditional migration (F-049, only if selected):
@@ -1509,14 +1682,63 @@ alter table public.strength_sets add column is_warmup boolean not null default f
 
 | Data | Mechanism | Period |
 | --- | --- | --- |
-| Soft-deleted rows (food entries, sessions, comments, reminders) | A scheduled SQL job (`private.purge_deleted(p_older_than interval)`) hard-deletes rows whose `deleted_at` is older than the parameter; cascades remove dependent sets, notes on deleted sessions and lineage links | OPEN-314 (with OPEN-403); until set, nothing is purged |
-| Operation receipts | Same job, by `created_at`; a receipt must outlive any retry the device can still send (unconfirmed drafts retry at the next launch, D-317) | OPEN-403 |
-| Account deletion | `private.delete_account(p_account uuid)` run by the operator: deletes `auth.users` row, which cascades through `identity_profiles` to every owned journal row; grant versions are removed with their relationship; `measurement_events` keep or lose the account's ids according to the decision under OPEN-314 (events have no FK, D-413) | OPEN-314 (scope, effect on the trainer's notes and on pilot events, legal basis) |
-| Unpinned preparation note | Deleted at unpin (D-336) | Immediate |
+| Soft-deleted rows (food entries, sessions, comments, reminders, hidden preparation cues) | Per-domain operator functions (`private.food_purge_deleted`, `private.strength_purge_deleted`, `private.coaching_purge_deleted`, SQL below) hard-delete rows whose `deleted_at` is older than the parameter; cascades remove dependent sets, notes and comments on deleted sessions, and lineage links are set null | OPEN-314 (with OPEN-403); until set, nothing is scheduled |
+| Operation receipts | `private.platform_purge_receipts` (§4.1), by `created_at`; a receipt must outlive any retry the device can still send (pending commands retry at the next launch, D-317, D-427), and its period must not exceed the soft-delete period, so no receipt keeps a copy of a purged row (D-435, FLOW 09 RV2-015) | OPEN-403 |
+| Account deletion | `private.delete_account(p_account uuid)` (§4.1) run by the operator. Order (D-434): (1) receipts of other actors whose stored value belongs to the account (`result.value.client_id`, for example a trainer's note receipts) are deleted (D-435); (2) the account's strength sessions are deleted first (their sets cascade; sets reference exercises without a cascade, so a single cascade from `auth.users` would fail on that check); (3) the `auth.users` row is deleted, which cascades through `identity_profiles` to every owned row: food, strength, transfer, relationships (and with them grant versions, notes, comments, cues), invitations the account issued, its own receipts, its pilot roster and pairing rows (the freeze trigger lets rows of a deleted account go); (4) invitations the account accepted keep `status = accepted` and `accepted_at`, with `accepted_by` and `relationship_id` set null; (5) `measurement_account_deleted` records an `account_deleted` event. Pilot events are never rewritten: they keep the ids (no FK, D-413). Whether events must instead lose the ids is part of OPEN-314 and would need a decision that overrides their append-only rule. Verified for a connected client, a connected trainer and a client with a pending invitation (`sql-checks.sql`) | OPEN-314 (when deletion is offered, legal basis) |
+| Unpinned preparation note | Hidden at unpin (`deleted_at`, FLOW 03 D-348); purged with the soft-deleted rows | OPEN-317, OPEN-314 |
 | Device drafts | Removed by discard or confirmed finish only | — |
 | Downloaded exports | Outside Ritm's control; stated before download [B:438] | — |
 
 No self-service deletion command is exposed in V1 because its scope is a legal decision (OPEN-314, ADR-021).
+
+```sql
+-- Purge functions (operator; not executable by API roles, D-436). Not scheduled until OPEN-314/OPEN-403 set periods.
+create function private.food_purge_deleted(p_older_than interval) returns integer
+language plpgsql security definer set search_path = '' as $$
+declare n integer;
+begin
+  delete from public.food_entries where deleted_at < now() - p_older_than;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+create function private.strength_purge_deleted(p_older_than interval) returns integer
+language plpgsql security definer set search_path = '' as $$
+declare n integer; m integer;
+begin
+  delete from public.strength_sessions where deleted_at < now() - p_older_than;   -- sets, notes, comments cascade
+  get diagnostics n = row_count;
+  delete from public.strength_exercise_reminders where deleted_at < now() - p_older_than;
+  get diagnostics m = row_count;
+  return n + m;
+end $$;
+create function private.coaching_purge_deleted(p_older_than interval) returns integer
+language plpgsql security definer set search_path = '' as $$
+declare n integer; m integer;
+begin
+  delete from public.coaching_session_comments where deleted_at < now() - p_older_than;
+  get diagnostics n = row_count;
+  delete from public.coaching_preparation_notes where deleted_at < now() - p_older_than;
+  get diagnostics m = row_count;
+  return n + m;
+end $$;
+
+-- Evaluation view (operator, last file of a release, group measurement_evaluation): business rows whose event is
+-- missing are counted, not inferred from logs (BR-044, [B:724], FLOW 09 RV2-005). No grant: service role only.
+create view public.measurement_event_gaps as
+  select 'note_published' as event_type, count(*) as rows_without_event
+  from public.coaching_session_notes n
+  where not exists (select 1 from public.measurement_events e
+                    where e.event_type = 'note_published' and e.note_id = n.id)
+  union all
+  select 'food_entry_created', count(*) from public.food_entries f
+  where not exists (select 1 from public.measurement_events e
+                    where e.event_type = 'food_entry_created' and e.entry_id = f.id)
+  union all
+  select 'workout_session_confirmed', count(*) from public.strength_sessions s
+  where s.source = 'logged' and not exists (select 1 from public.measurement_events e
+                    where e.event_type = 'workout_session_confirmed' and e.session_id = s.id);
+revoke all on public.measurement_event_gaps from anon, authenticated;
+```
 
 ### 6.6 Backup and recovery hooks
 
@@ -1524,9 +1746,13 @@ No self-service deletion command is exposed in V1 because its scope is a legal d
   migration (ADR-019).
 - No derived data is stored (totals, calendar counts and "changed after note" are computed at read time), so a restore
   needs no rebuild step.
-- Receipts, sessions and events are restored together; a device that retries an operation committed before the backup
-  point but lost by the restore creates it again under the same id, which is the intended outcome (the draft is still on
-  the device until confirmation).
+- Recovery point, stated plainly (FLOW 09 RV2-014): a restore returns the database to the last backup, so **every write
+  confirmed after that backup is lost** (with provider daily backups, up to one day of confirmed food entries, sessions,
+  notes, comments and grant changes). A device recreates a lost write only while it still holds it: an unconfirmed
+  finish (draft) or a pending command (D-427) retries under the same operation id and is stored again; a confirmed
+  finish has removed its draft and a confirmed food save has removed its pending command, so those are not recreated.
+  Whether the pilot needs point-in-time recovery or a pre-restore export is part of the owner's backup decision (OD-4).
+- Receipts, sessions and events are restored together, so the restored state is internally consistent.
 - Restore rehearsal on staging (ADR-020) replays the four-state authorization tests (TV-026) and the idempotency tests
   (TV-022) on the restored data.
 
@@ -1579,6 +1805,19 @@ No self-service deletion command is exposed in V1 because its scope is a legal d
 | D-423 | Profile email copied at creation; display name optional | Required display name | No questionnaire (J-01); the email identifies the trainer (AC-F020-02) | 82% | Yes |
 | D-424 | Table reads return zero rows when denied; single-item reads map no row to `not_found`; writes return `denied` | Distinct "denied" for reads | Denials reveal no content or existence (BR-023, AC-F003-02) | 85% | Yes |
 | D-425 | Client comments are readable by every trainer who can read the session now | Author-chosen audience | D-327 | 90% | Yes |
+| D-426 | A finish whose session id is already confirmed for the caller answers `ok` (same operation id) or `already_confirmed {sessionId, revision}` (other id); the device treats both as confirmed and clears its draft; the draft is frozen while `unconfirmed` (Retry or Discard only) | Return `operation_conflict` (dead end after a purge or a lost answer) | FLOW 09 RV2-010; SM-3 rows 9, 12, 17 | 85% | Yes |
+| D-427 | Every command's pending state (operation id, command name, payload) is written to the device store (`ritm` / `pendingCommands`, account-keyed) before sending and removed on a definitive answer; the app retries pending commands at launch with the same id | Ids in memory only (duplicates after a reload or tab eviction) | FLOW 09 RV2-011; BR-019 | 85% | Yes |
+| D-428 | Installed-app updates: the service worker installs a new version in the background and the app shows "A new version is ready — Reload" (no silent `skipWaiting`); a server function `platform_min_client_version()` returns the oldest supported client build and older clients show "Update required" and stop writing | Automatic update; no version check | FLOW 09 RV2-013; ADR-019 rollback reaches installed clients | 82% | Yes |
+| D-429 | The app requests persistent storage (`navigator.storage.persist()`) when the first draft or pending command is written; if a draft is missing after eviction, the app says "The workout in progress could not be found on this device" once, and nothing else changes | No request; silent loss | FLOW 09 RV2-030; ADR-002, ADR-010 risk on iPhone | 82% | Yes |
+| D-430 | Identity references no other domain: the `account_created`/`account_deleted` events are measurement triggers on `identity_profiles`; counterpart names are served by the consent view `consent_counterpart_profiles`; `identity_profiles` is self-only | Keep the sign-up trigger's event call and the profile policy that reads consent | FLOW 09 RV2-007, RV2-020; domain graph (`domains.md`) | 88% | Yes |
+| D-431 | The base revision (or base version) of every edit is mandatory: null → `invalid` before anything else; comparison with `is distinct from` | Treat null as "no check" | FLOW 09 RV2-003 (verified lost update with a null base); BR-020 | 92% | Yes |
+| D-432 | Note publication locks the relationship `for share` before its check, reads the current workouts grant once and uses it for the decision and `grant_version_id` | Lock only the session | FLOW 09 RV2-008; §6.2 | 88% | Yes |
+| D-433 | An undated resource (exercise name) is visible to a trainer only through a dated resource the trainer can read now | Visible whenever the category is shared | FLOW 09 RV2-024; OPEN-304 windows then bound names too | 85% | Yes |
+| D-434 | Account deletion order is explicit (§6.5); accepted invitations survive with `accepted_by`/`relationship_id` nulled; the pilot freeze lets rows of a deleted account go; events are never rewritten | Anonymize invitations; events lose ids by update | FLOW 09 RV2-002, RV2-004; verified in `sql-checks.sql` | 85% | Yes |
+| D-435 | Receipts holding another account's data are deleted with that account; the receipt purge period never exceeds the soft-delete purge period | Store ids only in receipts and rebuild replies | FLOW 09 RV2-015; smaller change to one mechanism (D-404) | 82% | Yes |
+| D-436 | No `private` function except `can_read` is executable by `public`, `anon` or `authenticated` | Rely on the schema not being exposed | FLOW 09 RV2-006 (verified: all were executable) | 92% | Yes |
+| D-437 | Raised SQLSTATEs are mapped by `platform/commands`: `22P02`, `22007`, `22008`, `23502`, `23514` → `invalid`; `23505` → `operation_conflict`; others → `invalid` with a payload-free log entry | Pass raw database errors to the UI | FLOW 09 RV2-009; ADR-012 | 85% | Yes |
+| D-438 | One migration file per feature group that grants its own functions; no re-run surface file; EN-9 checks the grants | Per-domain files plus a re-run `0099_api_surface.sql` | FLOW 09 RV2-012; ADR-015 R-13 | 85% | Yes |
 
 D-411 and D-422 were drafted and not adopted: the invitation code format became OPEN-402 and text upper bounds became
 OPEN-401. The numbers are not reused.

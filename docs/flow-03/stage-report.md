@@ -3,6 +3,16 @@
 - Stage: RUN FLOW 03, run 2026-12-08. Selected stage only (APF line 7); no other stage was executed.
 - Reviewer: one in-context analytical pass, not an independent agent. Consistency checks were scripted (below).
 
+## Revision 2026-12-09 (FLOW 09)
+
+Corrections from the FLOW 09 review passes 1, 2 and 5 (`docs/flow-09/corrections-A.md`): F-090 specified (RV1-001, 7
+ACs); 9 decisions D-345..D-353 and 5 open items OPEN-322..OPEN-326 added; D-336 superseded by D-348; BR-048 and
+TV-034..TV-038 added; BR-016, BR-020, BR-023, BR-025, BR-035 revised; 15 ACs added (AC-F017-08, AC-F018-08, AC-F018-09,
+AC-F020-09, AC-F022-07, AC-F023-09, AC-F068-05, AC-F069-05, AC-F090-01..07) and AC-F018-05 rewritten; state models gained
+15 transitions (SM-3 22, SM-4 17, SM-5 23; total 81). Re-validated with the FLOW 03 checker (scratchpad `check.js`):
+27 sections, 137 ACs all Given/When/Then, 48 BR, 38 TV, 48 D, 26 OPEN, every diagram equal to its table, 0
+non-deterministic words. The counts in the sections below are those of the 2026-12-08 run.
+
 ## Inputs inspected
 
 | Input | How it was read |
@@ -61,11 +71,14 @@ All under `docs/flow-03/`:
 
 | Blocker | Affects | Consequence | Recommended resolution |
 | --- | --- | --- | --- |
-| OPEN-304 History depth and access duration of a grant (owner) | F-021, F-022, F-069 with real pairs | The build can proceed (access function takes a scope parameter); real-pair use waits [B:47], [B:807]. | Ask pilot pairs; build default recommendation: all history until revoked, stated at acceptance (65%). |
+| OPEN-304 History depth and access duration of a grant (owner, pilot-gating) | F-021, F-022, F-069, F-090 with real pairs | The build proceeds with an empty window (full history of a shared category), allowed with test accounts only and stated on the acceptance screen (AC-F020-09); real-pair use waits [B:47], [B:807]. | Owner decision; recommendation all history until revoked, stated at acceptance (65%, **not adopted**; FLOW 09 RV1-003). |
 | OPEN-305 Invitation expiry (owner) | AC-F020-06, AC-F067-02 | Valid vs expired cannot be shown; invitations end only by acceptance, reissue or cancel. | 7 days after owner confirmation (comparator [B:538]). |
 | OPEN-313 Account identifier, sign-in, recovery (FLOW 04) | F-001 | F-001 fields and recovery unspecified. | Resolve in FLOW 04. |
 | OPEN-314 Account deletion, retention, legal basis (owner + legal) | Discontinuation journey; any release with real users | Account deletion not specified. | FLOW 06 legal review from primary sources (APF line 102). |
 | OPEN-312 Export file format compatibility | AC-F060-04 | F-060 acceptance cannot pass until tested with participants' tools. | Comma variant first, tested before release. |
+| OPEN-322 Food catalog provider and rights (owner, pilot-gating; FLOW 09 RV1-002) | F-005, F-015 and dependents; C02, C11; pilot test row "Food scanning" [B:613] | Without it V1 runs the food test as manual entry only; it measures the fallback, not catalog coverage [B:637-639]. | Owner decision before FLOW 10 [B:805]. |
+| OPEN-325 Trainer-side removal of a client (owner, scope; FLOW 09 RV1-010) | F-020, F-090 | A mistaken acceptance (D-319) has no in-app exit for the trainer; manual support procedure RISK-022. | Owner chooses a reduced F-065 or the manual procedure. |
+| OPEN-326 Launch market and UI language (owner, scope; FLOW 09 RV5-017) | All screens; ADR-014 | The Romanian-only UI is conditional on it. | Owner decision before FLOW 10. |
 
 Other open items (OPEN-301..303, 306..311, 315..321) do not block building; each has a decided interim behaviour or
 affects only pilot evaluation.

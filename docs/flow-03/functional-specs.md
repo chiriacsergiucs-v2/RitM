@@ -2,7 +2,7 @@
 
 - Stage: RUN FLOW 03 (in-depth business analysis), run 2026-12-08. Baseline `docs/baseline/Ritm-baseline.md`, sha256
   `296dccef2d216d64406132a728ce7784bf63672d1a1f35545c257da7cbfbc0c7`. Register `docs/flow-02/features.json`.
-- Scope: the 26 eligible features (classification foundational, v1-standalone, v1-prereq). **Eligibility is not
+- Scope: the 26 eligible features of FLOW 02 plus F-090 (FLOW 09) (classification foundational, v1-standalone, v1-prereq). **Eligibility is not
   approval**: the owner selects V1 scope later (APF line 14). Candidate features keep their open adoption status.
 - References: `[B:n]` baseline line; `BR-###` rule and `TV-###` test vector in `business-rules.md`; `D-3xx` decision and
   `OPEN-3xx` open item in `decisions.md`; state models `SM-1`..`SM-5` in `state-models.md`.
@@ -10,6 +10,13 @@
   "server" and "device storage" as roles, not technologies. "Server" is required because the access boundary is enforced
   server-side [B:32], [B:36].
 - Each acceptance criterion is a Given/When/Then test. Criteria that depend on an `OPEN` item say so.
+- **Revision 2026-12-09 (FLOW 09):** new section F-090 (trainer read path, RV1-001; ACs AC-F090-01..07); F-020 states
+  the history scope at acceptance (AC-F020-09, RV1-003); F-023 imported loads prefill as recorded (AC-F023-09, RV1-004);
+  AC-F018-05 rewritten (RV1-015); whole-session deletion (AC-F018-08, AC-F018-09, D-347, RV1-012); F-017 offline save
+  refused (AC-F017-08, D-345, RV1-014); F-013 event notes (RV1-005, RV1-006, RV2-005); trainer note reads after
+  revocation (AC-F022-07, D-349, RV1-017); reversible unpin (AC-F068-03, AC-F068-05, D-348, RV1-011); comment audience
+  before Save (AC-F069-05, RV1-020); value labels (D-352, test tolerance, RV1-019); F-067 reduced scope (RV1-008).
+  Scope is now 27 eligible features (F-090 added by FLOW 09 in `features.json`).
 
 ## F-001 Accounts and sign-in
 
@@ -85,7 +92,7 @@
 - **Cancellation:** Not applicable.
 - **Undo:** Not applicable.
 - **Persistence:** None beyond audit events (F-013 records note-publication denials as events with ids only).
-- **Cross-domain interactions:** Wraps every domain's protected reads and writes; trainer aggregates are not offered in V1 (BR-025).
+- **Cross-domain interactions:** Wraps every domain's protected reads and writes, including the trainer read path F-090; trainer aggregates are not offered in V1 (BR-025).
 - **Acceptance criteria:**
   - AC-F003-01: Given each of the four access states (TV-026), When the trainer requests a workout list, a single session, a nutrition day and a note publication, Then each result equals TV-026.
   - AC-F003-02: Given a denied request, When the response body is inspected, Then it contains no journal values, names or counts of the client's entries.
@@ -184,12 +191,12 @@
   3. Finish sends the session with an operation id; the server confirms (F-004, D-317).
 - **Alternatives:** A1 Discard ends the draft; nothing reaches history.
 - **Exceptions:** E1 Finish with zero sets: not allowed; Discard offered (D-314). E2 Start while another session is active: Resume or Discard first (D-315). E3 Offline finish: refused, session kept (D-317).
-- **Validation:** Load ≥ 0 (0 allowed for body-weight); unit ∈ {kg, lb}; repetitions integer ≥ 1.
+- **Validation:** Load ≥ 0 (0 allowed for body-weight) and repetitions integer ≥ 1 (both Decision D-352, not baseline values); unit ∈ {kg, lb}.
 - **State transitions:** SM-3.
 - **Postconditions:** A confirmed session with ordered sets in history.
 - **Failure recovery:** F-004, F-019.
 - **Cancellation:** Discard with confirmation.
-- **Undo:** Set delete with Undo (D-342); a discarded session is not restorable.
+- **Undo:** Set delete with Undo (D-342); a confirmed session can be deleted as a whole with Undo (D-347); a discarded draft is not restorable.
 - **Persistence:** Draft on device (D-316); confirmed session on server with revision.
 - **Cross-domain interactions:** Workout grant governs trainer reads; F-022 notes and F-069 comments attach to confirmed sessions.
 - **Acceptance criteria:**
@@ -207,17 +214,17 @@
 - **Initial state:** Action completed or denied on the server.
 - **Happy path:**
   1. The server appends an event: type, actor id, related ids, server timestamp (BR-044).
-  2. V1 event types: account created; invitation issued, reissued, cancelled, opened (interactive, signed-in view), accepted; grant change confirmed; food entry first saved (with route and elapsed seconds from entry-screen open, measured on the device); workout session confirmed; session note publication succeeded / denied; note first displayed in the recipient's foreground view [B:706]; client comment saved; import batch confirmed; export downloaded.
-- **Alternatives:** A1 Preview or bot request of an invitation link: recorded as "link request", never as "opened" or "accepted" [B:587].
+  2. V1 event types: account created; invitation issued, reissued, cancelled, opened (interactive, signed-in view), accepted; grant change confirmed; food entry first saved (with route and elapsed seconds from entry-screen open, measured on the device); workout session confirmed (with elapsed seconds from session start, measured on the device, FLOW 04 D-421; this is the per-session time AC-F018-07 compares [B:738]); session note publication succeeded / denied; note first displayed in the recipient's foreground view [B:706]; client comment saved; import batch confirmed; export downloaded.
+- **Alternatives:** A1 Preview or bot request of an invitation link: not observable by the static host, so no event is recorded; `invitation_opened` requires a signed-in preview; it is never counted as "opened" or "accepted" [B:587] (FLOW 04 P-05, integrated in FLOW 09).
 - **Exceptions:** E1 Event write fails: the user action is not rolled back; no retry fabricates a timestamp.
 - **Validation:** No free text and no food or workout values in any event.
 - **State transitions:** None (append-only).
-- **Postconditions:** Metrics can be computed later under agreed definitions (OPEN-316).
-- **Failure recovery:** Missing events stay missing and are reported as indeterminate [B:724].
+- **Postconditions:** Metrics can be computed later under agreed definitions (OPEN-316). Activation by acquisition source [B:579] is derived at evaluation, not stored: an account with an invitation opened or accepted before its first journal save counts as invited, otherwise as direct; the Stories-link source needs F-026 (conditional). Its definition is part of OPEN-316.
+- **Failure recovery:** Missing events stay missing and are reported as indeterminate [B:724]. The event insert runs in a subtransaction of the command (FLOW 04 R-11), so a failed event never undoes the action (E1); gaps are counted by an evaluation query that compares business rows (for example note first publication times) with their events, not inferred from logs (FLOW 09 RV2-005).
 - **Cancellation:** Not applicable.
 - **Undo:** Not applicable; events are never edited (append-only, D-337).
 - **Persistence:** Server, append-only.
-- **Cross-domain interactions:** Emitted by consent, food, strength, coaching and import features.
+- **Cross-domain interactions:** Emitted by consent, food, strength, coaching and transfer features. Every server command records events, so F-013 is in the closure of every journal feature (FLOW 02 `dependsOn` of F-006, F-008 and F-020, FLOW 09 RV1-005 and RV5-002).
 - **Acceptance criteria:**
   - AC-F013-01: Given a successful note publication, When the event log is read, Then one event holds trainer, client, session and note ids and the server time, and no text.
   - AC-F013-02: Given every V1 event type, When events are inspected, Then none contains note text, comment text, loads, repetitions or energy values.
@@ -254,7 +261,7 @@
   - AC-F014-04: Given a per-100 g basis and a 30 mL portion, When the client tries to save, Then it is refused with a request for grams (TV-008).
   - AC-F014-05: Given 350 kcal per 100 g as sold and a portion marked prepared, When the client tries to save, Then the app asks for the label's prepared value (TV-006).
   - AC-F014-06: Given TV-010 inputs, When displayed, Then 12 kcal shows and the stored value is 11.55.
-  - AC-F014-07: Given a new account, When the client saves a first manual entry, Then the time from opening the form to confirmed save is recorded as an event (F-013) [B:913], [B:922].
+  - AC-F014-07: Given a new account, When the client saves a first manual entry, Then the time from opening the form to confirmed save is recorded as an event (F-013) [B:913], [B:922]. *Depends on F-013 being selected (it is in the closure of F-006).*
 - **Open items:** OPEN-301, OPEN-319.
 
 ## F-017 Food journal day view and daily totals
@@ -269,7 +276,7 @@
   3. The client moves to previous or next day or picks a date.
   4. The client opens an entry to edit it, including its journal date.
 - **Alternatives:** A1 Edit an entry's date: the contribution moves once (BR-011). A2 Delete an entry: confirmation, then Undo (D-342).
-- **Exceptions:** E1 Day with no entries: "No entries" and no number. E2 Offline: the last loaded day stays visible, labelled "Offline — showing last loaded data"; edits are refused until online (offline entry is not in V1).
+- **Exceptions:** E1 Day with no entries: "No entries" and no number. E2 Offline: the last loaded day stays visible, labelled "Offline — showing last loaded data"; saves and edits are refused with "No connection — the entry was not saved" and the form keeps its values (D-345).
 - **Validation:** Date picker accepts any calendar date.
 - **State transitions:** None of its own; entries follow SM-4.
 - **Postconditions:** Totals match the confirmed entries for D.
@@ -286,6 +293,7 @@
   - AC-F017-05: Given an empty day, When opened, Then "No entries" shows and no "0 kcal" total is shown.
   - AC-F017-06: Given a deleted entry, When the client taps Undo before leaving the screen, Then the entry and the total return.
   - AC-F017-07: Given TV-009 entries, When the day is opened, Then 90 kcal and 375 kJ show as separate lines.
+  - AC-F017-08: Given no connection, When the client taps Save on a new or edited entry, Then nothing is stored, "No connection — the entry was not saved" shows and the form keeps its values (D-345).
 - **Open items:** OPEN-301, OPEN-302, OPEN-303.
 
 ## F-018 Strength set logging with resume last set
@@ -300,14 +308,14 @@
   3. The client changes only what differs and taps Save set; the set is stored on the device (D-316).
   4. The client adds more sets (each prefilled from the previous set of this session).
   5. The client taps Finish; the session is confirmed (F-004, D-317).
-- **Alternatives:** A1 No history: empty fields; unit defaults to kg (D-310). A2 Edit a saved set in the active session. A3 After confirmation, edit or delete a set: revision +1 (D-343).
+- **Alternatives:** A1 No history: empty fields; unit defaults to kg (D-310). A2 Edit a saved set in the active session. A3 After confirmation, edit or delete a set: revision +1 (D-343); deleting the last set is refused with "Delete the workout instead" (D-347). A4 Delete a confirmed session as a whole: confirmation, then Undo (D-347); the session leaves history, the calendar and trainer reads, with its notes and comments.
 - **Exceptions:** E1 Invalid values (F-008 validation). E2 Prefill left unsaved: nothing stored (BR-017). E3 Edit conflict: BR-020.
 - **Validation:** F-008.
 - **State transitions:** SM-3.
 - **Postconditions:** Confirmed session in history; earlier sessions unchanged (BR-018).
 - **Failure recovery:** F-019 for interruption; F-004 for save.
 - **Cancellation:** Discard session with confirmation.
-- **Undo:** D-342 for sets.
+- **Undo:** D-342 for sets and for a deleted session (D-347).
 - **Persistence:** Device (draft), server (confirmed).
 - **Cross-domain interactions:** Workout grant; F-022, F-069; F-048 timer start; F-056 reminder display; F-013 events. Cross-unit comparisons convert for display only (BR-015). Load is recorded as entered, with no convention field (D-311). Volume load (BR-036) is defined but not displayed in V1.
 - **Acceptance criteria:**
@@ -315,9 +323,11 @@
   - AC-F018-02: Given the prefill, When the client changes reps to 10 and saves and finishes, Then history holds 7 Dec 30 kg × 8 and 8 Dec 30 kg × 10 [B:252], [B:873].
   - AC-F018-03: Given a prefilled set, When the client leaves without tapping Save set, Then no set is added.
   - AC-F018-04: Given a last set in lb, When the next set is prefilled, Then the unit is lb and the value is unconverted.
-  - AC-F018-05: Given an imported set with an unresolved unit, When prefill is computed, Then that set is skipped (BR-016).
+  - AC-F018-05: Given an import row left as "needs confirmation" (unresolved unit), When the import completes, Then no set from it exists and the prefill is unaffected (BR-016, BR-039).
   - AC-F018-06: Given a confirmed session, When the client corrects 30 × 10 to 30 × 8, Then that set changes, the revision increments and no new set appears.
-  - AC-F018-07: Given two comparable sessions, When the client logs the second with the prefill, Then the elapsed time per session is recordable for comparison [B:738] (measurement test, uses F-013 confirmations).
+  - AC-F018-07: Given two comparable sessions, When the client logs the second with the prefill, Then the elapsed time per session is recordable for comparison [B:738] (measurement test, uses the elapsed seconds of the F-013 "workout session confirmed" event; depends on F-013 being selected).
+  - AC-F018-08: Given a confirmed session with one set, When the client deletes that set, Then the edit is refused with "Delete the workout instead" and the session is unchanged (D-347).
+  - AC-F018-09: Given a confirmed session with a trainer note and a comment, When the client deletes the session and confirms, Then it is absent from history, the calendar and the trainer's reads; When the client taps Undo, Then the session, the note and the comment return unchanged (D-347).
 - **Open items:** OPEN-306, OPEN-308.
 
 ## F-019 Workout draft recovery
@@ -357,7 +367,7 @@
   1. The trainer enters a private label for the client (D-318) and creates the invitation.
   2. The app shows a link and a code (D-319); the trainer sends it through a channel of their choice.
   3. The client opens the link or enters the code, signs in, and sees the trainer's display name and account identifier [B:472].
-  4. The client ticks the categories to share, both unticked by default (BR-027).
+  4. The client ticks the categories to share, both unticked by default (BR-027). The screen states, for each category, the history the trainer will be able to read (OPEN-304; in the provisional build: "all your entries in this category while it is shared").
   5. The client taps Accept; the relationship and grants are created (F-002).
 - **Alternatives:** A1 Decline: the invitation stays pending for the trainer; no relationship. A2 Trainer reissues: a new token; the old one is invalid (BR-026). A3 Trainer cancels: the token is invalid.
 - **Exceptions:** E1 Token used, cancelled or replaced: "This invitation is no longer valid; ask your trainer for a new one". E2 Self-invitation or existing pair: refused (D-320). E3 Preview bot request: no state change (BR-026).
@@ -378,7 +388,8 @@
   - AC-F020-06: Given an expired invitation (expiry per OPEN-305), When opened, Then "expired" shows and the trainer can reissue. *Depends on OPEN-305.*
   - AC-F020-07: Given a trainer, When they open their own invitation, Then acceptance is refused.
   - AC-F020-08: Given no payment data, When the full flow completes, Then no purchase step appears [B:924].
-- **Open items:** OPEN-305, OPEN-313, OPEN-318.
+  - AC-F020-09: Given the acceptance screen, When it is shown, Then each category states the history scope the trainer will be able to read, matching the scope in force (OPEN-304), before Accept.
+- **Open items:** OPEN-304, OPEN-305, OPEN-313, OPEN-318, OPEN-324, OPEN-325.
 
 ## F-021 Per-category sharing and revocation
 
@@ -411,8 +422,8 @@
 
 ## F-022 Trainer session notes
 
-- **Preconditions:** F-018 confirmed sessions; F-021 workouts shared.
-- **Trigger:** Trainer opens a shared completed session and taps "Add note".
+- **Preconditions:** F-018 confirmed sessions; F-021 workouts shared; F-090 (the trainer reaches the session through the client's journal).
+- **Trigger:** Trainer opens a shared completed session from F-090 and taps "Add note".
 - **Actors:** Trainer (author), client (reader).
 - **Initial state:** Session visible to the trainer.
 - **Happy path:**
@@ -437,6 +448,7 @@
   - AC-F022-04: Given TV-029, When the client opens the note, Then the label "Workout changed after this note" shows.
   - AC-F022-05: Given a retried publish with the same operation id, When both reach the server, Then one note exists.
   - AC-F022-06: Given a published note, When the trainer edits it, Then the client sees the new text with "Edited" and the first publication time is unchanged.
+  - AC-F022-07: Given a published note, When the client revokes workouts and the server confirms, Then the trainer's next request for that note is answered with no content and the client still sees the note (D-349).
 - **Open items:** OPEN-304, OPEN-307, OPEN-317.
 
 ## F-023 Sheets CSV import
@@ -453,13 +465,13 @@
   5. The preview shows each row's original cells, interpreted date, number and unit, and status: ready, needs confirmation, duplicate, possible duplicate (BR-041).
   6. The client resolves or leaves rows; taps Import. Ready and confirmed rows become sessions grouped by date (D-333), tagged with the batch id and source row reference.
 - **Alternatives:** A1 Leave rows unresolved: they are not imported and are listed in the batch summary. A2 Re-import the same file: duplicates skipped.
-- **Exceptions:** E1 File not readable as text: "This file cannot be read as CSV". E2 No required column mapped: Import disabled. E3 Load components unknown: sets imported, excluded from comparisons and prefill (BR-035).
-- **Validation:** BR-038, BR-039, BR-040, BR-041; reps integer ≥ 1; load ≥ 0.
+- **Exceptions:** E1 File not readable as text: "This file cannot be read as CSV". E2 No required column mapped: Import disabled. E3 Load components unknown: sets imported as recorded; they feed resume-last-set and are excluded only from reconstructed totals and cross-convention comparisons (BR-035, D-346).
+- **Validation:** BR-038, BR-039, BR-040, BR-041; reps integer ≥ 1 and load ≥ 0 (Decision D-352).
 - **State transitions:** SM-5.
 - **Postconditions:** Imported sessions in history with original cells; ambiguous rows absent from history and prefill.
 - **Failure recovery:** Import is one server operation with an operation id; a timeout retry imports once.
 - **Cancellation:** Any time before Import; nothing stored.
-- **Undo:** Batch undo is F-053 (conditional); in V1 imported sessions are edited or deleted one by one.
+- **Undo:** Batch undo is F-053 (conditional); in V1 imported sessions are edited or deleted one by one (whole-session deletion with Undo, D-347).
 - **Persistence:** Server: ImportBatch (id, file fingerprint, mappings, counts), source row references.
 - **Cross-domain interactions:** F-018 prefill; workout grant applies to imported sessions like any other; F-013 event.
 - **Acceptance criteria:**
@@ -471,6 +483,7 @@
   - AC-F023-06: Given the import completes, When history is opened, Then sessions are ordered by date and set values equal the confirmed interpretation.
   - AC-F023-07: Given the same file imported twice, When the second import runs, Then 0 sets are added and the duplicate count equals the row count.
   - AC-F023-08: Given a manually logged session on a date the file also covers, When previewed, Then matching rows are "possible duplicate" until confirmed.
+  - AC-F023-09: Given TV-034 (an imported set whose load components are unknown), When the client next adds that exercise, Then it is prefilled as recorded with "from <date>" (D-346).
 - **Open items:** OPEN-306, OPEN-310, OPEN-311.
 
 ## F-032 Copy a previous diary entry
@@ -578,12 +591,12 @@
   - AC-F048-01: Given a new account, When a set is saved, Then no countdown starts.
   - AC-F048-02: Given the timer enabled with 90 s, When a set is saved, Then a 90 s countdown starts; When a saved set is edited, Then no new countdown starts.
   - AC-F048-03: Given a running countdown, When the session is shared and the trainer opens it, Then no timer duration or rest value is shown as rest taken.
-  - AC-F048-04: Given a 90 s countdown, When the app is backgrounded for 60 s, Then the remaining time shown equals 90 s minus the seconds elapsed since the start timestamp, within 1 s.
+  - AC-F048-04: Given a 90 s countdown, When the app is backgrounded for 60 s, Then the remaining time shown equals 90 s minus the seconds elapsed since the start timestamp, within 1 s (a test tolerance for timer scheduling, not a product value).
 - **Open items:** None (the baseline's rest-timing decision [B:838] concerns comparisons, not this feature).
 
 ## F-051 Plate breakdown for a target load
 
-- **Preconditions:** Signed in (F-008 for unit semantics).
+- **Preconditions:** Signed in (an account is required for every V1 feature, D-351; F-008 for unit semantics).
 - **Trigger:** "Plates" from a weight field or the workout screen.
 - **Actors:** Client.
 - **Initial state:** Last-used bar, collars and pairs prefilled for confirmation, or empty (D-331).
@@ -665,6 +678,7 @@
 ## F-067 Pending coaching invitations
 
 - **Preconditions:** F-020.
+- **Scope note (FLOW 09 RV1-008):** until OPEN-305 is resolved F-067 ships with reduced scope: the pending list, reissue and cancel, without the valid/expired split; the baseline requirement that an expired invitation can be reissued [B:472] is unmet in V1.
 - **Trigger:** Trainer opens "Pending invitations".
 - **Actors:** Trainer.
 - **Initial state:** Invitations issued by this trainer.
@@ -697,23 +711,24 @@
 - **Happy path:**
   1. The trainer writes the cue; the screen states "Only you can see this".
   2. Saving pins it at the top of the client page.
-  3. Unpin asks for confirmation and removes it (D-336).
+  3. Unpin asks for confirmation and hides it, with Undo (D-348).
 - **Alternatives:** A1 Edit the cue.
 - **Exceptions:** E1 Empty text: Save disabled. E2 A second pin: the existing cue is offered for editing (one per pair).
 - **Validation:** BR-031.
-- **State transitions:** None → Pinned → Removed.
+- **State transitions:** None → Pinned → Hidden (unpinned) → Pinned (Undo or a new pin).
 - **Postconditions:** Never visible to the client; not a publication (no F-013 publication event).
 - **Failure recovery:** F-004.
 - **Cancellation:** Leave without Save.
-- **Undo:** None after unpin confirmation.
+- **Undo:** Undo after unpin restores the cue (D-342, D-348); a new pin replaces the hidden text.
 - **Persistence:** Server, trainer-only.
 - **Cross-domain interactions:** Independent of category grants (it holds no client data).
 - **Acceptance criteria:**
   - AC-F068-01: Given a pinned cue, When the trainer opens the client page, Then it is at the top.
   - AC-F068-02: Given a pinned cue, When the client requests anything, Then no response contains it.
   - AC-F068-03: Given Unpin confirmed, When the page reloads, Then no cue shows.
+  - AC-F068-05: Given an unpinned cue, When the trainer taps Undo before leaving the page, Then the same text is pinned again (D-348).
   - AC-F068-04: Given a pinned cue saved, When events are read, Then no note-publication event exists [B:486].
-- **Open items:** OPEN-317.
+- **Open items:** OPEN-317 (purge of hidden cues).
 
 ## F-069 Client comments on workout sessions
 
@@ -740,18 +755,76 @@
   - AC-F069-02: Given workouts not shared, When the trainer requests the session's comments, Then the request is denied.
   - AC-F069-03: Given a comment visible, When workouts are revoked and confirmed, Then the trainer's next request is denied.
   - AC-F069-04: Given a draft session, When the client opens it, Then no comment control appears.
-- **Open items:** OPEN-304.
+  - AC-F069-05: Given the compose box, When it is shown and before Save, Then the audience line names who can read the comment (each trainer with workouts shared, or "Only you") (D-327).
+- **Open items:** OPEN-304, OPEN-323.
+
+## F-090 Trainer reads an authorized client journal
+
+Derived in FLOW 09 (RV1-001) from C05 "authorized trainer views and comments" [B:916] and the core business test, whether
+trainers use the shared history to give feedback faster [B:3], [B:13]. Domain: coaching (`features.json`); it composes
+reads owned by consent, strength and food through their public interfaces.
+
+- **Preconditions:** F-020 accepted pair; F-021 grants; F-003; F-006 and F-008 records exist for the client.
+- **Trigger:** The trainer opens "Clients" (the client list) and picks a client.
+- **Actors:** Trainer (reader); server (access check); client (owner, not involved at read time).
+- **Initial state:** The trainer is signed in; zero or more accepted connections in which the trainer holds the trainer
+  position.
+- **Happy path:**
+  1. The client list shows the accepted connections of the requesting trainer only, each with the client's name or email
+     and the confirmed state of each category (BR-048, BR-023). Pending invitations are not clients (they are F-067).
+  2. The trainer opens a client. The client page shows each category as "Shared" or "Not shared" from the confirmed grant
+     (SM-2); the preparation cue (F-068) is at the top for this trainer only.
+  3. With workouts shared, the page lists the client's confirmed sessions, newest first (D-350), each with its date and
+     exercise names; no set count, total or average is shown (BR-025, D-353).
+  4. The trainer opens a session: its sets in order with load, unit and repetitions as recorded, the client's comments
+     (F-069) and the trainer's own notes (F-022). For each exercise, the sets of the previous readable session that
+     contains it are shown beside it for comparison [B:13], [B:472], chosen with the BR-016 ordering (D-350).
+  5. With nutrition shared, the trainer picks a date and sees the client's entries for that journal date as a list with
+     energy per entry, and no day total (BR-025, BR-048).
+  6. From a session the trainer can publish a note (F-022).
+- **Alternatives:** A1 A category not shared: its section shows "Not shared" and no content; no request for its content
+  returns rows (D-424). A2 No sessions or no entries on a date: "Nothing shared for this date" (the same text whether the
+  client logged nothing or nothing is readable, so the trainer learns nothing about unshared activity, AC-F003-02).
+  A3 A trainer with several clients switches client from the list; each read is evaluated for that client only.
+- **Exceptions:** E1 Revocation confirmed while the page is open: the next request returns no content and the section
+  shows "Not shared" (BR-024, TV-026 row 4). E2 Connection pending or unknown client id: no content, "This client is not
+  connected" (BR-023, AC-F003-05). E3 Session deleted by the client (D-347): absent from the list; a direct request
+  returns not found. E4 Request fails (network): the last loaded content stays visible, labelled "Offline — showing last
+  loaded data"; it is never served from a cache after the server has answered a denial (BR-024). E5 Signed out or
+  session expired: sign-in, then the page reloads with fresh requests.
+- **Validation:** Read-only feature; inputs are ids and dates chosen in the UI. Every read is checked on the server
+  per actor, client, category and entry date (BR-023, C-CO-10).
+- **State transitions:** None of its own; reads SM-1 (Accepted only) and SM-2 (confirmed states only).
+- **Postconditions:** No server state changes, except the F-013 events of a note publication made from the page.
+- **Failure recovery:** Reload re-reads from the server; nothing is retried automatically.
+- **Cancellation:** Leaving the page.
+- **Undo:** Not applicable (read-only).
+- **Persistence:** None; no client journal content is stored on the trainer's device beyond the screen's in-memory
+  query cache, which is dropped on sign-out (BR-024).
+- **Cross-domain interactions:** consent (connections, grants, access predicate), strength (sessions, sets, exercises),
+  food (entries), coaching (notes, comments, preparation cue); F-013 events only through F-022. History depth is
+  OPEN-304: the provisional build serves the full history of a shared category, which is allowed with test accounts
+  only; the decision fills the per-grant window before any real-pair use (BR-023, TV-036).
+- **Acceptance criteria:**
+  - AC-F090-01: Given trainer T connected to clients A and B and holding a pending invitation for C, When T opens the client list, Then A and B are listed with their category states and C is not.
+  - AC-F090-02: Given each of the four access states (TV-026), When T opens the client page, the session list, a session and a nutrition day, Then each read returns exactly what TV-026 allows and nothing else.
+  - AC-F090-03: Given workouts and nutrition shared, When the session list, a session and a nutrition day are inspected, Then no count, total or average computed over the client's entries appears (BR-025, [B:75-77]).
+  - AC-F090-04: Given TV-016 shared (7 Dec 30 kg × 8, 8 Dec 30 kg × 10), When T opens the 8 Dec session, Then 7 Dec 30 kg × 8 is shown beside barbell row as the previous session [B:13], [B:472].
+  - AC-F090-05: Given the page open with workouts shared, When the client revokes workouts and the server confirms, Then T's next session request from that page returns no content and the section shows "Not shared" [B:45].
+  - AC-F090-06: Given trainer T2 not connected to A, When T2 requests A's sessions or entries by id, Then no content is returned [B:42].
+  - AC-F090-07: Given a nutrition day with entries of 90 kcal and 375 kJ, When T opens it, Then both entries are listed with their own values and units and no day total appears (BR-025, D-302).
+- **Open items:** OPEN-304, OPEN-318, OPEN-325.
 
 ## Features not specified here
 
 | ID | Name | Status |
 | --- | --- | --- |
-| F-005 | Food catalog lookup by GTIN and name | not specified: blocked |
+| F-005 | Food catalog lookup by GTIN and name (catalog provider: OPEN-322) | not specified: blocked |
 | F-009 | Notification delivery (push and email) | not specified: conditional |
 | F-010 | Personal routines | not specified: conditional |
 | F-011 | Trainer-authored plans and assignments | not specified: conditional |
 | F-012 | Reusable personal foods | not specified: conditional |
-| F-015 | Barcode scan and catalog match | not specified: blocked |
+| F-015 | Barcode scan and catalog match (OPEN-322) | not specified: blocked |
 | F-016 | OCR of the nutrition table | not specified: deferred |
 | F-024 | Planned vs performed | not specified: conditional |
 | F-025 | Weekly check-in summary | not specified: conditional |

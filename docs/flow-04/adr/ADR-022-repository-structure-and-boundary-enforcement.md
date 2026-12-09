@@ -55,3 +55,16 @@ on the real tree; the import graph is acyclic.
 ## Dependencies
 
 ADR-001, ADR-003, ADR-004. Specified by `docs/flow-04/domains.md`.
+
+## Revision 2026-12-09 (FLOW 09, corrections-A)
+
+- **Cross-domain UI rule (RV2-017).** One rule: a domain's `ui/` may import another domain's exported components
+  through that domain's `index.ts`, and only along a V1 TypeScript edge (`domains.md`); a domain never imports another
+  domain's screens or routes. Coaching's F-090 routes compose strength's `SessionView` and food's
+  `ClientFoodDayView`; the client's own screens that show coaching panels are composed in `src/app`. FLOW 05's UI-D02
+  is to be aligned with this rule (FLOW 09 part B).
+- **V1 TypeScript edges (RV2-021).** EN-1 and EN-2 enforce the narrower V1 TypeScript matrix (`domains.md`), not the
+  full domain-edge table; `CATEGORIES` lives in `src/shared/categories.ts`; measurement has no `src` folder in V1.
+- **UI kit outside the kernel (RV2-022).** Shared presentational components live in `src/ui-kit`, which may import
+  `src/shared` and never a domain; EN-4 allows `model/` files only the kernel files
+  `src/shared/{result,errors,ids,time,decimal,categories}`. Status and confidence unchanged.

@@ -6,6 +6,18 @@
 - Reviewer: one in-context analytical pass, not an independent agent. Consistency checks were scripted (below).
 - No git operation was performed; files were written only under `docs/flow-06/`.
 
+## Revision 2026-12-09 (FLOW 09, corrections-A)
+
+- **D-611 rejected** (FLOW 09 RV2-005, RV5-004): its premise, that one transaction cannot both fail the event and commit
+  the command, is false; `private.record_event` inserts in a PL/pgSQL subtransaction (R-11, D-413), reproduced by fault
+  injection in FLOW 09. F-013 E1 and BR-044 stay as written. RISK-015 is closed; T-043 is ready; FM-09 is resolved.
+- TH-009 replaced and T-185, RISK-011 retired (no trainer capability, RV2-018); TH-048 added for invitation secrets in
+  URLs (RV3-001, RV5-003); TH-007 covers `private` functions (RV2-006).
+- `test-matrix.md`: T-220..T-245 added; 245 ids, 244 active (234 ready, 10 blocked); AC 137/137, BR 48/48, TV 38/38
+  mapped (recounted by script). `risk-register.md`: RISK-022, RISK-023 added. `environments-and-operations.md`: owner
+  actions OA-01..OA-09 (dump runbook OA-07, smoke mailbox OA-08), FM-12, pilot instruments.
+- The counts in the sections below are those of the 2026-12-08 run.
+
 ## Inputs inspected
 
 | Input | How it was read |
@@ -75,7 +87,7 @@ All are proposals of this stage, above 80% confidence and reversible; anything e
 | D-608 | Single required check `verify`; path filters only through tested matchers; no skip by commit message (QG-01) | 90% | Yes |
 | D-609 | Rollback = previous client sha redeploy; schema rollback = forward-fix migration or restore (ADR-019) | 90% | Yes |
 | D-610 | Recommendation to FLOW 03: close OPEN-301 as "keep D-302 (no kJ↔kcal conversion)", because the sources read give two kilocalorie definitions (NIST 4.1868 kJ IT and 4.184 kJ thermochemical) and Regulation 1169/2011 Annex XIV gives per-nutrient factors only (LEG-24) | 85% | Yes |
-| D-611 | Recommendation to FLOW 04b/09: keep pilot events in the command's transaction (ADR-016) and amend F-013 E1, since one transaction cannot both fail the event and commit the command (RISK-015) | 80% (stated as a recommendation, not adopted) | Yes |
+| D-611 | **Rejected 2026-12-09 (FLOW 09 RV2-005, RV5-004).** Was: recommendation to FLOW 04b/09 to keep pilot events in the command's transaction (ADR-016) and amend F-013 E1, since one transaction cannot both fail the event and commit the command (RISK-015). The premise is false (R-11 subtransaction) | 80% (stated as a recommendation, not adopted) | Yes |
 
 OPEN, not decided here: legal basis, Article 9 classification, retention periods, deletion of the other party's authored
 content, children's age, DPIA, DPO, joint controllership, Romanian Law 190/2018 content (LEG items marked OPEN); auth
@@ -91,7 +103,7 @@ handling (OPEN-312); draft deletion at sign-out (LEG-09).
 | OD-2 email sender | Sign-in on staging and production; T-211, T-215 | No one can sign in outside local development | ADR-008 recommendation |
 | OD-3 hosting and domain | CSP origin list, clickjacking control (T-188), PWA scope | Header controls unavailable on GitHub Pages | ADR-018; decide with RISK-007 |
 | OPEN-305, OPEN-312, OPEN-313 | T-088, T-163, T-159, T-160, T-183 | 3 acceptance criteria not verifiable (AC-F020-06, AC-F060-04, AC-F067-02) | FLOW 03 recommendations; owner and FLOW 04b |
-| RISK-015 contradiction F-013 E1 vs ADR-016 | T-043 | Event failure behaviour untestable | FLOW 09 (D-611 recommendation) |
+| RISK-015 contradiction F-013 E1 vs ADR-016 (**closed 2026-12-09**, FLOW 09: resolved by R-11, D-611 rejected) | T-043 (now ready) | — | — |
 | EUR-Lex unreachable from this session; Romanian Law 190/2018 and 506/2004 and the ANSPDCP DPIA list not fetched | LEG-09, LEG-17, LEG-19, LEG-25 | Those items stay OPEN or "may apply" | Legal reviewer reads the Romanian sources |
 
 ## Skipped or substituted

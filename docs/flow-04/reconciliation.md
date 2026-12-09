@@ -10,6 +10,9 @@
 - Edited ADRs carry a dated "Revision" note at their end. `domains.md` and FLOW 03 files are not edited by this pass
   (write scope); changes they need are proposals for FLOW 09.
 - Reviewer: an in-context analytical pass, not an independent agent.
+- **Revision 2026-12-09 (FLOW 09):** proposals P-01 and P-06 were integrated into `features.json` by the FLOW 09
+  orchestrator; P-02 into `docs/flow-03/business-rules.md`; P-03 and P-04 into `domains.md`; P-05 into F-013 A1 (FLOW 09
+  corrections-A). R-11 is final: RISK-015 closed and FLOW 06 D-611 rejected (RV2-005, RV5-004).
 
 ## 1. Conflicts and resolutions
 

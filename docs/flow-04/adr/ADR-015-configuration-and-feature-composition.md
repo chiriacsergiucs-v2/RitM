@@ -63,3 +63,9 @@ ADR-004, ADR-022.
   decides which groups enter the series before the first production deploy; selecting a feature later appends its
   group; deselecting a feature revokes its functions and never drops its tables (`data-model.md` §6.3).
 - Source: `docs/flow-04/reconciliation.md` R-13. Status and confidence unchanged.
+
+## Revision 2026-12-09 (FLOW 09, corrections-A)
+
+- Migrations are one file per feature group, each granting its own functions (D-438, RV2-012); a deselected group's
+  file is simply not in the series. F-090 (coaching) is the trainer's read path: deselecting it removes the trainer
+  read screens and, through `dependsOn`, F-022 (RV2-016). Status and confidence unchanged.

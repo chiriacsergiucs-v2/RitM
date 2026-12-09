@@ -1,6 +1,7 @@
 # ADR-014: Localization: Romanian UI first, every string through a typed key table
 
-- Status: Accepted (autonomous, confidence 85%)
+- Status: Accepted (autonomous, confidence 85%), conditional on the owner's launch-market decision [B:808] (FLOW 09
+  RV5-017)
 - Date: 2026-12-08 · Stage: RUN FLOW 04, first pass
 
 ## Problem
@@ -57,3 +58,10 @@ rendering test shows `37,5 kg` for 37.5.
 ## Dependencies
 
 ADR-003. Used by ADR-012.
+
+## Revision 2026-12-09 (FLOW 09, corrections-A)
+
+- The launch market ("Final geography remains open", [B:808]) is scope and belongs to the owner, not to a reversible
+  default (FLOW 09 RV5-017). This ADR is therefore conditional: the mechanism (typed key table, `Intl`) holds for any
+  market; "Romanian only in V1" holds only if the owner confirms a Romanian launch. A different market adds a key table
+  and changes copy review, not the code structure. Recorded as owner question OPEN-326 (`docs/flow-03/decisions.md`).

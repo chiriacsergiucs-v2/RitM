@@ -81,3 +81,17 @@ ADR-002, ADR-005. Realized through ADR-006 (commands carry the operation id and 
 - **Draft writes (R-04).** "Written on every set change" means every saved, edited or deleted set (SM-3 row 4); input
   typed but not saved as a set is not recovered (D-316, OPEN-320).
 - Source: `docs/flow-04/reconciliation.md` R-03, R-04. Status and confidence unchanged.
+
+## Revision 2026-12-09 (FLOW 09, corrections-A)
+
+- **Pending commands persisted (D-427, RV2-011).** Every command's operation id, name and payload are written to the
+  device store (`ritm` / `pendingCommands`, account-keyed) before sending and removed on a definitive answer; at
+  launch the app resends each with its stored id. A reload or tab eviction during an unconfirmed food save, acceptance
+  or note publication therefore no longer creates a second record (BR-019). Contract C-PL-04.
+- **Persistent storage (D-429, RV2-030).** The app calls `navigator.storage.persist()` on the first draft or pending
+  command write. If a draft is missing after eviction, the app says "The workout in progress could not be found on this
+  device" once. Whether iPhone honours the request stays not verified (TH-021); the request costs nothing.
+- **Already confirmed finish (D-426, RV2-010).** A finish retry for a session id already confirmed answers `ok` or
+  `already_confirmed`; both clear the draft. While `unconfirmed`, the draft is frozen (Retry or Discard only).
+- **Offline food save (FLOW 03 D-345).** A food save with no connection is refused and stores nothing on the device;
+  only the workout draft is device-durable. Status and confidence unchanged.

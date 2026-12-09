@@ -7,6 +7,11 @@
 - **Owner decisions OD-1..OD-4 are pending.** This file designs around them; it names the recommended option of each ADR
   and an alternative, and never assumes that an account, project, domain, secret or permission exists. Every item that
   needs an owner action is marked **[owner]**.
+- **Revision 2026-12-09 (FLOW 09, corrections-A):** FM-09 resolved (RV2-005); the "Grant trainer capability" procedure
+  removed (RV4-029); owner actions get ids OA-01..OA-09 (§11, RV4-010), including the pre-migration dump runbook OA-07
+  (RV4-002) and the smoke-test mailbox OA-08 (RV4-003); FM-12 staging paused (RV4-014); auth settings cite OPEN-404
+  (RV4-020); client rollback reaches installed apps (D-428, RV2-013); pilot instruments outside the app listed (§12,
+  RV1-007).
 - Prices: only the figures already verified in ADR-005/ADR-020 (supabase.com/pricing read on 2026-12-08) are repeated;
   every other cost is "not verified".
 
@@ -38,8 +43,9 @@ Notes:
 | Service key | Secret | Local only | Not present | Backend secret store **[owner]** | Backend secret store **[owner]** | Never in GitHub unless a job needs it; none is designed to |
 | Database connection for migrations | Secret | Local | Local | GitHub environment `staging` secret **[owner]** | GitHub environment `production` secret **[owner]** | GitHub environments |
 | SMTP credentials | Secret | — | — | Backend auth settings **[owner]** | Backend auth settings **[owner]** | Provider |
-| Auth settings: code lifetime, attempt limits, session length (OPEN-313) | Provider configuration | `supabase/config.toml` | Same | Applied by migration job or dashboard **[owner]** | Same | Versioned file; dashboard drift checked manually (§7) |
+| Auth settings: code lifetime, attempt limits, session length (OPEN-404, which replaced OPEN-313) | Provider configuration | `supabase/config.toml` | Same | Applied by migration job or dashboard **[owner]** | Same | Versioned file; dashboard drift checked manually (§7) |
 | Custom domain, CSP origin list | Build setting | — | — | **[owner]** (OD-3) | **[owner]** (OD-3) | Repository |
+| Smoke-test mailbox address and read credential (T-211, T-215) | Secret | — (mail catcher) | — (mail catcher) | GitHub environment `staging` secret **[owner]** (OA-08) | GitHub environment `production` secret **[owner]** (OA-08) | GitHub environments; the mailbox provider may be a processor (LEG-05) |
 
 ## 3. Deployment pipeline and permissions
 
@@ -64,8 +70,8 @@ flowchart LR
 | Deploy to staging | CI only | `workflow_run` of CI on `main`, deploy only when the run's sha equals the `main` tip and only that sha (FB `deploy.yml` pattern, ER §D) | Run id, sha |
 | Apply staging migrations | CI only | Same workflow, `staging` environment secret | Run id, migration list |
 | Approve production | **The owner only** **[owner]**: required reviewers on the GitHub environment `production` (setting not verified to exist; GitHub plan and repository visibility affect availability, not verified) | GitHub environment protection | Approval record |
+| Pre-migration dump | Release operator (the owner or a person the owner names) **[owner]** | OA-07 runbook, from the operator's machine; never in CI | Dump reference (file name, SHA-256) in the release record |
 | Production migrations and client | CI after approval | `production` environment | Run id, sha, dump reference |
-| Grant trainer capability | Pilot operator (owner) | A documented operator procedure on the frozen roster (ADR-007) | Operator log entry (ids only) |
 | Restore a backup | Owner | Provider console or procedure (§9) | Incident or rehearsal record |
 
 Workflow hardening (from ER §C, transferred): every workflow sets `permissions: contents: read` and raises only what a
@@ -100,9 +106,10 @@ verified) **[owner]**.
 | FM-06 | Browser storage eviction on a device | Participant report; device checks (T-076) | Draft lost (ADR-010 risk) | None server-side; documented limitation |
 | FM-07 | Provider incident or data loss | Provider status; uptime check | Outage | Restore from backup (§9); data since the last backup is lost (ADR-020) |
 | FM-08 | Secret exposure | Secret scan (T-177), provider notice, report | None until misused | Rotate; incident procedure |
-| FM-09 | Event write failure | SQL test T-043 | None (BR-044: user action completes) — conflicts with ADR-016's same-transaction design; see RISK-015 | FLOW 04b/09 decide |
+| FM-09 | Event write failure | SQL test T-043; operator view `measurement_event_gaps` (weekly, §7) | None (BR-044: user action completes; the event is written in a subtransaction, R-11, D-413) | Investigate the logged event type; the gap is counted as indeterminate in the evaluation [B:724] (RISK-015 closed, FLOW 09) |
 | FM-10 | GitHub Pages or CI outage | Deploy job fails | No new release; current release keeps serving | Wait; manual redeploy of the same sha |
 | FM-11 | Quota or plan limit reached (database size, MAU, emails) | Provider usage page (not verified which alerts exist) | Writes or sign-ins refused | Upgrade plan **[owner]**; at 20 participants the Free limits quoted in ADR-005 ("500 MB database size", "50,000 monthly active users") are far above expected use, but no measurement exists yet |
+| FM-12 | Staging project paused (Free plan, a week without activity) | The deploy workflow's pre-check before S6 | None for participants; staging deploy and S6 stop with "staging paused" (not a test failure) | Resume the project **[owner]** or a paid staging plan (OD-1, RV4-014) |
 
 ## 6. Cost assumptions
 
@@ -127,7 +134,7 @@ pause and no backups (RISK-001).
 | Backend health | Same job calls a health function that reads no personal data | Hourly | Same | Status only |
 | Function errors | Provider function logs (ids and error kinds only, `threat-model.md` §12) | Reviewed daily during the pilot (proposal) | Owner | Error kind counts |
 | Sign-in failures | Provider auth logs (content not verified) | During the pilot, on report | Owner | — |
-| Event-stream completeness | Count of pilot events per day vs confirmed sessions (indeterminate rule [B:724]) | Weekly during the pilot | Pilot team | Ids only |
+| Event-stream completeness | Operator view `measurement_event_gaps` (published notes, food entries and logged sessions without their event; `docs/flow-04/data-model.md` §6.5) (indeterminate rule [B:724]) | Weekly during the pilot | Pilot team | Counts only |
 | Configuration drift | Compare dashboard auth settings with `supabase/config.toml` | Before each production release (checklist) | Owner | Settings |
 
 No third-party monitoring, analytics or error reporter (ADR-016, ADR-021). No numeric alert thresholds are set beyond
@@ -137,7 +144,7 @@ No third-party monitoring, analytics or error reporter (ADR-016, ADR-021). No nu
 
 | Layer | Rollback | Notes |
 | --- | --- | --- |
-| Client | Redeploy the previous verified sha through the same workflow (manual dispatch with the sha) | PWA clients update at their next load; the previous build must still match the schema (ADR-019 one-release compatibility) |
+| Client | Redeploy the previous verified sha through the same workflow (manual dispatch with the sha) | Installed clients see "A new version is ready — Reload"; a build older than `platform_min_client_version()` shows "Update required" and sends no command (D-428); the previous build must still match the schema (ADR-019 one-release compatibility) |
 | Database schema | **Forward-only** (ADR-019): rollback means a new forward migration that reverses or fixes the change, or a restore (§9) | Migrations already applied to staging or production are never edited (QG-10) |
 | Data damaged by a release | Forward-fix data migration from known-good state, or point restore | Restore loses writes since the backup (ADR-020) |
 | Configuration (auth settings) | Re-apply the versioned config | Recorded in the release checklist |
@@ -160,6 +167,38 @@ Test T-206 is this rehearsal; T-207 rehearses a client rollback; T-208 a forward
 
 ## 10. Release checklist hooks (consumed by FLOW 13/14)
 
-- `verify` green on the release sha; staging checks green (T-011, T-205); dump taken if migrations (ADR-020);
+- `verify` green on the release sha; staging checks green (T-011, T-205); dump taken if migrations (ADR-020, OA-07,
+  reference recorded);
   owner approval recorded; production smoke green (T-209..T-213); evidence: run ids and sha. Pushed ≠ merged ≠ deployed ≠
   live-verified (FB practice, ER §D).
+
+## 11. Owner actions (FLOW 09 RV4-010)
+
+Actions, not decisions: each follows an OD and must be done by the owner (WP-001 forbids agents to create accounts).
+Work packages that need one are blocked by its id as well as by the OD (FLOW 07 is aligned in FLOW 09 part B).
+
+| ID | Action | After | Needed by | Evidence |
+| --- | --- | --- | --- | --- |
+| OA-01 | Create the provider projects `staging` and `production` in the chosen region and plan | OD-1 | E-STAGING, E-PROD | Project refs (no keys) in the release record |
+| OA-02 | Store the staging and production database secrets and public settings (§2) in the GitHub environments | OA-01 | Deploy workflows | Settings list (names only) |
+| OA-03 | Create GitHub environments `staging` and `production`, with the owner as required reviewer on `production` | — | ADR-019 approval gate | Environment settings screenshot or API output |
+| OA-04 | Enable GitHub Pages (or the ADR-018 alternative) for the repository | OD-3 | Client deploy | Pages settings |
+| OA-05 | Buy and configure the domain and DNS, if a custom domain is chosen | OD-3 | CSP origin, sender authentication | DNS records |
+| OA-06 | Open the email-provider account, authenticate the sending domain, enter SMTP credentials in the backend | OD-2 | Sign-in (T-215) | Sender verification status |
+| OA-07 | Pre-migration dump runbook: before each production migration, run `pg_dump --format=custom --no-owner` with the production connection from the operator's own machine; store the file in the owner's encrypted storage (location chosen in OD-4); compute its SHA-256; paste only the file name and hash into the release record; delete the file at the end of the retention period (LEG-07). Restore from a dump is rehearsed once on staging with synthetic data (T-206) | OD-4 | Every release with migrations (§3, §10) | File name and SHA-256; never the file |
+| OA-08 | Create a test mailbox per environment for the synthetic smoke accounts and store its address and a read-only API credential as `staging`/`production` environment secrets; if no API is available, the release operator reads the code by hand and records "manual" in the run. A mailbox-access failure makes T-211/T-215 "inconclusive" and never triggers rollback | OD-2 | T-211, T-215, S7 | Secret names; run notes |
+| OA-09 | Buy the backup plan chosen in OD-4 (and staging backups if chosen, RISK-023) | OD-4 | T-206, ADR-020 | Plan shown in the provider console |
+
+## 12. Pilot instruments outside the app (FLOW 09 RV1-007)
+
+Measures that no feature collects. Each needs a collection method and consent before the pilot; none is built by the
+app. Definitions are fixed with OPEN-316 and OPEN-321.
+
+| Instrument | Baseline | Owner | Collection | Data handling |
+| --- | --- | --- | --- | --- |
+| Daily check-in (Sheets-migration denominator) | [B:673-677] | Pilot team | Short message or form outside the app | Synthetic ids in analysis; responses deleted per LEG-07 |
+| Paid-continuation evidence | [B:623-625] | Owner | Recorded answer at the end of the pilot | No payment data in the app |
+| Timing the same entry in the participant's current tool before the pilot | [B:609] | Pilot team (observer) | Moderated session, observer protocol | Times only |
+| Matched trainer-feedback benchmark with an observer | [B:698] | Pilot team | Moderated comparison | Times and counts only |
+| Optional debrief | [B:663] | Pilot team | Interview notes | Consent per LEG-02 |
+| Check-in response coverage | [B:692] | Pilot team | Count of answered check-ins | Counts only |

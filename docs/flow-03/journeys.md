@@ -6,7 +6,10 @@
   the trainer, consent, use the journal, receive a first note). Both converge on the journal. Exploring and contacting
   a trainer belongs to deferred discovery (F-076..F-078); in V1 the individual path reaches a trainer only through an
   invitation.
-- Journeys use only the 26 eligible features. A step that needs a non-eligible feature names it.
+- Journeys use only the eligible features (26 in FLOW 02, plus F-090 from FLOW 09). A step that needs a non-eligible
+  feature names it.
+- **Revision 2026-12-09 (FLOW 09):** the invited path's trainer step goes through F-090 (client list → client page →
+  session), RV1-001.
 - Cognitive-load and friction notes count the decisions and fields per step; they are this stage's estimates.
 
 ## J-01 First launch
@@ -39,7 +42,8 @@ flowchart TD
   Save (F-014). Time from form open to confirmed save is recorded (AC-F014-07; pilot target [B:613] is a proposal).
   Alternative first value: first set (F-018) with no history → empty fields → Save set → Finish.
 - Invited: value appears at the first commented set [B:593]: client logs and finishes a session → trainer opens it
-  (workouts shared) → trainer publishes a note (F-022) → client sees the note under the session.
+  (workouts shared): Clients → client page → session, with the previous session of each exercise beside it (F-090) →
+  trainer publishes a note (F-022) → client sees the note under the session.
 - Friction: manual entry needs four inputs (value, unit, basis, portion) plus an optional preparation state; the basis
   has no preselection (D-301) — one tap traded for fewer wrong-basis saves. Set logging needs exercise creation on first
   use (D-309).

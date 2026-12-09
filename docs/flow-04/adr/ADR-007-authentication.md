@@ -30,10 +30,10 @@ The baseline has no account lifecycle (KA-061, KA-145): sign-up, sign-in, recove
 ## Decision
 
 Option A. One account type for every person. Sign-up and sign-in are the same step: enter email, type the code.
-Sessions persist on the device and refresh silently. Recovery is signing in again with email. "Trainer" is a capability
-on the account, not a separate account: in the pilot it is granted by the pilot operator for roster members (the roster
-is frozen before the pilot [B:722]), so no self-declared trainer can request client data. OAuth (C) can be added later
-without changing accounts.
+Sessions persist on the device and refresh silently. Recovery is signing in again with email. "Trainer" is a position
+in an accepted relationship, not a capability or a separate account: any account can issue an invitation (D-318), and a
+self-declared trainer reads nothing the client has not shared (BR-023, BR-027; revision R-02 below). OAuth (C) can be
+added later without changing accounts.
 
 Account deletion and data export flows are specified in FLOW 03/06 (ADR-021).
 
@@ -58,7 +58,8 @@ High: adding passwords or OAuth later keeps the same user ids.
 ## Verification
 
 FLOW 13: a synthetic client and trainer sign in by code on phone and desktop and keep the session open across relaunch
-[B:38]; a non-roster account cannot be given the trainer capability by itself (SQL test).
+[B:38]; a trainer reads nothing without an accepted relationship and a shared category (TV-026, TH-009 test T-185
+replaced by T-224).
 
 ## Dependencies
 
@@ -80,3 +81,11 @@ ADR-005, ADR-008. Used by ADR-009, ADR-016.
 - **Deletion (R-16).** FLOW 03 did not specify account deletion; it stays OPEN-314. The mechanism (cascade from the auth
   user; pilot events per the OPEN-314 decision) is in `data-model.md` §6.5; no self-service deletion is exposed.
 - Source: `docs/flow-04/reconciliation.md` R-01, R-02, R-16. Status and confidence unchanged.
+
+## Revision 2026-12-09 (FLOW 09, corrections-A)
+
+- The Decision and Verification bodies now state R-02 (no trainer capability) so the ADR no longer contradicts its own
+  revision (FLOW 09 RV5-005, RV2-018). `domains.md` no longer lists `TrainerCapability`. Status and confidence
+  unchanged.
+- Account deletion is written as SQL (`private.delete_account`, `data-model.md` §4.1, D-434) and verified on a local
+  PostgreSQL 16 (`sql-checks.sql` C7); when it is offered stays OPEN-314.

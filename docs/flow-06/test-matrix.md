@@ -13,6 +13,13 @@
   in CI, Playwright on the production build for end-to-end, recovery, real-browser responsive and accessibility checks.
   An accessibility rules engine for T-191 is a FLOW 11 dependency choice (licence to be checked under QG-08; none is
   named as verified here).
+- **Revision 2026-12-09 (FLOW 09, corrections-A):** T-025 reworded to the contract (`stale_revision` with the current
+  record, RV2-031); T-043 unblocked with trigger fault injection (RISK-015 closed, D-611 rejected; RV2-005, RV5-004);
+  T-183 cites OPEN-404 (RV4-020); T-185 retired and replaced by T-224 (RV2-018); T-211 and T-215 name the mailbox
+  access and exclude mailbox failures from rollback (RV4-003); new T-220..T-245 for the FLOW 09 state transitions,
+  the 15 new ACs, TV-034..TV-038, BR-048, TH-048 and the FLOW 04 corrections (`docs/flow-04/sql-checks.sql`). The
+  Owner column uses `platform` for `src/platform` and `identity` for the domain; both are the identity domain in
+  `domains.md` (RV2-031).
 - Avoid implementation-detail-only tests: every test asserts an observable behaviour named by an AC, BR, TV, threat or
   gate (response content, stored rows, visible text, role, announced status), never private function calls or
   component internals.
@@ -58,7 +65,7 @@
 
 | Fixture | Content | Source |
 | --- | --- | --- |
-| FX-01 | Synthetic accounts: clients C1 and C2, trainers T1 and T2 (capability granted by the test setup acting as operator), account N1 without capability. Addresses on a domain reserved for testing; created per test run | [B:38] synthetic accounts |
+| FX-01 | Synthetic accounts: clients C1 and C2, trainers T1 and T2 (a trainer is any account that issued an invitation, D-318; no capability exists, FLOW 09 RV2-018), account N1 connected to nobody. Addresses on a domain reserved for testing; created per test run | [B:38] synthetic accounts |
 | FX-02 | Pair states S1a (T1→C1 pending), S1b (T1 accepted with C2 only), S2, S3, S4 of `threat-model.md` §8 | [B:40-45], TV-026 |
 | FX-03 | Food vectors TV-001..TV-014, TV-032, TV-033 as entries | `business-rules.md` |
 | FX-04 | Workout history: TV-015, TV-016, TV-021, TV-022, TV-023, TV-027, TV-028, TV-029 | `business-rules.md` |
@@ -119,14 +126,21 @@ as a behaviour change (QG-09). No person is named: roles are assigned in FLOW 07
 
 | Family | Defined in FLOW 03 | Mapped to ≥ 1 test | Unmapped | Mapped only to blocked tests |
 | --- | --- | --- | --- | --- |
-| Acceptance criteria (AC) | 122 | 122 / 122 | none | AC-F020-06, AC-F060-04, AC-F067-02 |
-| Business rules (BR) | 47 | 47 / 47 | none | none |
-| Test vectors (TV) | 33 | 33 / 33 | none | none |
+| Acceptance criteria (AC) | 137 | 137 / 137 | none | AC-F020-06, AC-F060-04, AC-F067-02 |
+| Business rules (BR) | 48 | 48 / 48 | none | none |
+| Test vectors (TV) | 38 | 38 / 38 | none | none |
 
-Tests: 219 (T-001..T-219); ready 208, blocked 11 (T-043: FLOW 04b/09 reconcile; T-088: OPEN-305; T-159: OPEN-312; T-160: OPEN-312; T-163: OPEN-305; T-183: OPEN-313 values; T-189: OD-5 (LEG-06, LEG-08); T-190: OD-5 (LEG-11); T-206: OD-4; T-211: OD-2; T-215: OD-2).
-By level: integration 59, security 44, component 35, unit 21, calculation 17, production smoke 7, recovery 7, end-to-end 4, invariant 4, accessibility 4, contract 3, persistence 3, migration 3, pilot measurement 2, responsive 2, theme 2, performance 2.
-By kind (a test can be several): positive 94, negative 109, boundary 34.
-By CI stage (a test can run in two): S0 5, S1 44, S2 47, S3 97, S4 3, S5 16, S6 9, S7 8, S8 1, S9 2.
+Revision 2026-12-09 (FLOW 09), recounted by script over this file: 245 ids (T-001..T-245), of which T-185 is retired;
+244 active: ready 234, blocked 10 (T-088: OPEN-305; T-159: OPEN-312; T-160: OPEN-312; T-163: OPEN-305; T-183: OPEN-404
+values; T-189: OD-5 (LEG-06, LEG-08); T-190: OD-5 (LEG-11); T-206: OD-4; T-211: OD-2, OA-08; T-215: OD-2, OA-08). T-043
+is no longer blocked.
+By level: integration 73, security 46, component 40, unit 22, calculation 17, production smoke 7, recovery 7,
+end-to-end 6, invariant 4, persistence 4, accessibility 4, contract 3, migration 3, pilot measurement 2, responsive 2,
+theme 2, performance 2.
+By kind (a test can be several): positive 107, negative 126, boundary 40.
+By CI stage (a test can run in two): S0 5, S1 45, S2 54, S3 112, S4 4, S5 21, S6 9, S7 8, S8 1, S9 2.
+
+Counts of the 2026-12-08 run, superseded: 219 tests; ready 208, blocked 11; 122 AC, 47 BR, 33 TV.
 
 Blocked tests stay in the matrix with the open item that blocks them; their requirement still counts as mapped but not
 as verifiable until the item closes. FLOW 13 reports verified coverage separately from mapped coverage.
@@ -176,7 +190,7 @@ as verifiable until the item closes. FLOW 13 reports verified coverage separatel
 | T-022 | Same scenario in the browser: response aborted after commit, relaunch, automatic retry | recovery | P | AC-F004-01, TV-022 | FX-04 | M-net | D4,D5 | S5 | platform | ready |
 | T-023 | Two overlapping calls with the same operation id from two connections: one session | integration | B | AC-F004-02, BR-019, TH-013 | FX-04 | — | D4 | S3 | platform | ready |
 | T-024 | Two distinct operation ids with identical sets: two sessions | integration | P | AC-F004-03, TV-022, BR-019 | FX-04 | — | D4 | S3 | platform | ready |
-| T-025 | Stale base revision is rejected as a conflict; newer value stays; attempted change returned | integration | N | AC-F004-04, TV-023, BR-020, TH-014 | FX-04 | — | D4 | S3 | platform | ready |
+| T-025 | Stale base revision answers `stale_revision` with the current record; newer value stays; the device keeps the attempted change for review (D-344) | integration | N | AC-F004-04, TV-023, BR-020, TH-014 | FX-04 | — | D4 | S3 | platform | ready |
 | T-026 | Same operation id with a changed payload is a conflict and stores nothing | integration | N | TV-022, BR-019, TH-013 | FX-04 | — | D4 | S3 | platform | ready |
 
 ### F-006 Food entry model
@@ -214,7 +228,7 @@ as verifiable until the item closes. FLOW 13 reports verified coverage separatel
 | T-040 | Editing a published note leaves the first-publication event unchanged | integration | P | AC-F013-03 | FX-02,FX-04 | M-clock | D2,D4 | S3 | measurement | ready |
 | T-041 | A link preview request creates no "opened" or "accepted" event | integration | N | AC-F013-04, BR-026 | FX-02 | — | D4 | S3 | measurement | ready |
 | T-042 | A rolled-back command writes no event | integration | N | BR-044 | FX-04 | — | D4 | S3 | measurement | ready |
-| T-043 | Event write failure: user action outcome (blocked: F-013 E1 vs ADR-016 same-transaction design, RISK-015) | integration | N | BR-044 | FX-04 | fault injection | D4 | S3 | measurement | blocked: FLOW 04b/09 reconcile |
+| T-043 | Event write failure: a trigger on `measurement_events` raises for one event type; the command commits with its receipt, no event row exists, and `measurement_event_gaps` counts the gap (R-11, D-413; RISK-015 closed) | integration | N | BR-044 | FX-04 | fault injection (test-only trigger) | D4 | S3 | measurement | ready |
 
 ### F-014 Manual label entry
 
@@ -454,9 +468,9 @@ as verifiable until the item closes. FLOW 13 reports verified coverage separatel
 | T-180 | Dependency tree contains no analytics, telemetry or error-reporting package (denylist) | security | N | TH-025, TH-024 | — | — | D1 | S0 | platform | ready |
 | T-181 | Seeded marker values never appear in function logs, browser console or CI output | security | N | TH-041, BR-044 | FX-07 | — | D4 | S3,S5 | platform | ready |
 | T-182 | User text with HTML or script payloads renders as text in every free-text field; lint bans raw HTML APIs | security | N | TH-023, TH-022, TH-001 | FX-07 | M-backend | D1 | S2 | platform | ready |
-| T-183 | Auth configuration file sets code lifetime, attempt limits and session length (values from OPEN-313) and staging matches it | security | B | TH-002 | — | — | D1 | S3,S6 | identity | blocked: OPEN-313 values |
+| T-183 | Auth configuration file sets code lifetime, attempt limits and session length (values from OPEN-404, which replaced OPEN-313) and staging matches it | security | B | TH-002 | — | — | D1 | S3,S6 | identity | blocked: OPEN-404 values |
 | T-184 | Sign-out revokes the session and clears cached server data | security | N | TH-001, TH-019 | FX-01 | — | D4,D5 | S5 | identity | ready |
-| T-185 | No client-callable path grants the trainer capability | security | N | TH-009 | FX-01 | — | D4 | S3 | identity | ready |
+| T-185 | Retired 2026-12-09 (FLOW 09 RV2-018): the trainer capability does not exist (D-414); replaced by T-224 | security | — | — | — | — | — | — | identity | retired |
 | T-186 | Every security-definer function sets a fixed search_path and derives the actor from the session | security | N | TH-007 | — | — | D1 | S3 | platform | ready |
 | T-187 | Denied and not-found responses are indistinguishable for another account's ids | security | N | TH-010 | FX-02 | — | D4 | S3 | consent | ready |
 | T-188 | Clickjacking: on the chosen host the app refuses to run inside a foreign frame (header or in-app check per OD-3) | security | N | TH-026 | — | — | D5 | S5,S7 | platform | ready |
@@ -507,11 +521,11 @@ as verifiable until the item closes. FLOW 13 reports verified coverage separatel
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | T-209 | Production URL serves the build of the deployed sha (version stamp) | production smoke | P | QG-19 | — | — | D5 | S7 | ops | ready |
 | T-210 | Backend health function answers | production smoke | P | QG-19 | — | — | D5 | S7 | ops | ready |
-| T-211 | Synthetic production account signs in by code on phone and desktop width | production smoke | P | AC-F001-02, TH-036 | FX-01 | production mailbox | D5 | S7 | ops | blocked: OD-2 |
+| T-211 | Synthetic production account signs in by code on phone and desktop width; the code is read from the production test mailbox through its API credential (OA-08); a mailbox-access failure marks the run "inconclusive" and never triggers rollback (RV4-003) | production smoke | P | AC-F001-02, TH-036 | FX-01 | production mailbox | D5 | S7 | ops | blocked: OD-2, OA-08 |
 | T-212 | Synthetic client saves a portion and a set on production; values read back | production smoke | P | AC-F014-01, AC-F018-02 | FX-01 | — | D4 | S7 | ops | ready |
 | T-213 | Browser console shows no CSP violation or error on the main routes | production smoke | N | TH-025 | — | — | D5 | S7 | ops | ready |
 | T-214 | Hourly uptime job checks the app URL and backend health | production smoke | P | TH-015 | — | — | D5 | S7 | ops | ready |
-| T-215 | Sign-in code reaches a non-team test mailbox with tracking off | integration | P | TH-034, TH-035, TH-036 | FX-01 | staging mailbox | D5 | S6 | identity | blocked: OD-2 |
+| T-215 | Sign-in code reaches a non-team test mailbox with tracking off (mailbox reached as in T-211, OA-08) | integration | P | TH-034, TH-035, TH-036 | FX-01 | staging mailbox | D5 | S6 | identity | blocked: OD-2, OA-08 |
 
 ### Time, localization and CI logic
 
@@ -521,6 +535,37 @@ as verifiable until the item closes. FLOW 13 reports verified coverage separatel
 | T-217 | DST pair and late-entry vectors: civil dates stay stable, instants unambiguous with an IANA zone [B:567], [B:645] | unit | B | BR-010, BR-045, TH-046 | FX-08 | M-clock | D2,D3 | S1 | platform | ready |
 | T-218 | CI path-filter matcher classifies docs-only and code changes correctly (if path filters are adopted) | unit | P,N | QG-01 | fixture path lists | — | D1 | S0 | platform | ready |
 | T-219 | Docs and id check: every cited id resolves and new ids are unique against main | unit | N | QG-11 | — | — | D1 | S0 | platform | ready |
+
+### FLOW 09 corrections (2026-12-09)
+
+| Test | What it proves | Level | P/N/B | Covers | Fixtures | Mocks | Determinism | CI stage | Owner | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| T-220 | Workout session exits (SM-3 rows 17-22): discard while unconfirmed warns and removes the draft; sign-in expiry keeps draft and finish id and retries with the same id; a retry for an already confirmed id clears the draft; delete and Undo of a confirmed session | integration | P,N | BR-019, BR-021, D-317 | FX-04 | M-clock | D4 | S3,S5 | strength | ready |
+| T-221 | Food entry exits (SM-4 rows 15-17): leaving while unconfirmed warns; session expiry keeps the pending command and retries it with the same id after sign-in | component | P,N | BR-019 | FX-04 | M-backend | D1 | S2 | food | ready |
+| T-222 | Import exits (SM-5 rows 20-23): a server rejection returns to the preview with row errors and nothing stored; abandoning while unconfirmed warns; session expiry retries with the same id | integration | P,N | BR-019, BR-041 | FX-06 | — | D4 | S3 | transfer | ready |
+| T-223 | Finish retry for a confirmed session id: other operation id → `already_confirmed`; same id after its receipt was purged → `ok` with the session; one session stored (`sql-checks.sql` C5) | integration | N,B | BR-019, TV-022 | FX-04 | — | D4 | S3 | strength | ready |
+| T-224 | A self-registered account acting as trainer reads nothing the client has not shared: the four states of TV-026 from an account that issued its own invitation, on session list, session, nutrition day and note publication | security | N | TH-009, BR-023, TV-026 | FX-01,FX-02 | — | D4 | S3 | consent | ready |
+| T-225 | Invitation secret never leaves the fragment: the link is `<origin><base>/invitatie#<token>`; built HTML, router paths, `next` parameters and requests made while opening it contain no token; the page sets `Referrer-Policy: no-referrer` or an equivalent meta | security | N | TH-048, D-410 | FX-02 | — | D1,D4 | S2,S4,S5 | consent | ready |
+| T-226 | No `private` function except `can_read` is executable by `anon` or `authenticated`; default privileges revoke EXECUTE from PUBLIC (`sql-checks.sql` C1) | security | N | TH-007, D-436 | — | — | D4 | S3 | platform | ready |
+| T-227 | Account deletion under a frozen pilot frame: connected client, connected trainer and a client with a pending invitation are deleted; accepted invitations keep `accepted_at` with nulled links; receipts about the account are deleted; events are kept (`sql-checks.sql` C7) | integration | P,B | TH-045, D-434, D-435 | FX-01,FX-02 | — | D4 | S3 | identity | ready |
+| T-228 | Revoke and publish at the same time: with the grant change open in one connection, a publication in another waits and then answers `denied`; no note row; one `note_publication_denied` event | integration | N | BR-023, BR-024, D-432 | FX-02 | — (two database connections) | D4 | S3 | coaching | ready |
+| T-229 | No connection on food Save: nothing stored, "No connection — the entry was not saved" shown, form values kept | component | N | AC-F017-08, D-345 | FX-03 | M-net | D1 | S2 | food | ready |
+| T-230 | Deleting the only set of a confirmed session is refused with "Delete the workout instead"; session unchanged | integration | N | AC-F018-08, D-347 | FX-04 | — | D4 | S3 | strength | ready |
+| T-231 | Whole-session delete hides the session, its note and comment from history, calendar and the trainer; Undo restores all three unchanged | integration | P | AC-F018-09, D-347 | FX-02,FX-04 | — | D4 | S3 | strength | ready |
+| T-232 | Acceptance screen states the history scope per category before Accept, matching the provisional rule in force | component | P | AC-F020-09, TV-036, OPEN-304 | FX-02 | M-backend | D1 | S2 | consent | ready |
+| T-233 | After workouts are revoked, the author trainer's next request for a published note returns no content; the client still sees it | integration | N | AC-F022-07, D-349 | FX-02 | — | D4 | S3 | coaching | ready |
+| T-234 | An imported set with unknown load convention prefills as recorded "from 5 Dec" and is excluded from comparison; session date wins over confirmation time | integration | P,B | AC-F023-09, TV-034, TV-035, BR-016, BR-035 | FX-04,FX-06 | — | D4 | S3 | strength | ready |
+| T-235 | Unpin of a preparation cue hides it; Undo before leaving shows the same text again | integration | P | AC-F068-05, D-348 | FX-02 | — | D4 | S3 | coaching | ready |
+| T-236 | The comment compose box names its audience before Save (each trainer with workouts shared, or "Only you") | component | P | AC-F069-05, D-327 | FX-02 | M-backend | D1 | S2 | coaching | ready |
+| T-237 | Trainer client list shows accepted connections with category states and no pending invitations | integration | P,N | AC-F090-01, BR-048 | FX-02 | — | D4 | S3 | coaching | ready |
+| T-238 | Trainer reads under each TV-026 state on client page, session list, session and nutrition day return exactly what the state allows; an unconnected trainer gets nothing by id | integration | P,N | AC-F090-02, AC-F090-06, TV-026, BR-023 | FX-01,FX-02 | — | D4 | S3 | coaching | ready |
+| T-239 | Trainer reads show no count, total or average; a day with 90 kcal and 375 kJ lists both entries with their own units and no total | component | N | AC-F090-03, AC-F090-07, BR-025, BR-048 | FX-02,FX-04 | M-backend | D1 | S2 | coaching | ready |
+| T-240 | Comparison with the previous readable session: TV-016 shows 7 Dec 30 kg × 8 beside 8 Dec; excluded sets are skipped | unit | P,B | AC-F090-04, TV-016, BR-016 | FX-04 | — | D1 | S1 | coaching | ready |
+| T-241 | With the client page open, a confirmed revocation makes the next session request return no content and the section shows "Not shared" | end-to-end | N | AC-F090-05, BR-024 | FX-02 | — | D4 | S5 | coaching | ready |
+| T-242 | A missing base revision is `invalid` and stores nothing; a same-state grant change returns `ok` with the current version and stores no version or event (`sql-checks.sql` C3) | integration | N,B | TV-037, TV-038, BR-020, D-431 | FX-02 | — | D4 | S3 | consent | ready |
+| T-243 | Invalid inputs are values: an unknown route or a negative macro returns `invalid` with its field, never an exception; each mapped SQLSTATE has one vector (`sql-checks.sql` C4) | integration | N | D-437, BR-001 | FX-04 | — | D4 | S3 | food | ready |
+| T-244 | A pending command survives a reload: the stored operation id is resent at launch and one record exists | persistence | P,B | BR-019, D-427 | FX-04 | M-idb, M-net | D1 | S2,S5 | platform | ready |
+| T-245 | An installed client older than `platform_min_client_version()` shows "Update required" and sends no command; a new build shows "A new version is ready — Reload" | end-to-end | N | D-428 | — | — | D1 | S5 | platform | ready |
 
 ## Reverse index: acceptance criteria → tests
 
@@ -571,6 +616,7 @@ as verifiable until the item closes. FLOW 13 reports verified coverage separatel
 | AC-F017-05 | T-062, T-065 |
 | AC-F017-06 | T-063 |
 | AC-F017-07 | T-064 |
+| AC-F017-08 | T-229 |
 | AC-F018-01 | T-066, T-194 |
 | AC-F018-02 | T-067, T-192, T-212 |
 | AC-F018-03 | T-068 |
@@ -578,6 +624,8 @@ as verifiable until the item closes. FLOW 13 reports verified coverage separatel
 | AC-F018-05 | T-070 |
 | AC-F018-06 | T-071 |
 | AC-F018-07 | T-072 |
+| AC-F018-08 | T-230 |
+| AC-F018-09 | T-231 |
 | AC-F019-01 | T-075, T-076 |
 | AC-F019-02 | T-076, T-077 |
 | AC-F019-03 | T-078 |
@@ -590,6 +638,7 @@ as verifiable until the item closes. FLOW 13 reports verified coverage separatel
 | AC-F020-06 | T-088 |
 | AC-F020-07 | T-089 |
 | AC-F020-08 | T-090 |
+| AC-F020-09 | T-232 |
 | AC-F021-01 | T-094, T-095, T-192 |
 | AC-F021-02 | T-096, T-193, T-194 |
 | AC-F021-03 | T-097 |
@@ -600,6 +649,7 @@ as verifiable until the item closes. FLOW 13 reports verified coverage separatel
 | AC-F022-04 | T-103 |
 | AC-F022-05 | T-104 |
 | AC-F022-06 | T-105 |
+| AC-F022-07 | T-233 |
 | AC-F023-01 | T-109 |
 | AC-F023-02 | T-110 |
 | AC-F023-03 | T-111 |
@@ -608,6 +658,7 @@ as verifiable until the item closes. FLOW 13 reports verified coverage separatel
 | AC-F023-06 | T-114, T-194 |
 | AC-F023-07 | T-115 |
 | AC-F023-08 | T-116 |
+| AC-F023-09 | T-234 |
 | AC-F032-01 | T-121 |
 | AC-F032-02 | T-122 |
 | AC-F032-03 | T-123 |
@@ -644,16 +695,25 @@ as verifiable until the item closes. FLOW 13 reports verified coverage separatel
 | AC-F068-02 | T-167 |
 | AC-F068-03 | T-168 |
 | AC-F068-04 | T-169 |
+| AC-F068-05 | T-235 |
 | AC-F069-01 | T-170 |
 | AC-F069-02 | T-171 |
 | AC-F069-03 | T-172 |
 | AC-F069-04 | T-173 |
+| AC-F069-05 | T-236 |
+| AC-F090-01 | T-237 |
+| AC-F090-02 | T-238 |
+| AC-F090-03 | T-239 |
+| AC-F090-04 | T-240 |
+| AC-F090-05 | T-241 |
+| AC-F090-06 | T-238 |
+| AC-F090-07 | T-239 |
 
 ## Reverse index: business rules → tests
 
 | Business rule | Tests |
 | --- | --- |
-| BR-001 | T-044, T-053, T-054, T-056, T-057 |
+| BR-001 | T-044, T-053, T-054, T-056, T-057, T-243 |
 | BR-002 | T-046, T-057 |
 | BR-003 | T-047, T-064 |
 | BR-004 | T-048, T-057 |
@@ -668,16 +728,16 @@ as verifiable until the item closes. FLOW 13 reports verified coverage separatel
 | BR-013 | T-126, T-127, T-129, T-130 |
 | BR-014 | T-121, T-122, T-123, T-125 |
 | BR-015 | T-073 |
-| BR-016 | T-066, T-070, T-074 |
+| BR-016 | T-066, T-070, T-074, T-234, T-240 |
 | BR-017 | T-068, T-074, T-147 |
 | BR-018 | T-067, T-071 |
-| BR-019 | T-018, T-021, T-023, T-024, T-026, T-092, T-104, T-118, T-124 |
-| BR-020 | T-018, T-025 |
-| BR-021 | T-075, T-077, T-078, T-080, T-081, T-082, T-202 |
+| BR-019 | T-018, T-021, T-023, T-024, T-026, T-092, T-104, T-118, T-124, T-220, T-221, T-222, T-223, T-244 |
+| BR-020 | T-018, T-025, T-242 |
+| BR-021 | T-075, T-077, T-078, T-080, T-081, T-082, T-202, T-220 |
 | BR-022 | T-037 |
-| BR-023 | T-003, T-010, T-011, T-012, T-019, T-020, T-097, T-101, T-106 |
-| BR-024 | T-010, T-094, T-095, T-099, T-102, T-172 |
-| BR-025 | T-015 |
+| BR-023 | T-003, T-010, T-011, T-012, T-019, T-020, T-097, T-101, T-106, T-224, T-228, T-238 |
+| BR-024 | T-010, T-094, T-095, T-099, T-102, T-172, T-228, T-241 |
+| BR-025 | T-015, T-239 |
 | BR-026 | T-041, T-083, T-085, T-087, T-091, T-092, T-093 |
 | BR-027 | T-006, T-083, T-086 |
 | BR-028 | T-100, T-106, T-107, T-108 |
@@ -687,19 +747,20 @@ as verifiable until the item closes. FLOW 13 reports verified coverage separatel
 | BR-032 | T-153, T-154, T-155 |
 | BR-033 | T-137, T-138, T-139 |
 | BR-034 | T-141, T-142, T-143, T-144, T-145, T-146, T-149 |
-| BR-035 | T-150 |
+| BR-035 | T-150, T-234 |
 | BR-036 | T-151 |
 | BR-037 | T-156, T-157, T-158, T-161 |
 | BR-038 | T-109, T-110, T-111, T-119 |
 | BR-039 | T-070, T-109, T-112, T-119 |
 | BR-040 | T-070, T-113, T-119 |
-| BR-041 | T-115, T-116, T-119 |
+| BR-041 | T-115, T-116, T-119, T-222 |
 | BR-042 | T-131, T-132, T-134, T-135 |
 | BR-043 | T-162, T-163, T-164, T-165 |
 | BR-044 | T-038, T-039, T-042, T-043, T-181 |
 | BR-045 | T-133, T-136, T-217 |
 | BR-046 | T-014 |
 | BR-047 | T-001, T-003, T-120 |
+| BR-048 | T-237, T-239 |
 
 ## Reverse index: test vectors → tests
 
@@ -720,17 +781,17 @@ as verifiable until the item closes. FLOW 13 reports verified coverage separatel
 | TV-013 | T-060 |
 | TV-014 | T-054 |
 | TV-015 | T-073 |
-| TV-016 | T-066, T-067 |
+| TV-016 | T-066, T-067, T-240 |
 | TV-017 | T-141, T-150 |
 | TV-018 | T-142, T-150 |
 | TV-019 | T-143 |
 | TV-020 | T-145 |
 | TV-021 | T-151 |
-| TV-022 | T-021, T-022, T-024, T-026 |
+| TV-022 | T-021, T-022, T-024, T-026, T-223 |
 | TV-023 | T-025 |
 | TV-024 | T-109, T-110, T-111 |
 | TV-025 | T-109 |
-| TV-026 | T-010, T-011, T-012, T-094, T-101 |
+| TV-026 | T-010, T-011, T-012, T-094, T-101, T-224, T-238 |
 | TV-027 | T-075, T-076, T-077, T-079 |
 | TV-028 | T-131, T-132 |
 | TV-029 | T-103 |
@@ -738,3 +799,8 @@ as verifiable until the item closes. FLOW 13 reports verified coverage separatel
 | TV-031 | T-146 |
 | TV-032 | T-129 |
 | TV-033 | T-055 |
+| TV-034 | T-234 |
+| TV-035 | T-234 |
+| TV-036 | T-232 |
+| TV-037 | T-242 |
+| TV-038 | T-242 |

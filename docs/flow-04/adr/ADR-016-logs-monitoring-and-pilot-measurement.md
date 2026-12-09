@@ -77,3 +77,14 @@ ADR-005, ADR-006, ADR-013, ADR-021.
   event cannot be observed and is not built. "Opened" is recorded only by a signed-in preview call, so previews never
   count as opened or accepted (AC-F013-04). The token travels in the URL fragment (D-410).
 - Source: `docs/flow-04/reconciliation.md` R-11, R-12. Status and confidence unchanged.
+
+## Revision 2026-12-09 (FLOW 09, corrections-A)
+
+- **Wording (RV2-005, RV5-004).** Where this ADR says "in the same transaction", read the R-11 revision: the command's
+  rows and receipt commit together; the event commits with them unless its own insert fails, which never undoes the
+  command. RISK-015 is closed as resolved by R-11/D-413 and FLOW 06 D-611 is rejected (`docs/flow-06/stage-report.md`).
+- **Durable gap trace (RV2-005).** A dropped event left only a server log line. The operator view
+  `measurement_event_gaps` (`data-model.md` §6.5) counts published notes, food entries and logged sessions that have
+  no matching event, so a gap is counted, not inferred; test T-043 injects the failure with a trigger.
+- **Sign-up and deletion events (D-430).** `account_created` and the new `account_deleted` are written by measurement
+  triggers on `identity_profiles`, so identity references no other domain. Status and confidence unchanged.

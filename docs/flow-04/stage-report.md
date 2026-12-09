@@ -6,6 +6,22 @@
 - Reviewer: one in-context analytical pass, not an independent agent. Checks were scripted and the SQL was executed
   (see _Validation evidence_).
 
+## Revision 2026-12-09 (FLOW 09, corrections-A)
+
+- Corrections for FLOW 09 passes 2 and 5 (`docs/flow-09/corrections-A.md`): decisions D-426..D-438 in `data-model.md`
+  §7; SQL fixes for account deletion, private EXECUTE, identity isolation, mandatory base revision, the note/revoke lock
+  order, validation as values, already-confirmed finishes, receipts, exercise-name visibility, same-state grant changes,
+  the freeze trigger and purges; per-group migrations; contracts for F-090 and the FLOW 05 names (137 ACs covered);
+  `domains.md` without the trainer capability and with V1 TypeScript edges; ADR revisions (ADR-000, 007, 009, 010, 013,
+  014, 015, 016, 019, 020, 022).
+- **SQL evidence (reusable):** `docs/flow-04/sql-checks.sql`, run on a throwaway PostgreSQL 16.15 after the prelude and
+  the extracted `data-model.md` SQL with `ON_ERROR_STOP=1`: exit 0, "ALL CHECKS PASSED" (checks C1-C7). The
+  two-connection check (RV2-008) was run by hand: the publication waited 2.0 s for the grant change to commit, then
+  returned `denied`, with 0 note rows and 1 `note_publication_denied` event (procedure and timings in the file).
+- **Gate B (RV5-010):** restated below as validated for the logical layer and blocked for the physical layer on OD-1;
+  the APF line is 88, not 86.
+- The counts in the sections below are those of the 2026-12-08 run unless a line says otherwise.
+
 ## Inputs inspected
 
 | Input | How it was read |
@@ -83,10 +99,10 @@ All under `docs/flow-04/`:
 
 | Blocker | Owner | Affects | Consequence | Recommended resolution |
 | --- | --- | --- | --- | --- |
-| OD-1 ADR-005 backend provider, region, plan | Owner | Physical model (§4 of `data-model.md`), every SQL test | If a non-Postgres backend is chosen, §4 and the SQL surface are rewritten; logical model, contracts and rules hold | Supabase, EU region, paid plan for production during the pilot |
+| OD-1 ADR-005 backend provider, region, plan (production and staging, FLOW 09) | Owner | Physical model (§4 of `data-model.md`), every SQL test | If a non-Postgres backend is chosen, §4 and the SQL surface are rewritten; logical model, contracts and rules hold | Supabase, EU region, paid plan for production during the pilot |
 | OD-2 ADR-008 email sender and domain | Owner | Sign-in (C-ID-01, C-ID-02) | No production sign-in without it | EU-agreement SMTP provider, owner's domain, tracking off |
 | OD-3 ADR-018 hosting and URL | Owner | Deploy, invitation link base URL | Link format needs the origin | GitHub Pages, custom domain if available |
-| OD-4 ADR-020 backups | Owner | §6.6 hooks | No managed restore on a free plan | Provider daily backups + pre-migration dump |
+| OD-4 ADR-020 backups, dump storage, staging backups (FLOW 09) | Owner | §6.6 hooks; pre-migration dump (OA-07) | No managed restore on a free plan | Provider daily backups + pre-migration dump |
 | OD-5 ADR-021 legal (controller, basis, Article 9 question, processors, retention) | Owner + legal | OPEN-314 deletion and retention periods; any real-user release | Synthetic data only until decided | FLOW 06 legal list from primary sources |
 | OPEN-304 history depth and access duration | Owner / pilot pairs | Real-pair use of F-021, F-022, F-069 | Mechanism ready (null windows), behaviour not chosen | Ask pilot pairs [B:807] |
 | OPEN-305 invitation expiry | Owner | AC-F020-06, AC-F067-02 | Two ACs cannot pass | 7 days after owner confirmation (FLOW 03, 70%) |
@@ -157,7 +173,8 @@ Not validated here: the TypeScript contracts (no code exists before FLOW 11); `c
 
 ## Gate B
 
-Gate B requires ownership, decisions and dependencies validated, or explicitly blocked (APF line 86).
+Gate B requires ownership, decisions and dependencies validated, or explicitly blocked (APF line 88; the 2026-12-08
+text cited line 86, corrected in FLOW 09 RV5-010).
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -166,7 +183,14 @@ Gate B requires ownership, decisions and dependencies validated, or explicitly b
 | Decisions | 17 ADRs accepted; 23 D-4xx decisions above 80%; 15 reconciliation items resolved through 6 revised ADRs; 5 ADRs **Proposed (owner decision required)**: OD-1 backend (ADR-005), OD-2 email (ADR-008), OD-3 hosting (ADR-018), OD-4 backups (ADR-020), OD-5 legal (ADR-021) | Explicitly blocked on the owner for OD-1..OD-5 |
 | Design completeness under the recommended options | With OD-1 = Supabase/Postgres, the physical model applies and runs on Postgres 16; OD-2 and OD-3 change configuration, not the design; OD-4 is covered by §6.6 hooks; OD-5 changes periods and notices, for which the mechanisms exist (§6.5). Every AC maps to a contract. Open product items (OPEN-304, 305, 312, 314, 321, 401..404) have a mechanism with no invented value | Complete |
 
-**Gate B: PASSED WITH OWNER DECISIONS PENDING.** The design is complete under the recommended options of OD-1..OD-5.
+**Gate B (revised 2026-12-09, FLOW 09 RV5-010): VALIDATED for the logical layer (domains, ownership, logical data
+model, contracts, rules); EXPLICITLY BLOCKED for the physical layer on OD-1** (and on OD-2..OD-5 for their
+configuration). The APF allows "validated or explicitly blocked", not a pass that rests on a recommendation the owner
+has not accepted; ADR-006 and ADR-009 are conditional on ADR-005 Option A, and the physical model, SQL surface and
+EN-8..EN-10 are Supabase/Postgres-specific.
+
+Superseded 2026-12-08 wording, kept for the record: "Gate B: PASSED WITH OWNER DECISIONS PENDING." The design is
+complete under the recommended options of OD-1..OD-5.
 It does not authorize any expenditure, provider account or real participant data. If the owner rejects OD-1's
 recommendation for a non-Postgres backend, Gate B reverts to blocked for the physical model (`data-model.md` §4, the
 SQL surface in `contracts.md` §3 and EN-8..EN-10) until it is redone; the logical model, contracts and rules stay valid.

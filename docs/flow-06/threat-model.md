@@ -9,6 +9,10 @@
   `EN-n` enforcement checks in `domains.md`; `T-###` tests in `test-matrix.md`; `QG-##` in `quality-gates.md`;
   `RISK-###` in `risk-register.md`; `LEG-##` legal items in `legal-and-privacy.md`; `OD-n` owner decisions (ADR-000).
 - Reviewer: an in-context analytical pass, not an independent agent.
+- **Revision 2026-12-09 (FLOW 09, corrections-A):** TH-009 replaced (no trainer capability exists, D-414; RV2-018);
+  TH-007 extended to `private` functions (D-436, RV2-006); new TH-048 for invitation secrets in a path, query, log or
+  Referer (RV3-001, RV5-003); §7, §8 and §13 aligned with FLOW 04b (`can_read`, D-432 lock order, pre-migration dump
+  runbook OA-07).
 - Nothing here asserts that an account, project, key, domain or permission exists. Provider features named below are
   those the ADRs name; any provider behaviour not verified in this session is marked "not verified".
 
@@ -30,7 +34,7 @@ approval). Out of scope for V1 and recorded as not applicable: private files, me
 | A-04 Coaching content | Trainer session notes (F-022), client comments (F-069), trainer preparation cue (F-068) | Server | coaching | C4 |
 | A-05 Private helpers | Personal exercise reminders (F-056), rest-timer settings (F-048), equipment inputs (F-051) | Server | strength | C4 (owner-only) |
 | A-06 Consent state | Invitations and tokens, relationships, grant versions with actor and time (F-002, F-020, F-021) | Server | consent | C3; tokens C5 while valid |
-| A-07 Identity | Account email, display name, trainer capability (ADR-007) | Server (auth) | identity | C3 |
+| A-07 Identity | Account email, display name (no trainer capability, D-414) | Server (auth) | identity | C3 |
 | A-08 Session credentials | Access and refresh tokens; emailed one-time codes | Device; email; auth server | identity | C5 |
 | A-09 Pilot events | Event type, actor and subject ids, server time, grant state (F-013, BR-044) | Server | measurement | C3 (pseudonymous ids; linkable to accounts) |
 | A-10 Import files and batches | CSV bytes (read on the device only), batch fingerprint, mappings, source row references (F-023) | Device (file), server (batch) | transfer | C4 |
@@ -46,11 +50,11 @@ approval). Out of scope for V1 and recorded as not applicable: private files, me
 | Actor | Trust | Legitimate capability | Adversarial capability considered |
 | --- | --- | --- | --- |
 | Client | Authenticated for own data | Read and write own journal; grant and revoke categories; export | Tampers with own device storage or requests; tries to read another client's data |
-| Trainer | Authenticated; capability granted by the pilot operator (ADR-007) | Read granted categories of connected clients; publish and edit own notes; pin own cue | Reads a category not granted or after revocation; edits client records; spoofs authorship; reads other clients |
+| Trainer | Authenticated; any account that issued an invitation and was accepted (D-318, D-414) | Read granted categories of connected clients; publish and edit own notes; pin own cue | Reads a category not granted or after revocation; edits client records; spoofs authorship; reads other clients |
 | Signed-out person | None | Open an invitation link; request a sign-in code | Guesses codes or tokens; enumerates accounts |
 | Link preview agent | None | Fetches URLs pasted in chats [B:585-587] | Consumes or accepts an invitation by fetching it |
 | Other device user | Physical access to a shared or lost phone | None | Reads cached journal or draft; uses a live session |
-| Pilot operator / owner | Full administrative access to provider projects and repository | Grants trainer capability; runs migrations and restores | Insider misuse; mistaken destructive operation |
+| Pilot operator / owner | Full administrative access to provider projects and repository | Freezes the pilot frame; runs migrations, dumps and restores | Insider misuse; mistaken destructive operation |
 | CI pipeline | Holds deployment secrets in protected environments | Builds, tests, deploys after approval (ADR-019) | Compromised action or dependency exfiltrates secrets |
 | Third-party code | Dependencies, GitHub Actions | Runs at build or in the bundle | Supply-chain injection |
 | Processors | Backend provider, email provider, static host (OD-1..OD-3) | Store or transmit data on the owner's behalf | Breach on the provider side |
@@ -148,9 +152,9 @@ risk is the risk left after the listed mitigation is built and its test passes.
 | TH-004 | TB-6 | E | Trainer reads a category not granted, another client's data, or a list/single-entry path missed by a policy | One predicate (BR-023) on every journal table and view; RLS everywhere; four access states tested on lists, single entries, day views and note publication | T-010, T-011, T-012, T-016, T-017 | Low after T-010..T-012 pass on staging and production [B:47] |
 | TH-005 | TB-6, TB-2 | E/I | Trainer keeps reading after a confirmed revocation through an earlier opened view or a cache | Request-time evaluation, no server cache of grants or trainer aggregates (ADR-009); client query cache refetches on focus and clears on denial (ADR-011) | T-094, T-095, T-099 | Low on the server; content already displayed on the trainer's screen before revocation is outside control [B:63] |
 | TH-006 | TB-4 | T | Client writes tables directly and skips revision and idempotency checks (Furniture Builder incident G-544, ADR-006) | Insert/update/delete revoked from client roles; every write through a named function | T-018, T-017 | Low |
-| TH-007 | TB-4 | E | A `security definer` function trusts a caller-supplied actor id or a mutable `search_path` | Each function derives the actor from the authenticated session, sets a fixed `search_path`, and checks BR-023/BR-046 itself; a test scans every function definition | T-186, T-108 | Low |
+| TH-007 | TB-4 | E | A `security definer` function trusts a caller-supplied actor id or a mutable `search_path`, or an internal (`private`) function is callable by API roles | Each function derives the actor from the authenticated session, sets a fixed `search_path`, and checks BR-023/BR-046 itself; a test scans every function definition; no `private` function except `can_read` is executable by `anon` or `authenticated` (D-436; verified in `docs/flow-04/sql-checks.sql` C1) | T-186, T-108, T-226 | Low |
 | TH-008 | TB-6 | T | Trainer edits or deletes a client's sets or entries; spoofs the visible author of a note | BR-046: only the owning client writes records; author = authenticated actor (BR-028) | T-014, T-108 | Low |
-| TH-009 | TB-3 | E | A self-registered account gives itself the trainer capability | Capability granted only by the pilot operator for roster members; no client-callable path grants it (ADR-007) | T-185 | Low; depends on operator discipline (RISK-011) |
+| TH-009 | TB-3 | E | A self-registered account acts as a trainer to read client data | No trainer capability exists (D-318, D-414): any account may issue invitations, but a trainer reads only what a client accepted and shared (BR-023, BR-027); every read and note write passes `private.can_read` | T-224 | Low (replaced 2026-12-09, FLOW 09 RV2-018; the earlier control did not exist) |
 | TH-010 | TB-3 | I | Denied responses or error messages leak journal values, counts or existence of records | Denials return empty results or a uniform not-found/denied error without content [B:38]; error kinds only (ADR-012) | T-013, T-187 | Low |
 | TH-011 | TB-6 | I | Disclosure by differencing through a trainer-facing total [B:75-77] | V1 offers no trainer aggregate (BR-025); any later aggregate computed at request time from authorized rows | T-015 | Low in V1; reopens when F-025 or F-037 is selected |
 | TH-012 | TB-6 | I | Owner-only or trainer-only data reaches the other party: reminders (BR-032), preparation cue (BR-031), timer settings (BR-033), equipment inputs (F-051) | Audience rules in the predicate and in the response shape; trainer views select explicit columns | T-139, T-152, T-154, T-167 | Low |
@@ -189,20 +193,22 @@ risk is the risk left after the listed mitigation is built and its test passes.
 | TH-045 | TB-3 | R/I | Retention without limit or deletion requests not honoured | Deletion mechanism (section 11); periods OPEN (LEG-07) | T-189 | High legal exposure until LEG-07 and LEG-08 are decided (RISK-002) |
 | TH-046 | TB-3 | T | Device clock or zone manipulation changes journal or session dates | Dates are client-confirmed civil dates by design (D-306, D-307); server instants come from the server clock; events use server time (BR-044) | T-061, T-217 | Low (by design the client chooses the journal date) |
 | TH-047 | TB-4 | E | A new table is added without RLS or with a client write grant | RLS-everywhere and no-client-write test in CI (EN-8) | T-017 | Low |
+| TH-048 | TB-1, TB-11 | I | An invitation secret leaks through the URL path or query, the static host's access or 404 logs, the Referer header, browser history or a `next` redirect parameter | The token travels only in the URL fragment (`<origin><base>/invitatie#<token>`, D-410), which browsers never send to the host; one route `/invitatie` with no deep-link fallback; the token is held in memory across sign-in, never copied into `next` or any query; `Referrer-Policy: no-referrer` (header or meta); the typed code is read only from the input field (FLOW 09 RV3-001, RV5-003; FLOW 05 routes corrected in part B) | T-225 | Low once FLOW 05 uses the fragment; High while a path-token route exists |
 
 ## 7. Authentication
 
-- Method: passwordless email one-time code; one account type; trainer is a capability granted by the pilot operator for
-  roster members (ADR-007). Session length, code lifetime and attempt limits are OPEN-313 values set in provider
+- Method: passwordless email one-time code; one account type; "trainer" is a position in an accepted relationship, not a
+  capability (ADR-007 R-02, D-318, D-414). Session length, code lifetime and attempt limits are OPEN-404 values set in provider
   configuration and recorded in `environments-and-operations.md`; no value is invented here.
 - Controls and tests: identical failure response (T-005); session persists across relaunch until expiry (T-002);
-  sign-out revokes and clears local state (T-184); capability not self-grantable (T-185); code attempt limits configured
+  sign-out revokes and clears local state (T-184); a self-declared trainer reads nothing unshared (T-224); code attempt limits configured
   (T-183).
 
 ## 8. Authorization (deny by default, ADR-009)
 
-- One predicate `can_access(actor, client, category, action, entry_date)` evaluated by the database for every journal
-  read and write (ADR-009); the exact function name is FLOW 04b's.
+- One predicate `private.can_read(actor, client, category, entry_date)` evaluated by the database for every journal
+  read and reused by note publication (ADR-009 revision 2026-12-09); the publication locks the relationship before the
+  check, so a concurrent revocation either commits first or waits (D-432, T-228).
 - **Deny by default:** anything not explicitly allowed by BR-023 is denied: unauthenticated callers, a pending or
   unknown relationship, an unreadable grant record (F-003 E2), a category not granted, any write to a client's records by
   a trainer (BR-046).
@@ -294,6 +300,8 @@ on any service-key pattern or known secret variable name in `src/` or `dist/` (T
 - Restore rehearsal on staging before the pilot: restore, then rerun the four-state tests and a synthetic-journal
   integrity check (T-206). Details in `environments-and-operations.md` section 9.
 - Device drafts are not backed up; they live until finish or discard (D-316).
+- Pre-migration dump: an owner-run runbook (`environments-and-operations.md` OA-07); the dump never passes through CI
+  (QG-14); every write confirmed after the last backup is lost by a restore (ADR-020 revision 2026-12-09).
 
 ## 14. Incident handling
 

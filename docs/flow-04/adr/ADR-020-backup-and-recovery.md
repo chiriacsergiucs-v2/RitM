@@ -52,3 +52,15 @@ FLOW 13: a restore rehearsal on staging recreates synthetic journals and the fou
 ## Dependencies
 
 ADR-005, ADR-021. Used by ADR-019 (backup before production migrations).
+
+## Revision 2026-12-09 (FLOW 09, corrections-A)
+
+- **Recovery point stated plainly (RV2-014).** Every confirmed write after the last backup is lost by a restore: food
+  entries have no device copy and a confirmed finish removes the draft. Only commands still pending on a device
+  (C-PL-04, D-427) are resent and recreated after a restore. The one-day objective is a proposal for the owner.
+- **Pre-migration dump (RV4-002).** Owner-run runbook (`docs/flow-06/environments-and-operations.md` OA-07): `pg_dump`
+  from the operator's machine to the owner's encrypted storage; only the reference enters the release record; restore
+  from the dump is rehearsed once on staging with synthetic data.
+- **Staging backups (RV4-015).** Option A on staging needs a second paid project. Added to OD-4 as an owner question:
+  pay for staging backups, or rehearse with a logical dump on staging and accept that the provider-backup restore path
+  is first exercised in production (RISK-023). Status unchanged (Proposed, owner decision required).

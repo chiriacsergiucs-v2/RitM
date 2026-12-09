@@ -55,3 +55,21 @@ FLOW 14: production deploy run id and sha recorded.
 ## Dependencies
 
 ADR-004, ADR-005, ADR-015, ADR-017, ADR-018, ADR-020.
+
+## Revision 2026-12-09 (FLOW 09, corrections-A)
+
+- **Installed clients and rollback (D-428, RV2-013).** The service worker installs a new build in the background and
+  the app shows "A new version is ready — Reload"; there is no silent `skipWaiting`. `platform_min_client_version()`
+  (`data-model.md` §4.1) returns the oldest supported build; an older installed client shows "Update required" and
+  sends no command. A rollback therefore reaches installed clients at their next launch, and a migration that breaks
+  older clients raises the minimum in the same release.
+- **Migrations per feature group (D-438, RV2-012).** One file per feature group (`data-model.md` §6.3), each granting
+  its own functions; no file is re-run. EN-9 checks the grants.
+- **Pre-migration dump (RV4-002).** Before each production migration the release operator (the owner or a person the
+  owner names) runs `pg_dump --format=custom` from their own machine against production, stores the file in the
+  owner's encrypted storage and pastes only its reference (file name and SHA-256) into the release record; the dump
+  never passes through CI or a repository artifact (QG-14). Runbook and owner action: `docs/flow-06/
+  environments-and-operations.md` OA-07. Which storage is used is part of OD-4.
+- **Staging plan (RV2-023, RV4-014).** Whether staging runs on a paid plan or on Free (paused after a week of
+  inactivity, ADR-005) is an owner question added to OD-1 (`ADR-000-index.md`); with Free, the deploy workflow checks
+  that the staging project is active before S6 and fails with "staging paused" rather than a test failure (FM-12).

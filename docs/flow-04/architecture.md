@@ -5,6 +5,10 @@
 - Every name in the diagrams below is a contract name (TypeScript, `contracts.md` §2) or an SQL object
   (`contracts.md` §3, `data-model.md` §4); the stage report checks this by script.
 - Reviewer: an in-context analytical pass, not an independent agent.
+- **Revision 2026-12-09 (FLOW 09, corrections-A):** pending command ids are persisted (D-427, RV2-011); installed-app
+  updates and the minimum client version (D-428, RV2-013); the note publication locks the relationship (D-432,
+  RV2-008); F-090 composition and the narrower V1 TypeScript edges (RV2-016, RV2-021); EN-9 checks per-group grants
+  (D-438, RV2-012); the UI kit sits outside `src/shared` (RV2-022).
 
 ## 1. System context
 
@@ -75,12 +79,12 @@ flowchart TB
 
 | Component | Responsibility | Owns state | Tests (ADR-017) |
 | --- | --- | --- | --- |
-| `src/app` | Routes enabled features (`features.ts`), composes cross-domain screens (for example `SessionView` with `SessionNotesPanel`) | Route state only | find-it (jsdom), bundle test for disabled features |
+| `src/app` | Routes enabled features (`features.ts`), composes the client's cross-domain screens (for example `SessionView` with `SessionNotesPanel`); checks `checkClientVersion` at launch and shows the service worker's "A new version is ready — Reload" prompt (D-428) | Route state only | find-it (jsdom), bundle test for disabled features |
 | `src/domains/<d>/model` | Pure rules: BR calculations, validators, selection rules | None | Vitest unit and property tests with the TV vectors |
 | `src/domains/<d>/data` | Contract functions: call `runCommand` or `query`, map rows to types | None | Unit tests against a fake backend; SQL tests cover the server side |
 | `src/domains/<d>/ui` | Screens and query hooks (TanStack Query, ADR-011) | Form state, server cache | find-it by role and Romanian text |
-| `src/platform/commands` | Operation ids, transport outcomes (`Unconfirmed`, `Offline`), error mapping | Pending operation ids in memory | Unit tests |
-| `src/platform/device-store` | IndexedDB access for drafts | `workoutDrafts` | Unit tests with fake IndexedDB |
+| `src/platform/commands` | Operation ids, transport outcomes (`Unconfirmed`, `Offline`), SQLSTATE mapping (D-437), resending pending commands at launch | None of its own: pending commands are in the device store (D-427) | Unit tests, including a reload between send and answer |
+| `src/platform/device-store` | IndexedDB access for drafts and pending commands; requests persistent storage on the first write (D-429) | `workoutDrafts`, `pendingCommands` | Unit tests with fake IndexedDB |
 | `src/platform/backend` | The only SDK and network user (EN-5) | Auth session | Network boundary test |
 | SQL functions | Commands with invariants, idempotency, events | Database | SQL tests on a local stack (ADR-017) |
 
@@ -129,7 +133,9 @@ flowchart BT
   app --> transfer
 ```
 
-Arrows point from the importer to the imported module. Every domain may also import `src/platform` and `src/shared`
+The graph shows the allowed domain edges. V1 TypeScript code uses a subset (`domains.md` › V1 TypeScript edges: only
+coaching → strength, food, consent and transfer → strength), and measurement has no `src` folder in V1; EN-1 and EN-2
+enforce the subset (FLOW 09 RV2-021). Arrows point from the importer to the imported module. Every domain may also import `src/platform` and `src/shared`
 (drawn once for identity). No domain imports `src/app`; `src/platform` imports no domain (EN-1).
 
 ## 4. Critical flows
@@ -279,7 +285,7 @@ sequenceDiagram
   P->>N: runCommand(coaching_publish_note, input, operationId)
   N->>O: claim operationId
   O-->>N: new
-  N->>N: lock session (for share), find accepted relationship
+  N->>N: lock session (for share), lock accepted relationship (for share, D-432), read current workouts grant once
   N->>K: can_read(trainer, client, workouts, session_date)
   K-->>N: true
   N->>N: insert coaching_session_notes (reviewed_revision r, first_published_at, grant_version_id)
@@ -310,9 +316,9 @@ necessary.
 | EN-4 | `model/` is pure | every contract of kind "model" | FLOW 11 |
 | EN-5 | One network door: only `src/platform/backend` uses the SDK or network APIs | C-PL-01, all data contracts | FLOW 11 |
 | EN-6 | No import cycles | §3 graph | FLOW 11 |
-| EN-7 | `domains.md` allowed-dependency column equals the code matrix | — | FLOW 11 |
+| EN-7 | `domains.md` V1 TypeScript edges equal the code matrix, and each is a domain edge | — | FLOW 11 |
 | EN-8 | RLS on every `public` table; no client write grant; no `anon` execute; foreign keys follow the domain graph by table prefix | all 21 tables of `data-model.md` §5 | FLOW 11 (SQL test) |
-| EN-9 (new) | Contract surface: every SQL function named in `contracts.md` §3 is defined in a migration and granted to `authenticated`; no other `public` function is executable by API roles | `contracts.md` §3, migration `0099_api_surface.sql` | FLOW 11 (SQL test + docs check) |
+| EN-9 (new) | Contract surface: every SQL function named in `contracts.md` §3 is defined and granted by the migration of its feature group (D-438); no other `public` function and no `private` function except `can_read` is executable by API roles (D-436) | `contracts.md` §3, `data-model.md` §6.3 | FLOW 11 (SQL test + docs check) |
 | EN-10 (new) | Content-free events: `measurement_events.attrs` whitelist (check constraint) and a test that every command's event carries no text, load, reps or energy value | C-ME-01 | FLOW 11 (SQL test, AC-F013-02) |
 | EN-11 (new) | Validator parity: the same test vectors (TV-001..TV-014, TV-022, TV-023, TV-026) run against `food/model`, `strength/model` and the SQL functions | C-FO-09, C-FO-10, C-ST-05, C-ST-08, C-ST-09, C-CO-10 | FLOW 11, FLOW 13 (ADR-012 risk "TS and SQL rules drift") |
 
@@ -322,8 +328,9 @@ Each check is proven in FLOW 11 by a deliberate violation that fails CI, then re
 
 - Each eligible feature maps to contracts (`contracts.md` §5) and to a migration group (`data-model.md` §6.3);
   `src/app/features.ts` lists enabled feature ids (ADR-015). Disabling F-023/F-060 removes the transfer domain's routes
-  and functions; no other domain imports transfer. Disabling coaching features removes panels composed in `src/app`; no
-  domain imports coaching.
+  and functions; no other domain imports transfer. Disabling F-022, F-068 or F-069 removes panels composed in `src/app`;
+  disabling F-090 removes the trainer's read screens (coaching routes) and, by `dependsOn`, F-022. No domain imports
+  coaching; the server read rules of F-003/F-021 do not depend on it (`domains.md`, FLOW 09 RV2-016).
 - Foundations always present when any journal feature is selected: F-001, F-004 (identity/platform), F-003 with F-002
   (consent tables and `private.can_read`, because RLS policies call it), F-013 (`measurement_events`, because every
   command records events). Food alone needs consent's tables even with no trainer: the policies reference them.

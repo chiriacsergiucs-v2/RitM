@@ -3,6 +3,10 @@
 - Stage: RUN FLOW 03, run 2026-12-08. Baseline sha256 `296dccef…bc0c7`.
 - Each diagram is followed by a transition table that lists exactly the diagram's transitions (same From, To and event
   label). `[*]` is the start or end pseudo-state. Rules and decisions are in `business-rules.md` and `decisions.md`.
+- **Revision 2026-12-09 (FLOW 09):** added failure and exit transitions (RV5-014): SM-3 rows 17-22 (unconfirmed
+  discard, sign-in expiry, whole-session delete and Undo, `already_confirmed` answer; RV1-012, RV2-010), SM-4 rows
+  15-17, SM-5 rows 20-23. The workout draft is frozen while `Unconfirmed` (Retry or Discard only, FLOW 04 D-426). Test
+  ids for the new rows are in `docs/flow-06/test-matrix.md` (T-220..T-223).
 
 ## SM-1 Pair connection and invitation
 
@@ -84,7 +88,13 @@ stateDiagram-v2
   Finishing --> Unconfirmed : timeout or lost acknowledgement
   Finishing --> InProgress : server rejects payload
   Unconfirmed --> Finishing : retry with same operation id
+  Unconfirmed --> Discarded : client discards after warning
+  Finishing --> SignInRequired : session expired
+  SignInRequired --> Finishing : same account signs in again
+  SignInRequired --> InProgress : different account or sign-in abandoned
   Confirmed --> Confirmed : client edits a set (revision +1)
+  Confirmed --> Deleted : client deletes the session
+  Deleted --> Confirmed : client taps Undo
   Confirmed --> Conflict : edit with stale base revision
   Conflict --> Confirmed : client re-applies or drops change
   Discarded --> [*]
@@ -100,14 +110,20 @@ stateDiagram-v2
 | 6 | Recovering | InProgress | draft restored | Storage readable | Sets in order, units kept, no duplicates | [B:390] |
 | 7 | InProgress | Finishing | client taps Finish online | ≥ 1 set (D-314); connection available (D-317) | Request with operation id | [B:400] |
 | 8 | InProgress | Discarded | client discards | Confirmation | Draft removed; never returns | [B:390] |
-| 9 | Finishing | Confirmed | server acknowledges | — | Session in history; draft removed from device | BR-019 |
+| 9 | Finishing | Confirmed | server acknowledges | — | Session in history; draft removed from device. A retry whose session id was already confirmed under this account answers `already_confirmed` with the session id; the device treats it as confirmation (FLOW 04 D-426) | BR-019 |
 | 10 | Finishing | Unconfirmed | timeout or lost acknowledgement | — | UI "Not yet confirmed"; draft kept | [B:402]; D-317 |
 | 11 | Finishing | InProgress | server rejects payload | Validation error or conflicting payload for the id | Error shown; draft kept | BR-019 |
-| 12 | Unconfirmed | Finishing | retry with same operation id | Client taps Retry or next app launch | Same payload, same id | [B:402]; D-317 |
+| 12 | Unconfirmed | Finishing | retry with same operation id | Client taps Retry or next app launch | Same payload, same id; the draft cannot be edited while unconfirmed | [B:402]; D-317; FLOW 04 D-426 |
 | 13 | Confirmed | Confirmed | client edits a set (revision +1) | Base revision current | Set updated; notes on it get BR-029 label | [B:252]; BR-018 |
 | 14 | Confirmed | Conflict | edit with stale base revision | Base < current | Change rejected and kept for review | [B:408]; BR-020 |
 | 15 | Conflict | Confirmed | client re-applies or drops change | — | Re-apply sends a new edit on the current revision | D-344 |
 | 16 | Discarded | [*] | — | — | — | — |
+| 17 | Unconfirmed | Discarded | client discards after warning | Confirmation that names the risk: "This workout could already be saved" | Draft removed; a committed session stays in history and appears at the next history load | D-317; FLOW 04 D-426 |
+| 18 | Finishing | SignInRequired | session expired | Server answers unauthenticated | Draft and `finishOperationId` kept; sign-in prompt | OPEN-404; FLOW 09 RV5-014 |
+| 19 | SignInRequired | Finishing | same account signs in again | Account = draft owner | Retry with the same operation id | BR-019 |
+| 20 | SignInRequired | InProgress | different account or sign-in abandoned | — | Draft stays on the device, hidden from other accounts (F-019 E2), status kept | F-019 |
+| 21 | Confirmed | Deleted | client deletes the session | Owner; confirmation | Session soft-deleted; leaves history, calendar and trainer reads with its notes and comments | D-347 |
+| 22 | Deleted | Confirmed | client taps Undo | Before leaving the screen or another change | Session, notes and comments restored | D-342, D-347 |
 
 ## SM-4 Food entry
 
@@ -123,6 +139,9 @@ stateDiagram-v2
   Saving --> Unconfirmed : timeout
   Unconfirmed --> Saving : retry with same operation id
   Saving --> Editing : server rejects
+  Unconfirmed --> Abandoned : client leaves after warning
+  Saving --> SignInRequired : session expired
+  SignInRequired --> Saving : same account signs in again
   Saved --> Editing : client opens edit
   Saved --> Deleted : client confirms delete
   Deleted --> Saved : client taps Undo
@@ -147,6 +166,9 @@ stateDiagram-v2
 | 12 | Saved | Replaced | energy-only replaced by detailed entry | Route energy-only | Removed in the same operation that saves the detailed entry | [B:218]; BR-013 |
 | 13 | Abandoned | [*] | — | — | — | — |
 | 14 | Replaced | [*] | — | — | — | — |
+| 15 | Unconfirmed | Abandoned | client leaves after warning | Confirmation: "This entry could already be saved" | Form values dropped; a committed entry appears at the next day load | BR-019; FLOW 09 RV5-014 |
+| 16 | Saving | SignInRequired | session expired | Server answers unauthenticated | Form values and operation id kept in the device's pending-command store (FLOW 04 D-427) | OPEN-404 |
+| 17 | SignInRequired | Saving | same account signs in again | Account = entry owner | Retry with the same operation id | BR-019 |
 
 A `Deleted` entry that is not undone stays deleted; deletion retention is a FLOW 04/06 matter (OPEN-314).
 
@@ -168,6 +190,10 @@ stateDiagram-v2
   Importing --> Imported : server confirms
   Importing --> ImportUnconfirmed : timeout
   ImportUnconfirmed --> Importing : retry with same operation id
+  Importing --> Previewed : server rejects
+  ImportUnconfirmed --> Cancelled : client abandons after warning
+  Importing --> SignInRequired : session expired
+  SignInRequired --> Importing : same account signs in again
   FileSelected --> Cancelled : client cancels
   FormatConfirmed --> Cancelled : client cancels
   Mapped --> Cancelled : client cancels
@@ -198,3 +224,7 @@ stateDiagram-v2
 | 17 | Unreadable | [*] | — | — | — | — |
 | 18 | Imported | [*] | — | — | — | — |
 | 19 | Cancelled | [*] | — | — | — | — |
+| 20 | Importing | Previewed | server rejects | Validation error or conflicting payload for the id | Row errors shown on the preview; nothing stored | BR-019, BR-041; FLOW 09 RV5-014 |
+| 21 | ImportUnconfirmed | Cancelled | client abandons after warning | Confirmation: "The import could already be saved" | Preview dropped; a later re-import skips stored rows as duplicates (BR-041) | BR-041 |
+| 22 | Importing | SignInRequired | session expired | Server answers unauthenticated | Preview and operation id kept in memory and in the pending-command store (FLOW 04 D-427) | OPEN-404 |
+| 23 | SignInRequired | Importing | same account signs in again | Account = importer | Retry with the same operation id | BR-019 |

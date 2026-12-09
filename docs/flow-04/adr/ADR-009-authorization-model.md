@@ -90,3 +90,20 @@ ADR-005, ADR-007. Realized through ADR-006 (write functions) and used by every d
   OPEN-304 is decided; `private.can_read` gains its window clauses in the migration that lifts the constraint. Null
   windows mean all history until revoked, acceptable for synthetic data only [B:47].
 - Source: `docs/flow-04/reconciliation.md` R-10, R-14, R-15, R-17. Status and confidence unchanged.
+
+## Revision 2026-12-09 (FLOW 09, corrections-A)
+
+- **Predicate name and arguments (RV2-019).** The Decision's `can_access(actor, client, category, action, entry_date)`
+  is realized as `private.can_read(actor, client, category, entry_date)` with no action argument: note publication
+  reuses the read rule (BR-023; a trainer may publish on a session only while it is readable), and its function also
+  locks the relationship and reads the grant once (D-432). `can_read` is the only `private` function API roles can
+  execute (D-436).
+- **Denied writes (RV2-019).** "Denied writes roll back" means no business row is stored. The command's receipt
+  (`platform_operations`) and, for a note, the `note_publication_denied` event (ids only) are stored, so a retry gets
+  the same answer (D-403, D-424).
+- **Undated resources (RV2-024).** An exercise name is readable by a trainer only through a set the trainer can read
+  now (D-433).
+- **Trainer reads after revocation (RV1-017).** The author of a note no longer reads it once workouts are revoked
+  (FLOW 03 D-349).
+- **Windows.** OPEN-304 stays open (owner, pilot-gating). Provisional behaviour: no window, all history until revoked,
+  allowed with test accounts only; the acceptance screen states the scope (AC-F020-09). Status and confidence unchanged.
