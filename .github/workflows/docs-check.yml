@@ -16,3 +16,5 @@ jobs:
       - run: node scripts/check-docs.mjs
       - run: node scripts/check-features.mjs
       - run: node scripts/check-refs.mjs
+      - run: node --test tests/*.test.mjs
+      - run: node scripts/build-dashboard.mjs --check

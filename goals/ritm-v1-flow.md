@@ -39,6 +39,13 @@ parallel. FLOW 10–14 need the owner's feature selection (GAP-004) and stop the
    - Command: `node scripts/check-refs.mjs`
    - Fix agent: general-purpose
 
+6. C6: The scope resolver behaves as specified (closure, reasons, cycles, ineligible items, determinism, real register).
+   - Command: `node --test tests/*.test.mjs`
+   - Fix agent: test-writer
+7. C7: The dashboard is regenerated from the current register (no second source of truth).
+   - Command: `node scripts/build-dashboard.mjs --check`
+   - Fix agent: general-purpose
+
 ## Limits
 
 Max loops: 3
