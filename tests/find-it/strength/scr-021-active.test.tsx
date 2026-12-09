@@ -216,6 +216,26 @@ describe.each(WIDTHS)('SCR-021 at %i px', (width) => {
     expect(rows).toEqual(['30 kg × 8', '30 kg × 10']);
   });
 
+  test('UIAC-SCR021-04 (launch half) a fresh launch at / with a draft opens SCR-021 without a tap (UI-D23, RV3-008)', async () => {
+    const strength = fakeStrength();
+    const row = strength.seedExercise('Ramat cu bara');
+    startDraft(strength, [
+      { exercise: row, load: '30', reps: 8 },
+      { exercise: row, load: '30', reps: 10 },
+    ]);
+    renderStrength({ route: '/', width, strength });
+    expect(await screen.findByText(t('active.resumed'))).toBeTruthy();
+    expect(appPath()).toBe(href('/antrenamente/activ'));
+    const rows = screen.getAllByText(/^30 kg × \d+$/).map((el) => el.textContent);
+    expect(rows).toEqual(['30 kg × 8', '30 kg × 10']);
+  });
+
+  test('a launch at / with no draft opens the journal (RT-01)', async () => {
+    renderStrength({ route: '/', width, strength: fakeStrength() });
+    expect(await screen.findByRole('heading', { level: 1, name: t('journal.title') })).toBeTruthy();
+    expect(appPath()).toBe(href('/jurnal'));
+  });
+
   test('UIAC-SCR021-06 T-140 a 90 s countdown started 60 s ago shows 00:30 (computed from its start)', async () => {
     const strength = fakeStrength();
     const row = strength.seedExercise('Ramat cu bara');

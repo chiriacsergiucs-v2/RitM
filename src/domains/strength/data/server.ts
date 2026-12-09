@@ -93,18 +93,16 @@ export interface StrengthServer {
   exportWorkouts(): Promise<Result<ExportRow[], ReadError>>;
 }
 
-// The strength commands of contracts.md §3. They are not yet members of the platform's `CommandName` union, which is
-// a shared file outside this package's edit scope; the addition is reported (FLOW 12 report, G row).
-const name = (n: string): CommandName => n as CommandName;
-const CREATE = name('strength_create_exercise');
-const RENAME = name('strength_rename_exercise');
-const FINISH = name('strength_finish_session');
-const REVISE = name('strength_revise_session');
-const SET_DELETED = name('strength_set_session_deleted');
-const SET_TIMER = name('strength_set_rest_timer');
-const SAVE_EQUIPMENT = name('strength_save_equipment');
-const SAVE_REMINDER = name('strength_save_reminder');
-const SET_REMINDER_DELETED = name('strength_set_reminder_deleted');
+// The strength commands of contracts.md §3 (members of the platform's `CommandName` union).
+const CREATE: CommandName = 'strength_create_exercise';
+const RENAME: CommandName = 'strength_rename_exercise';
+const FINISH: CommandName = 'strength_finish_session';
+const REVISE: CommandName = 'strength_revise_session';
+const SET_DELETED: CommandName = 'strength_set_session_deleted';
+const SET_TIMER: CommandName = 'strength_set_rest_timer';
+const SAVE_EQUIPMENT: CommandName = 'strength_save_equipment';
+const SAVE_REMINDER: CommandName = 'strength_save_reminder';
+const SET_REMINDER_DELETED: CommandName = 'strength_set_reminder_deleted';
 
 /** "90.00" → "90": numeric text keeps its scale; the app holds canonical decimals (D-408). */
 export function canonical(value: string): Decimal {

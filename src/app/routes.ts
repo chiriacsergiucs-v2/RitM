@@ -51,6 +51,9 @@ export const ROUTES: ReadonlyArray<RouteDef> = [
         { id: 'RT-03', pattern: PATHS.account, auth: 'signedIn' },
       ] as const)
     : []),
+  ...(__FEATURE_F_017__ || __FEATURE_F_018__
+    ? ([{ id: 'RT-05', pattern: PATHS.journal, auth: 'signedIn' }] as const)
+    : []),
   ...FOOD_ROUTES,
   ...STRENGTH_ROUTES,
   ...COACHING_ROUTES,

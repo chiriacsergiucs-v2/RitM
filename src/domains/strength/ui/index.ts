@@ -4,4 +4,5 @@ export { CalendarScreen } from './CalendarScreen.tsx';
 export { ExportScreen, exportHeaders, type SaveFile } from './ExportScreen.tsx';
 export { SessionScreen } from './SessionScreen.tsx';
 export { WorkoutsScreen } from './WorkoutsScreen.tsx';
+export { WorkoutStartCard } from './WorkoutStartCard.tsx';
 export type { StrengthContext, StrengthFeatures, StrengthNav } from './shared.tsx';

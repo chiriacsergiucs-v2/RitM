@@ -1,13 +1,16 @@
 // SCR-002 Account (screens.md; ui-tests.md §3): UIAC-SCR002-01 at 390 and 1280 px; the screen part of T-184 (sign-out
 // drops the account and every screen that held server data) and of T-002 (a relaunch restores the device's session
-// without a new sign-in), with the in-memory identity `data/` fake. UIAC-SCR002-02 (draft warning) needs the strength
-// draft (WP-043) and is listed in docs/gaps.md.
-import { screen, waitFor } from '@testing-library/react';
+// without a new sign-in), with the in-memory identity `data/` fake; UIAC-SCR002-02 (the draft warning, the draft kept)
+// with the strength fake; sign-out drops the held invitation secret (UI-D25).
+import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 import { href } from '../../../src/app/router.tsx';
 import { t } from '../../../src/platform/i18n/index.ts';
-import type { Instant } from '../../../src/shared/time.ts';
+import { newDraft } from '../../../src/domains/strength/index.ts';
+import type { Uuid } from '../../../src/shared/ids.ts';
+import type { IanaZone, Instant } from '../../../src/shared/time.ts';
 import { fakeIdentity } from '../fakes/identity.ts';
+import { fakeStrength } from '../fakes/strength.ts';
 import { CLIENT, expectHeadingOutline, renderApp, WIDTHS } from '../setup.tsx';
 
 const appPath = () => `${window.location.pathname}${window.location.search}`;
@@ -39,6 +42,46 @@ describe.each(WIDTHS)('SCR-002 at %i px', (width) => {
     expect(screen.queryByRole('link', { name: t('nav.account') })).toBeNull();
     expect(screen.queryByText(t('auth.expired'))).toBeNull();
     expect(appPath()).toBe('/autentificare');
+  });
+
+  test('UIAC-SCR002-02 with a draft on the device, "Ieși din cont" first warns; after confirming the draft is still stored', async () => {
+    const identity = fakeIdentity({ stored });
+    const strength = fakeStrength();
+    const draft = newDraft({
+      accountId: CLIENT.id,
+      sessionId: 'cccccccc-0000-4000-8000-000000000001' as Uuid,
+      now: '2026-12-08T08:00:00.000Z' as Instant,
+      zone: 'Europe/Bucharest' as IanaZone,
+    });
+    strength.draft = draft;
+    const { user } = renderApp({ route: '/cont', width, account: CLIENT, data: { identity, strength } });
+    await user.click(await screen.findByRole('button', { name: t('account.signOut') }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText(t('account.signOutDraft'))).toBeTruthy();
+    expect(identity.calls).not.toContain('signOut');
+    // "Anulează" keeps the session.
+    await user.click(within(dialog).getByRole('button', { name: t('action.cancel') }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(identity.calls).not.toContain('signOut');
+    await user.click(screen.getByRole('button', { name: t('account.signOut') }));
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: t('account.signOut') }),
+    );
+    expect(await screen.findByRole('heading', { level: 1, name: t('auth.title') })).toBeTruthy();
+    expect(identity.calls).toContain('signOut');
+    expect(strength.draft).toEqual(draft);
+  });
+
+  test('UI-D25 sign-out drops the held invitation secret and the acceptance note from the tab', async () => {
+    const identity = fakeIdentity({ stored });
+    const { user } = renderApp({ route: '/cont', width, account: CLIENT, data: { identity } });
+    window.sessionStorage.setItem('ritm.invitation', JSON.stringify({ code: 'ABCDE-FGHIJ' }));
+    window.sessionStorage.setItem('ritm.invitation.accepted', '{}');
+    await user.click(await screen.findByRole('button', { name: t('account.signOut') }));
+    expect(await screen.findByRole('heading', { level: 1, name: t('auth.title') })).toBeTruthy();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(window.sessionStorage.getItem('ritm.invitation')).toBeNull();
+    expect(window.sessionStorage.getItem('ritm.invitation.accepted')).toBeNull();
   });
 
   test('T-184 sign-out works offline: the device session ends and SCR-001 opens', async () => {

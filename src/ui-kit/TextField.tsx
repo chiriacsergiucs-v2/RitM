@@ -14,6 +14,8 @@ export interface TextFieldProps {
   error?: string;
   autoComplete?: string;
   inputMode?: 'text' | 'numeric' | 'email' | 'decimal';
+  /** The on-screen keyboard's capitalization (e.g. `characters` for invitation codes). */
+  autoCapitalize?: 'off' | 'none' | 'sentences' | 'words' | 'characters';
   readOnly?: boolean;
   autoFocus?: boolean;
   id?: string;
@@ -36,6 +38,7 @@ export function TextField(props: TextFieldProps): ReactElement {
     autoFocus: props.autoFocus,
     autoComplete: props.autoComplete,
     inputMode: props.inputMode,
+    autoCapitalize: props.autoCapitalize,
     'aria-invalid': error ? true : undefined,
     'aria-describedby': describedBy,
     className: `field__input${error ? ' field__input--error' : ''}`,

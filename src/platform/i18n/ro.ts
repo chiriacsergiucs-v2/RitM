@@ -3,6 +3,7 @@
 // `Key` is derived from this object, so an unknown key fails `pnpm typecheck`.
 import { roCoaching } from './ro-coaching.ts';
 import { roFood } from './ro-food.ts';
+import { roJournal } from './ro-journal.ts';
 import { roStrength } from './ro-strength.ts';
 
 const roBase = {
@@ -53,6 +54,8 @@ const roBase = {
   'account.import': 'Importă dintr-o foaie de calcul (CSV)',
   'account.export': 'Exportă antrenamentele mele (CSV)',
   'account.signOut': 'Ieși din cont',
+  'account.signOutDraft':
+    'Antrenamentul în desfășurare rămâne pe acest dispozitiv și revine doar când intri din nou în acest cont.',
   'conflict.title': 'Între timp, înregistrarea a fost modificată. Modificarea ta nu a fost salvată.',
   'conflict.current': 'Valoarea actuală',
   'conflict.mine': 'Modificarea ta',
@@ -67,4 +70,4 @@ const roBase = {
   'update.reload': 'Reîncarcă',
 } as const satisfies Record<string, string>;
 
-export const ro = { ...roBase, ...roFood, ...roStrength, ...roCoaching } as const;
+export const ro = { ...roBase, ...roFood, ...roStrength, ...roCoaching, ...roJournal } as const;

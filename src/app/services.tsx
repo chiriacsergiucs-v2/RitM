@@ -17,9 +17,10 @@ import {
 import { consentData, type ConsentData } from '../domains/consent/index.ts';
 import { foodData, type FoodData } from '../domains/food/index.ts';
 import { identityData, type IdentityData, type Session } from '../domains/identity/index.ts';
+import { strengthData, type SaveFile, type StrengthData } from '../domains/strength/index.ts';
 import { resendPendingCommands } from '../platform/commands/index.ts';
 import type { AccountId } from '../shared/ids.ts';
-import type { Instant } from '../shared/time.ts';
+import type { IanaZone, Instant } from '../shared/time.ts';
 
 export type Account = { id: AccountId; email: string };
 
@@ -28,6 +29,11 @@ export interface AppData {
   identity: IdentityData;
   food: FoodData;
   consent: ConsentData;
+  strength: StrengthData;
+  /** The device's zone for the strength screens; absent in production (read from the device), fixed by tests (D-334). */
+  zone?: IanaZone;
+  /** SCR-055: where the export file goes; absent in production (a download), captured by tests. */
+  saveFile?: SaveFile;
   /** D-427: at launch, resend the account's pending commands with their stored ids. */
   resendPending: (accountId: AccountId) => Promise<unknown>;
 }
@@ -44,6 +50,7 @@ export const defaultData: AppData = {
   identity: identityData,
   food: foodData,
   consent: consentData,
+  strength: strengthData,
   resendPending: (accountId) => resendPendingCommands(accountId),
 };
 

@@ -7,11 +7,8 @@ import {
   CalendarScreen,
   ExportScreen,
   SessionScreen,
-  strengthData,
   WorkoutsScreen,
-  type SaveFile,
   type StrengthContext,
-  type StrengthData,
 } from '../domains/strength/index.ts';
 import { parseUuid } from '../shared/ids.ts';
 import { civilDateAt, isIanaZone, parseCivilMonth, type CivilMonth, type IanaZone } from '../shared/time.ts';
@@ -20,34 +17,26 @@ import { RouteGuard } from './RouteGuard.tsx';
 import { href, useRouter } from './router.tsx';
 import { useOnlineStatus, useServices } from './services.tsx';
 
-/**
- * The strength `data/` implementation the screens use. `AppData` (services.tsx, a shared file) has no strength entry
- * yet; until it does, tests replace this slot with an in-memory fake (FLOW 12 report: add `strength` to AppData).
- */
-export const strengthSlot: { data: StrengthData; zone: IanaZone | null; save: SaveFile | null } = {
-  data: strengthData,
-  zone: null,
-  save: null,
-};
-
-function deviceZone(): IanaZone {
+/** The device's zone (D-334); tests fix it through `AppData.zone`. */
+export function deviceZone(): IanaZone {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   return isIanaZone(zone) ? zone : ('UTC' as IanaZone);
 }
 
 const BASE = __FEATURE_F_018__ ? '/antrenamente' : '';
 
-function useStrengthContext(): StrengthContext | null {
-  const { account, now } = useServices();
+/** The context every strength screen and the journal's workout card (SCR-010) get; null while signed out. */
+export function useStrengthContext(): StrengthContext | null {
+  const { account, now, data } = useServices();
   const { navigate } = useRouter();
   const online = useOnlineStatus();
   return useMemo(() => {
     if (!account) return null;
     return {
-      data: strengthSlot.data,
+      data: data.strength,
       accountId: account.id,
       now,
-      zone: strengthSlot.zone ?? deviceZone(),
+      zone: data.zone ?? deviceZone(),
       online,
       nav: {
         workouts: BASE,
@@ -65,7 +54,7 @@ function useStrengthContext(): StrengthContext | null {
         rename: __FEATURE_F_007__,
       },
     };
-  }, [account, now, online, navigate]);
+  }, [account, now, data, online, navigate]);
 }
 
 function Screen({ render }: { render: (ctx: StrengthContext) => ReactElement }): ReactElement | null {
@@ -74,13 +63,22 @@ function Screen({ render }: { render: (ctx: StrengthContext) => ReactElement }):
 }
 
 function CurrentMonth(): null {
-  const { now } = useServices();
+  const { now, data } = useServices();
   const { navigate } = useRouter();
   useEffect(() => {
-    const month = civilDateAt(now(), strengthSlot.zone ?? deviceZone()).slice(0, 7);
+    const month = civilDateAt(now(), data.zone ?? deviceZone()).slice(0, 7);
     navigate(`${BASE}/calendar/${month}`, { replace: true });
-  }, [now, navigate]);
+  }, [now, data, navigate]);
   return null;
+}
+
+function ExportRoute(): ReactElement | null {
+  const { data } = useServices();
+  return (
+    <Screen
+      render={(ctx) => (data.saveFile ? <ExportScreen ctx={ctx} save={data.saveFile} /> : <ExportScreen ctx={ctx} />)}
+    />
+  );
 }
 
 export function strengthScreen(routeId: string, params: Record<string, string>): ReactElement | null {
@@ -131,11 +129,7 @@ export function strengthScreen(routeId: string, params: Record<string, string>):
   if (__FEATURE_F_060__ && routeId === 'RT-31') {
     return (
       <RouteGuard auth="signedIn" features={['F-060']}>
-        <Screen
-          render={(ctx) =>
-            strengthSlot.save ? <ExportScreen ctx={ctx} save={strengthSlot.save} /> : <ExportScreen ctx={ctx} />
-          }
-        />
+        <ExportRoute />
       </RouteGuard>
     );
   }

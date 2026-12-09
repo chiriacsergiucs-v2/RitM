@@ -24,6 +24,11 @@ describe.each(WIDTHS)('SCR-031 at %i px', (width) => {
     expectHeadingOutline();
   });
 
+  test('the code field asks the on-screen keyboard for capitals (autocapitalize="characters")', () => {
+    renderApp({ route: '/invitatie', width, account: CLIENT, data: { consent: fakeConsent() } });
+    expect(screen.getByLabelText(t('code.label')).getAttribute('autocapitalize')).toBe('characters');
+  });
+
   test('UIAC-SCR031-01 T-091 a malformed code is refused on the device without a request', async () => {
     const consent = fakeConsent({ invitations: [invitation()] });
     const { user } = renderApp({ route: '/invitatie', width, account: CLIENT, data: { consent } });

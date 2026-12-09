@@ -72,6 +72,7 @@ export function InvitationCodeScreen({
             setError(null);
           }}
           autoComplete="off"
+          autoCapitalize="characters"
           {...(error ? { error } : {})}
         />
         <Button variant="primary" type="submit" busy={busy}>
