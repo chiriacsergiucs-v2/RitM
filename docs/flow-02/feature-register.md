@@ -1,0 +1,397 @@
+# FLOW 02 — Feature register
+
+Generated from `features.json` (89 features; 90 after the FLOW 09 revision below) by a script run in this session; edit the JSON, not this table.
+Baseline: `docs/baseline/Ritm-baseline.md`, sha256 `296dccef…bc0c7`, 1082 lines. Method: `eligibility-method.md`. Eligibility is not approval:
+the owner selects V1 scope later (APF line 14).
+
+## Register
+
+| ID | Name | Domain | Classification | Weighted score | Coverage | Depends on | Confidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| F-001 | Accounts and sign-in | platform | foundational | — | 0 | — | medium |
+| F-002 | Pair relationship and consent-grant model | consent | foundational | — | 0 | F-001 | high |
+| F-003 | Server-side authorization on every protected request | consent | foundational | — | 0 | F-001, F-002 | high |
+| F-004 | Journal persistence and save confirmation | platform | foundational | — | 0 | F-001 | high |
+| F-005 | Food catalog lookup by GTIN and name | food | blocked | — | 0 | F-001 | medium |
+| F-006 | Food journal entry model | food | foundational | — | 0 | F-001, F-004, F-003, F-013 | high |
+| F-007 | Exercise library | strength | foundational | — | 0 | F-001 | low |
+| F-008 | Workout session and set model | strength | foundational | — | 0 | F-001, F-004, F-007, F-003, F-013 | high |
+| F-009 | Notification delivery (push and email) | platform | conditional | — | 0 | F-001 | medium |
+| F-010 | Personal routines | strength | conditional | — | 0 | F-008 | low |
+| F-011 | Trainer-authored plans and assignments | coaching | conditional | — | 0 | F-002, F-008 | low |
+| F-012 | Reusable personal foods | food | conditional | — | 0 | F-006 | medium |
+| F-013 | Pilot measurement event log | measurement | foundational | — | 0 | F-001 | medium |
+| F-014 | Manual label entry and portion calculation | food | v1-standalone | 79.5 | 1 | F-001, F-006, F-004 | high |
+| F-015 | Barcode scan and catalog match | food | blocked | 62.5 | 1 | F-005, F-014, F-013 | medium |
+| F-016 | OCR of the nutrition table | food | deferred | 52.5 | 1 | F-014 | medium |
+| F-017 | Food journal day view and daily totals | food | v1-prereq | 78.5 | 1 | F-014 | medium |
+| F-018 | Strength set logging with resume last set | strength | v1-standalone | 81.5 | 1 | F-008, F-007, F-004 | high |
+| F-019 | Workout draft recovery | strength | v1-prereq | 77.5 | 1 | F-018 | high |
+| F-020 | Coaching invitation and connection | consent | v1-standalone | 69 | 1 | F-002, F-001, F-003, F-013 | high |
+| F-021 | Per-category sharing and revocation | consent | v1-prereq | 66.5 | 1 | F-002, F-003, F-020 | high |
+| F-022 | Trainer session notes | coaching | v1-prereq | 73 | 1 | F-018, F-021, F-090 | high |
+| F-023 | Sheets CSV import | import | v1-prereq | 55.5 | 1 | F-018 | medium |
+| F-024 | Planned vs performed | coaching | conditional | 64 | 1 | F-011, F-022 | low |
+| F-025 | Weekly check-in summary | coaching | conditional | 59 | 1 | F-021, F-022, F-017 | low |
+| F-026 | Stories sharing experiment (O01) | discovery | conditional | 65.5 | 1 | F-017, F-013 | medium |
+| F-027 | Correct a mismatched barcode result | food | blocked | 60 | 1 | F-015 | medium |
+| F-028 | Manual code for a personal food | food | conditional | 65.5 | 1 | F-012 | medium |
+| F-029 | Save favorite foods for a new portion | food | blocked | 66 | 1 | F-005, F-014 | medium |
+| F-030 | Save a measured household serving for one food | food | conditional | 63 | 1 | F-012 | medium |
+| F-031 | Scheduled food suggestions | food | conditional | 61.5 | 1 | F-017 | medium |
+| F-032 | Copy a previous diary entry | food | v1-prereq | 72 | 1 | F-017 | medium |
+| F-033 | Direct energy entry | food | v1-prereq | 70.5 | 1 | F-017 | medium |
+| F-034 | Meal photo for qualitative review | food | conditional | 49.5 | 1 | F-017, F-021 | medium |
+| F-035 | Photo-backed catalog issue reports | food | blocked | 50 | 1 | F-015 | medium |
+| F-036 | Optional time on a food entry | food | conditional | 71.5 | 1 | F-017 | medium |
+| F-037 | Date-limited printable nutrition report | food | conditional | 60 | 1 | F-017 | medium |
+| F-038 | Start logging from a meal group | food | conditional | 71.5 | 1 | F-017 | low |
+| F-039 | Mark a food journal day as reviewed | food | conditional | 72 | 1 | F-017 | medium |
+| F-040 | Remind clients about an unlogged meal | food | conditional | 55.5 | 1 | F-017, F-009 | medium |
+| F-041 | Start a personal recipe from a web page | food | blocked | 44.5 | 1 | F-005, F-042 | medium |
+| F-042 | Log a personal recipe by cooked batch weight | food | conditional | 61 | 1 | F-012, F-017 | medium |
+| F-043 | Draft food entries from a meal description | food | blocked | 49 | 1 | F-005, F-017 | medium |
+| F-044 | Trainer-shared food templates | food | conditional | 55 | 1 | F-020, F-012 | medium |
+| F-045 | Completed workout calendar | strength | v1-prereq | 73.5 | 1 | F-018 | medium |
+| F-046 | Superset grouping | strength | conditional | 68 | 1 | F-018 | medium |
+| F-047 | Paired-watch set logging | strength | conditional | 49.5 | 1 | F-018 | medium |
+| F-048 | Set-triggered rest timer | strength | v1-prereq | 70.5 | 1 | F-018 | medium |
+| F-049 | Mark a set as warm-up | strength | conditional | 72 | 1 | F-018 | medium |
+| F-050 | Record perceived effort on a set | strength | conditional | 60.5 | 1 | F-018 | medium |
+| F-051 | Plate breakdown for a target load | strength | v1-standalone | 70 | 1 | F-008 | medium |
+| F-052 | Equipment profiles by training location | strength | conditional | 63.5 | 1 | F-007 | low |
+| F-053 | Undo a workout import batch | import | conditional | 60 | 1 | F-023 | medium |
+| F-054 | Reassign exercise history | strength | conditional | 58.5 | 1 | F-018 | medium |
+| F-055 | Estimated one-rep max | strength | conditional | 66.5 | 1 | F-018 | medium |
+| F-056 | Personal exercise reminder | strength | v1-prereq | 72 | 1 | F-018 | medium |
+| F-057 | Previous set reference by routine | strength | conditional | 65 | 1 | F-010, F-018 | medium |
+| F-058 | Keep workout changes separate from the routine | strength | conditional | 65.5 | 1 | F-010 | medium |
+| F-059 | Finish a workout without connectivity | strength | conditional | 67.5 | 1 | F-018 | medium |
+| F-060 | Export a personal workout history CSV | import | v1-prereq | 71.5 | 1 | F-018 | medium |
+| F-061 | Import cardio session summaries from Android | import | conditional | 48.5 | 1 | F-021 | medium |
+| F-062 | Preferred activity source | import | conditional | 63.5 | 1 | F-061 | medium |
+| F-063 | Per-activity detail visibility | import | conditional | 53 | 1 | F-061, F-003 | medium |
+| F-064 | Review current sharing by recipient | consent | conditional | 67 | 1 | F-021 | medium |
+| F-065 | End a coaching connection and keep the client journal | consent | conditional | 61 | 1 | F-020, F-003 | medium |
+| F-066 | Save a starter routine from a link | coaching | conditional | 60 | 1 | F-010 | medium |
+| F-067 | Pending coaching invitations | consent | v1-prereq | 69 | 1 | F-020 | medium |
+| F-068 | Pinned trainer preparation note | coaching | v1-prereq | 64.5 | 1 | F-020 | medium |
+| F-069 | Client comments on workout sessions | coaching | v1-prereq | 63 | 1 | F-018, F-021 | medium |
+| F-070 | Exercise-linked video for coach feedback | coaching | conditional | 43 | 1 | F-022 | medium |
+| F-071 | Scheduled coaching message | coaching | conditional | 51.5 | 1 | F-020, F-009 | low |
+| F-072 | Daily coaching activity digest | coaching | conditional | 50 | 1 | F-022, F-009 | medium |
+| F-073 | Schedule a recurring client questionnaire | coaching | conditional | 54 | 1 | F-020 | medium |
+| F-074 | Move one assigned workout | coaching | conditional | 58.5 | 1 | F-011 | medium |
+| F-075 | Weekly workout adherence tags | coaching | conditional | 50.5 | 1 | F-011 | medium |
+| F-076 | Public trainer profile and offers | discovery | deferred | 55 | 1 | F-001 | medium |
+| F-077 | Search trainers by format and location | discovery | deferred | 60.5 | 1 | F-076 | medium |
+| F-078 | Inquiries with accept or decline | discovery | deferred | 59.5 | 1 | F-076 | medium |
+| F-079 | Availability, slot booking and rescheduling | discovery | deferred | 45.5 | 1 | F-078 | medium |
+| F-080 | Lead time and booking horizon for self-booking | discovery | deferred | 52 | 1 | F-079 | medium |
+| F-081 | Payments, reconciliation and refunds | commerce | deferred | 32.5 | 0.8 | F-001 | medium |
+| F-082 | Content library and entitlements | commerce | deferred | 59 | 1 | F-081 | medium |
+| F-083 | Live online session offer | commerce | deferred | 51 | 1 | F-079, F-076 | medium |
+| F-084 | In-person training offer | commerce | deferred | 52 | 1 | F-079, F-076 | medium |
+| F-085 | Asynchronous coaching offer | commerce | deferred | 52 | 1 | F-076 | medium |
+| F-086 | Course with lessons | commerce | deferred | 40 | 1 | F-082, F-076 | medium |
+| F-087 | Standalone video purchase | commerce | deferred | 49 | 1 | F-082, F-076 | medium |
+| F-088 | Bundle (service + video package) | commerce | deferred | 38 | 1 | F-079, F-082 | medium |
+| F-089 | Direct checkout links for a specific offer | commerce | deferred | 51.5 | 1 | F-081, F-076 | medium |
+| F-090 | Trainer reads an authorized client journal | coaching | v1-prereq | 65 | 1 | F-003, F-020, F-021, F-006, F-008 | medium |
+
+"—" in the score column: not scored (coverage below 0.6). Enabling capabilities are not ranked, so their coverage is 0.
+
+## Totals
+
+### By classification
+
+| Classification | Count |
+| --- | --- |
+| foundational | 8 |
+| v1-standalone | 4 |
+| v1-prereq | 15 |
+| conditional | 41 |
+| deferred | 15 |
+| blocked | 7 |
+| **Total** | **90** |
+
+### By domain
+
+| Domain | Count | foundational | v1-standalone | v1-prereq | conditional | deferred | blocked |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| food | 25 | 1 | 1 | 3 | 12 | 1 | 7 |
+| strength | 19 | 2 | 2 | 4 | 11 | 0 | 0 |
+| coaching | 14 | 0 | 0 | 4 | 10 | 0 | 0 |
+| consent | 7 | 2 | 1 | 2 | 2 | 0 | 0 |
+| discovery | 6 | 0 | 0 | 0 | 1 | 5 | 0 |
+| commerce | 9 | 0 | 0 | 0 | 0 | 9 | 0 |
+| import | 6 | 0 | 0 | 2 | 4 | 0 | 0 |
+| platform | 3 | 2 | 0 | 0 | 1 | 0 | 0 |
+| measurement | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| **Total** | **90** | **8** | **4** | **15** | **41** | **15** | **7** |
+
+### By source
+
+| Source | Count |
+| --- | --- |
+| baseline | 75 |
+| derived | 15 |
+
+### Top 10 by weighted score
+
+| Rank | ID | Name | Score | Coverage | Classification |
+| --- | --- | --- | --- | --- | --- |
+| 1 | F-018 | Strength set logging with resume last set | 81.5 | 1 | v1-standalone |
+| 2 | F-014 | Manual label entry and portion calculation | 79.5 | 1 | v1-standalone |
+| 3 | F-017 | Food journal day view and daily totals | 78.5 | 1 | v1-prereq |
+| 4 | F-019 | Workout draft recovery | 77.5 | 1 | v1-prereq |
+| 5 | F-045 | Completed workout calendar | 73.5 | 1 | v1-prereq |
+| 6 | F-022 | Trainer session notes | 73 | 1 | v1-prereq |
+| 7 | F-032 | Copy a previous diary entry | 72 | 1 | v1-prereq |
+| 8 | F-039 | Mark a food journal day as reviewed | 72 | 1 | conditional |
+| 9 | F-049 | Mark a set as warm-up | 72 | 1 | conditional |
+| 10 | F-056 | Personal exercise reminder | 72 | 1 | v1-prereq |
+
+## Dependency graph
+
+Foundational and V1-eligible features only (26 nodes). An arrow points from a prerequisite to the feature that needs it.
+Shapes: `[[ ]]` foundational, `([ ])` v1-standalone, `[ ]` v1-prereq. The cycle check over all 89 features found 0 cycles.
+
+```mermaid
+flowchart LR
+  F001[["F-001 Accounts and sign-in"]]
+  F002[["F-002 Pair relationship and consent-grant model"]]
+  F003[["F-003 Server-side authorization on every protected request"]]
+  F004[["F-004 Journal persistence and save confirmation"]]
+  F006[["F-006 Food journal entry model"]]
+  F007[["F-007 Exercise library"]]
+  F008[["F-008 Workout session and set model"]]
+  F013[["F-013 Pilot measurement event log"]]
+  F014(["F-014 Manual label entry and portion calculation"])
+  F017["F-017 Food journal day view and daily totals"]
+  F018(["F-018 Strength set logging with resume last set"])
+  F019["F-019 Workout draft recovery"]
+  F020(["F-020 Coaching invitation and connection"])
+  F021["F-021 Per-category sharing and revocation"]
+  F022["F-022 Trainer session notes"]
+  F090["F-090 Trainer reads an authorized client journal"]
+  F023["F-023 Sheets CSV import"]
+  F032["F-032 Copy a previous diary entry"]
+  F033["F-033 Direct energy entry"]
+  F045["F-045 Completed workout calendar"]
+  F048["F-048 Set-triggered rest timer"]
+  F051(["F-051 Plate breakdown for a target load"])
+  F056["F-056 Personal exercise reminder"]
+  F060["F-060 Export a personal workout history CSV"]
+  F067["F-067 Pending coaching invitations"]
+  F068["F-068 Pinned trainer preparation note"]
+  F069["F-069 Client comments on workout sessions"]
+  F001 --> F002
+  F001 --> F003
+  F002 --> F003
+  F001 --> F004
+  F003 --> F006
+  F003 --> F008
+  F013 --> F006
+  F013 --> F008
+  F013 --> F020
+  F003 --> F090
+  F020 --> F090
+  F021 --> F090
+  F006 --> F090
+  F008 --> F090
+  F090 --> F022
+  F003 --> F020
+  F001 --> F006
+  F004 --> F006
+  F001 --> F007
+  F001 --> F008
+  F004 --> F008
+  F007 --> F008
+  F001 --> F013
+  F001 --> F014
+  F006 --> F014
+  F004 --> F014
+  F014 --> F017
+  F008 --> F018
+  F007 --> F018
+  F004 --> F018
+  F018 --> F019
+  F002 --> F020
+  F001 --> F020
+  F002 --> F021
+  F003 --> F021
+  F020 --> F021
+  F018 --> F022
+  F021 --> F022
+  F018 --> F023
+  F017 --> F032
+  F017 --> F033
+  F018 --> F045
+  F018 --> F048
+  F008 --> F051
+  F018 --> F056
+  F018 --> F060
+  F020 --> F067
+  F020 --> F068
+  F018 --> F069
+  F021 --> F069
+```
+
+## Setup burden
+
+Counts are estimates from each feature's flow (`setup` in the JSON). "Accounts" counts the accounts that must exist before the
+feature gives value (2 = a connected pair). Lowest setup scores among non-deferred features:
+
+| ID | Name | Mandatory fields | Steps | Decisions | Accounts | Permissions | Setup score | Classification |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| F-023 | Sheets CSV import | 4 | 5 | 4 | 1 | file access | 0 | v1-prereq |
+| F-070 | Exercise-linked video for coach feedback | 1 | 3 | 1 | 2 | camera, photos | 4 | conditional |
+| F-034 | Meal photo for qualitative review | 1 | 2 | 1 | 1 | camera, photos | 5 | conditional |
+| F-040 | Remind clients about an unlogged meal | 2 | 3 | 1 | 1 | notifications | 5 | conditional |
+| F-061 | Import cardio session summaries from Android | 0 | 3 | 2 | 1 | health-connect activity read | 5 | conditional |
+| F-014 | Manual label entry and portion calculation | 4 | 3 | 2 | 1 | — | 5 | v1-standalone |
+| F-015 | Barcode scan and catalog match | 1 | 3 | 1 | 1 | camera | 6 | blocked |
+| F-020 | Coaching invitation and connection | 1 | 3 | 2 | 2 | — | 6 | v1-standalone |
+| F-027 | Correct a mismatched barcode result | 1 | 3 | 1 | 1 | camera | 6 | blocked |
+| F-031 | Scheduled food suggestions | 3 | 3 | 1 | 1 | — | 6 | conditional |
+
+Scored features with unknown setup (criterion left unscored): F-081.
+
+### First-use friction
+
+- **Coaching pair.** Every coaching feature needs two accounts and an accepted invitation. Invitation acceptance
+  carries two decisions: whether to accept and which categories to share (F-020). This is the main friction for the
+  pilot's core path [B:472], [B:593].
+- **Sheets import (F-023).** The heaviest V1-eligible setup: delimiter, date and decimal format, column and unit
+  mapping, and exercise identity are all decisions [B:324], [B:354], [B:360].
+- **Device permissions.** Camera (barcode, OCR, photos, video), notifications (reminders, digest, scheduled
+  messages) and Health Connect (cardio import) are each a separate grant that the user can withhold or revoke
+  [B:710-712], [B:448].
+
+### Progressive-disclosure opportunities
+
+| Opportunity | Features | Evidence |
+| --- | --- | --- |
+| Start alone and invite a trainer later; the journal works independently | F-014, F-018, F-020 | [B:3], [B:579] |
+| Ask for the label basis (kcal or kJ, per serving or per 100 g) only when it is ambiguous or illegible | F-014 | [B:81] |
+| Prefill the last set, so the client changes only what differs | F-018 | [B:252], [B:738] |
+| Choose sharing categories at acceptance; nutrition can stay private | F-020, F-021 | [B:579], [B:874] |
+| Keep optional detail off the fast path: effort rating, warm-up label, time of day | F-049, F-050, F-036 | [B:270], [B:282], [B:212] |
+| Ask for notification permission only when the user opts into a reminder or digest | F-009, F-040, F-072 | [B:236], [B:504], [B:710] |
+| Offer Sheets import as an optional step, after first value | F-023 | [B:597] (first benefit is a saved portion) |
+| Ask for a journal date only for late entries; default to today otherwise | F-017 | [B:645] (default prompt open, [B:843]) |
+
+## Deferral rationale
+
+Every deferred, blocked and conditional feature, with its reason (copied from `classificationReason`).
+
+### blocked (7)
+
+| ID | Name | Reason | Open decisions |
+| --- | --- | --- | --- |
+| F-005 | Food catalog lookup by GTIN and name | Blocked by an owner-level open decision: catalog provider, usage rights and cost [B:805] (APF owner involvement for expenditure and rights [APF:21]). Foundation for every catalog-dependent food feature. | [B:805], [B:845], [B:860], [B:829] |
+| F-015 | Barcode scan and catalog match | Depends on blocked F-005 Food catalog lookup by GTIN and name; the catalog provider decision is open [B:805]. | [B:805], [B:806], [B:816], [B:845] |
+| F-027 | Correct a mismatched barcode result | Depends on blocked F-015 Barcode scan and catalog match; the catalog provider decision is open [B:805]. | [B:805], [B:860] |
+| F-029 | Save favorite foods for a new portion | Depends on blocked F-005 Food catalog lookup by GTIN and name; the catalog provider decision is open [B:805]. | [B:829] |
+| F-035 | Photo-backed catalog issue reports | Depends on blocked F-015 Barcode scan and catalog match; the catalog provider decision is open [B:805]. | [B:805] |
+| F-041 | Start a personal recipe from a web page | Depends on blocked F-005 Food catalog lookup by GTIN and name; the catalog provider decision is open [B:805]. | [B:850], [B:805] |
+| F-043 | Draft food entries from a meal description | Depends on blocked F-005 Food catalog lookup by GTIN and name; the catalog provider decision is open [B:805]. | [B:858], [B:805] |
+
+### deferred (15)
+
+| ID | Name | Reason | Open decisions |
+| --- | --- | --- | --- |
+| F-016 | OCR of the nutrition table | "Measure catalog misses before prioritizing OCR" [B:81]; prioritize only if missing products dominate abandonment [B:806]. | [B:806], [B:828] |
+| F-076 | Public trainer profile and offers | Phase 2 discovery follows the private pilot; open a category or area only after repeated bookings [B:594], [B:811]. | [B:808], [B:812] |
+| F-077 | Search trainers by format and location | Phase 2 discovery follows the private pilot; open a category or area only after repeated bookings [B:594], [B:811]. | [B:808] |
+| F-078 | Inquiries with accept or decline | Phase 2 discovery follows the private pilot; open a category or area only after repeated bookings [B:594], [B:811]. | — |
+| F-079 | Availability, slot booking and rescheduling | Phase 2 discovery follows the private pilot; open a category or area only after repeated bookings [B:594], [B:811]. Booking time-zone semantics are open [B:856]. | [B:856] |
+| F-080 | Lead time and booking horizon for self-booking | Depends on deferred F-079 Availability, slot booking and rescheduling (phase 2 discovery [B:594]). | [B:856] |
+| F-081 | Payments, reconciliation and refunds | Phase 3 commerce is added after demand is validated [B:595]; payment provider and commercial rules are open [B:809], [B:810]. | [B:809], [B:810] |
+| F-082 | Content library and entitlements | Phase 3 commerce is added after demand is validated [B:595]; payment provider and commercial rules are open [B:809], [B:810]. | [B:810] |
+| F-083 | Live online session offer | Phase 2 discovery follows the private pilot; open a category or area only after repeated bookings [B:594], [B:811]. Paid delivery is phase 3 [B:595]. | [B:809], [B:810] |
+| F-084 | In-person training offer | Phase 2 discovery follows the private pilot; open a category or area only after repeated bookings [B:594], [B:811]. Paid delivery is phase 3 [B:595]. | [B:810] |
+| F-085 | Asynchronous coaching offer | Phase 2 discovery follows the private pilot; open a category or area only after repeated bookings [B:594], [B:811]. Paid delivery is phase 3 [B:595]; acceptable response times are open [B:810]. | [B:810] |
+| F-086 | Course with lessons | Phase 3 commerce is added after demand is validated [B:595]; payment provider and commercial rules are open [B:809], [B:810]. | [B:810] |
+| F-087 | Standalone video purchase | Phase 3 commerce is added after demand is validated [B:595]; payment provider and commercial rules are open [B:809], [B:810]. | [B:810] |
+| F-088 | Bundle (service + video package) | Phase 3 commerce is added after demand is validated [B:595]; payment provider and commercial rules are open [B:809], [B:810]. Effort high; needs calendar, payment and licenses [B:793]. | [B:810] |
+| F-089 | Direct checkout links for a specific offer | Phase 3 commerce is added after demand is validated [B:595]; payment provider and commercial rules are open [B:809], [B:810]. | [B:809] |
+
+### conditional (41)
+
+| ID | Name | Reason | Open decisions |
+| --- | --- | --- | --- |
+| F-009 | Notification delivery (push and email) | Needed only by open candidates; device permission and preference states are open pilot checks [B:849]. | [B:849], [B:806] |
+| F-010 | Personal routines | Not in the MVP list [B:593]; needed only by open candidates. | — |
+| F-011 | Trainer-authored plans and assignments | Not in the MVP list [B:593]; no authoring flow in the baseline (KA-064). | [B:813] |
+| F-012 | Reusable personal foods | Needed only by open candidates [B:98], [B:146]; the MVP flow saves single entries [B:81]. | — |
+| F-024 | Planned vs performed | Depends on conditional F-011 Trainer-authored plans and assignments. | — |
+| F-025 | Weekly check-in summary | Trainer-facing totals wait for the derived-summary checks [B:833]; content undefined (KA-070). | [B:833], [B:848] |
+| F-026 | Stories sharing experiment (O01) | Sharing and attribution depend on the mobile platform [B:581]; visitor denominator open [B:818]. | [B:818] |
+| F-028 | Manual code for a personal food | Adoption remains open in the baseline (B:98) and the candidate carries a material risk or an unresolved dependency. Depends on conditional F-012 Reusable personal foods. | [B:845] |
+| F-030 | Save a measured household serving for one food | Adoption remains open in the baseline (B:146) and the candidate carries a material risk or an unresolved dependency. Depends on conditional F-012 Reusable personal foods. | [B:861] |
+| F-031 | Scheduled food suggestions | Adoption remains open in the baseline (B:200) and the candidate carries a material risk or an unresolved dependency. | [B:842] |
+| F-034 | Meal photo for qualitative review | Adoption remains open in the baseline (B:224) and the candidate carries a material risk or an unresolved dependency. Private media delivery and location metadata are open [B:832], [B:834]. | [B:832], [B:834], [B:846] |
+| F-036 | Optional time on a food entry | Adoption remains open in the baseline (B:212) and the candidate carries a material risk or an unresolved dependency. Journal-day attribution is open [B:843]. | [B:843] |
+| F-037 | Date-limited printable nutrition report | Adoption remains open in the baseline (B:248) and the candidate carries a material risk or an unresolved dependency. Summary coverage and derived-summary rules are open [B:833], [B:848]. | [B:833], [B:848] |
+| F-038 | Start logging from a meal group | Adoption remains open in the baseline (B:230) and the candidate carries a material risk or an unresolved dependency. Meal groups are undefined (KA-069). | [B:843] |
+| F-039 | Mark a food journal day as reviewed | Adoption remains open in the baseline (B:242) and the candidate carries a material risk or an unresolved dependency. Coverage rules are open [B:848]. | [B:848] |
+| F-040 | Remind clients about an unlogged meal | Adoption remains open in the baseline (B:236) and the candidate carries a material risk or an unresolved dependency. Depends on conditional F-009 Notification delivery (push and email). | [B:849] |
+| F-042 | Log a personal recipe by cooked batch weight | Adoption remains open in the baseline (B:164) and the candidate carries a material risk or an unresolved dependency. Depends on conditional F-012 Reusable personal foods. | [B:851], [B:850] |
+| F-044 | Trainer-shared food templates | Adoption remains open in the baseline (B:206) and the candidate carries a material risk or an unresolved dependency. Depends on conditional F-012 Reusable personal foods. | — |
+| F-046 | Superset grouping | Adoption remains open in the baseline (B:426) and the candidate carries a material risk or an unresolved dependency. | — |
+| F-047 | Paired-watch set logging | Adoption remains open in the baseline (B:414) and the candidate carries a material risk or an unresolved dependency. Needs a wearable client; multiple-editor policy open [B:830]. | [B:830] |
+| F-049 | Mark a set as warm-up | Adoption remains open in the baseline (B:282) and the candidate carries a material risk or an unresolved dependency. Its effect on previous-set references and volume is open [B:857]. | [B:857] |
+| F-050 | Record perceived effort on a set | Adoption remains open in the baseline (B:270) and the candidate carries a material risk or an unresolved dependency. [B:859]. | [B:859] |
+| F-052 | Equipment profiles by training location | Adoption remains open in the baseline (B:348) and the candidate carries a material risk or an unresolved dependency. Needs exercise-to-equipment mappings. | — |
+| F-053 | Undo a workout import batch | Adoption remains open in the baseline (B:366) and the candidate carries a material risk or an unresolved dependency. [B:835]. | [B:835] |
+| F-054 | Reassign exercise history | Adoption remains open in the baseline (B:378) and the candidate carries a material risk or an unresolved dependency. | [B:824] |
+| F-055 | Estimated one-rep max | Adoption remains open in the baseline (B:294) and the candidate carries a material risk or an unresolved dependency. Model choice open [B:839]. | [B:839] |
+| F-057 | Previous set reference by routine | Adoption remains open in the baseline (B:258) and the candidate carries a material risk or an unresolved dependency. Depends on conditional F-010 Personal routines. | — |
+| F-058 | Keep workout changes separate from the routine | Adoption remains open in the baseline (B:384) and the candidate carries a material risk or an unresolved dependency. Depends on conditional F-010 Personal routines. | — |
+| F-059 | Finish a workout without connectivity | Baseline keeps offline finishing open pending evidence from pilot gyms [B:831]. | [B:831], [B:830] |
+| F-061 | Import cardio session summaries from Android | Adoption remains open in the baseline (B:444) and the candidate carries a material risk or an unresolved dependency. History coverage and deduplication are open [B:852], [B:853]. | [B:852], [B:853] |
+| F-062 | Preferred activity source | Adoption remains open in the baseline (B:462) and the candidate carries a material risk or an unresolved dependency. Depends on conditional F-061 Import cardio session summaries from Android. | [B:852] |
+| F-063 | Per-activity detail visibility | Adoption remains open in the baseline (B:468) and the candidate carries a material risk or an unresolved dependency. Depends on conditional F-061 Import cardio session summaries from Android. | — |
+| F-064 | Review current sharing by recipient | Adoption remains open in the baseline (B:53) and the candidate carries a material risk or an unresolved dependency. Time-bound interpretation is open [B:854]. | [B:854] |
+| F-065 | End a coaching connection and keep the client journal | Adoption remains open in the baseline (B:528) and the candidate carries a material risk or an unresolved dependency. Historical coaching material policy is open [B:862]. | [B:862] |
+| F-066 | Save a starter routine from a link | Adoption remains open in the baseline (B:534) and the candidate carries a material risk or an unresolved dependency. Depends on conditional F-010 Personal routines. | [B:818] |
+| F-070 | Exercise-linked video for coach feedback | Adoption remains open in the baseline (B:498) and the candidate carries a material risk or an unresolved dependency. Private file delivery and media metadata are open [B:832], [B:834]. | [B:832], [B:834] |
+| F-071 | Scheduled coaching message | Adoption remains open in the baseline (B:510) and the candidate carries a material risk or an unresolved dependency. No in-app messaging channel is defined (KA-068). Depends on conditional F-009 Notification delivery (push and email). | [B:849] |
+| F-072 | Daily coaching activity digest | Adoption remains open in the baseline (B:504) and the candidate carries a material risk or an unresolved dependency. Needs email delivery and derived-summary checks [B:833]. Depends on conditional F-009 Notification delivery (push and email). | [B:833] |
+| F-073 | Schedule a recurring client questionnaire | Adoption remains open in the baseline (B:522) and the candidate carries a material risk or an unresolved dependency. [B:855]. | [B:855] |
+| F-074 | Move one assigned workout | Adoption remains open in the baseline (B:516) and the candidate carries a material risk or an unresolved dependency. [B:813]. Depends on conditional F-011 Trainer-authored plans and assignments. | [B:813] |
+| F-075 | Weekly workout adherence tags | Adoption remains open in the baseline (B:797) and the candidate carries a material risk or an unresolved dependency. [B:813]. Depends on conditional F-011 Trainer-authored plans and assignments. | [B:813] |
+
+## Minimum foundations
+
+> Revision 2026-12-09 (FLOW 09, RV1-001): added the derived feature F-090, *Trainer reads an authorized client journal* (v1-prereq, score 65.0, coverage 1). C05 requires that an authorized trainer views the client's journal [B:916], and no feature specified it. F-022 now depends on F-090.
+>
+> Revision 2026-12-09 (FLOW 09): F-060 and F-063 moved to the import (transfer) domain, as proposed by `docs/flow-04/domains.md` (P-01), which removes a consent → transfer dependency. F-003 and F-013 are now prerequisites of the domain models F-006 and F-008, not of F-004 (identity), because identity → consent would be a domain cycle (RV2-001).
+>
+> Revision 2026-12-09 (FLOW 08): F-004 and F-020 now depend on F-003, and F-004 and F-020 on F-013, because every command records a measurement event (`docs/flow-04/architecture.md` §6, FLOW 09 RV5-002). Journal persistence goes through protected server requests [B:36], and without this edge the scope resolver left server authorization out of 15 eligible closures. This was found by the FLOW 07 review and confirmed by running the resolver.
+
+Transitive prerequisites of all 18 V1-eligible features that are foundational (computed by closure over `dependsOn`):
+
+| ID | Name | Needed by (direct) |
+| --- | --- | --- |
+| F-001 | Accounts and sign-in | F-002, F-003, F-004, F-005, F-006, F-007, F-008, F-009, F-013, F-014, F-020 |
+| F-002 | Pair relationship and consent-grant model | F-003, F-011, F-020, F-021 |
+| F-003 | Server-side authorization on every protected request | F-006, F-008, F-020, F-090, F-021, F-063, F-065 |
+| F-004 | Journal persistence and save confirmation | F-006, F-008, F-014, F-018 |
+| F-006 | Food journal entry model | F-012, F-014 |
+| F-007 | Exercise library | F-008, F-018, F-052 |
+| F-008 | Workout session and set model | F-010, F-011, F-018, F-051 |
+| F-013 | Pilot measurement event log | F-006, F-008, F-020 |
+
+## Incompatible combinations
+
+The baseline names no pair of features that cannot coexist. It does support three **conditional constraints**,
+which depend on decisions still open:
+
+| ID | Combination | Constraint | Evidence |
+| --- | --- | --- | --- |
+| IC-1 | F-047 Paired-watch logging together with a single-editor policy | If the pilot restricts workouts to one editor at a time, the watch can only act through the phone as primary editor. | [B:408], [B:414], decision [B:830] |
+| IC-2 | F-070 Exercise video, F-034 Meal photo or F-035 Catalog photo reports, delivered through bearer (presigned) links that check consent only at issue | Incompatible with the server-side revocation requirement unless delivery is permission-checked or the issued access can be invalidated. | [B:32], [B:63-65], decision [B:834] |
+| IC-3 | Trainer-facing totals (F-025 Weekly check-in, F-072 Digest) together with date-bounded sharing windows | Totals must be recomputed under the current scope or suppressed; a stale cached aggregate discloses hidden days. | [B:75-77], decisions [B:833], [B:854] |

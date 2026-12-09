@@ -1,0 +1,91 @@
+# ADR-007: Authentication: one account type, passwordless email one-time code
+
+- Status: Accepted (autonomous, confidence 82%) for the method; the email sender is ADR-008 (owner decision)
+- Date: 2026-12-08 · Stage: RUN FLOW 04, first pass
+
+## Problem
+
+The baseline has no account lifecycle (KA-061, KA-145): sign-up, sign-in, recovery and deletion are implied by
+"synthetic client and trainer accounts", "sign-in session" [B:38] and "already signed-in client" [B:396].
+
+## Constraints
+
+- Minimum end-user setup [APF:15]; a client can start alone [B:3] or arrive from a trainer's link or code [B:472].
+- Roles: client and trainer act on journals; visitors identify themselves only before booking or buying (deferred,
+  [B:28]).
+- Sessions must survive a gym workout and app relaunch (draft recovery, [B:390]); signed-in finishing [B:396].
+- Installed web app (ADR-002): a link opened from an email app on iPhone can open in the browser rather than the
+  installed app (inference; not verified in this session), splitting the session.
+- Furniture Builder offered Google and email/password with reset (FB ADR-127 decision, ADR-135, ADR-136).
+
+## Alternatives
+
+| Option | End-user setup | Notes |
+| --- | --- | --- |
+| A. Email one-time code typed in the app (passwordless), magic link as a secondary path | Email only; no password to create or recover | Works inside an installed app; needs a reliable email sender (ADR-008) |
+| B. Email + password | Email, password, verification, reset flow | More screens; password reuse risk; recovery still needs email |
+| C. OAuth (Google, Apple) | One tap for users with those accounts | Provider apps and consent screens to configure; not every participant has or wants it; Apple sign-in setup needs a paid developer account (not verified) |
+| D. Magic link only | Email only | The install/browser split above |
+
+## Decision
+
+Option A. One account type for every person. Sign-up and sign-in are the same step: enter email, type the code.
+Sessions persist on the device and refresh silently. Recovery is signing in again with email. "Trainer" is a position
+in an accepted relationship, not a capability or a separate account: any account can issue an invitation (D-318), and a
+self-declared trainer reads nothing the client has not shared (BR-023, BR-027; revision R-02 below). OAuth (C) can be
+added later without changing accounts.
+
+Account deletion and data export flows are specified in FLOW 03/06 (ADR-021).
+
+## Rationale
+
+Fewest fields and decisions for 20 participants; no password storage; recovery equals sign-in.
+
+## Consequences
+
+- Sign-in depends on email delivery; ADR-008 must be decided before the pilot.
+- The account id is the actor in every authorization check (ADR-009) and the subject of pilot events (ADR-016).
+
+## Risks
+
+- Codes landing in spam; mitigated by a custom sender with domain authentication (ADR-008).
+- Session expiry mid-workout: drafts are kept locally (ADR-010) and saved after re-sign-in.
+
+## Reversibility
+
+High: adding passwords or OAuth later keeps the same user ids.
+
+## Verification
+
+FLOW 13: a synthetic client and trainer sign in by code on phone and desktop and keep the session open across relaunch
+[B:38]; a trainer reads nothing without an accepted relationship and a shared category (TV-026, TH-009 test T-185
+replaced by T-224).
+
+## Dependencies
+
+ADR-005, ADR-008. Used by ADR-009, ADR-016.
+
+## Revision 2026-12-08 (FLOW 04 second pass, reconciliation with FLOW 03)
+
+- **OPEN-313 closed (R-01).** Identifier = email; method = one-time code typed in the app (unchanged); sign-up and
+  sign-in are one step, so F-001's separate "Create account" and "Sign in" actions become one entry (FLOW 05); recovery
+  = signing in again; a wrong code shows "code invalid or expired" without revealing whether an account exists. Session
+  and code lifetimes are provider settings left open as OPEN-404 (`data-model.md` §7); no duration is invented.
+- **Trainer capability removed (R-02).** FLOW 03 decision D-318 (any account can issue invitations; no trainer
+  registration) replaces "trainer is a capability granted by the pilot operator for roster members". Reason: the
+  access gate is the client's explicit acceptance and per-category grant (BR-023, BR-027), so a self-declared trainer
+  can read nothing the client has not shared; the frozen roster [B:722] is an evaluation input and moves to the
+  measurement domain (`measurement_pilot_roster`), where it never gates access. The Verification line "a non-roster
+  account cannot be given the trainer capability" is replaced by "a trainer reads nothing without an accepted
+  relationship and a shared category" (TV-026).
+- **Deletion (R-16).** FLOW 03 did not specify account deletion; it stays OPEN-314. The mechanism (cascade from the auth
+  user; pilot events per the OPEN-314 decision) is in `data-model.md` §6.5; no self-service deletion is exposed.
+- Source: `docs/flow-04/reconciliation.md` R-01, R-02, R-16. Status and confidence unchanged.
+
+## Revision 2026-12-09 (FLOW 09, corrections-A)
+
+- The Decision and Verification bodies now state R-02 (no trainer capability) so the ADR no longer contradicts its own
+  revision (FLOW 09 RV5-005, RV2-018). `domains.md` no longer lists `TrainerCapability`. Status and confidence
+  unchanged.
+- Account deletion is written as SQL (`private.delete_account`, `data-model.md` §4.1, D-434) and verified on a local
+  PostgreSQL 16 (`sql-checks.sql` C7); when it is offered stays OPEN-314.

@@ -1,0 +1,269 @@
+# FLOW 04 — Domain boundaries (first pass)
+
+- Stage: RUN FLOW 04, first pass, 2026-12-08: technology decisions (`adr/`) and domain boundaries (this file). The data
+  model, schemas and contracts are the second pass, after FLOW 03; nothing here is a schema or API contract.
+- Inputs: `docs/flow-02/features.json` (89 features, `domain` and `dependsOn` fields), `docs/flow-01/knowledge-audit.md`,
+  `docs/flow-01/engineering-reference.md` (ER), baseline `docs/baseline/Ritm-baseline.md` (sha256 `296dccef…bc0c7`),
+  Furniture Builder at `007b68ac` (read-only).
+- Citation form: `[B:n]` baseline line; `FB path:line` Furniture Builder; `ADR-0NN` files in `docs/flow-04/adr/`.
+- Reviewer: an in-context analytical pass, not an independent agent.
+- **Revision 2026-12-09 (FLOW 09, corrections-A):** the trainer capability is gone from identity (D-414, RV2-018); the
+  event wording follows R-11 (RV2-005); F-090 (coaching) is the trainer read path and the composition claim is restated
+  (RV2-016); cross-domain UI follows one rule written into ADR-022 (RV2-017); reconciliation proposals P-03 and P-04 are applied; the V1 TypeScript edges are narrower than
+  the domain edges and `CATEGORIES` moves to `src/shared` (RV2-021); the UI kit is outside the kernel and EN-4 allows only
+  the kernel files (RV2-022); derived values have one source, the SQL views (RV2-026); the validation was re-run after
+  the FLOW 09 `features.json` changes (RV2-001).
+
+## Method
+
+1. Start from the `domain` field of every feature in `features.json`.
+2. Compute every cross-domain feature dependency (`dependsOn` where the two features have different domains), by a
+   script run in this session.
+3. Merge or reassign only where the feature-level graph would create a domain-level cycle or where the APF's domain list
+   names a different home. Each reassignment is listed below.
+4. Add edges that the authorization rule needs even when no feature `dependsOn` shows them (journal tables are guarded by
+   the consent predicate, ADR-009).
+5. Check that the resulting domain graph is acyclic (script, see _Validation_).
+
+### Reassignments from `features.json`
+
+| Feature | JSON domain | Assigned domain | Reason |
+| --- | --- | --- | --- |
+| F-063 Per-activity detail visibility | consent | transfer | F-063 depends on F-061 (import) while F-061 depends on F-021 (consent), so keeping F-063 in consent makes consent → transfer → consent a cycle. F-063 hides fields of imported activities, so it belongs with them and calls the consent check like any other journal data. |
+| F-060 Export a personal workout history CSV | strength | transfer | The domain list for this stage names import/export as one domain; export and import share file formats, column mapping and the "downloaded copies leave access control" concern [B:438]. |
+| F-004 Journal persistence and save confirmation | platform | identity and platform (`src/platform`) | Unchanged domain; recorded because its mechanism (operation ids, revisions, draft store) is technical and used by every journal domain (ADR-010). |
+
+These are FLOW 04 decisions (confidence 85%, reversible). `features.json` is not edited by this stage. FLOW 09 integrated
+the F-060 and F-063 reassignments into `features.json` (domain `import`, which this file calls transfer).
+
+## Domain table
+
+"V1-eligible" = foundational, v1-standalone or v1-prereq in `features.json`. Allowed dependencies point inward (toward
+identity and platform). Every domain may also use `src/shared` and `src/platform`, which are not domains.
+
+| Domain | Purpose | Owned features (V1-eligible in bold) | Entities (names only) | Invariants | Allowed dependencies | Forbidden imports |
+| --- | --- | --- | --- | --- | --- | --- |
+| identity (with `src/platform`) | Who the actor is; the session; technical persistence helpers (operation ids, revisions, device draft store, backend client, i18n, config) | **F-001**, **F-004**, F-009 | Account, Session, OperationReceipt, Revision, PendingCommand, NotificationPreference, DeviceAuthorizationObservation | One account type per person; "trainer" is a position in an accepted relationship, not a capability or role (D-318, D-414; FLOW 09 RV2-018). Identity references no other domain (D-430). A client can start alone [B:3]. A retry with the same operation id returns the first result; a changed payload with the same id is a conflict [B:400-402]. A stale revision cannot silently replace a newer one [B:408]. A stored notification opt-in is not proof of eligibility; journals stay usable without notifications [B:710]. | none | measurement, consent, food, strength, coaching, transfer, discovery, commerce (identity is the bottom); `src/platform` imports no domain |
+| measurement | Pilot evidence: append-only events with ids and metadata, the frozen roster, kickoff date and pilot zone | **F-013** | PilotEvent, PilotRoster, PilotSettings | No note text or workout values in events [B:724]. Publication events carry the server time of first successful publication, the initiating actor and the sharing state at publication [B:722-724], [B:730]. Roster, pairings, kickoff date and pilot time zone are frozen before the pilot [B:722]. A missing event makes a trainer indeterminate, never "inactive" [B:724]. An event is written in the transaction of the command it describes; the command's rows and receipt commit together, and the event commits with them unless its own insert fails, which never rolls the command back (BR-044, R-11); gaps are counted by `measurement_event_gaps` (ADR-016, FLOW 09 RV2-005). | identity | consent, food, strength, coaching, transfer, discovery, commerce (and measurement has no `ui` folder) |
+| consent | Pair relationships, invitations, per-category grants and the authorization predicate used by every journal read and write | **F-002**, **F-003**, **F-020**, **F-021**, **F-067**, F-064, F-065 | Invitation, Relationship, CategoryGrantVersion, EffectiveScope (sharing windows only if OPEN-304 adopts them, [B:854]) | Deny when permission is missing; check actor, action and resource on every protected request [B:36]. Pending invitation or a trainer connected to another client: both categories and note publication denied [B:42]. Nutrition and workouts are independently shareable [B:472], private until the client chooses [B:29], [B:874]. After a confirmed revocation the next read and note attempt are denied, including from a view opened earlier [B:45]. Denied responses omit content; a denied write leaves no note [B:38]. A client can revoke after a note was sent [B:32]. Aggregates use only currently authorized inputs [B:77]. An expired invitation can be reissued [B:472]. | identity, measurement | food, strength, coaching, transfer, discovery, commerce (journal categories are consent-owned constants, so consent never needs a journal domain) |
+| food | The client's food journal: label values, portions, daily totals by journal date | **F-006**, **F-014**, **F-017**, **F-032**, **F-033**; conditional F-012, F-028, F-030, F-031, F-034, F-036, F-037, F-038, F-039, F-040, F-042, F-044; blocked F-005, F-015, F-027, F-029, F-035, F-041, F-043; deferred F-016 | FoodEntry, LabelValues, Portion, EnergyOnlyEntry, JournalDay (derived); later PersonalFood, CatalogProduct, Recipe, DayReview, MealPhoto | Portion energy = energy per 100 g × grams / 100 (60 kcal/100 g × 150 g = 90 kcal) [B:83]. An unknown or illegible calculation basis requires correction, never a guess [B:81]. The daily total uses the client-confirmed journal date; the save timestamp is kept separately; a date correction moves the contribution once [B:643-645]. Nutrition stays private unless the nutrition category is granted [B:44], [B:579]. Trainer reads pass the consent predicate (ADR-009). | consent, measurement, identity | strength, coaching, transfer, discovery, commerce |
+| strength | The client's workout journal: exercises, sessions, sets, drafts and set-level helpers | **F-007**, **F-008**, **F-018**, **F-019**, **F-045**, **F-048**, **F-051**, **F-056**; conditional F-010, F-046, F-047, F-049, F-050, F-052, F-054, F-055, F-057, F-058, F-059 | Exercise, WorkoutSession, PerformedSet, Load (value object: amount and unit), WorkoutDraft, EquipmentInventory, ExerciseReminder, RestTimerSetting; later Routine | Track session, exercise, set, unit and date; correcting a set updates that session; a new day keeps the previous result [B:252]. A draft returns on the same device with sets in order, original units and no duplicates, stays out of completed history until finished, and a discarded draft stays gone [B:390]. One completed session per operation id [B:402]. The client controls recorded performance; trainers do not edit it [B:30]. Workout reads by a trainer pass the consent predicate [B:43-45]. | consent, measurement, identity | food, coaching, transfer, discovery, commerce |
+| coaching | What a trainer adds to a client's journal: session notes, client comments on sessions, preparation notes; later plans and assignments | **F-022**, **F-068**, **F-069**, **F-090**; conditional F-011, F-024, F-025, F-066, F-070, F-071, F-072, F-073, F-074, F-075 | SessionNote, SessionComment, PreparationNote, ClientJournalView (F-090, read-only composition); later Plan, Assignment, CheckIn | The trainer reads a client's journal only through consent-checked reads of the owning domains; no count, total or average over a client's entries is shown to a trainer (BR-025, BR-048). A note is published only for an accepted pair with workout sharing valid at publication, on a qualifying shared session [B:43-45], [B:722]. The client sees the author and context of a note [B:472]. A preparation note is trainer-only and distinct from session notes and personal reminders [B:486], [B:264]. A denied note write leaves nothing [B:38]. | strength, food, consent, measurement, identity | transfer, discovery, commerce |
+| transfer (import and export) | Moving a client's own records in and out: Sheets CSV import, workout CSV export; later cardio import | **F-023**, **F-060**; conditional F-053, F-061, F-062, F-063 | ImportBatch, ImportRowDecision, ColumnMapping, WorkoutExportFile; later ImportedActivity, SourcePreference | Import needs column mapping, preview and duplicate protection [B:252]. Delimiter, date format and decimal notation are confirmed separately; ambiguous rows stay out of history and last-set references until confirmed [B:354]. Export is scoped to the signed-in client's own strength records and excludes trainer notes and other categories; scope is explained before download [B:438]. Imported cardio stays outside the strength-session denominator [B:442]. | strength, consent, measurement, identity | food, coaching, discovery, commerce |
+| discovery (deferred) | Public trainer profiles, search, inquiries, booking; the Stories experiment | conditional F-026; deferred F-076, F-077, F-078, F-079, F-080 | not modelled in this pass | The public link exposes only published information; client journals stay private [B:474]. Excluded Stories fields disappear from image and link; no journal values in the URL [B:581]. | food, measurement, identity | consent, strength, coaching, transfer, commerce |
+| commerce (deferred) | Payments, entitlements, offers | deferred F-081 to F-089 | not modelled in this pass | Confirmed payment grants one licence even with repeated notifications [B:557]. Two competing requests for the last slot give one reservation [B:555]. | discovery, identity | measurement, consent, food, strength, coaching, transfer |
+
+Feature count by assigned domain: identity 3, measurement 1, consent 7, food 25, strength 19, coaching 14, transfer 6,
+discovery 6, commerce 9; total 90 (script, re-run 2026-12-09 after F-090 was added in FLOW 09).
+
+### Notes on the edges
+
+- **food → consent, strength → consent** are not in any feature's `dependsOn`, but every trainer read of a journal
+  category passes the consent predicate (ADR-009, [B:43-45]). In code the dependency is limited to consent's public
+  contract (category constants, the denial error kind); the check itself runs in the database.
+- **coaching → food** exists only through conditional F-025 Weekly check-in (→ F-017). It is allowed so that a trainer
+  view can compose the client's food day view; it does not let coaching read food tables directly.
+- **Every journal domain → measurement**: commands record pilot events in their own transaction, in a subtransaction
+  that cannot roll the command back (ADR-016, R-11), for example invitation acceptance [B:627-633], session finished
+  [B:671-675], note published [B:722-724]. This is a SQL-level edge; no V1 TypeScript import needs it (see below).
+- **discovery → food** comes from conditional F-026 Stories (→ F-017) [B:581].
+- No domain depends on transfer, coaching, discovery or commerce, so optional features in those domains can be left out
+  of a build without breaking others (ADR-015). Leaving out F-090 removes the trainer's read screens on purpose: the
+  server rules of F-003 and F-021 still hold and nothing else breaks; F-022 cannot be selected without F-090
+  (`features.json`). Strength and food export their read views (`SessionView`, `ClientFoodDayView`); coaching composes
+  them on its F-090 routes through their `index.ts`, and the client's own session screen composes the coaching panels in
+  `src/app` (FLOW 09 RV2-016).
+
+### V1 TypeScript edges (FLOW 09 RV2-021)
+
+The table above lists domain edges, which the SQL schema also follows (EN-8). The TypeScript matrix used by EN-1 and
+EN-2 is narrower: only imports that a V1 contract needs are allowed, so an accidental import fails.
+
+| From | May import (V1) | Needed by |
+| --- | --- | --- |
+| identity, measurement, consent, food, strength | no other domain | — (`CATEGORIES` lives in `src/shared/categories.ts`; `PilotEventType` is used only by SQL tests, so measurement has no `src` folder in V1) |
+| coaching | strength, food, consent | F-090 (`SessionView`, `ClientFoodDayView`, `listSessions`, `getClientFoodDay`, `getConnection`), F-022 |
+| transfer | strength | `Exercise`, `normalizeExerciseName`, `searchExercises`, `createExercise` (F-023) |
+| `src/app` | every domain's `index.ts` | routes and composition (ADR-015) |
+
+A domain edge that is not a V1 TypeScript edge is added to the matrix by the change that first needs it, with EN-7
+checking that it is also a domain edge.
+
+### Derived values (FLOW 09 RV2-026)
+
+Day totals (`food_day_totals`, D-409) and "Workout changed after this note" (`workout_changed_after_note` in
+`coaching_session_notes_view`, BR-029) come from the SQL views only. Device code formats them (`formatDayTotals`) and
+never recomputes them; a device preview before Save, if any, is labelled as a preview.
+
+## Domain dependency graph
+
+An arrow `A --> B` means "A may import B's public index". Dashed nodes are deferred domains (no folder is created until
+selected). The graph is acyclic and has exactly the edges of the _Allowed dependencies_ column.
+
+```mermaid
+flowchart TD
+  identity["identity + platform"]
+  measurement["measurement"]
+  consent["consent"]
+  food["food"]
+  strength["strength"]
+  coaching["coaching"]
+  transfer["transfer (import/export)"]
+  discovery["discovery (deferred)"]
+  commerce["commerce (deferred)"]
+  measurement --> identity
+  consent --> identity
+  consent --> measurement
+  food --> consent
+  food --> measurement
+  food --> identity
+  strength --> consent
+  strength --> measurement
+  strength --> identity
+  coaching --> strength
+  coaching --> food
+  coaching --> consent
+  coaching --> measurement
+  coaching --> identity
+  transfer --> strength
+  transfer --> consent
+  transfer --> measurement
+  transfer --> identity
+  discovery --> food
+  discovery --> measurement
+  discovery --> identity
+  commerce --> discovery
+  commerce --> identity
+  classDef deferred stroke-dasharray: 5 5
+  class discovery,commerce deferred
+```
+
+Topological order (bottom first): identity, measurement, consent, food, strength, coaching, transfer, discovery,
+commerce.
+
+## System context
+
+```mermaid
+flowchart LR
+  client(["Client (phone browser or installed web app)"])
+  trainer(["Trainer (phone or desktop browser)"])
+  app["Ritm web app (static files, ADR-002, ADR-018)"]
+  backend["Managed backend: Postgres with RLS, auth, SQL functions (ADR-005, ADR-009)"]
+  email["Transactional email sender (ADR-008)"]
+  client --> app
+  trainer --> app
+  app -->|"HTTPS, public key only"| backend
+  backend -->|"sign-in codes"| email
+  email --> client
+  email --> trainer
+```
+
+No other runtime origin is contacted: no analytics, CDN, remote fonts or error reporter (ADR-016, ADR-021).
+
+## Proposed repository tree
+
+Derived from Furniture Builder's layout (`src/core` pure model, `src/ui`, `src/persist`, `src/online`, top-level
+`tests/`, `supabase/`, `scripts/`, `.github/workflows/`; FB `CLAUDE.md` "Repository layout"; ER §P) and adapted to
+vertical domains (ADR-022). Only folders with a justifying feature or decision are listed; a domain gets a `ui/` or
+`model/` folder only if a selected feature needs it. Deferred domains get no folder.
+
+```text
+RitM/
+├── src/
+│   ├── main.tsx                      app entry (ADR-003)
+│   ├── app/                          shell, routes, providers, composition of domain screens (ADR-001, ADR-011)
+│   │   └── features.ts               enabled feature ids for this build (ADR-015)
+│   ├── platform/                     technical services, no business rules
+│   │   ├── backend/                  the only importer of the backend SDK; session refresh (ADR-005, ADR-007, ADR-022)
+│   │   ├── commands/                 operation ids, revision preconditions, uncertain-outcome handling (F-004, ADR-010)
+│   │   ├── device-store/             IndexedDB access for drafts and pending commands (F-019, ADR-010, D-427)
+│   │   ├── i18n/                     t(), typed Romanian key table, Intl formatting (ADR-014)
+│   │   └── config.ts                 public build settings (ADR-015)
+│   ├── shared/                       small kernel, no UI: result, errors, ids, time, decimal, categories (ADR-012, ADR-013)
+│   ├── ui-kit/                       shared presentational components (FLOW 05); may import src/shared, never a domain
+│   └── domains/
+│       ├── identity/                 F-001
+│       │   ├── data/                 account and profile queries (ADR-007)
+│       │   ├── ui/                   sign-in by code, account screen
+│       │   └── index.ts
+│       │                             (no measurement/ folder in V1: F-013 is server-side SQL only, ADR-016, RV2-021)
+│       ├── consent/                  F-002, F-003, F-020, F-021, F-067
+│       │   ├── model/                access states, invitation states [B:42-45]
+│       │   ├── data/
+│       │   ├── ui/                   invitation, accept with category choice, sharing and revoke
+│       │   └── index.ts
+│       ├── food/                     F-006, F-014, F-017, F-032, F-033
+│       │   ├── model/                portion energy, label basis, journal-day totals [B:83], [B:645]
+│       │   ├── data/
+│       │   ├── ui/                   label entry, day view, client day view for trainers
+│       │   └── index.ts
+│       ├── strength/                 F-007, F-008, F-018, F-019, F-045, F-048, F-051, F-056
+│       │   ├── model/                sets, loads and units, plates per side [B:330], draft rules [B:390]
+│       │   ├── data/
+│       │   ├── ui/                   set logging, draft recovery, calendar, rest timer
+│       │   └── index.ts
+│       ├── coaching/                 F-022, F-068, F-069, F-090
+│       │   ├── model/                comparison with the previous readable session (F-090, C-CH-12)
+│       │   ├── data/
+│       │   ├── ui/                   client list and journal reads (F-090), session note, comments, preparation note
+│       │   └── index.ts
+│       └── transfer/                 F-023, F-060
+│           ├── model/                CSV parsing, date and decimal interpretation [B:354]
+│           ├── data/
+│           ├── ui/                   import preview and confirmation, export
+│           └── index.ts
+├── supabase/                         ADR-005, ADR-006, ADR-009
+│   ├── config.toml
+│   ├── migrations/                   forward-only SQL, one series, file names prefixed by owning domain (ADR-019)
+│   └── tests/                        policy and function tests per domain, plus rls_everywhere (ADR-017)
+├── tests/                            Vitest, mirroring FB's top-level tests/ (ER §K)
+│   ├── architecture/                 boundaries, network and cycle tests (ADR-022, Enforcement below)
+│   ├── find-it/                      jsdom UI acceptance by role and visible text (ADR-017)
+│   └── <domain>/                     unit and property tests per domain, only for domains that exist
+├── e2e/                              Playwright smoke journeys on the production build (ADR-017)
+├── scripts/                          check-docs.mjs, check-features.mjs (existing)
+├── docs/                             apf/, baseline/, flow-NN/ (existing)
+└── .github/workflows/                ci.yml with a single verify job; deploy.yml; db-migrate.yml with an approval gate (ADR-019)
+```
+
+Not created now: `src/domains/discovery`, `src/domains/commerce` (deferred), `packages/` (no second consumer, ADR-004),
+a global store (ADR-011), any `utils/` folder ([APF:16]).
+
+## Enforcement
+
+The dependency rules are checked by machines, never only by review. Each check runs in CI under the single `verify`
+aggregate job (ER §C; ADR-019).
+
+| ID | Check | Mechanism | Fails when | Basis |
+| --- | --- | --- | --- | --- |
+| EN-1 | Domain matrix | ESLint `no-restricted-imports` with per-folder pattern blocks, one block per domain, listing every domain outside its _V1 TypeScript edges_ row | A file in domain A imports domain B outside A's allowed list | FB `eslint.config.js:6-8`, `:47` (the `restrict(patterns)` helper) |
+| EN-2 | Same matrix, on the source | `tests/architecture/boundaries.test.ts` extracts every static, side-effect and dynamic import specifier (FB `tests/core-boundary.test.ts` technique: regex over source text, resolved without extension) and checks it against a matrix constant | Same as EN-1, even if the ESLint config is edited | FB `tests/core-boundary.test.ts:7-9`: re-checks the rules "so CI fails even if eslint.config.js … changes" |
+| EN-3 | Public index only | Same test: a cross-domain specifier must resolve to `src/domains/<d>/index.ts` | Deep import such as `domains/food/model/portion` from another domain | FB ADR-279 "reached by its name and exports, never by its files" (`tests/core-boundary.test.ts`, `DEEP` rule) |
+| EN-4 | Pure model | Same test: files under `*/model/` may import only the kernel files `src/shared/{result,errors,ids,time,decimal,categories}` and other domains' `index.ts` type exports; no `react`, `src/ui-kit`, backend SDK or IndexedDB (FLOW 09 RV2-022) | A framework, UI-kit or I/O import in model code | FB `CORE_PACKAGE` rule in `tests/core-boundary.test.ts` |
+| EN-5 | One network door | `tests/architecture/network.test.ts`: `fetch`, `XMLHttpRequest`, `WebSocket`, `sendBeacon`, `EventSource` and the backend SDK appear only under `src/platform/backend` | Any request or SDK import elsewhere | FB `tests/network-boundary.test.ts` (ADR-126, ADR-233) |
+| EN-6 | Acyclic graph | Same boundaries test builds the actual module graph and runs a cycle search; it also checks the matrix constant itself is acyclic | Any import cycle between files or domains | [APF:16] "circular imports" |
+| EN-7 | Docs and code agree | The boundaries test parses the _Domain table_ "Allowed dependencies" column and the _V1 TypeScript edges_ table of this file, compares the latter with the matrix constant and checks that every TypeScript edge is a domain edge | The tables and the code differ | ADR-022 risk "matrix drifting" |
+| EN-8 | Server boundary | `supabase/tests/rls_everywhere`: every table in exposed schemas has row-level security enabled, client roles hold no direct write grants, and every foreign key between tables of different owning domains follows an allowed edge (owning domain from the table name prefix) | A table without RLS, a client write grant, or a backward cross-domain reference | ADR-006, ADR-009; FB G-544 incident (`supabase/migrations/20261127000000_records_writes_via_functions.sql:1-3`) |
+
+EN-1 to EN-7 run in the Vitest `unit` project; EN-8 runs with the SQL tests against a local backend (ADR-017). Each
+check is proven in FLOW 11 by a throwaway commit that breaks it and fails CI, then reverted.
+
+## Validation
+
+Checked by a script run in this session over this file and `features.json`:
+
+- Every one of the 90 feature ids appears exactly once in the _Owned features_ column.
+- The Mermaid edges equal the _Allowed dependencies_ column (23 edges) and contain no cycle.
+- Every cross-domain `dependsOn` pair in `features.json`, after the reassignments, is an allowed edge. Re-run 2026-12-09
+  (FLOW 09 RV2-001) after F-004 → F-003 was removed, F-003 was added to F-006, F-008 and F-020, F-090 was added and
+  F-060/F-063 were moved to transfer: 58 cross-domain pairs, 0 outside the allowed edges (domains `platform` and
+  `import` in `features.json` read as identity and transfer).
+
+## Open items for the second pass (after FLOW 03)
+
+- Entities become a logical data model with ids, relations, ownership and migrations; commands and queries become
+  contracts with error kinds (ADR-006, ADR-012).
+- Sharing windows [B:854], journal-date prompt [B:843], correction history after review [B:824] and multiple editors
+  [B:830] are behaviour decisions from FLOW 03 that change entities, not boundaries.
+- Exercise library source (KA-063): closed for V1 by D-309 (each client's own exercise names; FLOW 04 P-04, integrated
+  in FLOW 09). Plan authoring (KA-064) changes coaching entities when F-011 is selected.

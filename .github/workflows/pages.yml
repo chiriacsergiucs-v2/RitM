@@ -1,0 +1,33 @@
+name: Dashboard on Pages
+# Publishes the FLOW 08 dashboard (self-contained HTML) at the repository's GitHub Pages URL.
+on:
+  push:
+    branches: [main]
+    paths: [docs/flow-08/dashboard.html, .github/workflows/pages.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/build-dashboard.mjs --check
+      - run: mkdir -p site && cp docs/flow-08/dashboard.html site/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
