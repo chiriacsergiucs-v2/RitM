@@ -28,7 +28,7 @@ const FAMILIES = {
   WP: /WP-\d{3}/g,
 };
 const defined = {};
-const defRe = (re) => new RegExp(`(?:^\\|\\s*\\**|^\\s*[-*]\\s+\\**|^#+\\s+.*?)(${re.source})`, 'gm');
+const defRe = (re) => new RegExp(`(?:^\\|\\s*\\**|^\\s*[-*]\\s+\\**|\\*\\*(?=[A-Z]+-[A-Z0-9-]+ [A-Z][a-zA-Z]+\\*\\*)|^(?=[A-Z]+-[A-Z0-9-]+ is not assigned)|^#+\\s+.*?)(${re.source})`, 'gm');
 for (const [fam, re] of Object.entries(FAMILIES)) {
   defined[fam] = new Set();
   for (const t of Object.values(text)) for (const m of t.matchAll(defRe(re))) defined[fam].add(m[1]);
