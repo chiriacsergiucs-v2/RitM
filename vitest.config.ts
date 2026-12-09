@@ -25,7 +25,8 @@ export default defineConfig({
         test: {
           name: 'ui',
           environment: 'jsdom',
-          include: ['tests/ui/**/*.test.{ts,tsx}', 'tests/find-it/**/*.test.{ts,tsx}'],
+          // tests/security: the jsdom security tests are .tsx (T-182, T-188); its .ts tests run in `unit`.
+          include: ['tests/ui/**/*.test.{ts,tsx}', 'tests/find-it/**/*.test.{ts,tsx}', 'tests/security/**/*.test.tsx'],
           setupFiles: ['tests/ui/setup.ts'],
         },
       },

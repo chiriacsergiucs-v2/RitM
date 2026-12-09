@@ -4,6 +4,7 @@
 import { roCoaching } from './ro-coaching.ts';
 import { roFood } from './ro-food.ts';
 import { roJournal } from './ro-journal.ts';
+import { roSecurity } from './ro-security.ts';
 import { roStrength } from './ro-strength.ts';
 import { roTransfer } from './ro-transfer.ts';
 
@@ -71,4 +72,12 @@ const roBase = {
   'update.reload': 'Reîncarcă',
 } as const satisfies Record<string, string>;
 
-export const ro = { ...roBase, ...roFood, ...roStrength, ...roCoaching, ...roJournal, ...roTransfer } as const;
+export const ro = {
+  ...roBase,
+  ...roFood,
+  ...roStrength,
+  ...roCoaching,
+  ...roJournal,
+  ...roTransfer,
+  ...roSecurity,
+} as const;
