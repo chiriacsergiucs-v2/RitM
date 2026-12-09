@@ -19,8 +19,8 @@ when it is stale. The JSON twin is `docs/flow-10/scope-manifest.json`.
 | features | `docs/flow-02/features.json` | `8638178acd51751d` |
 | specs | `docs/flow-03/functional-specs.md` | `da319611f771917d` |
 | decisions | `docs/flow-03/decisions.md` | `df4f3284e0a02de0` |
-| tests | `docs/flow-06/test-matrix.md` | `8320236509cd383f` |
-| workPackages | `docs/flow-07/work-packages.json` | `8dad32a904f4e39c` |
+| tests | `docs/flow-06/test-matrix.md` | `9b223eca83f31b79` |
+| workPackages | `docs/flow-07/work-packages.json` | `4438b01be1f3b12e` |
 
 A change to any frozen source after this point goes through impact analysis
 (`docs/flow-07/change-management.md` §7, baseline change after the scope freeze) and a new selection run.
@@ -109,5 +109,5 @@ WP-001 → WP-002 → WP-003 → WP-004 → WP-005 → WP-011 → WP-013 → WP-
 ## Acceptance baseline
 
 137 acceptance criteria across 27 features (per-feature list in the
-JSON) and 245 tests (T-001…T-245), frozen with the sources above.
+JSON) and 244 tests (T-001…T-245), frozen with the sources above.
 A release is accepted when every listed AC holds and every listed test passes on the release commit.

@@ -85,3 +85,26 @@ evidence; FLOW 09 integrates it only if it survives review.
 | P-04 | Close the `domains.md` second-pass open item on the exercise library source (KA-063) for V1 with D-309. | R-09. | — | — |
 | P-05 | Amend F-013 A1: "a preview or bot request is not observable by the static host; no event is recorded; `invitation_opened` requires a signed-in preview". | R-12. | F-013 matches what can be built. | F-013 A1 stays unbuildable without a server-side link endpoint (a new component, against ADR-002 and ADR-018). |
 | P-06 | Keep **F-063** (per-activity detail visibility) in **transfer**, not consent (`features.json` `domain: consent`). | `domains.md`: F-063 depends on F-061 (import, transfer) and F-061 depends on F-021 (consent); keeping F-063 in consent makes consent → transfer → consent a cycle. F-063 is conditional, so no contract or table exists for it in this pass. | `features.json` F-063 `domain` = transfer. | The domain graph gains a cycle; EN-6 fails as soon as F-063 is built. |
+
+## 5. WP-004 reconciliation list: status (FLOW 11, 2026-12-09)
+
+WP-004 supplies the list; FLOW 09 or a later revision edits the authoritative files. Each status below was checked in
+this session by reading the named file or running the named command; "closed" means the authoritative file already
+holds the correction.
+
+| Item | Status | Evidence |
+| --- | --- | --- |
+| FLOW 05 → `contracts.md` name drifts (C-FO-04 `undoDeleteFoodEntry`, C-ST-09 `reviseWorkoutSession`, C-ST-11 `getResumePrefill`, C-CO-04 `previewInvitation`, C-CO-07 `listMyConnections`, C-TR-07 `exportWorkouts`) | Closed by FLOW 09 part B (RV3-010, RV2-027, RV2-028) | Every backticked call `name(` in `flow-05/screens.md`, `components.md`, `navigation.md` and `ui-tests.md` that is not a hook or test helper is a contract name in `contracts.md` (85 names; script over the four files, 0 unknown); hooks are `use` + the contract name; each of the six names occurs in `contracts.md` and `screens.md` |
+| P-01 F-060 in transfer | Partly closed: `features.json` F-060 has domain `import`, the FLOW 02 name of transfer (alias used by `tests/resolver.test.mjs`); **open:** BR-037's domain owner in `flow-03/business-rules.md` is still `strength`, while its contract C-TR-07 is in transfer | `business-rules.md` BR-037 row, Domain owner column; gap G-008 |
+| P-02 rule owners renamed to FLOW 04 domains | Closed | `business-rules.md` header names the FLOW 04 domains; the Domain owner column holds only coaching, consent, food, identity, measurement, strength, transfer (no `import`, no `platform`) |
+| P-03 no `TrainerCapability` or `SharingWindow` in `domains.md` | Closed (FLOW 09 RV5-005) | `grep -c` over `domains.md`: 0 |
+| P-04 exercise library source (KA-063) closed for V1 by D-309 | Closed | `domains.md` open items, KA-063 line |
+| P-05 F-013 A1 preview or bot request not observable | Closed | `functional-specs.md` F-013 Alternatives A1 |
+| P-06 F-063 in transfer | Closed | `features.json` F-063 domain `import` (transfer) |
+| D-610 into OPEN-301 (close as "keep D-302, no kJ↔kcal conversion") | **Open:** not integrated. OPEN-301 in `flow-03/decisions.md` still asks FLOW 06 to verify the factor; D-610 (`flow-06/stage-report.md`) recommends closing it. `decisions.md` is a frozen source of the scope manifest, so the edit goes through `change-management.md` §7 (an answered OPEN item: C2 or C3) | Gap G-007 |
+| Closure gap: every journal feature needs F-002, F-003 and F-013 (`architecture.md` §6) | Closed by FLOW 09 (RV1-005, RV5-002) | Resolver run over `features.json` in this session: the closure of every v1-standalone and v1-prereq feature contains F-001, F-002, F-003 and F-013 (0 misses); `tests/resolver.test.mjs` asserts F-001, F-003, F-013 |
+| D-318 vs ADR-007 | Closed before this list (D-414, RV5-005) | WP-004 objective, revision 2026-12-09 |
+| RISK-015 | Closed before this list (R-11, D-413, RV5-004) | Same |
+| CMP-132 vs AC-F003-04 | Closed before this list (no trainer set count, RV3-002) | `flow-09/corrections-B.md` RV3-002 |
+
+Count: 12 items; 10 closed, 2 open (BR-037 owner, D-610 into OPEN-301), each recorded in `docs/gaps.md`.

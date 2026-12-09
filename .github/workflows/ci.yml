@@ -1,0 +1,181 @@
+name: CI
+# Stages S0-S5 (docs/flow-06/test-matrix.md › CI stages; operating-model.md §5). `verify` is the single required check
+# (QG-01, D-608). Least privilege, SHA-pinned actions, no pull_request_target, no secrets (QG-08, QG-14).
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  # A newer run cancels older ones on a pull request; runs on main get one group per commit.
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  changes:
+    name: S0 changes (docs-only matcher)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.match.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: match
+        name: Classify the change (scripts/ci/docs-only-matcher.sh, T-218)
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then base="$PR_BASE"; else base="$PUSH_BEFORE"; fi
+          docs_only=false
+          if [ -n "$base" ] && ! [[ "$base" =~ ^0+$ ]] && changed=$(git diff --name-status -M "$base" HEAD); then
+            docs_only=$(printf '%s\n' "$changed" | bash scripts/ci/docs-only-matcher.sh)
+            printf '%s\n' "$changed"
+          else
+            echo "No usable base ($base): full run"
+          fi
+          echo "docs_only=$docs_only"
+          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+
+  static:
+    name: S0 static
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - name: Docs, features, refs, dashboard, integrated and scope checks
+        run: pnpm docs:check
+      - name: Id collisions against origin/main (WP-013)
+        run: pnpm check:ids
+      - name: Licence allowlist and telemetry denylist (T-179, T-180)
+        run: pnpm check:licences
+      - name: Dependency audit, high and critical (T-179)
+        run: pnpm audit
+      - name: Workflow lint (QG-14)
+        run: pnpm check:workflows
+      - name: Quarantine list (QG-20)
+        run: pnpm check:quarantine
+      - name: Docs-only matcher tests (T-218)
+        run: pnpm test:ci-matchers
+
+  unit:
+    name: S1 unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm test:unit --reporter=default --reporter=json --outputFile.json=reports/unit.json
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-report-unit
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 7
+
+  ui:
+    name: S2 ui
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm test:ui --reporter=default --reporter=json --outputFile.json=reports/ui.json
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-report-ui
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 7
+
+  sql:
+    name: S3 sql
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: SQL tests on a local backend in Docker (added by WP-024)
+        run: |
+          if [ -d supabase ]; then
+            echo "::error::supabase/ exists but S3 is still the WP-012 placeholder: wire the SQL tests here (WP-024)"
+            exit 1
+          fi
+          echo "::notice title=S3 sql::No SQL tests ran: supabase/ does not exist yet (WP-024 adds it and this stage)."
+
+  build:
+    name: S4 build
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm build
+
+  e2e:
+    name: S5 e2e
+    needs: [changes, build]
+    if: needs.changes.outputs.docs_only != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Browser smoke journeys on the production build (added by WP-022)
+        run: |
+          if [ -d e2e ]; then
+            echo "::error::e2e/ exists but S5 is still the WP-012 placeholder: wire the browser journeys here (WP-022)"
+            exit 1
+          fi
+          echo "::notice title=S5 e2e::No browser tests ran: e2e/ does not exist yet (WP-022 adds it and this stage)."
+
+  verify:
+    name: verify
+    needs: [changes, static, unit, ui, sql, build, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          pattern: test-report-*
+          path: reports/
+          merge-multiple: true
+      - name: Failure report (QG-27)
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: node scripts/ci/report-failures.mjs reports
+      - name: Aggregate (QG-01)
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: node scripts/ci/verify-needs.mjs

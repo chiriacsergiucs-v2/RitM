@@ -1,4 +1,4 @@
-// Scope resolver (FLOW 08). Pure: no I/O. Shared by the CLI, the tests and the generated dashboard.
+// Scope resolver (FLOW 08; moved from src/scope by WP-013, RV4-030). Pure: no I/O.
 // Given the feature register and a selection, returns the transitive dependency closure with the reason each
 // feature was included, the eligibility issues inside the closure, cycles, and a deterministic build order.
 
@@ -42,7 +42,8 @@ export function resolveScope(features, selected) {
       return;
     }
     state.set(id, 'active');
-    for (const dep of [...(byId.get(id).dependsOn ?? [])].filter((d) => reasons.has(d)).sort()) visit(dep, [...path, id]);
+    for (const dep of [...(byId.get(id).dependsOn ?? [])].filter((d) => reasons.has(d)).sort())
+      visit(dep, [...path, id]);
     state.set(id, 'done');
     order.push(id);
   };
@@ -50,7 +51,11 @@ export function resolveScope(features, selected) {
 
   const issues = closure
     .filter((id) => !ELIGIBLE.has(byId.get(id).classification))
-    .map((id) => ({ id, classification: byId.get(id).classification, reason: byId.get(id).classificationReason ?? '' }));
+    .map((id) => ({
+      id,
+      classification: byId.get(id).classification,
+      reason: byId.get(id).classificationReason ?? '',
+    }));
 
   return {
     selected: [...new Set(selected)].filter((id) => byId.has(id)).sort(),

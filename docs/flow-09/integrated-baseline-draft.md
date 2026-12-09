@@ -10870,6 +10870,9 @@ revoke all on public.measurement_event_gaps from anon, authenticated;
 | D-436 | No `private` function except `can_read` is executable by `public`, `anon` or `authenticated` | Rely on the schema not being exposed | FLOW 09 RV2-006 (verified: all were executable) | 92% | Yes |
 | D-437 | Raised SQLSTATEs are mapped by `platform/commands`: `22P02`, `22007`, `22008`, `23502`, `23514` → `invalid`; `23505` → `operation_conflict`; others → `invalid` with a payload-free log entry | Pass raw database errors to the UI | FLOW 09 RV2-009; ADR-012 | 85% | Yes |
 | D-438 | One migration file per feature group that grants its own functions; no re-run surface file; EN-9 checks the grants | Per-domain files plus a re-run `0099_api_surface.sql` | FLOW 09 RV2-012; ADR-015 R-13 | 85% | Yes |
+| D-439 | One-time sign-in code (OPEN-404, WP-003): the emailed code is valid for at most 10 minutes and accepted once; failed code entries on one account are capped at 100 per hour and at 100 consecutive, and requesting a new code does not reset the failure count. These are upper bounds: the provider setting may be stricter, never looser. Recorded in `supabase/config.toml` and verified by T-183 | Provider defaults left unrecorded; the 24-hour bound NIST SP 800-63B-4 §4.2.1.2 gives for recovery codes sent to an email address (a recovery process, not authentication) | OWASP ASVS 4.0.3 V2.7.2 (out-of-band codes expire after 10 minutes), V2.7.3 (usable once), V2.2.1 (no more than 100 failed attempts per hour on one account); NIST SP 800-63B-4 §3.1.3.2 (invalid unless completed within 10 minutes; accepted once; a new secret does not reset the failure count) and §3.2.2 (at most 100 consecutive failures per account). §3.1.3.1 forbids email for out-of-band authentication, so ADR-007's email code claims no 800-63B conformance; the standards' limits are used as upper bounds for the same guessing threat (TH-002) | 85% | Yes |
+| D-440 | Session lifetime (OPEN-404, WP-003): a signed-in session needs a new sign-in code at most 30 days after the last sign-in, whatever the activity (overall timeout); no inactivity timeout. Recorded in `supabase/config.toml` and verified by T-183 and T-002 | AAL2 timeouts (24 hours overall, 1 hour inactivity, NIST SP 800-63B-4 §2.2.3), which assume an authenticator stronger than a single emailed code; no overall timeout (provider default, unverified) | NIST SP 800-63B-4 §2.1.3 (AAL1: an overall timeout SHALL be set and SHOULD be no more than 30 days; an inactivity timeout is not required); OWASP ASVS 4.0.3 V3.3.2 (level 1: re-authentication within 30 days). The sign-in is one emailed code (ADR-007), so the AAL1 bound is the applicable upper bound; T-002 requires the session to survive relaunch until expiry. Whether the chosen provider can enforce an overall timeout is not verified (OD-1); T-183 checks it on staging | 82% | Yes |
+| D-441 | Typed invitation code (OPEN-402, WP-003; with D-410): 10 characters from Crockford's base32 alphabet (50 random bits from `gen_random_bytes`), normalized as C-CO-11 states; failed previews or acceptances by one signed-in account are capped at 100 per hour. A per-IP limit is not decided (OPEN-402 stays open for that part) | 6-digit numeric code (the minimum length, about 20 bits); a per-IP limit without a cited basis | NIST SP 800-63B-4 §3.1.2.1 sets the floor for a look-up secret at six decimal digits or equivalent, and §3.1.2.2 requires rate limiting below 112 bits; the 10-character length is FLOW 04's recommendation (OPEN-402 row below) and sits above that floor; the cap per account is OWASP ASVS 4.0.3 V2.2.1's per-account limit, applied to the account that submits codes, because previews and acceptances require sign-in (C-CO-04, C-CO-05; TH-030). §3.1.2.2 also requires salted password hashing for look-up secrets below 112 bits, which D-410's SHA-256 does not do: recorded as gap G-006 for a team decision | 82% | Yes |
 
 D-411 and D-422 were drafted and not adopted: the invitation code format became OPEN-402 and text upper bounds became
 OPEN-401. The numbers are not reused.
@@ -10880,6 +10883,20 @@ OPEN-401. The numbers are not reused.
 | OPEN-402 | Invitation code format and attempt limit | F-020 | 10-character Crockford base32 code; per-account and per-IP attempt limits from the FLOW 06 threat model | 70% | Release with real users |
 | OPEN-403 | Retention of operation receipts and of soft-deleted rows before purge | F-004, D-342 | Keep receipts for the pilot duration; tie soft-delete purge to OPEN-314 | 70% | Nothing for build |
 | OPEN-404 | Auth session lifetime and one-time code lifetime (provider settings) | F-001 | Use provider defaults in staging; FLOW 06 sets values with the threat model | 70% | Release with real users |
+
+Status after WP-003 (FLOW 11, 2026-12-09). A value is decided only where a primary standard, the baseline or an ADR gives
+a basis; the rest stays open with a bound labelled provisional, which a forward migration replaces (RV4-012):
+
+- OPEN-401: **open.** No standard or baseline line sets product text lengths. Provisional bounds (not a decision, FLOW
+  04's example above extended to every text column): 200 characters for names and labels (`display_name`, invitation
+  `label`, exercise `name`); 2,000 for notes, comments, reminders and preparation notes (`body` columns). Validators and
+  check constraints carry the word "provisional" next to the value.
+- OPEN-402: **partly decided** by D-441 (code format; cap per account). The per-IP limit stays open: no cited basis, and
+  the provider's per-IP controls are unverified (OD-1). Provisional: no per-IP limit beyond the provider's own.
+- OPEN-403: **open,** tied to OPEN-314 and OD-5 (LEG-07) for the upper bound. Provisional lower bound: no purge runs
+  before the pilot ends (four weeks, [B:609]), so a pending command retried at the next launch (D-317, D-427) still finds
+  its receipt; D-435 (receipt period never above the soft-delete period) stands.
+- OPEN-404: **closed** by D-439 (code lifetime and attempt limits) and D-440 (session lifetime).
 
 
 ## 14. Integrations
@@ -11655,6 +11672,29 @@ evidence; FLOW 09 integrates it only if it survives review.
 | P-05 | Amend F-013 A1: "a preview or bot request is not observable by the static host; no event is recorded; `invitation_opened` requires a signed-in preview". | R-12. | F-013 matches what can be built. | F-013 A1 stays unbuildable without a server-side link endpoint (a new component, against ADR-002 and ADR-018). |
 | P-06 | Keep **F-063** (per-activity detail visibility) in **transfer**, not consent (`features.json` `domain: consent`). | `domains.md`: F-063 depends on F-061 (import, transfer) and F-061 depends on F-021 (consent); keeping F-063 in consent makes consent → transfer → consent a cycle. F-063 is conditional, so no contract or table exists for it in this pass. | `features.json` F-063 `domain` = transfer. | The domain graph gains a cycle; EN-6 fails as soon as F-063 is built. |
 
+#### 5. WP-004 reconciliation list: status (FLOW 11, 2026-12-09)
+
+WP-004 supplies the list; FLOW 09 or a later revision edits the authoritative files. Each status below was checked in
+this session by reading the named file or running the named command; "closed" means the authoritative file already
+holds the correction.
+
+| Item | Status | Evidence |
+| --- | --- | --- |
+| FLOW 05 → `contracts.md` name drifts (C-FO-04 `undoDeleteFoodEntry`, C-ST-09 `reviseWorkoutSession`, C-ST-11 `getResumePrefill`, C-CO-04 `previewInvitation`, C-CO-07 `listMyConnections`, C-TR-07 `exportWorkouts`) | Closed by FLOW 09 part B (RV3-010, RV2-027, RV2-028) | Every backticked call `name(` in `flow-05/screens.md`, `components.md`, `navigation.md` and `ui-tests.md` that is not a hook or test helper is a contract name in `contracts.md` (85 names; script over the four files, 0 unknown); hooks are `use` + the contract name; each of the six names occurs in `contracts.md` and `screens.md` |
+| P-01 F-060 in transfer | Partly closed: `features.json` F-060 has domain `import`, the FLOW 02 name of transfer (alias used by `tests/resolver.test.mjs`); **open:** BR-037's domain owner in `flow-03/business-rules.md` is still `strength`, while its contract C-TR-07 is in transfer | `business-rules.md` BR-037 row, Domain owner column; gap G-008 |
+| P-02 rule owners renamed to FLOW 04 domains | Closed | `business-rules.md` header names the FLOW 04 domains; the Domain owner column holds only coaching, consent, food, identity, measurement, strength, transfer (no `import`, no `platform`) |
+| P-03 no `TrainerCapability` or `SharingWindow` in `domains.md` | Closed (FLOW 09 RV5-005) | `grep -c` over `domains.md`: 0 |
+| P-04 exercise library source (KA-063) closed for V1 by D-309 | Closed | `domains.md` open items, KA-063 line |
+| P-05 F-013 A1 preview or bot request not observable | Closed | `functional-specs.md` F-013 Alternatives A1 |
+| P-06 F-063 in transfer | Closed | `features.json` F-063 domain `import` (transfer) |
+| D-610 into OPEN-301 (close as "keep D-302, no kJ↔kcal conversion") | **Open:** not integrated. OPEN-301 in `flow-03/decisions.md` still asks FLOW 06 to verify the factor; D-610 (`flow-06/stage-report.md`) recommends closing it. `decisions.md` is a frozen source of the scope manifest, so the edit goes through `change-management.md` §7 (an answered OPEN item: C2 or C3) | Gap G-007 |
+| Closure gap: every journal feature needs F-002, F-003 and F-013 (`architecture.md` §6) | Closed by FLOW 09 (RV1-005, RV5-002) | Resolver run over `features.json` in this session: the closure of every v1-standalone and v1-prereq feature contains F-001, F-002, F-003 and F-013 (0 misses); `tests/resolver.test.mjs` asserts F-001, F-003, F-013 |
+| D-318 vs ADR-007 | Closed before this list (D-414, RV5-005) | WP-004 objective, revision 2026-12-09 |
+| RISK-015 | Closed before this list (R-11, D-413, RV5-004) | Same |
+| CMP-132 vs AC-F003-04 | Closed before this list (no trainer set count, RV3-002) | `flow-09/corrections-B.md` RV3-002 |
+
+Count: 12 items; 10 closed, 2 open (BR-037 owner, D-610 into OPEN-301), each recorded in `docs/gaps.md`.
+
 
 <!-- source: docs/flow-04/adr/ADR-000-index.md -->
 
@@ -12312,6 +12352,13 @@ ADR-005, ADR-008. Used by ADR-009, ADR-016.
   unchanged.
 - Account deletion is written as SQL (`private.delete_account`, `data-model.md` §4.1, D-434) and verified on a local
   PostgreSQL 16 (`sql-checks.sql` C7); when it is offered stays OPEN-314.
+
+#### Revision 2026-12-09 (FLOW 11, WP-003)
+
+- OPEN-404 is closed: code lifetime and attempt limits are D-439, session lifetime is D-440 (`data-model.md` §7), each
+  from a cited standard (OWASP ASVS 4.0.3, NIST SP 800-63B-4). NIST SP 800-63B-4 §3.1.3.1 forbids email for
+  out-of-band authentication, so this ADR's emailed code claims no 800-63B conformance; the values are upper bounds
+  for the same threat (TH-002). Status and confidence unchanged.
 
 
 <!-- source: docs/flow-04/adr/ADR-008-transactional-email.md -->
@@ -13484,8 +13531,9 @@ Repository `chiriacsergiucs-v2/RitM`. Until Gate E it holds documents and checks
 | `docs/flow-01/` … `docs/flow-09/` | One folder per APF stage, each with a `stage-report.md` |
 | `docs/flow-02/features.json` | The feature register (single source for features and scores) |
 | `docs/flow-07/work-packages.json` | The work packages (single source for packages) |
-| `src/scope/resolver.mjs` | The pure scope resolver used by the dashboard and FLOW 10 |
-| `scripts/` | Document checks, the dashboard builder and this integration builder |
+| `docs/backlog.md`, `docs/gaps.md`, `docs/gaps-archive.md` | The work ledger and the gap ledger with its archive (WP-014) |
+| `scripts/scope/resolver.mjs` | The pure scope resolver used by the dashboard and FLOW 10 (moved from `src/scope/`, RV4-030) |
+| `scripts/` | Document, id, coverage, work-package and ledger checks, the dashboard builder and this integration builder |
 | `tests/` | node:test tests of the resolver and the domain edges |
 | `goals/` | The goal file and its run reports |
 | `.github/workflows/docs-check.yml` | CI: every check above on pull requests and pushes to main |
@@ -14485,7 +14533,7 @@ authorization model change or a non-additive migration (D-710, about the 26 pack
 
 #### Contract
 
-`resolveScope(features, selected)` in `src/scope/resolver.mjs` is pure: no I/O and no global state.
+`resolveScope(features, selected)` in `scripts/scope/resolver.mjs` (moved from `src/scope/` by WP-013, RV4-030) is pure: no I/O and no global state.
 
 - **Input:** the feature register (`docs/flow-02/features.json`, the only source) and the IDs of the features the owner selected.
 - **Output:**
@@ -14533,6 +14581,7 @@ The earlier statement that F-013 is not a functional prerequisite was wrong.
 
 - Stage: RUN FLOW 07, run 2026-12-09. **Source of truth: `work-packages.json`** in this folder; this file is a rendering of it, generated by a script run in this session, with the same totals (`stage-report.md` › Validation evidence). Edit the JSON, then regenerate.
 - **Revision 2026-12-09 (FLOW 09).** Regenerated after the FLOW 09 part B corrections (`docs/flow-09/corrections-B.md`): splits of WP-050 (WP-058) and WP-060 (WP-063, WP-064) (RV4-017); new WP-029 (RV4-007), WP-059 for F-090 (RV1-001) with the four-state tests moved there (RV4-004), WP-065 (RV4-013) and WP-087 (RV4-002); owner actions OA-n as blockers (RV4-010, defined in `roadmap.md` §8); the secret, origin, log-marker and accessibility scans moved earlier (RV4-005, RV4-031); WP-080 re-based (RV4-009); evidence text by package kind (RV4-023).
+- **Revision 2026-12-09 (FLOW 11, WP-013).** Two mapping errors found by `scripts/check-coverage.mjs` and `scripts/check-work-packages.mjs` and corrected by hand in the JSON and here (change class C0-C2, `change-management.md` §7: no AC changes meaning): WP-026 no longer lists T-185, retired by FLOW 09 RV2-018 and replaced by T-224 (WP-070); the direct-blocker total is 14, since FLOW 10 resolved GAP-004 on WP-005 (register row). The GAP-004 row of the blocker table is kept as history.
 - A package is executable when its `dependsOn` packages are done and its `blockedBy` list is empty or resolved. `blockedBy` holds only owner decisions (OD-n, ADR-000), open items (OPEN-xxx), the owner's scope selection (GAP-004) and owner actions (OA-n, `roadmap.md` §8); packages that inherit a blocker through `dependsOn` are listed in the _Blockers_ table below.
 - Paths in _Expected modules_ are marked "(to be created)" when they do not exist yet and "(changed)" when an earlier package or the repository already has them. Sizes are relative (S, M, L), never hours or dates (`roadmap.md` › Estimation).
 - Eligibility is not approval (APF line 14). WP-005 (Gate E) marks the packages of features the owner does not select as not in scope; they stay in this file.
@@ -14544,8 +14593,8 @@ The earlier statement that F-013 is not a functional prerequisite was wrong.
 - Sizes: S 27, M 32, L 7
 - Eligible features covered: 27 of 27
 - Acceptance ids assigned: 137 FLOW 03 acceptance criteria (of 137) and 135 UI criteria (of 135 live; UIAC-SCR003-01 is retired)
-- Test assignments: 245 distinct tests (of 245 in `test-matrix.md`), each assigned to exactly one package
-- Dependency edges: 139; packages with a direct blocker: 15; parallelizable: 58
+- Test assignments: 244 distinct tests (the 244 active of 245 in `test-matrix.md`; T-185 is retired and assigned to none), each assigned to exactly one package
+- Dependency edges: 139; packages with a direct blocker: 14; parallelizable: 58
 
 #### Register
 
@@ -14624,7 +14673,7 @@ Direct blockers are in the register. The table lists, for every owner decision, 
 
 | Blocker | Blocks directly | Inherited by |
 | --- | --- | --- |
-| GAP-004 | WP-005 | WP-020, WP-021, WP-022, WP-023, WP-024, WP-025, WP-026, WP-027, WP-028, WP-029, WP-031, WP-032, WP-033, WP-034, WP-035, WP-036, WP-040, WP-041, WP-042, WP-043, WP-044, WP-045, WP-046, WP-047, WP-048, WP-050, WP-058, WP-059, WP-051, WP-052, WP-053, WP-055, WP-056, WP-057, WP-060, WP-061, WP-062, WP-063, WP-064, WP-065, WP-070, WP-071, WP-072, WP-073, WP-075, WP-077, WP-080, WP-081, WP-082, WP-083, WP-084, WP-085, WP-086, WP-087, WP-090, WP-092 |
+| GAP-004 (resolved 2026-12-09, FLOW 10) | WP-005 | WP-020, WP-021, WP-022, WP-023, WP-024, WP-025, WP-026, WP-027, WP-028, WP-029, WP-031, WP-032, WP-033, WP-034, WP-035, WP-036, WP-040, WP-041, WP-042, WP-043, WP-044, WP-045, WP-046, WP-047, WP-048, WP-050, WP-058, WP-059, WP-051, WP-052, WP-053, WP-055, WP-056, WP-057, WP-060, WP-061, WP-062, WP-063, WP-064, WP-065, WP-070, WP-071, WP-072, WP-073, WP-075, WP-077, WP-080, WP-081, WP-082, WP-083, WP-084, WP-085, WP-086, WP-087, WP-090, WP-092 |
 | OA-01 | WP-080, WP-090 | WP-081, WP-082, WP-084, WP-086, WP-087, WP-092 |
 | OA-02 | WP-080, WP-090 | WP-081, WP-082, WP-084, WP-086, WP-087, WP-092 |
 | OA-03 | WP-080, WP-090 | WP-081, WP-082, WP-084, WP-086, WP-087, WP-092 |
@@ -14960,7 +15009,7 @@ Acceptance criteria assigned to a package that is blocked: AC-F020-06 and AC-F06
 - **Boundaries:** identity domain and its screens; no trainer capability flag (D-414); provider default lifetimes until OPEN-404 is set (WP-077).
 - **Expected modules:** `src/domains/identity/data/` (to be created), `src/domains/identity/ui/` (to be created), `src/domains/identity/index.ts` (to be created), `tests/find-it/identity/scr-001.test.tsx` (to be created), `tests/find-it/identity/scr-002.test.tsx` (to be created)
 - **Contracts:** C-ID-01 requestSignInCode, C-ID-02 verifySignInCode, C-ID-03 restoreSession, C-ID-04 signOut, C-ID-05 getMyProfile, C-ID-06 updateDisplayName
-- **Tests:** T-001, T-002, T-005, T-184, T-185
+- **Tests:** T-001, T-002, T-005, T-184
 - **Acceptance:** AC-F001-01, AC-F001-02, UIAC-SCR001-01, UIAC-SCR001-02, UIAC-SCR001-03, UIAC-SCR001-04, UIAC-SCR002-01
 - **Evidence:** Pull request number; `verify` run id on the head sha (all jobs green); the job summary lists every listed T-### as passed; find-it files pass at 390 and 1280 px; backlog row with the evidence column filled.
 - **Risks:** —
@@ -15976,9 +16025,8 @@ as a behaviour change (QG-09). No person is named: roles are assigned in FLOW 07
 | Test vectors (TV) | 38 | 38 / 38 | none | none |
 
 Revision 2026-12-09 (FLOW 09), recounted by script over this file: 245 ids (T-001..T-245), of which T-185 is retired;
-244 active: ready 234, blocked 10 (T-088: OPEN-305; T-159: OPEN-312; T-160: OPEN-312; T-163: OPEN-305; T-183: OPEN-404
-values; T-189: OD-5 (LEG-06, LEG-08); T-190: OD-5 (LEG-11); T-206: OD-4; T-211: OD-2, OA-08; T-215: OD-2, OA-08). T-043
-is no longer blocked.
+244 active: ready 235, blocked 9 (T-088: OPEN-305; T-159: OPEN-312; T-160: OPEN-312; T-163: OPEN-305; T-189: OD-5 (LEG-06, LEG-08); T-190: OD-5 (LEG-11); T-206: OD-4; T-211: OD-2, OA-08; T-215: OD-2, OA-08). T-043
+is no longer blocked. Revision 2026-12-09 (FLOW 11, WP-003): T-183 is ready, its values set by D-439 and D-440.
 By level: integration 73, security 46, component 40, unit 22, calculation 17, production smoke 7, recovery 7,
 end-to-end 6, invariant 4, persistence 4, accessibility 4, contract 3, migration 3, pilot measurement 2, responsive 2,
 theme 2, performance 2.
@@ -16313,7 +16361,7 @@ as verifiable until the item closes. FLOW 13 reports verified coverage separatel
 | T-180 | Dependency tree contains no analytics, telemetry or error-reporting package (denylist) | security | N | TH-025, TH-024 | — | — | D1 | S0 | platform | ready |
 | T-181 | Seeded marker values never appear in function logs, browser console or CI output | security | N | TH-041, BR-044 | FX-07 | — | D4 | S3,S5 | platform | ready |
 | T-182 | User text with HTML or script payloads renders as text in every free-text field; lint bans raw HTML APIs | security | N | TH-023, TH-022, TH-001 | FX-07 | M-backend | D1 | S2 | platform | ready |
-| T-183 | Auth configuration file sets code lifetime, attempt limits and session length (values from OPEN-404, which replaced OPEN-313) and staging matches it | security | B | TH-002 | — | — | D1 | S3,S6 | identity | blocked: OPEN-404 values |
+| T-183 | Auth configuration file sets code lifetime, attempt limits and session length (values D-439 and D-440, which closed OPEN-404) and staging matches it | security | B | TH-002 | — | — | D1 | S3,S6 | identity | ready |
 | T-184 | Sign-out revokes the session and clears cached server data | security | N | TH-001, TH-019 | FX-01 | — | D4,D5 | S5 | identity | ready |
 | T-185 | Retired 2026-12-09 (FLOW 09 RV2-018): the trainer capability does not exist (D-414); replaced by T-224 | security | — | — | — | — | — | — | identity | retired |
 | T-186 | Every security-definer function sets a fixed search_path and derives the actor from the session | security | N | TH-007 | — | — | D1 | S3 | platform | ready |
@@ -16804,7 +16852,7 @@ risk is the risk left after the listed mitigation is built and its test passes.
 | ID | Boundary | STRIDE | Threat | Mitigation | Verified by | Residual risk |
 | --- | --- | --- | --- | --- | --- | --- |
 | TH-001 | TB-3 | S | A stolen session token (XSS, malware, shared device) is used to act as the account | HTTPS only; no third-party script or origin (CSP, EN-5); tokens never in URLs; sign-out revokes the refresh token at the provider (not verified, FLOW 11 checks) | T-176, T-178, T-182, T-184 | Medium: a token stolen from an unlocked device remains usable until expiry (session length OPEN-313) |
-| TH-002 | TB-3 | S | Guessing an emailed one-time code | Provider code expiry and attempt rate limits configured and recorded (values are OD-1 provider configuration; no value invented here) | T-183 | Medium until values are set and verified |
+| TH-002 | TB-3 | S | Guessing an emailed one-time code | Provider code expiry and attempt rate limits configured and recorded: code valid at most 10 minutes and used once, at most 100 failed entries per hour and 100 consecutive per account (D-439, WP-003, from OWASP ASVS 4.0.3 and NIST SP 800-63B-4) | T-183 | Medium until values are set and verified |
 | TH-003 | TB-3 | I | Account enumeration through sign-in responses | Same response for known and unknown identifiers (F-001 E1) | T-005 | Low |
 | TH-004 | TB-6 | E | Trainer reads a category not granted, another client's data, or a list/single-entry path missed by a policy | One predicate (BR-023) on every journal table and view; RLS everywhere; four access states tested on lists, single entries, day views and note publication | T-010, T-011, T-012, T-016, T-017 | Low after T-010..T-012 pass on staging and production [B:47] |
 | TH-005 | TB-6, TB-2 | E/I | Trainer keeps reading after a confirmed revocation through an earlier opened view or a cache | Request-time evaluation, no server cache of grants or trainer aggregates (ADR-009); client query cache refetches on focus and clears on denial (ADR-011) | T-094, T-095, T-099 | Low on the server; content already displayed on the trainer's screen before revocation is outside control [B:63] |
@@ -16855,8 +16903,9 @@ risk is the risk left after the listed mitigation is built and its test passes.
 #### 7. Authentication
 
 - Method: passwordless email one-time code; one account type; "trainer" is a position in an accepted relationship, not a
-  capability (ADR-007 R-02, D-318, D-414). Session length, code lifetime and attempt limits are OPEN-404 values set in provider
-  configuration and recorded in `environments-and-operations.md`; no value is invented here.
+  capability (ADR-007 R-02, D-318, D-414). Session length, code lifetime and attempt limits are set in provider
+  configuration and recorded in `environments-and-operations.md`; their values are D-439 and D-440 (OPEN-404 closed by
+  WP-003, 2026-12-09, each with its cited standard).
 - Controls and tests: identical failure response (T-005); session persists across relaunch until expiry (T-002);
   sign-out revokes and clears local state (T-184); a self-declared trainer reads nothing unshared (T-224); code attempt limits configured
   (T-183).
@@ -17126,7 +17175,7 @@ Notes:
 | Service key | Secret | Local only | Not present | Backend secret store **[owner]** | Backend secret store **[owner]** | Never in GitHub unless a job needs it; none is designed to |
 | Database connection for migrations | Secret | Local | Local | GitHub environment `staging` secret **[owner]** | GitHub environment `production` secret **[owner]** | GitHub environments |
 | SMTP credentials | Secret | — | — | Backend auth settings **[owner]** | Backend auth settings **[owner]** | Provider |
-| Auth settings: code lifetime, attempt limits, session length (OPEN-404, which replaced OPEN-313) | Provider configuration | `supabase/config.toml` | Same | Applied by migration job or dashboard **[owner]** | Same | Versioned file; dashboard drift checked manually (§7) |
+| Auth settings: code lifetime, attempt limits, session length (D-439, D-440; OPEN-404, which replaced OPEN-313, closed by WP-003) | Provider configuration | `supabase/config.toml` | Same | Applied by migration job or dashboard **[owner]** | Same | Versioned file; dashboard drift checked manually (§7) |
 | Custom domain, CSP origin list | Build setting | — | — | **[owner]** (OD-3) | **[owner]** (OD-3) | Repository |
 | Smoke-test mailbox address and read credential (T-211, T-215) | Secret | — (mail catcher) | — (mail catcher) | GitHub environment `staging` secret **[owner]** (OA-08) | GitHub environment `production` secret **[owner]** (OA-08) | GitHub environments; the mailbox provider may be a processor (LEG-05) |
 
@@ -19316,10 +19365,10 @@ FLOW 09 is complete as a draft integration. Stop: FLOW 10 needs the owner's sele
 | `docs/flow-05/ui-tests.md` | `5d91e309a171cf84` |
 | `docs/flow-05/design-system.md` | `fee70ee8132cf5a8` |
 | `docs/flow-04/architecture.md` | `b560eab8df273abb` |
-| `docs/flow-04/data-model.md` | `56cc163c70155b3d` |
+| `docs/flow-04/data-model.md` | `f9a27d541af7b001` |
 | `docs/flow-04/contracts.md` | `60c681aa31dc2280` |
 | `docs/flow-03/decisions.md` | `df4f3284e0a02de0` |
-| `docs/flow-04/reconciliation.md` | `b13372e11a28dd27` |
+| `docs/flow-04/reconciliation.md` | `6e2e82d46b1336d9` |
 | `docs/flow-04/adr/ADR-000-index.md` | `fe416d6a07cf1a47` |
 | `docs/flow-04/adr/ADR-001-modular-monolith.md` | `dec69505f80459c0` |
 | `docs/flow-04/adr/ADR-002-application-platform.md` | `6ad4bdc35b7b1549` |
@@ -19327,7 +19376,7 @@ FLOW 09 is complete as a draft integration. Stop: FLOW 10 needs the owner's sele
 | `docs/flow-04/adr/ADR-004-build-and-package-tools.md` | `91aedf8494b30ffb` |
 | `docs/flow-04/adr/ADR-005-backend-and-database.md` | `5e27ecd1da2e794d` |
 | `docs/flow-04/adr/ADR-006-api-style.md` | `137b26379a4d9cbf` |
-| `docs/flow-04/adr/ADR-007-authentication.md` | `53e0dd00d4d60e78` |
+| `docs/flow-04/adr/ADR-007-authentication.md` | `a42e5d9910d7807a` |
 | `docs/flow-04/adr/ADR-008-transactional-email.md` | `f4cea88e5916eccc` |
 | `docs/flow-04/adr/ADR-009-authorization-model.md` | `ba5a065fa8cd75c2` |
 | `docs/flow-04/adr/ADR-010-offline-and-sync.md` | `d5722575da528f40` |
@@ -19347,13 +19396,13 @@ FLOW 09 is complete as a draft integration. Stop: FLOW 10 needs the owner's sele
 | `docs/flow-07/change-management.md` | `0229bc98cd6ea65b` |
 | `docs/flow-07/skills.md` | `1816182a2813f9c0` |
 | `docs/flow-07/roadmap.md` | `084ac1fd424837d5` |
-| `docs/flow-08/scope-resolver.md` | `c02ed1a4b9e02cfe` |
-| `docs/flow-07/work-packages.md` | `90d44b3884147d3c` |
+| `docs/flow-08/scope-resolver.md` | `4bc0add9891bf1fa` |
+| `docs/flow-07/work-packages.md` | `32876c12f26e4a52` |
 | `docs/flow-06/quality-gates.md` | `1a9035cf9035b694` |
-| `docs/flow-06/test-matrix.md` | `8320236509cd383f` |
-| `docs/flow-06/threat-model.md` | `4055178ffde16c0b` |
+| `docs/flow-06/test-matrix.md` | `9b223eca83f31b79` |
+| `docs/flow-06/threat-model.md` | `97f4fe869400980d` |
 | `docs/flow-06/legal-and-privacy.md` | `de11dd7dd9a279d8` |
-| `docs/flow-06/environments-and-operations.md` | `0005aa0cb11b36ed` |
+| `docs/flow-06/environments-and-operations.md` | `d7fe8610791fc443` |
 | `docs/flow-06/risk-register.md` | `a67f03d29092d4ca` |
 | `docs/flow-01/traceability-seed.md` | `825cc4928422dde7` |
 | `docs/apf/review.md` | `ceef7f27188d011d` |

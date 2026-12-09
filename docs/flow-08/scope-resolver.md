@@ -2,7 +2,7 @@
 
 ## Contract
 
-`resolveScope(features, selected)` in `src/scope/resolver.mjs` is pure: no I/O and no global state.
+`resolveScope(features, selected)` in `scripts/scope/resolver.mjs` (moved from `src/scope/` by WP-013, RV4-030) is pure: no I/O and no global state.
 
 - **Input:** the feature register (`docs/flow-02/features.json`, the only source) and the IDs of the features the owner selected.
 - **Output:**

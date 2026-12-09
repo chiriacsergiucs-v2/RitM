@@ -147,7 +147,7 @@ risk is the risk left after the listed mitigation is built and its test passes.
 | ID | Boundary | STRIDE | Threat | Mitigation | Verified by | Residual risk |
 | --- | --- | --- | --- | --- | --- | --- |
 | TH-001 | TB-3 | S | A stolen session token (XSS, malware, shared device) is used to act as the account | HTTPS only; no third-party script or origin (CSP, EN-5); tokens never in URLs; sign-out revokes the refresh token at the provider (not verified, FLOW 11 checks) | T-176, T-178, T-182, T-184 | Medium: a token stolen from an unlocked device remains usable until expiry (session length OPEN-313) |
-| TH-002 | TB-3 | S | Guessing an emailed one-time code | Provider code expiry and attempt rate limits configured and recorded (values are OD-1 provider configuration; no value invented here) | T-183 | Medium until values are set and verified |
+| TH-002 | TB-3 | S | Guessing an emailed one-time code | Provider code expiry and attempt rate limits configured and recorded: code valid at most 10 minutes and used once, at most 100 failed entries per hour and 100 consecutive per account (D-439, WP-003, from OWASP ASVS 4.0.3 and NIST SP 800-63B-4) | T-183 | Medium until values are set and verified |
 | TH-003 | TB-3 | I | Account enumeration through sign-in responses | Same response for known and unknown identifiers (F-001 E1) | T-005 | Low |
 | TH-004 | TB-6 | E | Trainer reads a category not granted, another client's data, or a list/single-entry path missed by a policy | One predicate (BR-023) on every journal table and view; RLS everywhere; four access states tested on lists, single entries, day views and note publication | T-010, T-011, T-012, T-016, T-017 | Low after T-010..T-012 pass on staging and production [B:47] |
 | TH-005 | TB-6, TB-2 | E/I | Trainer keeps reading after a confirmed revocation through an earlier opened view or a cache | Request-time evaluation, no server cache of grants or trainer aggregates (ADR-009); client query cache refetches on focus and clears on denial (ADR-011) | T-094, T-095, T-099 | Low on the server; content already displayed on the trainer's screen before revocation is outside control [B:63] |
@@ -198,8 +198,9 @@ risk is the risk left after the listed mitigation is built and its test passes.
 ## 7. Authentication
 
 - Method: passwordless email one-time code; one account type; "trainer" is a position in an accepted relationship, not a
-  capability (ADR-007 R-02, D-318, D-414). Session length, code lifetime and attempt limits are OPEN-404 values set in provider
-  configuration and recorded in `environments-and-operations.md`; no value is invented here.
+  capability (ADR-007 R-02, D-318, D-414). Session length, code lifetime and attempt limits are set in provider
+  configuration and recorded in `environments-and-operations.md`; their values are D-439 and D-440 (OPEN-404 closed by
+  WP-003, 2026-12-09, each with its cited standard).
 - Controls and tests: identical failure response (T-005); session persists across relaunch until expiry (T-002);
   sign-out revokes and clears local state (T-184); a self-declared trainer reads nothing unshared (T-224); code attempt limits configured
   (T-183).

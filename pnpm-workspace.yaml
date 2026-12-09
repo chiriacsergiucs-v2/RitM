@@ -1,0 +1,9 @@
+# Single package (ADR-004: workspace packages only once a second consumer exists).
+# This file carries the pnpm settings that QG-08 requires.
+packages:
+  - .
+
+# Install-script allowlist (QG-08, TH-024): no dependency may run an install script unless listed here.
+# Empty on purpose: nothing in the current tree needs one. strictDepBuilds turns an unlisted script into an error.
+onlyBuiltDependencies: []
+strictDepBuilds: true

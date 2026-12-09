@@ -38,7 +38,10 @@ const adrs = readdirSync('docs/flow-04/adr')
 // The 30 sections APF FLOW 09 requires, in its order, with the sources embedded in each.
 const SECTIONS = [
   ['Product vision and scope', ['generated:scope']],
-  ['Knowledge audit', ['docs/flow-01/source-manifest.md', 'docs/flow-01/knowledge-audit.md', 'docs/flow-01/gap-register.md']],
+  [
+    'Knowledge audit',
+    ['docs/flow-01/source-manifest.md', 'docs/flow-01/knowledge-audit.md', 'docs/flow-01/gap-register.md'],
+  ],
   ['Furniture Builder reference', ['docs/flow-01/engineering-reference.md', 'docs/flow-01/delivery-trace.md']],
   ['Requirements', ['docs/flow-02/feature-register.md']],
   ['Feature eligibility', ['docs/flow-02/eligibility-method.md']],
@@ -46,7 +49,10 @@ const SECTIONS = [
   ['Rules', ['docs/flow-03/business-rules.md']],
   ['Functional specifications', ['docs/flow-03/functional-specs.md', 'docs/flow-03/state-models.md']],
   ['Journeys', ['docs/flow-03/journeys.md']],
-  ['UI', ['docs/flow-05/navigation.md', 'docs/flow-05/screens.md', 'docs/flow-05/components.md', 'docs/flow-05/ui-tests.md']],
+  [
+    'UI',
+    ['docs/flow-05/navigation.md', 'docs/flow-05/screens.md', 'docs/flow-05/components.md', 'docs/flow-05/ui-tests.md'],
+  ],
   ['Design system', ['docs/flow-05/design-system.md']],
   ['Architecture', ['docs/flow-04/architecture.md']],
   ['Data', ['docs/flow-04/data-model.md']],
@@ -77,7 +83,9 @@ const SECTIONS = [
       'docs/flow-06/stage-report.md',
       'docs/flow-07/stage-report.md',
       'docs/flow-08/stage-report.md',
-      ...['corrections-A.md', 'corrections-B.md', 'corrections-C.md', 'stage-report.md'].map((f) => `docs/flow-09/${f}`).filter(existsSync),
+      ...['corrections-A.md', 'corrections-B.md', 'corrections-C.md', 'stage-report.md']
+        .map((f) => `docs/flow-09/${f}`)
+        .filter(existsSync),
     ],
   ],
 ];
@@ -118,8 +126,9 @@ Eligible classes are foundational, v1-standalone and v1-prereq. Every V1 closure
 | \`docs/flow-01/\` … \`docs/flow-09/\` | One folder per APF stage, each with a \`stage-report.md\` |
 | \`docs/flow-02/features.json\` | The feature register (single source for features and scores) |
 | \`docs/flow-07/work-packages.json\` | The work packages (single source for packages) |
-| \`src/scope/resolver.mjs\` | The pure scope resolver used by the dashboard and FLOW 10 |
-| \`scripts/\` | Document checks, the dashboard builder and this integration builder |
+| \`docs/backlog.md\`, \`docs/gaps.md\`, \`docs/gaps-archive.md\` | The work ledger and the gap ledger with its archive (WP-014) |
+| \`scripts/scope/resolver.mjs\` | The pure scope resolver used by the dashboard and FLOW 10 (moved from \`src/scope/\`, RV4-030) |
+| \`scripts/\` | Document, id, coverage, work-package and ledger checks, the dashboard builder and this integration builder |
 | \`tests/\` | node:test tests of the resolver and the domain edges |
 | \`goals/\` | The goal file and its run reports |
 | \`.github/workflows/docs-check.yml\` | CI: every check above on pull requests and pushes to main |
@@ -189,21 +198,21 @@ parts.push(`# Ritm — integrated baseline (DRAFT, not an authoritative revision
 ${SECTIONS.map(([t], i) => `  - ${i + 1}. ${t}`).join('\n')}
 - Sources and hashes
 `);
-  parts.push(`# Part I — Baseline (embedded unchanged, headings demoted one level)\n\n${demote(baseline, 1)}`);
-  sources.push([BASELINE, sha(baseline)]);
-  parts.push('# Part II — V1 delivery specification');
-  SECTIONS.forEach(([title, srcs], i) => {
-    const body = srcs.map((s) => {
-      if (s.startsWith('generated:')) return GENERATED[s.slice(10)]();
-      const t = read(s);
-      sources.push([s, sha(t)]);
-      return `<!-- source: ${s} -->\n\n${demote(t, 2)}`;
-    });
-    parts.push(`## ${i + 1}. ${title}\n\n${body.join('\n\n')}`);
+parts.push(`# Part I — Baseline (embedded unchanged, headings demoted one level)\n\n${demote(baseline, 1)}`);
+sources.push([BASELINE, sha(baseline)]);
+parts.push('# Part II — V1 delivery specification');
+SECTIONS.forEach(([title, srcs], i) => {
+  const body = srcs.map((s) => {
+    if (s.startsWith('generated:')) return GENERATED[s.slice(10)]();
+    const t = read(s);
+    sources.push([s, sha(t)]);
+    return `<!-- source: ${s} -->\n\n${demote(t, 2)}`;
   });
-  parts.push(
-    `# Sources and hashes\n\n| Source | sha256 |\n| --- | --- |\n${sources.map(([p, h]) => `| \`${p}\` | \`${h.slice(0, 16)}\` |`).join('\n')}`,
-  );
+  parts.push(`## ${i + 1}. ${title}\n\n${body.join('\n\n')}`);
+});
+parts.push(
+  `# Sources and hashes\n\n| Source | sha256 |\n| --- | --- |\n${sources.map(([p, h]) => `| \`${p}\` | \`${h.slice(0, 16)}\` |`).join('\n')}`,
+);
 
 const out = parts.join('\n\n').trimEnd() + '\n';
 if (process.argv.includes('--check')) {

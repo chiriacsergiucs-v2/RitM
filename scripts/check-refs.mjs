@@ -10,7 +10,13 @@ const walk = (d) =>
     return statSync(p).isDirectory() ? walk(p) : p.endsWith('.md') || p.endsWith('.json') ? [p] : [];
   });
 // Review passes propose new IDs by design (FLOW 09); the integrated documents are checked instead.
-const files = walk('docs').filter((f) => !f.startsWith('docs/baseline/') && !f.startsWith('docs/apf/Ritm-V1-APF') && !f.startsWith('docs/flow-09/review-pass-') && f !== 'docs/flow-09/integrated-baseline-draft.md');
+const files = walk('docs').filter(
+  (f) =>
+    !f.startsWith('docs/baseline/') &&
+    !f.startsWith('docs/apf/Ritm-V1-APF') &&
+    !f.startsWith('docs/flow-09/review-pass-') &&
+    f !== 'docs/flow-09/integrated-baseline-draft.md',
+);
 const text = Object.fromEntries(files.map((f) => [f, readFileSync(f, 'utf8')]));
 
 // Families checked: prefix → regex. Families with no definitions yet are skipped (stage not produced).
@@ -34,20 +40,30 @@ const FAMILIES = {
   OD: /\bOD-\d\b/g,
 };
 const defined = {};
-const defRe = (re) => new RegExp(`(?:^\\|\\s*\\**|^\\s*[-*]\\s+\\**|\\*\\*(?=[A-Z]+-[A-Z0-9-]+ [A-Z][a-zA-Z]+\\*\\*)|^(?=[A-Z]+-[A-Z0-9-]+ is not assigned)|^#+\\s+.*?)(${re.source})`, 'gm');
+const defRe = (re) =>
+  new RegExp(
+    `(?:^\\|\\s*\\**|^\\s*[-*]\\s+\\**|\\*\\*(?=[A-Z]+-[A-Z0-9-]+ [A-Z][a-zA-Z]+\\*\\*)|^(?=[A-Z]+-[A-Z0-9-]+ is not assigned)|^#+\\s+.*?)(${re.source})`,
+    'gm',
+  );
 for (const [fam, re] of Object.entries(FAMILIES)) {
   defined[fam] = new Set();
   for (const t of Object.values(text)) for (const m of t.matchAll(defRe(re))) defined[fam].add(m[1]);
 }
 // ADRs are defined by their files.
 FAMILIES.ADR = /\bADR-0\d{2}\b/g;
-defined.ADR = new Set(readdirSync('docs/flow-04/adr').map((n) => n.match(/^ADR-0\d{2}/)?.[0]).filter(Boolean));
+defined.ADR = new Set(
+  readdirSync('docs/flow-04/adr')
+    .map((n) => n.match(/^ADR-0\d{2}/)?.[0])
+    .filter(Boolean),
+);
 // Features are defined in features.json.
 const fj = 'docs/flow-02/features.json';
 defined.F = new Set(existsSync(fj) ? JSON.parse(readFileSync(fj, 'utf8')).map((f) => f.id) : []);
 FAMILIES.F = /\bF-\d{3}\b/g;
 
-const allow = new Set(Object.keys(JSON.parse(readFileSync('scripts/refs-allow.json', 'utf8'))).filter((k) => !k.startsWith('_')));
+const allow = new Set(
+  Object.keys(JSON.parse(readFileSync('scripts/refs-allow.json', 'utf8'))).filter((k) => !k.startsWith('_')),
+);
 // Furniture Builder's own ADR numbers appear in the reference documents about it.
 const FOREIGN_ADR = new Set(['docs/flow-01/engineering-reference.md', 'docs/flow-01/delivery-trace.md']);
 const errors = [];
@@ -55,18 +71,27 @@ const errors = [];
 const baselineLines = readFileSync('docs/baseline/Ritm-baseline.md', 'utf8').split('\n').length;
 for (const [file, t] of Object.entries(text))
   for (const m of t.matchAll(/\[B:(\d+)(?:[-–](\d+))?\]/g)) {
-    const a = Number(m[1]), b = Number(m[2] ?? m[1]);
-    if (a < 1 || b > baselineLines || b < a) errors.push(`${file}: citation ${m[0]} outside the baseline (1-${baselineLines})`);
+    const a = Number(m[1]),
+      b = Number(m[2] ?? m[1]);
+    if (a < 1 || b > baselineLines || b < a)
+      errors.push(`${file}: citation ${m[0]} outside the baseline (1-${baselineLines})`);
   }
 for (const [fam, re] of Object.entries(FAMILIES)) {
   if (defined[fam].size === 0) continue;
   for (const [file, t] of Object.entries(text)) {
     if (fam === 'ADR' && FOREIGN_ADR.has(file)) continue;
-    const missing = new Set([...t.matchAll(re)].map((m) => m[0]).filter((id) => !defined[fam].has(id) && !allow.has(id)));
-    if (missing.size) errors.push(`${file}: undefined ${fam} ${[...missing].slice(0, 8).join(', ')}${missing.size > 8 ? ` (+${missing.size - 8})` : ''}`);
+    const missing = new Set(
+      [...t.matchAll(re)].map((m) => m[0]).filter((id) => !defined[fam].has(id) && !allow.has(id)),
+    );
+    if (missing.size)
+      errors.push(
+        `${file}: undefined ${fam} ${[...missing].slice(0, 8).join(', ')}${missing.size > 8 ? ` (+${missing.size - 8})` : ''}`,
+      );
   }
 }
-const summary = Object.entries(defined).map(([k, v]) => `${k}=${v.size}`).join(' ');
+const summary = Object.entries(defined)
+  .map(([k, v]) => `${k}=${v.size}`)
+  .join(' ');
 if (errors.length) {
   console.error(errors.map((e) => `FAIL ${e}`).join('\n'));
   console.error(`defined: ${summary}`);

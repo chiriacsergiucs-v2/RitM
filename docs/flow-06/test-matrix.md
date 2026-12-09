@@ -131,9 +131,8 @@ as a behaviour change (QG-09). No person is named: roles are assigned in FLOW 07
 | Test vectors (TV) | 38 | 38 / 38 | none | none |
 
 Revision 2026-12-09 (FLOW 09), recounted by script over this file: 245 ids (T-001..T-245), of which T-185 is retired;
-244 active: ready 234, blocked 10 (T-088: OPEN-305; T-159: OPEN-312; T-160: OPEN-312; T-163: OPEN-305; T-183: OPEN-404
-values; T-189: OD-5 (LEG-06, LEG-08); T-190: OD-5 (LEG-11); T-206: OD-4; T-211: OD-2, OA-08; T-215: OD-2, OA-08). T-043
-is no longer blocked.
+244 active: ready 235, blocked 9 (T-088: OPEN-305; T-159: OPEN-312; T-160: OPEN-312; T-163: OPEN-305; T-189: OD-5 (LEG-06, LEG-08); T-190: OD-5 (LEG-11); T-206: OD-4; T-211: OD-2, OA-08; T-215: OD-2, OA-08). T-043
+is no longer blocked. Revision 2026-12-09 (FLOW 11, WP-003): T-183 is ready, its values set by D-439 and D-440.
 By level: integration 73, security 46, component 40, unit 22, calculation 17, production smoke 7, recovery 7,
 end-to-end 6, invariant 4, persistence 4, accessibility 4, contract 3, migration 3, pilot measurement 2, responsive 2,
 theme 2, performance 2.
@@ -468,7 +467,7 @@ as verifiable until the item closes. FLOW 13 reports verified coverage separatel
 | T-180 | Dependency tree contains no analytics, telemetry or error-reporting package (denylist) | security | N | TH-025, TH-024 | — | — | D1 | S0 | platform | ready |
 | T-181 | Seeded marker values never appear in function logs, browser console or CI output | security | N | TH-041, BR-044 | FX-07 | — | D4 | S3,S5 | platform | ready |
 | T-182 | User text with HTML or script payloads renders as text in every free-text field; lint bans raw HTML APIs | security | N | TH-023, TH-022, TH-001 | FX-07 | M-backend | D1 | S2 | platform | ready |
-| T-183 | Auth configuration file sets code lifetime, attempt limits and session length (values from OPEN-404, which replaced OPEN-313) and staging matches it | security | B | TH-002 | — | — | D1 | S3,S6 | identity | blocked: OPEN-404 values |
+| T-183 | Auth configuration file sets code lifetime, attempt limits and session length (values D-439 and D-440, which closed OPEN-404) and staging matches it | security | B | TH-002 | — | — | D1 | S3,S6 | identity | ready |
 | T-184 | Sign-out revokes the session and clears cached server data | security | N | TH-001, TH-019 | FX-01 | — | D4,D5 | S5 | identity | ready |
 | T-185 | Retired 2026-12-09 (FLOW 09 RV2-018): the trainer capability does not exist (D-414); replaced by T-224 | security | — | — | — | — | — | — | identity | retired |
 | T-186 | Every security-definer function sets a fixed search_path and derives the actor from the session | security | N | TH-007 | — | — | D1 | S3 | platform | ready |
