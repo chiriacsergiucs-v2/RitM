@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="source-hash" content="4cc9b3ece7a53f9ed1848d36778a8991c4c00be5f91b710443581c6e5d70b7e0">
+<meta name="source-hash" content="701afa1d4f5c5d6b9ce02a3e13fc98b19c7a2d75f75713558a1bfdc84c6fff64">
 <title>Ritm V1 — feature selection dashboard</title>
 <style>
 :root{color-scheme:light dark;--bg:#fff;--fg:#1b1b1f;--mut:#5b5b66;--line:#d9d9e0;--acc:#1f5fbf;--warn:#9a3b00;--ok:#1d6b2f}
@@ -17,13 +17,15 @@ button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visi
 th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{position:sticky;top:0;background:var(--bg);font-size:.8rem}
 td:nth-child(2){white-space:nowrap}td.num{text-align:right;font-variant-numeric:tabular-nums}.tag{font-size:.75rem;padding:1px 6px;border-radius:10px;border:1px solid var(--line);white-space:nowrap}
 .inel{color:var(--warn)}.el{color:var(--ok)}#panel{margin-top:16px;border:1px solid var(--line);border-radius:8px;padding:12px}
-#panel h2{font-size:1.05rem;margin:0 0 8px}code{font-size:.85rem}ol,ul{margin:4px 0 8px 20px;padding:0}
+#panel h2,#screens h2{font-size:1.05rem;margin:0 0 8px}
+#screens{margin-top:16px}#screens figure{margin:12px 0;border:1px solid var(--line);border-radius:8px;padding:8px}#screens figcaption{font-weight:600;margin-bottom:6px}
+.shots{display:flex;gap:12px;align-items:flex-start;overflow-x:auto}.shots img{display:block;height:360px;width:auto;border:1px solid var(--line);border-radius:6px}code{font-size:.85rem}ol,ul{margin:4px 0 8px 20px;padding:0}
 </style>
 </head>
 <body>
 <header>
 <h1>Ritm V1 — feature selection dashboard</h1>
-<p>Derived view of <code>docs/flow-02/features.json</code> (source hash <code>4cc9b3ece7a5</code>). Eligibility is not approval: selecting features here records nothing. The owner's selection is made in FLOW 10.</p>
+<p>Derived view of <code>docs/flow-02/features.json</code> (source hash <code>701afa1d4f5c</code>). Eligibility is not approval: selecting features here records nothing. The owner's selection is made in FLOW 10.</p>
 <div class="bar" role="search">
 <label>Search<input id="q" type="search" placeholder="id or name"></label>
 <label>Classification<select id="cls"><option value="">all</option></select></label>
@@ -38,6 +40,19 @@ td:nth-child(2){white-space:nowrap}td.num{text-align:right;font-variant-numeric:
 <thead><tr><th scope="col">Select</th><th scope="col">ID</th><th scope="col">Name</th><th scope="col">Domain</th><th scope="col">Classification</th><th scope="col">Score</th><th scope="col">Coverage</th><th scope="col">Setup steps</th><th scope="col">Impl.</th><th scope="col">Depends on</th><th scope="col">Work packages</th><th scope="col">Open decisions</th></tr></thead>
 <tbody id="rows"></tbody></table></div>
 <section id="panel" aria-live="polite"><h2>Scope resolution</h2><p>Select features to see their dependency closure.</p></section>
+<section id="screens" aria-labelledby="screens-h"><h2 id="screens-h">First screens</h2>
+<p>Captured from the production build against the local backend (Romanian UI, phone 390 px and desktop 1280 px). Not a live app: the hosted app waits for the staging and production setup.</p>
+<figure><figcaption>Sign-in by emailed code (SCR-001)</figcaption><div class="shots"><a href="screens/01-sign-in-390.png"><img src="screens/01-sign-in-390.png" alt="Sign-in by emailed code (SCR-001), 390 px" loading="lazy"></a><a href="screens/01-sign-in-1280.png"><img src="screens/01-sign-in-1280.png" alt="Sign-in by emailed code (SCR-001), 1280 px" loading="lazy"></a></div></figure>
+<figure><figcaption>Food entry from the label values (SCR-012)</figcaption><div class="shots"><a href="screens/02-food-label-390.png"><img src="screens/02-food-label-390.png" alt="Food entry from the label values (SCR-012), 390 px" loading="lazy"></a><a href="screens/02-food-label-1280.png"><img src="screens/02-food-label-1280.png" alt="Food entry from the label values (SCR-012), 1280 px" loading="lazy"></a></div></figure>
+<figure><figcaption>Food day with recorded energy (SCR-011)</figcaption><div class="shots"><a href="screens/03-food-day-390.png"><img src="screens/03-food-day-390.png" alt="Food day with recorded energy (SCR-011), 390 px" loading="lazy"></a><a href="screens/03-food-day-1280.png"><img src="screens/03-food-day-1280.png" alt="Food day with recorded energy (SCR-011), 1280 px" loading="lazy"></a></div></figure>
+<figure><figcaption>Workout in progress (SCR-021)</figcaption><div class="shots"><a href="screens/04-workout-active-390.png"><img src="screens/04-workout-active-390.png" alt="Workout in progress (SCR-021), 390 px" loading="lazy"></a><a href="screens/04-workout-active-1280.png"><img src="screens/04-workout-active-1280.png" alt="Workout in progress (SCR-021), 1280 px" loading="lazy"></a></div></figure>
+<figure><figcaption>Finished workout (SCR-022)</figcaption><div class="shots"><a href="screens/05-workout-session-390.png"><img src="screens/05-workout-session-390.png" alt="Finished workout (SCR-022), 390 px" loading="lazy"></a><a href="screens/05-workout-session-1280.png"><img src="screens/05-workout-session-1280.png" alt="Finished workout (SCR-022), 1280 px" loading="lazy"></a></div></figure>
+<figure><figcaption>Journal today (SCR-010)</figcaption><div class="shots"><a href="screens/06-journal-390.png"><img src="screens/06-journal-390.png" alt="Journal today (SCR-010), 390 px" loading="lazy"></a><a href="screens/06-journal-1280.png"><img src="screens/06-journal-1280.png" alt="Journal today (SCR-010), 1280 px" loading="lazy"></a></div></figure>
+<figure><figcaption>Workouts and history (SCR-020)</figcaption><div class="shots"><a href="screens/07-workouts-390.png"><img src="screens/07-workouts-390.png" alt="Workouts and history (SCR-020), 390 px" loading="lazy"></a><a href="screens/07-workouts-1280.png"><img src="screens/07-workouts-1280.png" alt="Workouts and history (SCR-020), 1280 px" loading="lazy"></a></div></figure>
+<figure><figcaption>Workout calendar (SCR-023)</figcaption><div class="shots"><a href="screens/08-calendar-390.png"><img src="screens/08-calendar-390.png" alt="Workout calendar (SCR-023), 390 px" loading="lazy"></a><a href="screens/08-calendar-1280.png"><img src="screens/08-calendar-1280.png" alt="Workout calendar (SCR-023), 1280 px" loading="lazy"></a></div></figure>
+<figure><figcaption>Connections with trainers and clients (SCR-030)</figcaption><div class="shots"><a href="screens/09-connections-390.png"><img src="screens/09-connections-390.png" alt="Connections with trainers and clients (SCR-030), 390 px" loading="lazy"></a><a href="screens/09-connections-1280.png"><img src="screens/09-connections-1280.png" alt="Connections with trainers and clients (SCR-030), 1280 px" loading="lazy"></a></div></figure>
+<figure><figcaption>Account (SCR-002)</figcaption><div class="shots"><a href="screens/10-account-390.png"><img src="screens/10-account-390.png" alt="Account (SCR-002), 390 px" loading="lazy"></a><a href="screens/10-account-1280.png"><img src="screens/10-account-1280.png" alt="Account (SCR-002), 1280 px" loading="lazy"></a></div></figure>
+</section>
 </main>
 <script>
 // Scope resolver (FLOW 08; moved from src/scope by WP-013, RV4-030). Pure: no I/O.
