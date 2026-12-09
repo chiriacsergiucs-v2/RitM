@@ -8,6 +8,9 @@ const SHELL = '__RITM_SHELL__';
 const PRECACHE = __RITM_PRECACHE__;
 const CACHE = `ritm-shell-${VERSION}`;
 const SHELL_FILES = new Set(PRECACHE);
+// The FLOW 08 dashboard is published under the same Pages scope (.github/workflows/pages.yml); its pages are not the
+// app's, so a navigation there goes to the network instead of the app shell.
+const NOT_APP = `${SCOPE}dashboard/`;
 
 self.addEventListener('install', (event) => {
   // No skipWaiting here: a new version waits until the person presses "Reîncarcă" (D-428).
@@ -40,6 +43,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith(NOT_APP)) return;
   if (request.mode === 'navigate' && url.pathname.startsWith(SCOPE)) {
     event.respondWith(fromShell(SHELL));
   } else if (SHELL_FILES.has(url.pathname)) {

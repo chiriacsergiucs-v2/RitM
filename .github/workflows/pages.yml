@@ -1,31 +1,48 @@
-name: Dashboard on Pages
-# Publishes the FLOW 08 dashboard (self-contained HTML) at the repository's GitHub Pages URL.
+name: Pages
+# Publishes the production build of the app at the repository's GitHub Pages URL (ADR-018; owner instruction
+# 2026-12-09: "Deploy prod build", app at /RitM/, no backend yet) and the FLOW 08 dashboard at /RitM/dashboard/.
+# It runs after CI succeeds on a push to `main` (ADR-019) and builds that same sha, or by hand. No backend settings
+# exist yet (OA-01..OA-03), so the build carries no backend origin: the screens load and sign-in reports
+# "Fără conexiune" until the owner actions are done.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
-    paths: [docs/flow-08/dashboard.html, docs/flow-08/screens/**, .github/workflows/pages.yml]
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
   deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 22
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
       - run: node scripts/build-dashboard.mjs --check
-      - run: mkdir -p site && cp docs/flow-08/dashboard.html site/index.html
-      - run: if [ -d docs/flow-08/screens ]; then cp -r docs/flow-08/screens site/screens; fi
+      - run: pnpm build
+      - name: Assemble the site (app at the root, dashboard under dashboard/)
+        run: |
+          mkdir -p site/dashboard
+          cp -r dist/. site/
+          cp docs/flow-08/dashboard.html site/dashboard/index.html
+          if [ -d docs/flow-08/screens ]; then cp -r docs/flow-08/screens site/dashboard/screens; fi
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
