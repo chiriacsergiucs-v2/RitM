@@ -21,7 +21,7 @@ the owner selects V1 scope later (APF line 14).
 | F-011 | Trainer-authored plans and assignments | coaching | conditional | — | 0 | F-002, F-008 | low |
 | F-012 | Reusable personal foods | food | conditional | — | 0 | F-006 | medium |
 | F-013 | Pilot measurement event log | measurement | foundational | — | 0 | F-001 | medium |
-| F-014 | Manual label entry and portion calculation | food | v1-standalone | 81.5 | 1 | F-001, F-006, F-004 | high |
+| F-014 | Manual label entry and portion calculation | food | v1-standalone | 79.5 | 1 | F-001, F-006, F-004 | high |
 | F-015 | Barcode scan and catalog match | food | blocked | 62.5 | 1 | F-005, F-014, F-013 | medium |
 | F-016 | OCR of the nutrition table | food | deferred | 52.5 | 1 | F-014 | medium |
 | F-017 | Food journal day view and daily totals | food | v1-prereq | 78.5 | 1 | F-014 | medium |
@@ -141,8 +141,8 @@ the owner selects V1 scope later (APF line 14).
 
 | Rank | ID | Name | Score | Coverage | Classification |
 | --- | --- | --- | --- | --- | --- |
-| 1 | F-014 | Manual label entry and portion calculation | 81.5 | 1 | v1-standalone |
-| 2 | F-018 | Strength set logging with resume last set | 81.5 | 1 | v1-standalone |
+| 1 | F-018 | Strength set logging with resume last set | 81.5 | 1 | v1-standalone |
+| 2 | F-014 | Manual label entry and portion calculation | 79.5 | 1 | v1-standalone |
 | 3 | F-017 | Food journal day view and daily totals | 78.5 | 1 | v1-prereq |
 | 4 | F-019 | Workout draft recovery | 77.5 | 1 | v1-prereq |
 | 5 | F-045 | Completed workout calendar | 73.5 | 1 | v1-prereq |
@@ -250,7 +250,7 @@ feature gives value (2 = a connected pair). Lowest setup scores among non-deferr
 | F-034 | Meal photo for qualitative review | 1 | 2 | 1 | 1 | camera, photos | 5 | conditional |
 | F-040 | Remind clients about an unlogged meal | 2 | 3 | 1 | 1 | notifications | 5 | conditional |
 | F-061 | Import cardio session summaries from Android | 0 | 3 | 2 | 1 | health-connect activity read | 5 | conditional |
-| F-014 | Manual label entry and portion calculation | 4 | 3 | 1 | 1 | — | 6 | v1-standalone |
+| F-014 | Manual label entry and portion calculation | 4 | 3 | 2 | 1 | — | 5 | v1-standalone |
 | F-015 | Barcode scan and catalog match | 1 | 3 | 1 | 1 | camera | 6 | blocked |
 | F-020 | Coaching invitation and connection | 1 | 3 | 2 | 2 | — | 6 | v1-standalone |
 | F-027 | Correct a mismatched barcode result | 1 | 3 | 1 | 1 | camera | 6 | blocked |

@@ -19,7 +19,7 @@
 | File | Content |
 | --- | --- |
 | `source-manifest.md` | SRC-01 to SRC-06 with versions and access status |
-| `knowledge-audit.md` | KA findings: structure, strengths, gaps, contradictions, duplicates, the 58 open decisions, evidence quality, challenged gaps |
+| `knowledge-audit.md` | KA findings: structure, strengths, gaps, contradictions, duplicates, 58 decision rows (40 open), evidence quality, challenged gaps |
 | `engineering-reference.md` | Furniture Builder practices A–O, each classed Configured, Documented or Demonstrated, with a Transfer, Adapt or Do-not-transfer verdict. Also covers the app-specific models (P), process friction (Q) and the adoption order (R). |
 | `delivery-trace.md` | Three features traced from requirement to PR, checks, merge and deploy, plus run and PR statistics |
 | `gap-register.md` | GAP-001 to GAP-006 |
@@ -54,7 +54,7 @@
 ## Validation evidence
 
 - `node scripts/check-docs.mjs`: required files and headings, an unchanged APF, unique IDs and known GAP references.
-  It passes once this report exists (see the goal report).
+  It passes once this report exists; the run is recorded in `goals/reports/ritm-v1-flow-2026-12-08.md`.
 - Spot checks: `CLAUDE.md` has 424 lines; `CLAUDE.md:340` and `auto/SKILL.md:17-18` contradict each other on
   `ship-adr` in burst; run 48181916973 is "Deploy GitHub Pages", conclusion success, at head `007b68ac`; run
   47899525453 is CI, status `queued` since 2026-12-07T19:12:17Z.

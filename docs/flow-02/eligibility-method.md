@@ -85,6 +85,12 @@ Open decisions that are reversible behaviour defaults (date prompts, unit displa
 not block: the APF lets them be decided autonomously with a recorded rationale (APF line 21). They are listed in
 `openDecisions` for FLOW 03.
 
+An open baseline decision makes a feature conditional only when it defines the feature's core behaviour (FLOW 09
+RV1-009). F-065 End the relationship and F-064 Time-bound sharing are conditional because [B:862] and [B:854] define
+what they do; F-036 Time of day is conditional because journal-day attribution of timed entries [B:843] is its core.
+F-068 Trainer preparation note stays eligible because [B:862] governs retention after the relationship ends, not note
+creation; F-017 stays eligible because D-306 settles its default date.
+
 ## Coverage
 
 Inventory coverage was checked by the generator script, which exits with an error if a line below is not cited by
@@ -104,6 +110,12 @@ the 13 enabling capabilities F-001 to F-013, and F-017 Food journal day view. 76
 
 ## Limitations
 
+- **Partial-coverage bias.** `weightedScore` sums only the scored criteria and is not renormalised, so a feature
+  with coverage between 0.6 and 1 loses the full weight of each unscored criterion. Partly covered features rank
+  below fully covered ones with the same known ratings (FLOW 09 RV5-023). Compare scores within equal coverage, or
+  read `weightedScore / scoreCoverage` as the average over the known criteria.
+- **Revision after FLOW 03.** F-014's setup counts two decisions after D-301 (setup 6 → 5, score 81.5 → 79.5); the
+  defaults of F-014, F-017 and F-069 follow D-301, D-306 and D-327 (FLOW 09 RV1-013).
 - **Single analytical pass.** No independent reviewer scored the features, and no inter-rater check was run.
 - **Value is a hypothesis.** No pilot, retention or conversion data exists [B:9]. Value ratings order the
   baseline's own beneficiary statements; they do not measure them.
