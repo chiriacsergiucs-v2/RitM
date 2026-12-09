@@ -19,10 +19,10 @@
 | [ADR-002](ADR-002-application-platform.md) | Platform and devices | Accepted (autonomous) | 82% | Installable phone-first web app (PWA); camera via browser + JS decoder; email-first notifications; Health Connect needs a later Android shell | 001 |
 | [ADR-003](ADR-003-language-and-ui-framework.md) | Language and framework | Accepted (autonomous) | 90% | TypeScript strict, React 19 | 002 |
 | [ADR-004](ADR-004-build-and-package-tools.md) | Build and package tools | Accepted (autonomous) | 90% | Vite + vite-plugin-pwa, pnpm, Node 24, ESLint, Prettier, Vitest, exact pins | 003 |
-| [ADR-005](ADR-005-backend-and-database.md) | Backend and database | **Proposed (owner decision required)** | recommendation 80% | Supabase (managed Postgres + RLS + auth), EU region, owner's account; plan choice (Free has no backups) | 001 |
+| [ADR-005](ADR-005-backend-and-database.md) | Backend and database | Accepted (owner, 2026-12-09) | 80% | Supabase (managed Postgres + RLS + auth), EU region, owner's account; plan choice (Free has no backups) | 001 |
 | [ADR-006](ADR-006-api-style.md) | API style | Accepted (autonomous), conditional on ADR-005 | 82% | Reads under RLS; every write through a named SQL function with operation id and revision | 005, 009, 010 |
 | [ADR-007](ADR-007-authentication.md) | Authentication | Accepted (autonomous) | 82% | One account type; passwordless email one-time code; trainer = position in an accepted relationship (no capability, R-02) | 005, 008 |
-| [ADR-008](ADR-008-transactional-email.md) | Email sender | **Proposed (owner decision required)** | recommendation 85% | Transactional provider over SMTP on the owner's domain, tracking off; built-in sender unusable (team-only, 2/hour) | 005, 021 |
+| [ADR-008](ADR-008-transactional-email.md) | Email sender | Accepted (owner, 2026-12-09) | 85% | Transactional provider over SMTP on the owner's domain, tracking off; built-in sender unusable (team-only, 2/hour) | 005, 021 |
 | [ADR-009](ADR-009-authorization-model.md) | Authorization | Accepted (autonomous) | 85% | One database predicate `can_read(actor, client, category, entry date)`, reused for note publication; deny by default; no client grant cache | 005, 007 |
 | [ADR-010](ADR-010-offline-and-sync.md) | Offline and sync | Accepted (autonomous) | 85% | Online-first; idempotent commands; same-device durable workout draft; offline finishing (F-059) not built | 002, 005 |
 | [ADR-011](ADR-011-state-and-forms.md) | State and forms | Accepted (autonomous) | 82% | Component state for forms; TanStack Query for server data; no global store | 003, 009, 010 |
@@ -32,9 +32,9 @@
 | [ADR-015](ADR-015-configuration-and-feature-composition.md) | Configuration | Accepted (autonomous) | 84% | Public build settings, server-held secrets, compile-time feature registry, no end-user configuration | 004, 022 |
 | [ADR-016](ADR-016-logs-monitoring-and-pilot-measurement.md) | Logs, monitoring, measurement | Accepted (autonomous) | 82% | Server-side pilot events in the command's transaction, in a subtransaction that never undoes the command (R-11), ids only; no third-party telemetry; uptime check | 005, 006, 013, 021 |
 | [ADR-017](ADR-017-test-strategy.md) | Tests | Accepted (autonomous) | 84% | Vitest unit/property, SQL policy tests in CI, jsdom find-it, small Playwright smoke | 004, 005, 009, 022 |
-| [ADR-018](ADR-018-hosting.md) | Hosting | **Proposed (owner decision required)** | recommendation 75% | GitHub Pages (custom domain if provided); header-capable static host as fallback | 002, 004, 005, 021 |
+| [ADR-018](ADR-018-hosting.md) | Hosting | Accepted (owner, 2026-12-09) | 75% | GitHub Pages (custom domain if provided); header-capable static host as fallback | 002, 004, 005, 021 |
 | [ADR-019](ADR-019-deployment-and-environments.md) | Deployment | Accepted (autonomous) for pipeline shape | 81% | `verify` gate; deploy after CI on main tip; staging auto, production behind owner approval; forward-only migrations | 004, 005, 015, 017, 018, 020 |
-| [ADR-020](ADR-020-backup-and-recovery.md) | Backup and recovery | **Proposed (owner decision required)** | recommendation 80% | Provider daily backups (paid plan) + pre-migration dump; restore rehearsal | 005, 021 |
+| [ADR-020](ADR-020-backup-and-recovery.md) | Backup and recovery | Accepted (owner, 2026-12-09) | 80% | Provider daily backups (paid plan) + pre-migration dump; restore rehearsal | 005, 021 |
 | [ADR-021](ADR-021-privacy-and-security-baseline.md) | Privacy and security | **Proposed (owner decision required)** | recommendation 85% | Privacy-by-design baseline now; GDPR obligations (incl. Article 9 question) specified in FLOW 06 | 005 |
 | [ADR-022](ADR-022-repository-structure-and-boundary-enforcement.md) | Repository and boundaries | Accepted (autonomous) | 87% | `src/domains/<d>/{model,data,ui,index.ts}`, platform, shared, app; ESLint + architecture tests + SQL RLS test | 001, 003, 004 |
 

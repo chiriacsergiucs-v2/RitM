@@ -1,6 +1,6 @@
 # ADR-008: Transactional email sender for sign-in codes (and later invitations)
 
-- Status: Proposed (owner decision required) — picks a provider and may cost money
+- Status: Accepted (owner decision, 2026-12-09: "Accept all defaults"); the recommended option below is the decision. Paying, account creation and secrets stay owner actions (OA-xx).
 - Date: 2026-12-08 · Stage: RUN FLOW 04, first pass
 
 ## Problem
@@ -26,7 +26,7 @@ participants.
 | C. Built-in Supabase sender | Nothing to set up | Team-only delivery, 2 per hour: unusable for the pilot |
 | D. No email: sign-in by trainer-handed code | No provider | Every sign-in would need a human; breaks standalone clients [B:3] |
 
-## Decision (recommended, pending the owner)
+## Decision (accepted by the owner, 2026-12-09)
 
 Option A with an EU-based or EU-region transactional provider, the owner's domain, and open/click tracking turned off.
 Provider choice and price are not verified in this session; the owner picks among providers with an EU data-processing

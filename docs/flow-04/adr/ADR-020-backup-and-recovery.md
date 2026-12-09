@@ -1,7 +1,6 @@
 # ADR-020: Backup and recovery for pilot data
 
-- Status: Proposed (owner decision required) — the recommended option costs money; the alternative stores personal data
-  in a second location
+- Status: Accepted (owner decision, 2026-12-09: "Accept all defaults"); the recommended option below is the decision. Paying, account creation and secrets stay owner actions (OA-xx).
 - Date: 2026-12-08 · Stage: RUN FLOW 04, first pass
 
 ## Problem
@@ -24,7 +23,7 @@ Pilot journals must survive operator error, a bad migration or a provider incide
 | B. Free plan + scheduled logical dump (`pg_dump`) from CI, encrypted, to owner-controlled storage | No plan cost | Custom job to maintain; a second data location; restore is manual; dumps in CI artifacts would expose data to repository readers |
 | C. No backup | Nothing | Pilot data loss on any incident |
 
-## Decision (recommended, pending the owner)
+## Decision (accepted by the owner, 2026-12-09)
 
 Option A. Restore is rehearsed once on staging before the pilot. Recovery objective for the pilot: lose at most one day
 of entries (the daily backup interval); this is a proposal for the owner, not a measured value.

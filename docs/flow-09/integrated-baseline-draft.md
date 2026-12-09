@@ -11726,10 +11726,10 @@ Count: 12 items; 10 closed, 2 open (BR-037 owner, D-610 into OPEN-301), each rec
 | [ADR-002](ADR-002-application-platform.md) | Platform and devices | Accepted (autonomous) | 82% | Installable phone-first web app (PWA); camera via browser + JS decoder; email-first notifications; Health Connect needs a later Android shell | 001 |
 | [ADR-003](ADR-003-language-and-ui-framework.md) | Language and framework | Accepted (autonomous) | 90% | TypeScript strict, React 19 | 002 |
 | [ADR-004](ADR-004-build-and-package-tools.md) | Build and package tools | Accepted (autonomous) | 90% | Vite + vite-plugin-pwa, pnpm, Node 24, ESLint, Prettier, Vitest, exact pins | 003 |
-| [ADR-005](ADR-005-backend-and-database.md) | Backend and database | **Proposed (owner decision required)** | recommendation 80% | Supabase (managed Postgres + RLS + auth), EU region, owner's account; plan choice (Free has no backups) | 001 |
+| [ADR-005](ADR-005-backend-and-database.md) | Backend and database | Accepted (owner, 2026-12-09) | 80% | Supabase (managed Postgres + RLS + auth), EU region, owner's account; plan choice (Free has no backups) | 001 |
 | [ADR-006](ADR-006-api-style.md) | API style | Accepted (autonomous), conditional on ADR-005 | 82% | Reads under RLS; every write through a named SQL function with operation id and revision | 005, 009, 010 |
 | [ADR-007](ADR-007-authentication.md) | Authentication | Accepted (autonomous) | 82% | One account type; passwordless email one-time code; trainer = position in an accepted relationship (no capability, R-02) | 005, 008 |
-| [ADR-008](ADR-008-transactional-email.md) | Email sender | **Proposed (owner decision required)** | recommendation 85% | Transactional provider over SMTP on the owner's domain, tracking off; built-in sender unusable (team-only, 2/hour) | 005, 021 |
+| [ADR-008](ADR-008-transactional-email.md) | Email sender | Accepted (owner, 2026-12-09) | 85% | Transactional provider over SMTP on the owner's domain, tracking off; built-in sender unusable (team-only, 2/hour) | 005, 021 |
 | [ADR-009](ADR-009-authorization-model.md) | Authorization | Accepted (autonomous) | 85% | One database predicate `can_read(actor, client, category, entry date)`, reused for note publication; deny by default; no client grant cache | 005, 007 |
 | [ADR-010](ADR-010-offline-and-sync.md) | Offline and sync | Accepted (autonomous) | 85% | Online-first; idempotent commands; same-device durable workout draft; offline finishing (F-059) not built | 002, 005 |
 | [ADR-011](ADR-011-state-and-forms.md) | State and forms | Accepted (autonomous) | 82% | Component state for forms; TanStack Query for server data; no global store | 003, 009, 010 |
@@ -11739,9 +11739,9 @@ Count: 12 items; 10 closed, 2 open (BR-037 owner, D-610 into OPEN-301), each rec
 | [ADR-015](ADR-015-configuration-and-feature-composition.md) | Configuration | Accepted (autonomous) | 84% | Public build settings, server-held secrets, compile-time feature registry, no end-user configuration | 004, 022 |
 | [ADR-016](ADR-016-logs-monitoring-and-pilot-measurement.md) | Logs, monitoring, measurement | Accepted (autonomous) | 82% | Server-side pilot events in the command's transaction, in a subtransaction that never undoes the command (R-11), ids only; no third-party telemetry; uptime check | 005, 006, 013, 021 |
 | [ADR-017](ADR-017-test-strategy.md) | Tests | Accepted (autonomous) | 84% | Vitest unit/property, SQL policy tests in CI, jsdom find-it, small Playwright smoke | 004, 005, 009, 022 |
-| [ADR-018](ADR-018-hosting.md) | Hosting | **Proposed (owner decision required)** | recommendation 75% | GitHub Pages (custom domain if provided); header-capable static host as fallback | 002, 004, 005, 021 |
+| [ADR-018](ADR-018-hosting.md) | Hosting | Accepted (owner, 2026-12-09) | 75% | GitHub Pages (custom domain if provided); header-capable static host as fallback | 002, 004, 005, 021 |
 | [ADR-019](ADR-019-deployment-and-environments.md) | Deployment | Accepted (autonomous) for pipeline shape | 81% | `verify` gate; deploy after CI on main tip; staging auto, production behind owner approval; forward-only migrations | 004, 005, 015, 017, 018, 020 |
-| [ADR-020](ADR-020-backup-and-recovery.md) | Backup and recovery | **Proposed (owner decision required)** | recommendation 80% | Provider daily backups (paid plan) + pre-migration dump; restore rehearsal | 005, 021 |
+| [ADR-020](ADR-020-backup-and-recovery.md) | Backup and recovery | Accepted (owner, 2026-12-09) | 80% | Provider daily backups (paid plan) + pre-migration dump; restore rehearsal | 005, 021 |
 | [ADR-021](ADR-021-privacy-and-security-baseline.md) | Privacy and security | **Proposed (owner decision required)** | recommendation 85% | Privacy-by-design baseline now; GDPR obligations (incl. Article 9 question) specified in FLOW 06 | 005 |
 | [ADR-022](ADR-022-repository-structure-and-boundary-enforcement.md) | Repository and boundaries | Accepted (autonomous) | 87% | `src/domains/<d>/{model,data,ui,index.ts}`, platform, shared, app; ESLint + architecture tests + SQL RLS test | 001, 003, 004 |
 
@@ -12119,8 +12119,7 @@ ADR-003. Used by ADR-017, ADR-019.
 
 ### ADR-005: Backend and database: managed Postgres with row-level security (Supabase, EU region) recommended
 
-- Status: Proposed (owner decision required) — picks a provider, may cost money, and places personal data with a
-  processor
+- Status: Accepted (owner decision, 2026-12-09: "Accept all defaults"); the recommended option below is the decision. Paying, account creation and secrets stay owner actions (OA-xx).
 - Date: 2026-12-08 · Stage: RUN FLOW 04, first pass
 
 #### Problem
@@ -12162,7 +12161,7 @@ Choose between a managed backend and a custom server.
 | C. Firebase (Auth + Firestore) | Managed, generous auth | Document database without SQL transactions across collections in the same way; security rules language separate from the domain; not in the team's reference practice (FB ADR-127 lists it as unknown facts) |
 | D. Self-hosted Postgres + PostgREST (or PocketBase) on a VPS | Low vendor lock-in | Operations, backups, TLS and patching fall on the owner; contradicts minimal operations [APF:15] |
 
-#### Decision (recommended, pending the owner)
+#### Decision (accepted by the owner, 2026-12-09)
 
 Option A: Supabase, EU region, project owned by the owner's account (the owner holds the keys; no credentials are
 assumed, [APF:21]). Authorization lives in Postgres RLS policies that call one consent predicate (ADR-009); multi-step
@@ -12372,7 +12371,7 @@ ADR-005, ADR-008. Used by ADR-009, ADR-016.
 
 ### ADR-008: Transactional email sender for sign-in codes (and later invitations)
 
-- Status: Proposed (owner decision required) — picks a provider and may cost money
+- Status: Accepted (owner decision, 2026-12-09: "Accept all defaults"); the recommended option below is the decision. Paying, account creation and secrets stay owner actions (OA-xx).
 - Date: 2026-12-08 · Stage: RUN FLOW 04, first pass
 
 #### Problem
@@ -12398,7 +12397,7 @@ participants.
 | C. Built-in Supabase sender | Nothing to set up | Team-only delivery, 2 per hour: unusable for the pilot |
 | D. No email: sign-in by trainer-handed code | No provider | Every sign-in would need a human; breaks standalone clients [B:3] |
 
-#### Decision (recommended, pending the owner)
+#### Decision (accepted by the owner, 2026-12-09)
 
 Option A with an EU-based or EU-region transactional provider, the owner's domain, and open/click tracking turned off.
 Provider choice and price are not verified in this session; the owner picks among providers with an EU data-processing
@@ -13166,8 +13165,7 @@ ADR-004, ADR-005, ADR-009, ADR-022.
 
 ### ADR-018: Hosting: static client on GitHub Pages (recommended) with the managed backend in the EU
 
-- Status: Proposed (owner decision required) — production hosting target and credentials are owner items (GAP-005);
-  repository visibility and a domain may cost money
+- Status: Accepted (owner decision, 2026-12-09: "Accept all defaults"); the recommended option below is the decision. Paying, account creation and secrets stay owner actions (OA-xx).
 - Date: 2026-12-08 · Stage: RUN FLOW 04, first pass
 
 #### Problem
@@ -13191,7 +13189,7 @@ Where the client is served from (GAP-005).
 | B. A static host with header control (for example Cloudflare Pages or Netlify) | Real CSP and security headers; preview deploys | New provider account and terms; pricing not verified |
 | C. Supabase-hosted static files | One provider | Not a documented primary use; not verified |
 
-#### Decision (recommended, pending the owner)
+#### Decision (accepted by the owner, 2026-12-09)
 
 Option A, with a custom domain if the owner provides one, and the CSP as a meta tag listing only the backend origin
 (FB ADR-131 pattern). If the owner wants header-level security controls or the repository stays private on a plan
@@ -13305,8 +13303,7 @@ ADR-004, ADR-005, ADR-015, ADR-017, ADR-018, ADR-020.
 
 ### ADR-020: Backup and recovery for pilot data
 
-- Status: Proposed (owner decision required) — the recommended option costs money; the alternative stores personal data
-  in a second location
+- Status: Accepted (owner decision, 2026-12-09: "Accept all defaults"); the recommended option below is the decision. Paying, account creation and secrets stay owner actions (OA-xx).
 - Date: 2026-12-08 · Stage: RUN FLOW 04, first pass
 
 #### Problem
@@ -13329,7 +13326,7 @@ Pilot journals must survive operator error, a bad migration or a provider incide
 | B. Free plan + scheduled logical dump (`pg_dump`) from CI, encrypted, to owner-controlled storage | No plan cost | Custom job to maintain; a second data location; restore is manual; dumps in CI artifacts would expose data to repository readers |
 | C. No backup | Nothing | Pilot data loss on any incident |
 
-#### Decision (recommended, pending the owner)
+#### Decision (accepted by the owner, 2026-12-09)
 
 Option A. Restore is rehearsed once on staging before the pilot. Recovery objective for the pilot: lose at most one day
 of entries (the daily backup interval); this is a proposal for the owner, not a measured value.
@@ -19376,15 +19373,15 @@ FLOW 09 is complete as a draft integration. Stop: FLOW 10 needs the owner's sele
 | `docs/flow-04/contracts.md` | `d1a9c7889c0b3642` |
 | `docs/flow-03/decisions.md` | `df4f3284e0a02de0` |
 | `docs/flow-04/reconciliation.md` | `6e2e82d46b1336d9` |
-| `docs/flow-04/adr/ADR-000-index.md` | `fe416d6a07cf1a47` |
+| `docs/flow-04/adr/ADR-000-index.md` | `5bb72527eb934ed4` |
 | `docs/flow-04/adr/ADR-001-modular-monolith.md` | `dec69505f80459c0` |
 | `docs/flow-04/adr/ADR-002-application-platform.md` | `6ad4bdc35b7b1549` |
 | `docs/flow-04/adr/ADR-003-language-and-ui-framework.md` | `4c339ca70c6a8ba1` |
 | `docs/flow-04/adr/ADR-004-build-and-package-tools.md` | `91aedf8494b30ffb` |
-| `docs/flow-04/adr/ADR-005-backend-and-database.md` | `5e27ecd1da2e794d` |
+| `docs/flow-04/adr/ADR-005-backend-and-database.md` | `16de657b062c02f1` |
 | `docs/flow-04/adr/ADR-006-api-style.md` | `137b26379a4d9cbf` |
 | `docs/flow-04/adr/ADR-007-authentication.md` | `a42e5d9910d7807a` |
-| `docs/flow-04/adr/ADR-008-transactional-email.md` | `f4cea88e5916eccc` |
+| `docs/flow-04/adr/ADR-008-transactional-email.md` | `210cb1bdb1c2cc69` |
 | `docs/flow-04/adr/ADR-009-authorization-model.md` | `ba5a065fa8cd75c2` |
 | `docs/flow-04/adr/ADR-010-offline-and-sync.md` | `d5722575da528f40` |
 | `docs/flow-04/adr/ADR-011-state-and-forms.md` | `9b35af14cabb44a7` |
@@ -19394,9 +19391,9 @@ FLOW 09 is complete as a draft integration. Stop: FLOW 10 needs the owner's sele
 | `docs/flow-04/adr/ADR-015-configuration-and-feature-composition.md` | `c60a08bee4006c64` |
 | `docs/flow-04/adr/ADR-016-logs-monitoring-and-pilot-measurement.md` | `b5296ee6c31770c5` |
 | `docs/flow-04/adr/ADR-017-test-strategy.md` | `2bbd69e7c7b34cf1` |
-| `docs/flow-04/adr/ADR-018-hosting.md` | `6f2b60e72628317f` |
+| `docs/flow-04/adr/ADR-018-hosting.md` | `99321a7cd7111295` |
 | `docs/flow-04/adr/ADR-019-deployment-and-environments.md` | `b416a694b39afe41` |
-| `docs/flow-04/adr/ADR-020-backup-and-recovery.md` | `33a483602f5e0fbc` |
+| `docs/flow-04/adr/ADR-020-backup-and-recovery.md` | `bc73dc51e10560ae` |
 | `docs/flow-04/adr/ADR-021-privacy-and-security-baseline.md` | `a3fab17503d32af3` |
 | `docs/flow-04/adr/ADR-022-repository-structure-and-boundary-enforcement.md` | `cf01016c7362d026` |
 | `docs/flow-07/operating-model.md` | `c0ff3a3d94e36d8b` |
