@@ -1,0 +1,11 @@
+{
+  "_comment": "IDs that are cited on purpose without a definition. Each entry needs a reason. Reviewed in FLOW 09.",
+  "D-323": "FLOW 03: considered, not adopted (became OPEN-304)",
+  "D-324": "FLOW 03: considered, not adopted (text bounds became OPEN-401)",
+  "D-332": "FLOW 03: considered, not adopted",
+  "D-338": "FLOW 03: considered, not adopted",
+  "D-339": "FLOW 03: number never assigned",
+  "D-411": "FLOW 04: drafted, not adopted (became OPEN-402)",
+  "D-422": "FLOW 04: drafted, not adopted (text bounds became OPEN-401)",
+  "ADR-023": "FLOW 07: the next free ADR number, not yet written"
+}

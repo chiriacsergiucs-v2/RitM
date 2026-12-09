@@ -58,10 +58,23 @@ test('real register: every eligible feature resolves to an eligible, acyclic clo
   assert.deepEqual([...all.order].sort(), all.closure);
 });
 
-test('real register: every V1 feature closure includes accounts and server-side authorization [B:36]', () => {
+test('real register: every V1 feature closure includes accounts, server-side authorization [B:36] and pilot events (architecture §6)', () => {
   const features = JSON.parse(readFileSync(new URL('../docs/flow-02/features.json', import.meta.url)));
   for (const x of features.filter((f) => ['v1-standalone', 'v1-prereq'].includes(f.classification))) {
     const { closure } = resolveScope(features, [x.id]);
-    assert.ok(closure.includes('F-001') && closure.includes('F-003'), `${x.id} closure misses F-001 or F-003`);
+    for (const need of ['F-001', 'F-003', 'F-013']) assert.ok(closure.includes(need), `${x.id} closure misses ${need}`);
   }
+});
+
+test('real register: every feature dependency follows an allowed domain edge (docs/flow-04/domains.md)', () => {
+  const features = JSON.parse(readFileSync(new URL('../docs/flow-02/features.json', import.meta.url)));
+  const domainsMd = readFileSync(new URL('../docs/flow-04/domains.md', import.meta.url), 'utf8');
+  const allowed = new Set([...domainsMd.matchAll(/^ {2}(\w+) --> (\w+)$/gm)].map((m) => `${m[1]}>${m[2]}`));
+  assert.ok(allowed.size > 0, 'no domain edges parsed');
+  const alias = { platform: 'identity', import: 'transfer' };
+  const dom = Object.fromEntries(features.map((f) => [f.id, alias[f.domain] ?? f.domain]));
+  const bad = [];
+  for (const f of features)
+    for (const d of f.dependsOn ?? []) if (dom[f.id] !== dom[d] && !allowed.has(`${dom[f.id]}>${dom[d]}`)) bad.push(`${f.id}(${dom[f.id]}) → ${d}(${dom[d]})`);
+  assert.deepEqual(bad, []);
 });

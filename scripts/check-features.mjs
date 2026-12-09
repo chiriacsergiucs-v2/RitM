@@ -58,7 +58,8 @@ if (!reg) errors.push('missing feature-register.md');
 for (const c of CLASSES) {
   const n = features.filter((f) => f.classification === c).length;
   const m = reg.match(new RegExp(`^\\|\\s*\`?${c}\`?\\s*\\|\\s*(\\d+)\\s*\\|\\s*$`, "m"));
-  if (m && Number(m[1]) !== n) errors.push(`register total for ${c} = ${m[1]}, JSON = ${n}`);
+  if (!m) errors.push(`register has no totals row for ${c}`);
+  else if (Number(m[1]) !== n) errors.push(`register total for ${c} = ${m[1]}, JSON = ${n}`);
 }
 for (const f of features) if (reg && !reg.includes(f.id)) errors.push(`register misses ${f.id}`);
 

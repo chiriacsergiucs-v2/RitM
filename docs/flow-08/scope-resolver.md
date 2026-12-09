@@ -23,18 +23,20 @@
 
 | Selection | Result |
 | --- | --- |
-| F-022 Trainer session notes | 10 features: F-001, F-002, F-003, F-004, F-007, F-008, F-018, F-020, F-021, F-022. Releasable. |
+| F-022 Trainer session notes | 11 features: F-001, F-002, F-003, F-004, F-007, F-008, F-013, F-018, F-020, F-021, F-022. Releasable (re-run after the FLOW 09 correction). |
 | F-015 Barcode scan | Not releasable. F-005 (blocked: catalog provider, open decision [B:805]) and F-015 (blocked) are reported. |
 | All 26 eligible | 26 in the closure, releasable. The order starts F-001, F-002, F-003, F-004, F-006, F-007. |
 
 Tests: `node --test tests/*.test.mjs` covers closure and reasons, shared dependencies, cycles, ineligible features,
 unknown IDs, determinism, and the real register (every eligible closure is eligible and acyclic, and every V1 closure
-includes F-001 and F-003).
+includes F-001, F-003 and F-013).
 
 ## Finding fixed in this stage
 
 FLOW 07 reported that foundation features were missing from closures. Running the resolver confirmed it: 15 eligible
-features' closures left out F-003 (server-side authorization), which every protected request needs [B:36]. The fix
-adds `F-004 → F-003` and `F-020 → F-003` in `features.json`, revises the feature register to match and adds a
-regression test. F-013 (pilot measurement) stays selectable on its own: it records the pilot and is not a functional
-prerequisite of any feature.
+features' closures left out F-003 (server-side authorization), which every protected request needs [B:36]. The first fix added `F-004 → F-003` and `F-020 → F-003`. FLOW 09 (RV2-001) showed that `F-004 → F-003` creates an
+identity → consent domain cycle. The final form is: F-006 and F-008 (the food and strength models) depend on F-003 and
+F-013, and F-020 depends on F-003 and F-013. Two regression tests cover this: one checks the closures, the other
+checks that every dependency follows an allowed domain edge. Correction (FLOW 09, RV5-002): F-013 *is* a prerequisite. Every command writes a measurement event in the same
+transaction (`docs/flow-04/architecture.md` §6), so F-004 now depends on F-013 and every journal closure includes it.
+The earlier statement that F-013 is not a functional prerequisite was wrong.

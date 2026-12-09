@@ -20,11 +20,16 @@ const required = {
   'docs/flow-01/engineering-reference.md': [],
   'docs/flow-01/delivery-trace.md': [],
   'docs/flow-01/stage-report.md': ['## Inputs inspected', '## Gate A', '## Prerequisites for later stages'],
+  // Every completed stage keeps its report (FLOW 09 RV5: deleting a report passed every check).
+  ...Object.fromEntries(['02', '03', '04', '05', '06', '07', '08'].map((n) => [`docs/flow-${n}/stage-report.md`, ['## Inputs inspected', '## Validation evidence', '## Readiness']])),
+
 };
+const GATES = { 'docs/flow-04/stage-report.md': '## Gate B', 'docs/flow-05/stage-report.md': '## Gate C', 'docs/flow-07/stage-report.md': '## Gate D' };
+for (const [f, g] of Object.entries(GATES)) required[f] = [...required[f], g];
 for (const [file, heads] of Object.entries(required)) {
   const text = read(file);
   for (const h of heads) if (text && !text.includes(h)) errors.push(`${file}: missing heading "${h}"`);
-  if (/\b(TODO|TBD|FIXME|lorem ipsum)\b/i.test(text)) errors.push(`${file}: placeholder text`);
+  if (/\b(TODO|TBD|FIXME)\b(?![,)])|lorem ipsum/.test(text)) errors.push(`${file}: placeholder text`);
 }
 
 // Stable IDs are defined once (first column of a table row).

@@ -340,8 +340,7 @@
       "Revision numbers"
     ],
     "dependsOn": [
-      "F-001",
-      "F-003"
+      "F-001"
     ],
     "externalDeps": [],
     "failures": [
@@ -546,7 +545,9 @@
     ],
     "dependsOn": [
       "F-001",
-      "F-004"
+      "F-004",
+      "F-003",
+      "F-013"
     ],
     "externalDeps": [],
     "failures": [
@@ -735,7 +736,9 @@
     "dependsOn": [
       "F-001",
       "F-004",
-      "F-007"
+      "F-007",
+      "F-003",
+      "F-013"
     ],
     "externalDeps": [],
     "failures": [
@@ -1905,7 +1908,8 @@
     "dependsOn": [
       "F-002",
       "F-001",
-      "F-003"
+      "F-003",
+      "F-013"
     ],
     "externalDeps": [
       "Delivery channel chosen by the trainer"
@@ -5509,7 +5513,7 @@
   {
     "id": "F-060",
     "name": "Export a personal workout history CSV",
-    "domain": "strength",
+    "domain": "import",
     "sources": [
       "B:786",
       "B:436-438"
@@ -5779,7 +5783,7 @@
   {
     "id": "F-063",
     "name": "Per-activity detail visibility",
-    "domain": "consent",
+    "domain": "import",
     "sources": [
       "B:787",
       "B:466-468"

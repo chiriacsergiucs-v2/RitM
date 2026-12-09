@@ -11,11 +11,11 @@ the owner selects V1 scope later (APF line 14).
 | F-001 | Accounts and sign-in | platform | foundational | — | 0 | — | medium |
 | F-002 | Pair relationship and consent-grant model | consent | foundational | — | 0 | F-001 | high |
 | F-003 | Server-side authorization on every protected request | consent | foundational | — | 0 | F-001, F-002 | high |
-| F-004 | Journal persistence and save confirmation | platform | foundational | — | 0 | F-001, F-003 | high |
+| F-004 | Journal persistence and save confirmation | platform | foundational | — | 0 | F-001 | high |
 | F-005 | Food catalog lookup by GTIN and name | food | blocked | — | 0 | F-001 | medium |
-| F-006 | Food journal entry model | food | foundational | — | 0 | F-001, F-004 | high |
+| F-006 | Food journal entry model | food | foundational | — | 0 | F-001, F-004, F-003, F-013 | high |
 | F-007 | Exercise library | strength | foundational | — | 0 | F-001 | low |
-| F-008 | Workout session and set model | strength | foundational | — | 0 | F-001, F-004, F-007 | high |
+| F-008 | Workout session and set model | strength | foundational | — | 0 | F-001, F-004, F-007, F-003, F-013 | high |
 | F-009 | Notification delivery (push and email) | platform | conditional | — | 0 | F-001 | medium |
 | F-010 | Personal routines | strength | conditional | — | 0 | F-008 | low |
 | F-011 | Trainer-authored plans and assignments | coaching | conditional | — | 0 | F-002, F-008 | low |
@@ -27,7 +27,7 @@ the owner selects V1 scope later (APF line 14).
 | F-017 | Food journal day view and daily totals | food | v1-prereq | 78.5 | 1 | F-014 | medium |
 | F-018 | Strength set logging with resume last set | strength | v1-standalone | 81.5 | 1 | F-008, F-007, F-004 | high |
 | F-019 | Workout draft recovery | strength | v1-prereq | 77.5 | 1 | F-018 | high |
-| F-020 | Coaching invitation and connection | consent | v1-standalone | 69 | 1 | F-002, F-001, F-003 | high |
+| F-020 | Coaching invitation and connection | consent | v1-standalone | 69 | 1 | F-002, F-001, F-003, F-013 | high |
 | F-021 | Per-category sharing and revocation | consent | v1-prereq | 66.5 | 1 | F-002, F-003, F-020 | high |
 | F-022 | Trainer session notes | coaching | v1-prereq | 73 | 1 | F-018, F-021 | high |
 | F-023 | Sheets CSV import | import | v1-prereq | 55.5 | 1 | F-018 | medium |
@@ -67,10 +67,10 @@ the owner selects V1 scope later (APF line 14).
 | F-057 | Previous set reference by routine | strength | conditional | 65 | 1 | F-010, F-018 | medium |
 | F-058 | Keep workout changes separate from the routine | strength | conditional | 65.5 | 1 | F-010 | medium |
 | F-059 | Finish a workout without connectivity | strength | conditional | 67.5 | 1 | F-018 | medium |
-| F-060 | Export a personal workout history CSV | strength | v1-prereq | 71.5 | 1 | F-018 | medium |
+| F-060 | Export a personal workout history CSV | import | v1-prereq | 71.5 | 1 | F-018 | medium |
 | F-061 | Import cardio session summaries from Android | import | conditional | 48.5 | 1 | F-021 | medium |
 | F-062 | Preferred activity source | import | conditional | 63.5 | 1 | F-061 | medium |
-| F-063 | Per-activity detail visibility | consent | conditional | 53 | 1 | F-061, F-003 | medium |
+| F-063 | Per-activity detail visibility | import | conditional | 53 | 1 | F-061, F-003 | medium |
 | F-064 | Review current sharing by recipient | consent | conditional | 67 | 1 | F-021 | medium |
 | F-065 | End a coaching connection and keep the client journal | consent | conditional | 61 | 1 | F-020, F-003 | medium |
 | F-066 | Save a starter routine from a link | coaching | conditional | 60 | 1 | F-010 | medium |
@@ -119,12 +119,12 @@ the owner selects V1 scope later (APF line 14).
 | Domain | Count | foundational | v1-standalone | v1-prereq | conditional | deferred | blocked |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | food | 25 | 1 | 1 | 3 | 12 | 1 | 7 |
-| strength | 20 | 2 | 2 | 5 | 11 | 0 | 0 |
+| strength | 19 | 2 | 2 | 4 | 11 | 0 | 0 |
 | coaching | 13 | 0 | 0 | 3 | 10 | 0 | 0 |
-| consent | 8 | 2 | 1 | 2 | 3 | 0 | 0 |
+| consent | 7 | 2 | 1 | 2 | 2 | 0 | 0 |
 | discovery | 6 | 0 | 0 | 0 | 1 | 5 | 0 |
 | commerce | 9 | 0 | 0 | 0 | 0 | 9 | 0 |
-| import | 4 | 0 | 0 | 1 | 3 | 0 | 0 |
+| import | 6 | 0 | 0 | 2 | 4 | 0 | 0 |
 | platform | 3 | 2 | 0 | 0 | 1 | 0 | 0 |
 | measurement | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | **Total** | **89** | **8** | **4** | **14** | **41** | **15** | **7** |
@@ -188,7 +188,11 @@ flowchart LR
   F001 --> F003
   F002 --> F003
   F001 --> F004
-  F003 --> F004
+  F003 --> F006
+  F003 --> F008
+  F013 --> F006
+  F013 --> F008
+  F013 --> F020
   F003 --> F020
   F001 --> F006
   F004 --> F006
@@ -354,7 +358,9 @@ Every deferred, blocked and conditional feature, with its reason (copied from `c
 
 ## Minimum foundations
 
-> Revision 2026-12-09 (FLOW 08): F-004 and F-020 now depend on F-003. Journal persistence goes through protected server requests [B:36], and without this edge the scope resolver left server authorization out of 15 eligible closures. This was found by the FLOW 07 review and confirmed by running the resolver.
+> Revision 2026-12-09 (FLOW 09): F-060 and F-063 moved to the import (transfer) domain, as proposed by `docs/flow-04/domains.md` (P-01), which removes a consent → transfer dependency. F-003 and F-013 are now prerequisites of the domain models F-006 and F-008, not of F-004 (identity), because identity → consent would be a domain cycle (RV2-001).
+>
+> Revision 2026-12-09 (FLOW 08): F-004 and F-020 now depend on F-003, and F-004 and F-020 on F-013, because every command records a measurement event (`docs/flow-04/architecture.md` §6, FLOW 09 RV5-002). Journal persistence goes through protected server requests [B:36], and without this edge the scope resolver left server authorization out of 15 eligible closures. This was found by the FLOW 07 review and confirmed by running the resolver.
 
 Transitive prerequisites of all 18 V1-eligible features that are foundational (computed by closure over `dependsOn`):
 
@@ -362,13 +368,12 @@ Transitive prerequisites of all 18 V1-eligible features that are foundational (c
 | --- | --- | --- |
 | F-001 | Accounts and sign-in | F-002, F-003, F-004, F-005, F-006, F-007, F-008, F-009, F-013, F-014, F-020 |
 | F-002 | Pair relationship and consent-grant model | F-003, F-011, F-020, F-021 |
-| F-003 | Server-side authorization on every protected request | F-004, F-020, F-021, F-063, F-065 |
+| F-003 | Server-side authorization on every protected request | F-006, F-008, F-020, F-021, F-063, F-065 |
 | F-004 | Journal persistence and save confirmation | F-006, F-008, F-014, F-018 |
 | F-006 | Food journal entry model | F-012, F-014 |
 | F-007 | Exercise library | F-008, F-018, F-052 |
 | F-008 | Workout session and set model | F-010, F-011, F-018, F-051 |
-
-Foundational but not reached from a V1-eligible feature: F-013 Pilot measurement event log.
+| F-013 | Pilot measurement event log | F-006, F-008, F-020 |
 
 ## Incompatible combinations
 

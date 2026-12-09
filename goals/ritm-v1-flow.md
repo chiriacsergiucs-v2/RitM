@@ -27,8 +27,9 @@ parallel. FLOW 10–14 need the owner's feature selection (GAP-004) and stop the
 2. C2: Every claim about Furniture Builder carries a file:line, PR or run citation.
    - Evidence: an independent reviewer's findings list is empty, or every finding is fixed and re-reviewed.
    - Fix agent: technical-writer
-3. C3: No Ritm product fact is stated without a source.
-   - Command: `! grep -rniE "Ritm (is|will|lets|helps)" docs/flow-01`
+3. C3: Baseline citations point inside the baseline, and every cited D, KA, ADR, LEG, GAP and OD ID is defined. This replaces a
+   grep that matched Furniture Builder text (FLOW 09 RV5).
+   - Command: `node scripts/check-refs.mjs`
    - Fix agent: technical-writer
 
 4. C4: The feature register is consistent (scores recomputed, coverage rule, dependency ids, no cycles, totals).

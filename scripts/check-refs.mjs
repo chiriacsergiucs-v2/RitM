@@ -27,6 +27,11 @@ const FAMILIES = {
   QG: /QG-\d{2}/g,
   RISK: /RISK-\d{3}/g,
   WP: /WP-\d{3}/g,
+  D: /\bD-\d{3}\b/g,
+  KA: /KA-\d{3}/g,
+  LEG: /LEG-\d{2}/g,
+  GAP: /GAP-\d{3}/g,
+  OD: /\bOD-\d\b/g,
 };
 const defined = {};
 const defRe = (re) => new RegExp(`(?:^\\|\\s*\\**|^\\s*[-*]\\s+\\**|\\*\\*(?=[A-Z]+-[A-Z0-9-]+ [A-Z][a-zA-Z]+\\*\\*)|^(?=[A-Z]+-[A-Z0-9-]+ is not assigned)|^#+\\s+.*?)(${re.source})`, 'gm');
@@ -34,16 +39,30 @@ for (const [fam, re] of Object.entries(FAMILIES)) {
   defined[fam] = new Set();
   for (const t of Object.values(text)) for (const m of t.matchAll(defRe(re))) defined[fam].add(m[1]);
 }
+// ADRs are defined by their files.
+FAMILIES.ADR = /\bADR-0\d{2}\b/g;
+defined.ADR = new Set(readdirSync('docs/flow-04/adr').map((n) => n.match(/^ADR-0\d{2}/)?.[0]).filter(Boolean));
 // Features are defined in features.json.
 const fj = 'docs/flow-02/features.json';
 defined.F = new Set(existsSync(fj) ? JSON.parse(readFileSync(fj, 'utf8')).map((f) => f.id) : []);
 FAMILIES.F = /\bF-\d{3}\b/g;
 
+const allow = new Set(Object.keys(JSON.parse(readFileSync('scripts/refs-allow.json', 'utf8'))).filter((k) => !k.startsWith('_')));
+// Furniture Builder's own ADR numbers appear in the reference documents about it.
+const FOREIGN_ADR = new Set(['docs/flow-01/engineering-reference.md', 'docs/flow-01/delivery-trace.md']);
 const errors = [];
+// Baseline citations [B:n] and [B:n-m] must point inside the baseline.
+const baselineLines = readFileSync('docs/baseline/Ritm-baseline.md', 'utf8').split('\n').length;
+for (const [file, t] of Object.entries(text))
+  for (const m of t.matchAll(/\[B:(\d+)(?:[-–](\d+))?\]/g)) {
+    const a = Number(m[1]), b = Number(m[2] ?? m[1]);
+    if (a < 1 || b > baselineLines || b < a) errors.push(`${file}: citation ${m[0]} outside the baseline (1-${baselineLines})`);
+  }
 for (const [fam, re] of Object.entries(FAMILIES)) {
   if (defined[fam].size === 0) continue;
   for (const [file, t] of Object.entries(text)) {
-    const missing = new Set([...t.matchAll(re)].map((m) => m[0]).filter((id) => !defined[fam].has(id)));
+    if (fam === 'ADR' && FOREIGN_ADR.has(file)) continue;
+    const missing = new Set([...t.matchAll(re)].map((m) => m[0]).filter((id) => !defined[fam].has(id) && !allow.has(id)));
     if (missing.size) errors.push(`${file}: undefined ${fam} ${[...missing].slice(0, 8).join(', ')}${missing.size > 8 ? ` (+${missing.size - 8})` : ''}`);
   }
 }
