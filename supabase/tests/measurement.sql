@@ -78,6 +78,10 @@ select is(tap.as_role('authenticated', :t, $$ select private.record_event('grant
 
 -- T-042: a rolled-back command writes no event (BR-044). The command runs in a block that then fails, as a
 -- command whose transaction aborts after recording its event would.
+-- The accepted invitation the relationship names (foreign key added by consent_invitations, WP-050).
+insert into public.consent_invitations (id, trainer_id, label, token_hash, code_hash, status, accepted_at)
+  values ('aaaaaaaa-0000-4000-8000-000000000001', :t, 'c', extensions.digest('fx-token-1', 'sha256'),
+    extensions.digest('fx-code-1', 'sha256'), 'accepted', now());
 insert into public.consent_relationships (id, client_id, trainer_id, invitation_id)
   values (:rel, :c, :t, 'aaaaaaaa-0000-4000-8000-000000000001');
 insert into public.consent_grant_versions (relationship_id, client_id, trainer_id, category, version, state,

@@ -9,7 +9,33 @@ select plan(12);
 create table tap.exposed_function (signature text primary key);
 insert into tap.exposed_function values
   ('public.consent_change_grant(uuid,uuid,text,text,integer)'),     -- C-CO-08, consent_core (WP-027)
+  ('public.consent_create_invitation(uuid,text)'),                  -- C-CO-01, consent_invitations (WP-050)
+  ('public.consent_reissue_invitation(uuid,uuid,integer)'),         -- C-CO-02 (WP-052)
+  ('public.consent_cancel_invitation(uuid,uuid,integer)'),          -- C-CO-03 (WP-052)
+  ('public.consent_preview_invitation(text,text)'),                 -- C-CO-04 (WP-050)
+  ('public.consent_accept_invitation(uuid,text,text,boolean,boolean)'), -- C-CO-05 (WP-058)
   ('public.identity_update_display_name(uuid,text)');               -- C-ID-06, identity_display_name (WP-026)
+-- strength (WP-040..WP-048) and the workout export (WP-061); one statement of their own so domain lists do not collide.
+insert into tap.exposed_function values
+  ('public.strength_create_exercise(uuid,text)'),                   -- C-ST-02 (WP-040)
+  ('public.strength_rename_exercise(uuid,uuid,integer,text)'),      -- C-ST-03 (WP-040)
+  ('public.strength_finish_session(uuid,jsonb)'),                   -- C-ST-08 (WP-041)
+  ('public.strength_resume_set(uuid)'),                             -- C-ST-11 (WP-042)
+  ('public.strength_list_sessions(date,date)'),                     -- C-ST-12 (WP-042)
+  ('public.strength_get_session(uuid)'),                            -- C-ST-13 (WP-042)
+  ('public.strength_revise_session(uuid,uuid,integer,jsonb)'),      -- C-ST-09 (WP-042)
+  ('public.strength_set_session_deleted(uuid,uuid,integer,boolean)'), -- C-ST-10 (WP-042)
+  ('public.strength_set_rest_timer(uuid,uuid,integer,boolean,integer)'), -- C-ST-15 (WP-046)
+  ('public.strength_save_equipment(uuid,integer,jsonb)'),           -- C-ST-19 (WP-047)
+  ('public.strength_save_reminder(uuid,uuid,integer,text)'),        -- C-ST-21 (WP-048)
+  ('public.strength_set_reminder_deleted(uuid,uuid,integer,boolean)'), -- C-ST-22 (WP-048)
+  ('public.transfer_export_workouts()');                            -- C-TR-07 (WP-061)
+
+insert into tap.exposed_function values
+  ('public.food_save_entry(uuid,jsonb)'),                           -- C-FO-01 (WP-031, WP-032, WP-033, WP-035)
+  ('public.food_revise_entry(uuid,uuid,integer,jsonb)'),            -- C-FO-02 (WP-034)
+  ('public.food_set_entry_deleted(uuid,uuid,integer,boolean)'),     -- C-FO-03, C-FO-04 (WP-034)
+  ('public.food_replace_energy_only(uuid,uuid,integer,jsonb)');     -- C-FO-05 (WP-035)
 
 create view tap.funcs as
   select p.oid, n.nspname, p.proname, p.prosecdef, p.proconfig, p.prosrc,

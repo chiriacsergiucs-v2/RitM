@@ -11,7 +11,19 @@ import type { AccountId, OperationId } from '../../shared/ids.ts';
 import type { Instant } from '../../shared/time.ts';
 
 /** The SQL functions in `public` a command may call (contracts.md §3); each package adds its own. */
-export type CommandName = 'identity_update_display_name';
+export type CommandName =
+  | 'identity_update_display_name'
+  // food (WP-031..WP-035)
+  | 'food_save_entry'
+  | 'food_revise_entry'
+  | 'food_set_entry_deleted'
+  | 'food_replace_energy_only'
+  // consent (WP-050, WP-058, WP-051, WP-052)
+  | 'consent_create_invitation'
+  | 'consent_reissue_invitation'
+  | 'consent_cancel_invitation'
+  | 'consent_accept_invitation'
+  | 'consent_change_grant';
 
 /** The transport the command layer uses; production is the backend door, tests pass a fake (M-net). */
 export type Send = (name: string, args: Record<string, unknown>) => Promise<RpcOutcome>;

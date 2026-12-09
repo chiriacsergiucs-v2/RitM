@@ -40,15 +40,15 @@ for (const width of WIDTHS) {
   }
 }
 
-test('B3 a deep path such as /invitatie loads the app through the GitHub Pages 404 fallback (RV4-006)', async ({
+test('B3 a deep path such as /nu-exista loads the app through the GitHub Pages 404 fallback (RV4-006)', async ({
   page,
 }) => {
   const host = await startStaticHost('dist');
   try {
-    const response = await page.goto(`${host.url}invitatie`);
+    const response = await page.goto(`${host.url}nu-exista`);
     expect(response?.status()).toBe(404);
     await expect(page.getByRole('heading', { level: 1, name: 'Pagina nu există.' })).toBeVisible();
-    expect(new URL(page.url()).pathname).toBe('/RitM/invitatie');
+    expect(new URL(page.url()).pathname).toBe('/RitM/nu-exista');
   } finally {
     await host.close();
   }

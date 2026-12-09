@@ -1,2 +1,164 @@
-// Romanian keys of the strength screens (FLOW 12). Kept in its own table so domain work does not collide; merged into `ro`.
-export const roStrength = {} as const satisfies Record<string, string>;
+// Romanian keys of the strength screens (FLOW 12; WP-040..WP-048, WP-061). Kept in its own table so domain work does
+// not collide; merged into `ro`. Texts are the FLOW 05 copy register (docs/flow-05/screens.md › Copy register; all
+// "proposed copy" except `active.saveSet` and `set.summary` [B:873]). The generic `action.*` and `form.*` register keys
+// are defined once in ro-food.ts (same register text). A key marked "proposed here" is not in the register and is
+// listed in the FLOW 12 report for the copy review.
+export const roStrength = {
+  'journal.startWorkout': 'Începe antrenamentul',
+  'journal.resumeWorkout': 'Continuă antrenamentul',
+
+  'workouts.title': 'Antrenamente',
+  'workouts.calendar': 'Calendar',
+  'workouts.draftUnreadable': 'Antrenamentul nu a putut fi restaurat.',
+  'workouts.empty': 'Niciun antrenament încheiat încă.',
+  'workouts.history': 'Istoric',
+  'workouts.loadMore': 'Arată mai multe',
+  'workouts.sets': '{n} set | {n} seturi | {n} de seturi',
+  'workouts.unconfirmedCard': 'Antrenament neconfirmat',
+  'workouts.unconfirmedStartBlocked': 'Poți începe alt antrenament după ce acesta este confirmat.',
+  /** proposed here: the export link on SCR-020 (navigation.md lists RT-31 under the account). */
+  'workouts.export': 'Exportă antrenamentele (CSV)',
+
+  'active.title': 'Antrenament în desfășurare',
+  'active.addExercise': 'Adaugă exercițiu',
+  'active.alreadySaved': 'Antrenamentul era deja salvat.',
+  'active.date': 'Data antrenamentului',
+  'active.deleteSet': 'Șterge setul',
+  'active.discard': 'Renunță la antrenament',
+  'active.discardConfirm': 'Renunți la acest antrenament? Seturile salvate pe acest dispozitiv se vor pierde.',
+  'active.editSet': 'Editează setul',
+  'active.finish': 'Încheie antrenamentul',
+  'active.finished': 'Antrenament salvat',
+  'active.finishNeedsSet': 'Salvează cel puțin un set ca să poți încheia. Poți renunța la antrenament.',
+  'active.loadNotNegative': 'Greutatea nu poate fi negativă.',
+  'active.offlineFinish': 'Fără conexiune — antrenamentul rămâne pe acest dispozitiv.',
+  'active.plates': 'Discuri',
+  'active.prefillFrom': 'din {date}',
+  'active.rejected': 'Serverul nu a acceptat antrenamentul. Verifică seturile și încearcă din nou.',
+  'active.repsInteger': 'Repetările trebuie să fie un număr întreg.',
+  'active.repsMin': 'Repetările trebuie să fie cel puțin 1.',
+  'active.resumed': 'Antrenament în desfășurare — reluat',
+  'active.saveSet': 'Salvează setul',
+  'active.setDeleted': 'Set șters',
+  'active.setSavedAnnounce': 'Set {n} salvat: {summary}',
+  'active.storageFailed': 'Setul nu a putut fi salvat pe acest dispozitiv.',
+  'active.unconfirmed': 'Antrenamentul nu este confirmat încă. Este păstrat pe acest dispozitiv.',
+  'active.unconfirmedNoDiscard': 'Antrenamentul poate fi deja salvat. Nu îl poți șterge înainte de răspuns.',
+  'active.unconfirmedReadOnly':
+    'Antrenamentul a fost trimis, dar confirmarea nu a sosit. Seturile nu se mai pot modifica până la răspuns.',
+  /** proposed here: open the set form for an exercise already in the workout. */
+  'active.addSet': 'Adaugă un set',
+  /** proposed here: the unit choice is required (BR-015, no default unit). */
+  'active.unitRequired': 'Alege unitatea.',
+  /** proposed here: an unreachable draft store at start (C-ST-04 storage_unavailable). */
+  'active.storageUnavailable': 'Antrenamentul nu poate fi păstrat pe acest dispozitiv.',
+
+  'set.load': 'Greutate',
+  'set.reps': 'Repetări',
+  'set.summary': '{load} {unit} × {reps}',
+  'set.unit': 'Unitate',
+
+  'session.title': 'Antrenament din {date}',
+  'session.comments': 'Comentariile tale',
+  'session.delete': 'Șterge antrenamentul',
+  'session.deleteConfirm': 'Ștergi antrenamentul? Notițele și comentariile lui dispar odată cu el.',
+  'session.deleted': 'Antrenament șters',
+  'session.goToWorkouts': 'Mergi la antrenamente',
+  'session.lastSet': 'Ca să ștergi ultimul set, șterge antrenamentul.',
+  'session.missing': 'Antrenamentul nu mai există.',
+  'session.noNotes': 'Nicio notiță.',
+  'session.notes': 'Notițele antrenorului',
+
+  'calendar.title': 'Calendar',
+  'calendar.dayCount': '{date}: {n} antrenament | {date}: {n} antrenamente | {date}: {n} de antrenamente',
+  'calendar.emptyMonth': 'Niciun antrenament înregistrat în această lună',
+  'calendar.noLogged': 'Niciun antrenament înregistrat în această zi',
+  'calendar.offlineNotLoaded': 'Luna aceasta nu a fost încărcată înainte. Revino când ai conexiune.',
+
+  'picker.title': 'Alege exercițiul',
+  'picker.create': 'Creează „{name}”',
+  'picker.empty': 'Încă nu ai exerciții. Scrie un nume ca să creezi primul.',
+  'picker.exists': 'Există deja: {name}',
+  'picker.noMatch': 'Niciun exercițiu cu acest nume.',
+  'picker.offlineCreate': 'Fără conexiune — un exercițiu nou se poate crea doar online.',
+  'picker.search': 'Caută sau scrie un nume',
+
+  'plates.title': 'Discuri pe fiecare parte',
+  'plates.addPair': 'Adaugă o pereche',
+  'plates.bar': 'Greutatea barei',
+  'plates.barOnly': 'Doar bara și închizătorii',
+  'plates.barRequired': 'Introdu greutatea barei.',
+  'plates.belowBar': 'Greutatea dorită este sub greutatea barei și a închizătorilor.',
+  'plates.calculate': 'Confirmă și calculează',
+  'plates.collarMass': 'Greutatea unui închizător',
+  'plates.collars': 'Închizători',
+  'plates.collarsNo': 'Nu le număr',
+  'plates.collarsYes': 'Le număr',
+  'plates.infeasible': 'Nu se poate forma',
+  'plates.inventoryNotSaved': 'Rezultatul este corect, dar echipamentul nu a fost salvat pentru data viitoare.',
+  'plates.mixedUnits': 'Folosește o singură unitate pentru bară, închizători și discuri.',
+  'plates.nearest': 'Cele mai apropiate: {below} sau {above}',
+  'plates.nearestAbove': 'Cea mai apropiată: {above}',
+  'plates.nearestBelow': 'Cea mai apropiată: {below}',
+  'plates.noPairs': 'Adaugă perechile de discuri pe care le ai.',
+  'plates.notWritten': 'Rezultatul nu modifică setul. Salvează setul separat.',
+  'plates.pairCount': 'Perechi',
+  'plates.pairMass': 'Greutatea discului',
+  'plates.pairs': 'Perechi de discuri disponibile',
+  'plates.removePair': 'Elimină perechea',
+  'plates.result': '{plates} pe fiecare parte',
+  'plates.target': 'Greutatea dorită',
+
+  'timer.title': 'Cronometru de pauză · {exercise}',
+  'timer.done': 'Pauza s-a încheiat',
+  'timer.duration': 'Durata pauzei',
+  'timer.durationInvalid': 'Durata trebuie să fie mai mare decât 0 secunde.',
+  'timer.enable': 'Pornește cronometrul după fiecare set nou',
+  'timer.enableFirst': 'Bifează mai întâi opțiunea de mai sus.',
+  'timer.minutes': 'Minute',
+  'timer.running': 'Pauză {time}',
+  'timer.seconds': 'Secunde',
+  'timer.stop': 'Oprește',
+
+  'reminder.title': 'Memento personal · {exercise}',
+  'reminder.cue': 'Memento: {text}',
+  'reminder.private': 'Doar tu vezi asta.',
+  'reminder.remove': 'Șterge mementoul',
+  'reminder.removed': 'Memento șters',
+  'reminder.text': 'Ce vrei să-ți amintești',
+
+  'rename.title': 'Redenumește exercițiul',
+  'rename.duplicate': 'Ai deja un exercițiu cu acest nume.',
+  'rename.history': 'Istoricul rămâne la acest exercițiu.',
+  'rename.label': 'Nume nou',
+
+  'resume.title': 'Ai un antrenament în desfășurare',
+  'resume.body': 'Continuă-l sau renunță la el înainte de a începe altul.',
+
+  'exercise.reminder': 'Memento personal',
+  'exercise.rename': 'Redenumește',
+  'exercise.restTimer': 'Cronometru de pauză',
+  /** proposed here: an empty exercise name (F-007 E1). */
+  'exercise.nameRequired': 'Scrie un nume.',
+  /** proposed here: the per-exercise menu button label. */
+  'exercise.menu': 'Opțiuni pentru {exercise}',
+
+  'export.title': 'Exportă antrenamentele (CSV)',
+  'export.download': 'Descarcă fișierul',
+  'export.leaves': 'După descărcare, fișierul nu mai este protejat de controalele de acces din Ritm.',
+  'export.needsOnline': 'Exportul are nevoie de conexiune.',
+  'export.none': 'Niciun antrenament de exportat',
+  'export.preparing': 'Se pregătește fișierul…',
+  'export.scope':
+    'Fișierul conține doar antrenamentele tale de forță încheiate: identificatorul antrenamentului, data, exercițiul, ordinea setului, greutatea, unitatea și repetările. Nu conține notițe, comentarii sau jurnalul de mâncare.',
+  /** proposed here: CSV column headers (C-TR-07 field order; the file format is provisional, OPEN-312). */
+  'export.col.sessionId': 'id_antrenament',
+  'export.col.workoutDate': 'data',
+  'export.col.exercise': 'exercitiu',
+  'export.col.setOrder': 'ordine_set',
+  'export.col.load': 'greutate',
+  'export.col.unit': 'unitate',
+  'export.col.reps': 'repetari',
+  /** proposed here: a failed export read. */
+  'export.failed': 'Exportul nu a reușit. Încearcă din nou.',
+} as const satisfies Record<string, string>;

@@ -14,6 +14,8 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { consentData, type ConsentData } from '../domains/consent/index.ts';
+import { foodData, type FoodData } from '../domains/food/index.ts';
 import { identityData, type IdentityData, type Session } from '../domains/identity/index.ts';
 import { resendPendingCommands } from '../platform/commands/index.ts';
 import type { AccountId } from '../shared/ids.ts';
@@ -24,6 +26,8 @@ export type Account = { id: AccountId; email: string };
 /** Each domain's `data/` interface (production implementation or an in-memory fake with the same type). */
 export interface AppData {
   identity: IdentityData;
+  food: FoodData;
+  consent: ConsentData;
   /** D-427: at launch, resend the account's pending commands with their stored ids. */
   resendPending: (accountId: AccountId) => Promise<unknown>;
 }
@@ -38,6 +42,8 @@ export interface AppServices {
 
 export const defaultData: AppData = {
   identity: identityData,
+  food: foodData,
+  consent: consentData,
   resendPending: (accountId) => resendPendingCommands(accountId),
 };
 

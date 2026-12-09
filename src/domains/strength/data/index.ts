@@ -1,0 +1,137 @@
+// strength data: the server surface plus the same-device workout draft (C-ST-04..C-ST-08, C-ST-11, C-ST-25; ADR-010,
+// D-315..D-317, D-426). The draft lives in the platform draft store, read back through `parseDraft` (F-019 validation).
+// Finishing (C-ST-08) assigns the finish operation id and stores it in the draft before sending, so a lost answer is
+// retried with the same id (BR-019); the draft is removed only after the server confirms (or answers
+// `already_confirmed`, D-426). Offline finishing is not built: offline refuses and keeps the draft (D-317).
+import { draftStore, type DraftStoreError, type StorageUnavailable } from '../../../platform/device-store/index.ts';
+import { newOperationId, type CommandError } from '../../../platform/commands/index.ts';
+import type { AccountId, OperationId, Uuid } from '../../../shared/ids.ts';
+import { err, type Result } from '../../../shared/result.ts';
+import type { IanaZone, Instant } from '../../../shared/time.ts';
+import { finishPayload, newDraft, parseDraft, selectResumeSet } from '../model/index.ts';
+import type { DraftError, ResumePrefill, StrengthError, WorkoutDraft } from '../model/types.ts';
+import { backendServer, type StrengthServer } from './server.ts';
+
+export type { CommandOptions, FinishAnswer, ReadError, RevisedSet, StrengthServer } from './server.ts';
+export { backendServer, canonical } from './server.ts';
+
+/** The device draft store as strength uses it (production: the platform's IndexedDB store). */
+export interface DraftPort {
+  get(accountId: AccountId): Promise<Result<WorkoutDraft | null, DraftStoreError>>;
+  put(draft: WorkoutDraft): Promise<Result<WorkoutDraft, StorageUnavailable>>;
+  remove(accountId: AccountId): Promise<Result<null, StorageUnavailable>>;
+}
+
+export const deviceDrafts: DraftPort = {
+  get: (accountId) => draftStore.get<WorkoutDraft>(accountId, parseDraft),
+  put: (draft) => draftStore.put(draft),
+  remove: (accountId) => draftStore.remove(accountId),
+};
+
+export type FinishOutcome =
+  | { kind: 'finished'; sessionId: Uuid }
+  /** D-426: the session was confirmed under another operation id; the draft is cleared. */
+  | { kind: 'already_confirmed'; sessionId: Uuid }
+  /** D-317: nothing was sent; the draft is unchanged. */
+  | { kind: 'offline' }
+  /** No definitive answer: the draft is frozen with its finish id (UIAC-SCR021 unconfirmed state). */
+  | { kind: 'unconfirmed'; draft: WorkoutDraft }
+  /** A definitive refusal: the draft is kept, editable, with no finish id. */
+  | { kind: 'rejected'; error: CommandError<StrengthError>; draft: WorkoutDraft }
+  | { kind: 'storage_unavailable' };
+
+export interface StrengthData extends StrengthServer {
+  /** C-ST-25 recoverDraft: the account's draft, null when none; an unreadable record is reported and kept. */
+  loadDraft(accountId: AccountId): Promise<Result<WorkoutDraft | null, DraftError>>;
+  /** C-ST-04: refuses while a draft exists (one draft per account, D-315). */
+  startDraft(input: { accountId: AccountId; now: Instant; zone: IanaZone }): Promise<Result<WorkoutDraft, DraftError>>;
+  /** C-ST-05..C-ST-07: a full replace of the draft, durable before it resolves (T-082). */
+  saveDraft(draft: WorkoutDraft): Promise<Result<WorkoutDraft, StorageUnavailable>>;
+  /** Explicit discard; refused while a finish is unconfirmed (the session may already be saved). */
+  discardDraft(draft: WorkoutDraft): Promise<Result<null, StorageUnavailable | { kind: 'unconfirmed' }>>;
+  /** C-ST-11: (a) this draft, (b) the most recent confirmed session, (c) empty. Offline falls back to (a) or empty. */
+  resumePrefill(exerciseId: Uuid, draft: WorkoutDraft): Promise<ResumePrefill>;
+  /** C-ST-08 with the retry rule above. `online` is the device's connection state. */
+  finishDraft(draft: WorkoutDraft, input: { now: Instant; online: boolean }): Promise<FinishOutcome>;
+}
+
+export function createStrengthData(
+  server: StrengthServer,
+  drafts: DraftPort,
+  makeOperationId: () => OperationId = newOperationId,
+): StrengthData {
+  return {
+    ...server,
+    async loadDraft(accountId) {
+      const found = await drafts.get(accountId);
+      return found.ok ? found : err(found.error);
+    },
+    async startDraft({ accountId, now, zone }) {
+      const found = await drafts.get(accountId);
+      if (!found.ok) return err(found.error);
+      if (found.value) return err({ kind: 'session_active', draft: found.value });
+      const draft = newDraft({ accountId, sessionId: crypto.randomUUID() as Uuid, now, zone });
+      const stored = await drafts.put(draft);
+      return stored.ok ? stored : err(stored.error);
+    },
+    saveDraft: (draft) => drafts.put(draft),
+    async discardDraft(draft) {
+      if (draft.status === 'unconfirmed') return err({ kind: 'unconfirmed' });
+      return drafts.remove(draft.accountId);
+    },
+    async resumePrefill(exerciseId, draft) {
+      const own = selectResumeSet(exerciseId, draft, null);
+      if (own) return own;
+      const previous = await server.resumeSet(exerciseId);
+      return selectResumeSet(exerciseId, draft, previous.ok ? previous.value : null);
+    },
+    async finishDraft(draft, { now, online }) {
+      if (!online && draft.finishOperationId === null) return { kind: 'offline' };
+      const operationId = draft.finishOperationId ?? makeOperationId();
+      const sending: WorkoutDraft = { ...draft, finishOperationId: operationId };
+      if (draft.finishOperationId === null) {
+        const stored = await drafts.put(sending);
+        if (!stored.ok) return { kind: 'storage_unavailable' };
+      }
+      const elapsedMs = Math.max(0, Date.parse(now) - Date.parse(draft.startedAt));
+      const payload = { ...finishPayload(draft), elapsedMs };
+      const answer = await server.finishSession(payload, { operationId, accountId: draft.accountId });
+      if (answer.ok) {
+        await drafts.remove(draft.accountId);
+        return { kind: 'finished', sessionId: answer.value.sessionId };
+      }
+      const error = answer.error;
+      switch (error.kind) {
+        case 'already_confirmed':
+          await drafts.remove(draft.accountId);
+          return { kind: 'already_confirmed', sessionId: error.sessionId };
+        case 'offline':
+          if (draft.finishOperationId === null) {
+            // Not sent (the connection dropped between the check and the send): back to an editable draft.
+            await drafts.put(draft);
+            return { kind: 'offline' };
+          }
+          return freeze(sending);
+        case 'unconfirmed':
+        case 'unauthenticated':
+          return freeze(sending);
+        case 'storage_unavailable':
+          await drafts.put(draft);
+          return { kind: 'storage_unavailable' };
+        default: {
+          const editable: WorkoutDraft = { ...draft, status: 'in_progress', finishOperationId: null };
+          await drafts.put(editable);
+          return { kind: 'rejected', error, draft: editable };
+        }
+      }
+    },
+  };
+
+  async function freeze(sending: WorkoutDraft): Promise<FinishOutcome> {
+    const frozen: WorkoutDraft = { ...sending, status: 'unconfirmed' };
+    await drafts.put(frozen);
+    return { kind: 'unconfirmed', draft: frozen };
+  }
+}
+
+export const strengthData: StrengthData = createStrengthData(backendServer, deviceDrafts);

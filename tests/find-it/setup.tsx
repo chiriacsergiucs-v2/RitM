@@ -10,6 +10,8 @@ import { href } from '../../src/app/router.tsx';
 import type { Account, AppData } from '../../src/app/services.tsx';
 import type { AccountId } from '../../src/shared/ids.ts';
 import type { Instant } from '../../src/shared/time.ts';
+import { fakeConsent } from './fakes/consent.ts';
+import { fakeFood } from './fakes/food.ts';
 import { fakeIdentity } from './fakes/identity.ts';
 
 export const WIDTHS = [390, 1280] as const;
@@ -48,6 +50,8 @@ export function renderApp(options: RenderAppOptions = {}): RenderResult & { user
   const { route = '/', width = 390, account = null, now = '2026-12-08T10:00:00.000Z', theme = 'light' } = options;
   const data: AppData = {
     identity: options.data?.identity ?? fakeIdentity(),
+    food: options.data?.food ?? fakeFood(),
+    consent: options.data?.consent ?? fakeConsent(),
     resendPending: options.data?.resendPending ?? (async () => undefined),
   };
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });

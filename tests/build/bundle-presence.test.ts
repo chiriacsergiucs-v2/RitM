@@ -28,7 +28,8 @@ describe('T-201 disabled features are absent from the bundle', () => {
   });
 
   test('T-201 a build with every navigation feature disabled carries none of their paths', async () => {
-    const js = scripts(await buildApp({ disable: ['F-017', 'F-018', 'F-020'] }));
+    // F-014, F-032 and F-033 mount food routes under /mancare too (navigation.md §3 RT-08, RT-09, RT-11; WP-031..035).
+    const js = scripts(await buildApp({ disable: ['F-014', 'F-017', 'F-018', 'F-020', 'F-032', 'F-033'] }));
     for (const marker of Object.values(MARKERS)) expect(js).not.toContain(marker);
   });
 

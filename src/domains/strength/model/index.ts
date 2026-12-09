@@ -1,0 +1,19 @@
+// strength model: pure rules (EN-4: imports only the shared kernel).
+export type * from './types.ts';
+export { LOAD_UNITS } from './types.ts';
+export {
+  cleanExerciseName,
+  findSameName,
+  normalizeExerciseName,
+  searchExerciseList,
+  validateExerciseName,
+} from './exercise-name.ts';
+export { validateSet, type SetFormValues, type SetProblem, type ValidSet } from './set.ts';
+export { addSet, deleteSet, editSet, exerciseOrder, finishPayload, newDraft, parseDraft, restoreSet } from './draft.ts';
+export { selectResumeSet } from './prefill.ts';
+export { convertLoad, convertLoadForDisplay, KG_PER_LB, volumeLoad } from './load.ts';
+export { formatCountdown, restCountdown, validateDuration } from './rest-countdown.ts';
+export { computePlateBreakdown, reachableSums, type PlateInput } from './plates.ts';
+export { lastDayOf, monthGrid, monthOf } from './calendar.ts';
+export { EXPORT_COLUMNS, EXPORT_FORMAT, formatExportCsv, type ExportHeaders } from './export-csv.ts';
+export { compare as compareDecimal, toUnits } from './decimal-math.ts';

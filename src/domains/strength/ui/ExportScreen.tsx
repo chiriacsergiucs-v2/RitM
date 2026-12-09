@@ -1,0 +1,82 @@
+// SCR-055 Export workouts, CSV (F-060, WP-061; screens.md). The scope and the "leaves Ritm" notice are shown before the
+// download (AC-F060-02). The server returns only the caller's own rows (C-TR-07, AC-F060-03); the file is built on the
+// device. PROVISIONAL FORMAT: OPEN-312 is open (WP-062 blocked); the comma variant of docs/flow-10/owner-decisions.md is
+// used (model/export-csv.ts, EXPORT_FORMAT). Online only.
+import { useEffect, useState, type ReactElement } from 'react';
+import { t } from '../../../platform/i18n/index.ts';
+import { civilDateAt } from '../../../shared/time.ts';
+import { Button } from '../../../ui-kit/index.ts';
+import { formatExportCsv, type ExportHeaders } from '../model/index.ts';
+import { Problem, type StrengthContext } from './shared.tsx';
+import './strength.css';
+
+export const exportHeaders = (): ExportHeaders => ({
+  sessionId: t('export.col.sessionId'),
+  workoutDate: t('export.col.workoutDate'),
+  exercise: t('export.col.exercise'),
+  setOrder: t('export.col.setOrder'),
+  load: t('export.col.load'),
+  unit: t('export.col.unit'),
+  reps: t('export.col.reps'),
+});
+
+/** Hands the file to the browser (a download link; no network request). */
+export type SaveFile = (file: { fileName: string; text: string }) => void;
+
+export const browserSave: SaveFile = ({ fileName, text }) => {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = fileName;
+  anchor.click();
+  URL.revokeObjectURL(url);
+};
+
+export function ExportScreen({ ctx, save = browserSave }: { ctx: StrengthContext; save?: SaveFile }): ReactElement {
+  const [state, setState] = useState<'checking' | 'idle' | 'preparing' | 'none' | 'failed' | 'done'>('checking');
+
+  // UIAC-SCR055-02: with no confirmed session there is nothing to download (a read, not an export event).
+  useEffect(() => {
+    let live = true;
+    void ctx.data.listSessions(null, null).then((r) => {
+      if (live) setState(r.ok && r.value.length === 0 ? 'none' : 'idle');
+    });
+    return () => {
+      live = false;
+    };
+  }, [ctx.data]);
+
+  const download = async () => {
+    setState('preparing');
+    const rows = await ctx.data.exportWorkouts();
+    if (!rows.ok) return setState('failed');
+    if (rows.value.length === 0) return setState('none');
+    save(formatExportCsv(rows.value, exportHeaders(), civilDateAt(ctx.now(), ctx.zone)));
+    setState('done');
+  };
+
+  return (
+    <section className="strength">
+      <h1 tabIndex={-1} className="screen__title">
+        {t('export.title')}
+      </h1>
+      <p>{t('export.scope')}</p>
+      <p>{t('export.leaves')}</p>
+      {state === 'none' || state === 'checking' ? null : (
+        <Button
+          variant="primary"
+          busy={state === 'preparing'}
+          onPress={() => void download()}
+          {...(ctx.online ? {} : { blockedReason: t('export.needsOnline') })}
+        >
+          {t('export.download')}
+        </Button>
+      )}
+      <div role="status">
+        {state === 'preparing' ? <p>{t('export.preparing')}</p> : null}
+        {state === 'none' ? <p>{t('export.none')}</p> : null}
+      </div>
+      <Problem text={state === 'failed' ? t('export.failed') : null} />
+    </section>
+  );
+}

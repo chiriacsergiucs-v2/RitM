@@ -13,6 +13,12 @@ select tap.new_account('44444444-4444-4444-8444-444444444444', 'c2@example.test'
 
 -- FX-02: accepted pair c-t (the accept command is WP-050's, so the rows are inserted as the owner would store them):
 -- workouts shared, nutrition not shared. Pair c2-t accepted with no grant version (a missing grant row).
+-- The accepted invitations the relationships name (foreign key added by consent_invitations, WP-050).
+insert into public.consent_invitations (id, trainer_id, label, token_hash, code_hash, status, accepted_at) values
+  ('aaaaaaaa-0000-4000-8000-000000000001', '22222222-2222-4222-8222-222222222222', 'c',
+   extensions.digest('fx-token-1', 'sha256'), extensions.digest('fx-code-1', 'sha256'), 'accepted', now()),
+  ('aaaaaaaa-0000-4000-8000-000000000002', '22222222-2222-4222-8222-222222222222', 'c2',
+   extensions.digest('fx-token-2', 'sha256'), extensions.digest('fx-code-2', 'sha256'), 'accepted', now());
 insert into public.consent_relationships (id, client_id, trainer_id, invitation_id) values
   ('cccccccc-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111',
    '22222222-2222-4222-8222-222222222222', 'aaaaaaaa-0000-4000-8000-000000000001'),
