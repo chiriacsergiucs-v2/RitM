@@ -60,3 +60,20 @@ none; no event column holds note text or set values. A dependency audit finds no
 ## Dependencies
 
 ADR-005, ADR-006, ADR-013, ADR-021.
+
+## Revision 2026-12-08 (FLOW 04 second pass, reconciliation with FLOW 03)
+
+- **Event failure (R-11).** BR-044 requires that a failed event write does not undo the user action. The event insert
+  runs inside a PL/pgSQL exception block (a subtransaction) within the command's transaction: a successful event
+  commits atomically with the action, a rolled-back command writes no event, and a failed insert is dropped and logged
+  by type only, leaving the gap visible as a missing event [B:724] (`private.record_event`, `data-model.md` §4.2).
+  The Verification line "a rolled-back command writes none" is unchanged; a new test injects an event-insert failure and
+  checks that the command commits.
+- **Event list and client-sourced facts (R-11).** The event types are F-013's list (`measurement_events.event_type`).
+  FLOW 03 states a purpose for two device facts, so they are accepted: elapsed time from entry-screen open (food) or
+  session start (workouts) as an optional `elapsedMs` command input, excluded from the idempotency hash; and the first
+  display of a note in the recipient's foreground view through `coaching_record_note_displayed` [B:706] (D-421).
+- **Link previews (R-12).** A bot fetching an invitation link reaches only the static host, so F-013's "link request"
+  event cannot be observed and is not built. "Opened" is recorded only by a signed-in preview call, so previews never
+  count as opened or accepted (AC-F013-04). The token travels in the URL fragment (D-410).
+- Source: `docs/flow-04/reconciliation.md` R-11, R-12. Status and confidence unchanged.

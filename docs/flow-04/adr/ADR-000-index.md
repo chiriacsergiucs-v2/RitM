@@ -115,3 +115,12 @@ state the rule independently of the provider.
 Ownership and dependencies: every feature has one owning domain and the domain graph is acyclic (validated in
 `domains.md`). Decisions: 17 accepted, 5 explicitly blocked on the owner. Data model and contracts are not yet produced,
 so Gate B is **not passed**; it is evaluated after the second pass.
+
+## Revision 2026-12-08 (FLOW 04 second pass)
+
+- Six ADRs carry a dated revision after reconciliation with FLOW 03: ADR-007, ADR-009, ADR-010, ADR-013, ADR-015,
+  ADR-016 (`docs/flow-04/reconciliation.md`). No decision changed status; ADR-013 no longer has an open sub-item (the
+  late-entry prompt is OPEN-302).
+- The data model (`data-model.md`), contracts (`contracts.md`), architecture (`architecture.md`) and the Gate B
+  evaluation (`stage-report.md`) complete FLOW 04. The "Gate B status (first pass)" section above is superseded by
+  `stage-report.md` › Gate B.

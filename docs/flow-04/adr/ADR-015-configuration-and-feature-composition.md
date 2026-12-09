@@ -55,3 +55,11 @@ A build with a feature disabled contains none of its route modules (bundle test)
 ## Dependencies
 
 ADR-004, ADR-022.
+
+## Revision 2026-12-08 (FLOW 04 second pass, reconciliation with ADR-019)
+
+- **Migrations and feature selection (R-13).** "Migrations create tables only when the feature is selected" is made
+  compatible with ADR-019's single forward-only series: migrations are grouped by feature; the approved scope (FLOW 10)
+  decides which groups enter the series before the first production deploy; selecting a feature later appends its
+  group; deselecting a feature revokes its functions and never drops its tables (`data-model.md` §6.3).
+- Source: `docs/flow-04/reconciliation.md` R-13. Status and confidence unchanged.

@@ -59,3 +59,15 @@ change and the DST pair from [B:567].
 ## Dependencies
 
 ADR-003. Used by food, strength, consent (windows) and measurement domains.
+
+## Revision 2026-12-08 (FLOW 04 second pass, reconciliation with FLOW 03)
+
+- **Default journal date (R-05).** FLOW 03 decision D-306 replaces "the device's local date at save": the default is
+  the device's local calendar date **when the entry screen opens**, shown beside Save and editable, so the stored date
+  is the date the client saw. The late-entry prompt is no longer an open sub-item of this ADR; it is OPEN-302 in FLOW 03,
+  with "no prompt" as the interim behaviour.
+- **Zone (R-06).** Dates are stored without a time zone and never recomputed (D-307). `entry_zone` stays as context and
+  never derives a civil date; pilot windows use the frozen pilot zone (OPEN-321).
+- **Workouts (R-07).** Session date = device local date **at session start**, editable (D-334, BR-045).
+- Source: `docs/flow-04/reconciliation.md` R-05, R-06, R-07. Status: Accepted (autonomous) for the representation;
+  no sub-item of this ADR remains open.

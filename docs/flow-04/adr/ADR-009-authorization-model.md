@@ -75,3 +75,18 @@ run in CI on a local database and on staging before the pilot [B:47].
 ## Dependencies
 
 ADR-005, ADR-007. Realized through ADR-006 (write functions) and used by every domain's data access (`domains.md`).
+
+## Revision 2026-12-08 (FLOW 04 second pass, reconciliation with FLOW 03)
+
+- **Grant state model (R-10).** Replaced `none → granted → revoked` with FLOW 03's model (F-002, SM-2): at acceptance
+  each category gets version 1 = `shared` or `not_shared` from the client's ticks (BR-027, D-321); every confirmed change
+  appends a version; the latest version is current; the server never stores a "requested" state (D-322). Table
+  `consent_grant_versions` (`data-model.md` §4.3).
+- **Note publication (R-15).** Added BR-023's condition that the session is completed; only confirmed sessions exist on
+  the server (drafts are device-only, D-316), so "completed" = present and not deleted.
+- **Denials (R-14).** Table reads under RLS return zero rows; single-item reads map that to `not_found`; command
+  functions return `denied` (D-424). Denial events for note publication are recorded with ids only (F-003 Persistence).
+- **Windows (R-17).** Request-time and entry-date window columns exist on grant versions and are constrained null until
+  OPEN-304 is decided; `private.can_read` gains its window clauses in the migration that lifts the constraint. Null
+  windows mean all history until revoked, acceptable for synthetic data only [B:47].
+- Source: `docs/flow-04/reconciliation.md` R-10, R-14, R-15, R-17. Status and confidence unchanged.

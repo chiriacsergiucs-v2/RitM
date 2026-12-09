@@ -63,3 +63,20 @@ FLOW 13: a synthetic client and trainer sign in by code on phone and desktop and
 ## Dependencies
 
 ADR-005, ADR-008. Used by ADR-009, ADR-016.
+
+## Revision 2026-12-08 (FLOW 04 second pass, reconciliation with FLOW 03)
+
+- **OPEN-313 closed (R-01).** Identifier = email; method = one-time code typed in the app (unchanged); sign-up and
+  sign-in are one step, so F-001's separate "Create account" and "Sign in" actions become one entry (FLOW 05); recovery
+  = signing in again; a wrong code shows "code invalid or expired" without revealing whether an account exists. Session
+  and code lifetimes are provider settings left open as OPEN-404 (`data-model.md` §7); no duration is invented.
+- **Trainer capability removed (R-02).** FLOW 03 decision D-318 (any account can issue invitations; no trainer
+  registration) replaces "trainer is a capability granted by the pilot operator for roster members". Reason: the
+  access gate is the client's explicit acceptance and per-category grant (BR-023, BR-027), so a self-declared trainer
+  can read nothing the client has not shared; the frozen roster [B:722] is an evaluation input and moves to the
+  measurement domain (`measurement_pilot_roster`), where it never gates access. The Verification line "a non-roster
+  account cannot be given the trainer capability" is replaced by "a trainer reads nothing without an accepted
+  relationship and a shared category" (TV-026).
+- **Deletion (R-16).** FLOW 03 did not specify account deletion; it stays OPEN-314. The mechanism (cascade from the auth
+  user; pilot events per the OPEN-314 decision) is in `data-model.md` §6.5; no self-service deletion is exposed.
+- Source: `docs/flow-04/reconciliation.md` R-01, R-02, R-16. Status and confidence unchanged.

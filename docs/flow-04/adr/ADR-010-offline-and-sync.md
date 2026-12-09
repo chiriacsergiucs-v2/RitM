@@ -70,3 +70,14 @@ background, process kill and relaunch with two sets, explicit discard, dropped a
 ## Dependencies
 
 ADR-002, ADR-005. Realized through ADR-006 (commands carry the operation id and base revision). Related features F-004, F-019, F-059.
+
+## Revision 2026-12-08 (FLOW 04 second pass, reconciliation with FLOW 03)
+
+- **Offline finish (R-03).** FLOW 03 decision D-317 makes the reading explicit: a Finish attempted with no connection is
+  refused ("No connection — your workout is kept on this device") and is not queued; queuing is F-059 (conditional,
+  OPEN-309). Only a Finish that was sent and not acknowledged becomes "Not yet confirmed" and is retried with the same
+  operation id, on the client's Retry and automatically at the next launch. The client distinguishes the two outcomes
+  as `Offline` and `Unconfirmed` (`contracts.md` §1).
+- **Draft writes (R-04).** "Written on every set change" means every saved, edited or deleted set (SM-3 row 4); input
+  typed but not saved as a set is not recovered (D-316, OPEN-320).
+- Source: `docs/flow-04/reconciliation.md` R-03, R-04. Status and confidence unchanged.
