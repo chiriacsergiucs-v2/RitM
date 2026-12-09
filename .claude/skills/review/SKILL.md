@@ -1,0 +1,50 @@
+---
+name: review
+description: Independent, read-only review of a diff against its package, acceptance criteria, the quality-gate checklist and the threats it touches, reporting findings by severity with file, line and rule id. Use at lifecycle step 12 of every package, on "review this", and always for changes under supabase/ or src/platform/backend. Do not use on a diff you wrote yourself (ask another agent), for boundary-only questions (use architecture-validation) or to fix findings (use build).
+---
+
+# review
+
+Implements `docs/flow-07/skills.md` §2.5. Common rules: `docs/flow-07/skills.md` §2. Read-only: never edits files.
+
+## When to use
+
+- Lifecycle step 12 of every package (`docs/flow-07/operating-model.md` §3).
+- "Review this", "is this ready".
+- Always for changes under `supabase/` or `src/platform/backend`.
+
+## When not to use
+
+- The diff is your own: the reviewer must not be its author. When no separate agent is available, the review is an
+  in-context pass and the pull request says so.
+- Boundary and ADR questions only: `architecture-validation`.
+- Fixing the findings: the implementer, through `build`.
+
+## Required context
+
+The diff, the package entry, its ACs, `docs/flow-06/quality-gates.md`, the pull request template checklist, and the TH
+ids the diff touches in `docs/flow-06/threat-model.md`.
+
+## Steps
+
+1. For each AC of the package, find the test that proves it.
+2. Walk the QG checklist of the pull request template; mark each gate met, not met or not applicable.
+3. Security pass: RLS and grants, secrets, origins, input validation, logging.
+4. Look for duplicated rule text (a rule restated instead of cited by id) and dead code.
+5. Report each finding with file, line, the rule id it breaks and a severity: blocking, should fix, note.
+
+## Checks
+
+Read-only: `pnpm check:refs` and `node .claude/scripts/check-agent-files.mjs` when agent files changed; the
+implementer's command output in the pull request.
+
+## Gates enforced
+
+QG-05, QG-12, QG-13, QG-15, QG-22, QG-25.
+
+## Done when
+
+- [ ] Every AC is matched to a test or reported as a blocking finding.
+- [ ] Every finding has file, line, rule id and severity.
+- [ ] The pull request states whether the review was independent.
+- [ ] No approval while a blocking finding is open; each resolution is recorded before merge.

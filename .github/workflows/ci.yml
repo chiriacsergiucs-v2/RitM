@@ -62,7 +62,7 @@ jobs:
       - name: Licence allowlist and telemetry denylist (T-179, T-180)
         run: pnpm check:licences
       - name: Dependency audit, high and critical (T-179)
-        run: pnpm audit
+        run: pnpm audit --audit-level high
       - name: Workflow lint (QG-14)
         run: pnpm check:workflows
       - name: Quarantine list (QG-20)

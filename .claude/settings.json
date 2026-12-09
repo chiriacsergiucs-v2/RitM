@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm lint)",
+      "Bash(pnpm format:check)",
+      "Bash(pnpm format)",
+      "Bash(pnpm typecheck)",
+      "Bash(pnpm docs:check)",
+      "Bash(pnpm check:refs)",
+      "Bash(pnpm check:coverage)",
+      "Bash(pnpm check:ids)",
+      "Bash(pnpm exec vitest related:*)",
+      "Bash(pnpm test:unit)",
+      "Bash(pnpm test:ui)",
+      "Bash(pnpm test)",
+      "Bash(pnpm build)",
+      "Bash(node .claude/scripts/check-agent-files.mjs)",
+      "Bash(node .claude/scripts/check-agent-files.mjs:*)"
+    ]
+  }
+}
