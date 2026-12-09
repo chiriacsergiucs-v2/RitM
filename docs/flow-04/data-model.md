@@ -1,0 +1,1558 @@
+# FLOW 04 — Data model (second pass)
+
+- Stage: RUN FLOW 04, second pass (04b), 2026-12-08: data model, after FLOW 03. Companion files: `contracts.md`,
+  `reconciliation.md`, `architecture.md`, `stage-report.md`; first pass: `domains.md`, `adr/`.
+- Inputs: `docs/flow-03/` (functional specs, business rules BR-001..BR-047, state models SM-1..SM-5, decisions
+  D-301..D-344, open items OPEN-301..OPEN-321), `docs/flow-04/domains.md`, ADR-001..ADR-022, baseline
+  `docs/baseline/Ritm-baseline.md` (sha256 `296dccef…bc0c7`) cited as `[B:n]`.
+- Scope: the 26 eligible features (foundational, v1-standalone, v1-prereq in `docs/flow-02/features.json`). Eligibility
+  is not approval [APF:14]; a table belongs to the build only if its feature is selected (ADR-015, see _Migrations_).
+- The physical model assumes ADR-005 Option A (Supabase managed Postgres, owner decision OD-1 pending). The conceptual
+  and logical models, invariants and contracts do not depend on that choice.
+- Decisions of this pass are `D-4xx`, open items `OPEN-4xx`; both are listed in _Decisions and open items of this pass_.
+  Confidence is this stage's estimate. Reviewer: an in-context analytical pass, not an independent agent.
+
+## 1. Conceptual model
+
+Twenty-one server entities and one device entity. Each entity has exactly one owning domain (`domains.md`); the
+table-name prefix states it (`platform_` belongs to identity and platform).
+
+```mermaid
+erDiagram
+  Profile ||--o{ OperationReceipt : "issues commands"
+  Profile ||--o{ Invitation : "issues (as trainer)"
+  Profile ||--o{ Relationship : "is client in"
+  Profile ||--o{ Relationship : "is trainer in"
+  Invitation |o--o| Relationship : "accepted into"
+  Invitation |o--o| Invitation : "replaced by"
+  Relationship ||--|{ GrantVersion : "has versions per category"
+  Profile ||--o{ FoodEntry : "owns"
+  FoodEntry |o--o{ FoodEntry : "copied from"
+  FoodEntry |o--o| FoodEntry : "energy-only replaced by"
+  Profile ||--o{ Exercise : "owns"
+  Profile ||--o{ WorkoutSession : "owns"
+  WorkoutSession ||--|{ PerformedSet : "contains (ordered)"
+  Exercise ||--o{ PerformedSet : "performed as"
+  Exercise ||--o| RestTimerSetting : "has"
+  Exercise ||--o| ExerciseReminder : "has"
+  Profile ||--o| EquipmentProfile : "owns"
+  WorkoutSession ||--o{ SessionNote : "reviewed in"
+  Relationship ||--o{ SessionNote : "authorizes"
+  GrantVersion ||--o{ SessionNote : "effective at publication"
+  WorkoutSession ||--o{ SessionComment : "commented in"
+  Relationship ||--o| PreparationNote : "pins"
+  Profile ||--o{ ImportBatch : "imports"
+  ImportBatch ||--|{ ImportRow : "contains"
+  ImportRow |o--o| PerformedSet : "became"
+  ImportRow |o--o| WorkoutSession : "grouped into"
+  WorkoutDraft |o--o| WorkoutSession : "becomes at finish"
+  Profile ||--o| WorkoutDraft : "has on a device"
+  PilotSettings ||--o{ PilotRosterMember : "frames"
+  PilotSettings ||--o{ PilotPairing : "frames"
+  PilotRosterMember }o--|| Profile : "is"
+  PilotEvent }o..o| Profile : "references by id only"
+```
+
+`PilotEvent` references ids without foreign keys (D-413); the dotted line marks that. `WorkoutDraft` lives only in device
+storage (IndexedDB) until Finish (D-316, ADR-010).
+
+## 2. Identifiers, types and conventions
+
+| Topic | Decision | Basis |
+| --- | --- | --- |
+| Primary keys | `uuid` everywhere (D-401). Server-generated with `gen_random_uuid()` except: workout session and set ids, generated on the device at Start / Save set (the draft needs stable ids before the server sees it, F-008 step 1); operation ids, generated on the device once per intended action (ADR-010). Pilot events use `bigint generated always as identity` (append-only, ordered, never referenced by a client). | [B:400-402], ADR-010, F-008 |
+| Instants | `timestamptz`, set by the server (`now()`), UTC on the wire (ISO 8601 with `Z`). | ADR-013 |
+| Civil dates | `date` (journal date, session date), no time zone; never derived from an instant after creation. | D-306, D-307, D-334, BR-010, BR-045 |
+| Zone | `entry_zone text` (IANA name) recorded at creation as context; never used to recompute a civil date (reconciliation R-06). Validated against `pg_timezone_names` in the write function. | ADR-013, [B:567] |
+| Decimals | `numeric` (no precision cap) for label energy values, portions, computed energy, loads, bar and plate masses. TS carries them as canonical decimal strings with `.` (type `Decimal`). No binary floating point in stored or compared values. | BR-001 calculation table ("decimal, no binary float"), BR-034 ("exact arithmetic") |
+| Revisions | `revision integer not null default 1 check (revision >= 1)` on every mutable aggregate; every edit carries `base_revision`; mismatch returns `stale_revision`. For one-row-per-key settings `base_revision = 0` means "expect no row". | BR-020, D-344, ADR-006 |
+| Text | Stored NFC; non-empty after trim where required. Upper length bounds are OPEN-401 (technical guard, not a product rule). | ADR-014, D-324 not adopted in FLOW 03 |
+| Categories | `'workouts' | 'nutrition'` (consent-owned constants). | [B:472], BR-023 |
+| Deletes | Undoable deletes are soft (`deleted_at`), restored by the same command; hard delete only where FLOW 03 says the text is gone (unpinned preparation note, D-336). | D-342, D-336, D-407 |
+| Naming | Tables `public.<domain>_<plural>`; exposed functions `public.<domain>_<verb>_<noun>`; helpers `private.*` (schema not exposed by the API). | ADR-006, EN-8, D-402 |
+
+## 3. Logical model
+
+Columns use logical types; `?` marks a nullable field. Each entity lists its invariants with BR, D or `[B:n]` ids. "Owner
+domain" follows `domains.md`.
+
+### Entity: Profile (`identity_profiles`) — owner: identity (F-001)
+
+| Field | Type | Null | Notes |
+| --- | --- | --- | --- |
+| id | uuid | no | = auth user id (ADR-007) |
+| email | text | no | Copied from the auth user at creation; the account identifier shown to a counterpart (D-423, AC-F020-02) |
+| display_name | text | yes | Optional; shown before the email when set (D-423) |
+| created_at | instant | no | Server time |
+
+Invariants: one account per person, one account type (ADR-007); every journal record has exactly one owning account
+(BR-047). No role column: "trainer" and "client" are positions in a Relationship (D-318, D-414).
+
+### Entity: OperationReceipt (`platform_operations`) — owner: identity/platform (F-004)
+
+| Field | Type | Null | Notes |
+| --- | --- | --- | --- |
+| operation_id | uuid | no | PK; device-generated once per intended action |
+| actor_id | uuid | no | Authenticated actor |
+| command | text | no | Function name |
+| payload_hash | bytea | no | SHA-256 of the canonical `jsonb` text of the command input |
+| result | jsonb | yes | The first result returned (null only inside the first transaction) |
+| created_at | instant | no | |
+
+Invariants: same id + same actor + same command + same hash → the stored result, no second write; any difference →
+`operation_conflict`, nothing stored (BR-019, TV-022). Written in the same transaction as the command (ADR-010).
+
+### Entity: PilotEvent (`measurement_events`) — owner: measurement (F-013)
+
+| Field | Type | Null | Notes |
+| --- | --- | --- | --- |
+| id | bigint identity | no | |
+| event_type | text | no | One of the F-013 types, see §4.3 |
+| occurred_at | instant | no | Server time |
+| actor_id, client_id, trainer_id, relationship_id, invitation_id, session_id, note_id, comment_id, entry_id, batch_id, grant_version_id | uuid | yes | Ids only; no foreign keys (D-413) |
+| attrs | jsonb | no | Only whitelisted keys: `route`, `elapsed_ms`, `category`, `state`, `sharing_state`, `row_count`, `imported_count`, `duplicate_count`, `unresolved_count` |
+
+Invariants: append-only (D-337); no note text, comment text, loads, repetitions or energy values (BR-044, [B:724],
+AC-F013-02); written in the command's transaction, and a failed event write does not undo the action (BR-044,
+reconciliation R-11).
+
+### Entity: PilotSettings (`measurement_pilot_settings`), PilotRosterMember (`measurement_pilot_roster`), PilotPairing (`measurement_pilot_pairings`) — owner: measurement (F-013)
+
+| Entity | Fields |
+| --- | --- |
+| PilotSettings (single row) | `kickoff_date date?`, `pilot_zone text?` (IANA), `frozen_at instant?` |
+| PilotRosterMember | `account_id uuid` (FK Profile), `role text` ∈ {trainer, client}, `added_at instant` |
+| PilotPairing | `trainer_id uuid`, `client_id uuid` (both FK Profile), `added_at instant` |
+
+Invariants: values are owner facts (OPEN-321); none is defaulted. Roster, pairings, kickoff date and zone are frozen
+before the pilot [B:722]: after `frozen_at` is set, a trigger refuses changes. Written only by the operator (service
+role); no client policy. They classify events for evaluation and never gate access (reconciliation R-02).
+
+### Entity: Invitation (`consent_invitations`) — owner: consent (F-020, F-067; SM-1)
+
+| Field | Type | Null | Notes |
+| --- | --- | --- | --- |
+| id | uuid | no | |
+| trainer_id | uuid | no | Issuer (any account, D-318) |
+| label | text | no | Private label for the intended client, visible to the issuer only (D-318) |
+| token_hash | bytea | no | SHA-256 of the link token (D-410); unique |
+| code_hash | bytea | no | SHA-256 of the normalized typed code (D-410); unique |
+| status | text | no | `pending` · `accepted` · `cancelled` · `replaced` (SM-1) |
+| expires_at | instant | yes | **OPEN-305**: null until an expiry duration is decided; no default |
+| replaces_id | uuid | yes | The invitation this one reissued |
+| reissue_count | integer | no | Number of reissues in the chain (F-067) |
+| accepted_by | uuid | yes | Client account that accepted (D-319) |
+| relationship_id | uuid | yes | Set on acceptance |
+| issued_at, accepted_at?, cancelled_at? | instant | | |
+| revision | integer | no | |
+
+Invariants: a token is single-use; preview never consumes it (BR-026, [B:587]); reissue sets the old one `replaced` and
+creates a new pending one (SM-1 rows 3 and 8); `expired` is derived (`status = 'pending' and expires_at <= now()`), never
+written by a timer (SM-1 row 5, OPEN-305); the issuer cannot accept (D-320). Decline changes nothing (SM-1 row 7).
+
+### Entity: Relationship (`consent_relationships`) — owner: consent (F-002)
+
+| Field | Type | Null | Notes |
+| --- | --- | --- | --- |
+| id | uuid | no | |
+| client_id | uuid | no | |
+| trainer_id | uuid | no | |
+| state | text | no | `accepted` only in V1. Ending a connection is OPEN-318 / F-065 (conditional); no `ended` value is created now |
+| invitation_id | uuid | no | The accepted invitation |
+| accepted_at | instant | no | |
+
+Invariants: `client_id <> trainer_id`; at most one accepted relationship per (client, trainer) (D-320, AC-F002-03).
+
+### Entity: GrantVersion (`consent_grant_versions`) — owner: consent (F-002, F-021; SM-2)
+
+| Field | Type | Null | Notes |
+| --- | --- | --- | --- |
+| id | uuid | no | |
+| relationship_id | uuid | no | |
+| client_id, trainer_id | uuid | no | Copied from the relationship (composite FK keeps them equal) for policy evaluation |
+| category | text | no | `workouts` · `nutrition` |
+| version | integer | no | 1 at acceptance, +1 per confirmed change |
+| state | text | no | `shared` · `not_shared` |
+| changed_at | instant | no | Server time |
+| changed_by | uuid | no | Always the client (AC-F002-04) |
+| operation_id | uuid | no | |
+| access_from, access_until | instant | yes | Request-time window [B:57-59]. **OPEN-304**: constrained null until decided |
+| entries_from, entries_until | date | yes | Entry-date window [B:57-59]. **OPEN-304**: constrained null until decided |
+
+Invariants: append-only; the latest version per (relationship, category) is current (F-002 step 3); both categories get
+version 1 at acceptance from the ticked choices, unticked = `not_shared` (BR-027, D-321); only the client writes
+(AC-F002-04); undo is a new opposite version (F-002 Undo). With every window null, a `shared` grant covers all entries
+until revoked: the build behaviour recommended under OPEN-304 (65%, below the adoption bar), acceptable for synthetic
+data only; real-pair use waits on OPEN-304 [B:47], [B:807].
+
+### Entity: FoodEntry (`food_entries`) — owner: food (F-006, F-014, F-017, F-032, F-033; SM-4)
+
+| Field | Type | Null | Notes |
+| --- | --- | --- | --- |
+| id | uuid | no | |
+| client_id | uuid | no | Owner (BR-047) |
+| route | text | no | `manual` · `energy_only` · `copy` (F-006) |
+| food_name | text | yes | Name, or the energy-only description |
+| label_energy_value | decimal | no | `V`, as entered, ≥ 0 |
+| energy_unit | text | no | `kcal` · `kJ`, as entered, never converted (D-302, BR-003) |
+| basis | text | no | `per_100_g` · `per_100_ml` · `per_serving` · `whole_portion` (energy-only, BR-013) |
+| preparation_state | text | yes | `as_sold` · `prepared` · `not_stated` (D-305); null only for energy-only |
+| portion_quantity | decimal | yes | `P` > 0 in the basis measure; null only for energy-only |
+| portion_measure | text | yes | `g` · `mL` · `serving`, equal to the basis measure (BR-004) |
+| energy_value | decimal | no | `E`, computed by the server, unrounded (BR-001, BR-006, D-408) |
+| protein_per_basis, fat_per_basis, carbohydrate_per_basis | decimal | yes | Grams per label basis; null = unknown, never 0 (BR-008). No V1 screen is required to collect them (F-014 step 1 does not) |
+| whole_portion_confirmed | boolean | no | True only for energy-only (D-341) |
+| journal_date | date | no | Client-confirmed (BR-010, D-306) |
+| entry_zone | text | no | IANA zone of the device at creation (context only) |
+| copied_from | uuid | yes | Source entry for route `copy` (BR-014); set null if the source is absent |
+| replaced_by | uuid | yes | Detailed entry that replaced this energy-only entry (BR-013) |
+| recorded_at | instant | no | First save (server); never changed by edits (BR-011) |
+| updated_at | instant | yes | Last confirmed edit |
+| deleted_at | instant | yes | Soft delete for Undo (D-342); also set when replaced |
+| revision | integer | no | |
+| created_operation_id | uuid | no | |
+
+Invariants: `E = V × P × f`, with `f = 0.01` for per-100 bases and `1` for per-serving (BR-001; multiplication keeps
+`numeric` exact, D-408); energy-only: `E = V`, portion and state null, confirmation true (BR-013); stored inputs reproduce
+`E` (BR-009); saved values are never recalculated after a later change elsewhere (BR-009, TV-003); one contribution per
+entry on its journal date (BR-010, BR-011).
+
+### Entity: Exercise (`strength_exercises`) — owner: strength (F-007)
+
+| Field | Type | Null | Notes |
+| --- | --- | --- | --- |
+| id | uuid | no | |
+| client_id | uuid | no | Client-owned library, empty at start (D-309, reconciliation R-09) |
+| name | text | no | As typed (trimmed, NFC) |
+| name_key | text | no | `lower(NFC(trim(name)))`, computed by the write function (D-416) |
+| created_at | instant | no | |
+| revision | integer | no | Rename increments |
+
+Invariants: `name_key` unique per client (D-309, AC-F007-02); rename keeps the id and history (AC-F007-03); no delete in
+V1 (F-007 Undo).
+
+### Entity: WorkoutSession (`strength_sessions`) — owner: strength (F-008, F-018, F-045; SM-3)
+
+| Field | Type | Null | Notes |
+| --- | --- | --- | --- |
+| id | uuid | no | Device-generated at Start |
+| client_id | uuid | no | |
+| session_date | date | no | Local date at start, editable (BR-045, D-334) |
+| entry_zone | text | no | Context only |
+| source | text | no | `logged` · `imported` |
+| confirmed_at | instant | no | Server time of the first confirmed finish or import |
+| updated_at | instant | yes | |
+| deleted_at | instant | yes | Soft delete (F-023 "deleted one by one"; D-407) |
+| revision | integer | no | +1 per confirmed edit (D-343, BR-018) |
+| created_operation_id | uuid | no | Finish operation id (unique when `source = 'logged'`) or the import operation id |
+
+Invariants: only confirmed sessions exist on the server; drafts stay on the device (D-316); at least one set (D-314); one
+completed session per finish operation id (BR-019, [B:402]); a new session never changes an earlier one (BR-018).
+
+### Entity: PerformedSet (`strength_sets`) — owner: strength (F-008, F-018)
+
+| Field | Type | Null | Notes |
+| --- | --- | --- | --- |
+| id | uuid | no | Device-generated; stable across revisions |
+| session_id | uuid | no | |
+| client_id | uuid | no | Equal to the session's (composite FK) |
+| exercise_id | uuid | no | Owned by the same client (composite FK) |
+| position | integer | no | 1-based order within the session |
+| load_value | decimal | no | ≥ 0 (0 for body weight), as entered (BR-015) |
+| load_unit | text | no | `kg` · `lb`, as entered (BR-015, D-310) |
+| reps | integer | no | ≥ 1 (AC-F008-02) |
+| excluded_from_comparison | boolean | no | True for imported sets whose load components are unknown (BR-035, F-023 E3); excluded from prefill (BR-016) |
+
+Invariants: positions unique and contiguous per session; load stored as recorded, no convention field (D-311); display
+conversion never rewrites the value (BR-015). **Warm-up flag:** F-049 "Mark a set as warm-up" is conditional, not
+eligible; no column is created now. If F-049 is selected, it is the additive migration in §6.3 (no default value is
+invented for existing rows beyond "not marked").
+
+### Entity: RestTimerSetting (`strength_rest_timers`) — owner: strength (F-048)
+
+Fields: `client_id uuid`, `exercise_id uuid` (PK pair), `enabled boolean`, `duration_seconds integer?` (> 0), `revision`,
+`updated_at`. Invariants: off until the client enables it and enters a duration; no default duration (D-328); a planned
+setting, never observed rest (BR-033); owner-only (AC-F048-03).
+
+### Entity: EquipmentProfile (`strength_equipment`) — owner: strength (F-051)
+
+Fields: `client_id uuid` (PK), `unit text` ∈ {kg, lb}, `bar_mass decimal` (> 0), `collars_counted boolean`,
+`collar_mass decimal?` (≥ 0, required when counted), `plate_pairs jsonb` (array of `{mass: Decimal > 0, pairs: int ≥ 1}`),
+`revision`, `updated_at`. Invariants: one unit for bar, collars and plates (BR-034, TV-031); no default bar mass (D-331);
+prefilled for confirmation only (AC-F051-05); owner-only.
+
+### Entity: ExerciseReminder (`strength_exercise_reminders`) — owner: strength (F-056)
+
+Fields: `client_id uuid`, `exercise_id uuid` (PK pair), `body text`, `updated_at`, `deleted_at?`, `revision`.
+Invariants: one cue per client per exercise (D-335); readable only by the owner, also when workouts are shared
+(BR-032, AC-F056-02); editing it changes no set (AC-F056-03).
+
+### Entity: WorkoutDraft (device, IndexedDB `ritm` / `workoutDrafts`) — owner: strength (content), platform (store) (F-019)
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| accountId | uuid | Key; one draft per account (D-315) |
+| schemaVersion | integer | 1; forward-only device migrations |
+| sessionId | uuid | Becomes `strength_sessions.id` |
+| sessionDate | CivilDate | Editable |
+| entryZone | IanaZone | |
+| startedAt | Instant (device clock) | Used only for the F-013 elapsed time |
+| status | `in_progress` · `unconfirmed` | `unconfirmed` after a timed-out Finish (D-317) |
+| finishOperationId | uuid? | Assigned at the first Finish tap and reused for every retry (BR-019) |
+| sets | array of `{id, exerciseId, exerciseName, position, loadValue: Decimal, loadUnit, reps, savedAt}` | Written before "Saved on this device" is shown (D-316) |
+| restTimerRun | `{exerciseId, startedAt, durationSeconds}?` | Countdown recomputed from `startedAt` (D-329) |
+
+Invariants: recovered with sets in order, units kept, no duplicates; out of completed history; a discarded draft never
+returns (BR-021, [B:390]); cleared only by explicit discard or a server-confirmed finish (ADR-010); a record that cannot
+be parsed is kept and reported, never silently deleted (F-019 Validation); a draft of another account is never shown or
+uploaded (F-019 E2).
+
+### Entity: SessionNote (`coaching_session_notes`) — owner: coaching (F-022)
+
+| Field | Type | Null | Notes |
+| --- | --- | --- | --- |
+| id | uuid | no | |
+| session_id | uuid | no | |
+| client_id | uuid | no | Equal to the session's (composite FK) |
+| trainer_id | uuid | no | Author = authenticated actor (BR-028) |
+| relationship_id | uuid | no | The authorizing pair |
+| grant_version_id | uuid | no | Workouts grant version effective at publication [B:724] |
+| body | text | no | Non-empty after trim |
+| reviewed_revision | integer | no | Session revision the trainer reviewed (D-326, [B:492]); ≤ session revision at publication |
+| first_published_at | instant | no | Never changes (BR-028, D-325, [B:722]) |
+| edited_at | instant | yes | Set by an edit (shows "Edited") |
+| revision | integer | no | |
+| publish_operation_id | uuid | no | Unique (AC-F022-05) |
+
+Invariants: published only if BR-023 allows at the publication request on a confirmed session (BR-028); a denied write
+stores no note (AC-F022-02/03); no delete in V1 (D-325, OPEN-317); "Workout changed after this note" is derived as
+`session.revision > reviewed_revision` (BR-029); earlier set values are not kept (OPEN-307).
+
+### Entity: SessionComment (`coaching_session_comments`) — owner: coaching (F-069)
+
+Fields: `id`, `session_id`, `client_id` (author; composite FK to the session), `body`, `created_at` (server),
+`edited_at?`, `deleted_at?`, `revision`, `created_operation_id`. Invariants: only the session's client writes; readable
+by a trainer only while that trainer can read the client's workouts (BR-030, D-327); only on confirmed sessions
+(AC-F069-04, drafts are not on the server).
+
+### Entity: PreparationNote (`coaching_preparation_notes`) — owner: coaching (F-068)
+
+Fields: `relationship_id` (PK, one per pair, D-336), `trainer_id`, `client_id`, `body`, `updated_at`, `revision`.
+Invariants: readable and writable by the pair's trainer only, never the client (BR-031, AC-F068-02); not a publication
+and emits no publication event (AC-F068-04); unpin deletes the row after confirmation (D-336).
+
+### Entity: ImportBatch (`transfer_import_batches`) and ImportRow (`transfer_import_rows`) — owner: transfer (F-023; SM-5)
+
+| Entity | Field | Type | Null | Notes |
+| --- | --- | --- | --- | --- |
+| ImportBatch | id | uuid | no | |
+| | client_id | uuid | no | |
+| | file_fingerprint | text | no | SHA-256 of the file bytes, computed on the device |
+| | delimiter | text | no | `comma` · `semicolon` · `tab` (D-333) |
+| | date_order | text | no | `dmy` · `mdy` · `ymd` (D-333) |
+| | decimal_mark | text | no | `point` · `comma` (D-333) |
+| | column_mapping | jsonb | no | Column index per role (date, exercise, load, unit or fixed unit, reps, set order?, session?) |
+| | row_count, imported_count, duplicate_count, unresolved_count, needs_confirmation_count, possible_duplicate_skipped_count | integer | no | Summary (SM-5 row 10, [B:372]) |
+| | confirmed_at | instant | no | |
+| | operation_id | uuid | no | Unique |
+| ImportRow | batch_id | uuid | no | PK with row_number |
+| | row_number | integer | no | 1-based line in the file (source row reference) |
+| | client_id | uuid | no | |
+| | fingerprint | text | no | BR-041: normalized date, exercise label, set order, load cell, unit, reps |
+| | outcome | text | no | `imported` · `duplicate` · `possible_duplicate_skipped` · `unresolved_exercise` · `needs_confirmation` |
+| | source_cells | jsonb | yes | Original cells, kept only for `imported` rows (lineage) |
+| | unresolved_label | text | yes | The unlinked exercise label, for `unresolved_exercise` rows (AC-F023-05) |
+| | session_id, set_id | uuid | yes | Lineage to the created records; `set null` if they are later deleted |
+
+Invariants: ambiguous rows stay out of history and prefill (BR-038..BR-040); a fingerprint imported once by the client
+is never imported again (unique index; BR-041, AC-F023-07); possible duplicates are imported only when the client
+confirmed them (AC-F023-08); the whole batch is one operation (F-023 Failure recovery). Lineage lives in transfer
+(rows point to sets) so that strength never references transfer (domain direction, D-417).
+
+## 4. Physical model (Postgres, ADR-005 Option A)
+
+One forward-only migration series (ADR-019). Files are shown here grouped by owning domain in dependency order
+(identity, measurement, consent, food, strength, coaching, transfer). SQL is DDL-level and intended to be applied as
+written in FLOW 11; function bodies are given in full for the shared mechanisms and the critical commands, and as
+signature plus numbered steps for the others (every step is a requirement).
+
+### 4.1 Foundation (identity/platform)
+
+```sql
+-- 0001_platform_foundation.sql
+create schema if not exists private;
+revoke all on schema private from public;
+grant usage on schema private to authenticated;          -- policies call private.can_read as the invoker
+
+-- Supabase grants table privileges to API roles by default; Ritm grants reads explicitly instead (ADR-006).
+alter default privileges in schema public revoke all on tables from anon, authenticated;
+alter default privileges in schema public revoke execute on functions from public, anon, authenticated;
+
+create table public.identity_profiles (
+  id            uuid primary key references auth.users (id) on delete cascade,
+  email         text not null,
+  display_name  text check (display_name is null or char_length(btrim(display_name)) >= 1),  -- upper bound OPEN-401
+  created_at    timestamptz not null default now()
+);
+alter table public.identity_profiles enable row level security;
+
+create table public.platform_operations (
+  operation_id  uuid primary key,
+  actor_id      uuid not null references public.identity_profiles (id) on delete cascade,
+  command       text not null,
+  payload_hash  bytea not null,
+  result        jsonb,
+  created_at    timestamptz not null default now()
+);
+alter table public.platform_operations enable row level security;   -- no policy: never readable by clients
+create index platform_operations_created_at on public.platform_operations (created_at);  -- purge, OPEN-403
+
+-- Idempotency (BR-019). Returns null when the id is new (and claims it), otherwise the stored result or a conflict.
+-- Concurrency: a second transaction with the same id blocks on the primary key until the first commits, then reads
+-- the committed row (READ COMMITTED takes a new snapshot per statement), so overlapping retries give one record
+-- (AC-F004-02).
+create function private.op_begin(p_operation_id uuid, p_command text, p_input jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_hash bytea := extensions.digest(p_input::text, 'sha256');   -- jsonb text form is canonical (sorted keys)
+  r public.platform_operations;
+begin
+  insert into public.platform_operations (operation_id, actor_id, command, payload_hash)
+  values (p_operation_id, auth.uid(), p_command, v_hash)
+  on conflict (operation_id) do nothing;
+  if found then return null; end if;
+  select * into r from public.platform_operations where operation_id = p_operation_id;
+  if r.actor_id <> auth.uid() or r.command <> p_command or r.payload_hash <> v_hash then
+    return jsonb_build_object('ok', false, 'error', jsonb_build_object('kind', 'operation_conflict'));
+  end if;
+  return r.result;
+end $$;
+
+create function private.op_finish(p_operation_id uuid, p_result jsonb)
+returns jsonb language sql security definer set search_path = '' as $$
+  update public.platform_operations set result = p_result where operation_id = p_operation_id returning p_result;
+$$;
+
+-- Result helpers (errors are values, ADR-012, D-403).
+create function private.ok(p_value jsonb) returns jsonb language sql immutable as
+  $$ select jsonb_build_object('ok', true, 'value', p_value) $$;
+create function private.err(p_kind text, p_detail jsonb default '{}'::jsonb) returns jsonb language sql immutable as
+  $$ select jsonb_build_object('ok', false, 'error', jsonb_build_object('kind', p_kind) || p_detail) $$;
+
+create function private.valid_zone(p_zone text) returns boolean language sql stable set search_path = '' as
+  $$ select exists (select 1 from pg_catalog.pg_timezone_names where name = p_zone) $$;
+
+-- Profile creation on sign-up (F-001). Runs as the table owner.
+create function private.on_auth_user_created() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.identity_profiles (id, email) values (new.id, new.email);
+  perform private.record_event('account_created', jsonb_build_object('actor_id', new.id));
+  return new;
+end $$;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function private.on_auth_user_created();
+
+create function public.identity_update_display_name(p_operation_id uuid, p_display_name text) returns jsonb ...;
+-- own profile only; null or blank clears it (D-423); NFC-normalized; returns ok({profile})
+```
+
+Input that cannot be cast (for example a non-numeric `labelEnergyValue`) raises SQLSTATE `22P02` inside a command; the
+transaction rolls back, nothing is stored, and `platform/backend` maps it to `invalid` (field unknown). The device
+validators reject such input first, so this path signals a client fault or tampering.
+
+`private.record_event` is defined in 4.2 (the migration that creates it precedes the trigger migration in the series;
+the listing here is grouped for reading).
+
+### 4.2 Measurement
+
+```sql
+-- 0002_measurement_events.sql
+create table public.measurement_events (
+  id               bigint generated always as identity primary key,
+  event_type       text not null check (event_type in (
+                     'account_created', 'invitation_issued', 'invitation_reissued', 'invitation_cancelled',
+                     'invitation_opened', 'invitation_accepted', 'grant_changed', 'food_entry_created',
+                     'workout_session_confirmed', 'note_published', 'note_publication_denied', 'note_displayed',
+                     'comment_saved', 'import_batch_confirmed', 'export_downloaded')),
+  occurred_at      timestamptz not null default now(),
+  actor_id         uuid, client_id uuid, trainer_id uuid, relationship_id uuid, invitation_id uuid,
+  session_id       uuid, note_id uuid, comment_id uuid, entry_id uuid, batch_id uuid, grant_version_id uuid,
+  attrs            jsonb not null default '{}'::jsonb
+    check (jsonb_typeof(attrs) = 'object'
+       and (attrs - array['route','elapsed_ms','category','state','sharing_state','row_count','imported_count',
+                          'duplicate_count','unresolved_count']) = '{}'::jsonb)   -- no content keys (BR-044)
+);
+alter table public.measurement_events enable row level security;   -- no client policy; operator reads (service role)
+create index measurement_events_type_time on public.measurement_events (event_type, occurred_at);
+create unique index measurement_events_note_displayed_once
+  on public.measurement_events (note_id) where event_type = 'note_displayed';   -- first display only [B:706]
+
+create function private.forbid_change() returns trigger language plpgsql as $$
+begin raise exception 'append-only table %', tg_table_name; end $$;
+create trigger measurement_events_append_only before update or delete on public.measurement_events
+  for each row execute function private.forbid_change();
+
+-- Same transaction as the command (ADR-016); a failed insert is caught in a subtransaction so the user action still
+-- completes and the gap stays visible as a missing event (BR-044, reconciliation R-11).
+create function private.record_event(p_type text, p_ids jsonb, p_attrs jsonb default '{}'::jsonb)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  begin
+    insert into public.measurement_events (event_type, actor_id, client_id, trainer_id, relationship_id,
+      invitation_id, session_id, note_id, comment_id, entry_id, batch_id, grant_version_id, attrs)
+    select p_type, x.actor_id, x.client_id, x.trainer_id, x.relationship_id, x.invitation_id, x.session_id,
+           x.note_id, x.comment_id, x.entry_id, x.batch_id, x.grant_version_id, p_attrs
+    from jsonb_to_record(p_ids) as x(actor_id uuid, client_id uuid, trainer_id uuid, relationship_id uuid,
+      invitation_id uuid, session_id uuid, note_id uuid, comment_id uuid, entry_id uuid, batch_id uuid,
+      grant_version_id uuid)
+    on conflict do nothing;                                    -- note_displayed: first display only
+  exception when others then
+    raise warning 'measurement event % not recorded', p_type;  -- type only, never content
+  end;
+end $$;
+
+-- 0003_measurement_pilot.sql — values are owner facts (OPEN-321); nothing is defaulted
+create table public.measurement_pilot_settings (
+  singleton     boolean primary key default true check (singleton),
+  kickoff_date  date,
+  pilot_zone    text,
+  frozen_at     timestamptz
+);
+create table public.measurement_pilot_roster (
+  account_id    uuid not null references public.identity_profiles (id) on delete cascade,
+  role          text not null check (role in ('trainer', 'client')),
+  added_at      timestamptz not null default now(),
+  primary key (account_id, role)
+);
+create table public.measurement_pilot_pairings (
+  trainer_id    uuid not null references public.identity_profiles (id) on delete cascade,
+  client_id     uuid not null references public.identity_profiles (id) on delete cascade,
+  added_at      timestamptz not null default now(),
+  primary key (trainer_id, client_id),
+  check (trainer_id <> client_id)
+);
+alter table public.measurement_pilot_settings enable row level security;
+alter table public.measurement_pilot_roster   enable row level security;
+alter table public.measurement_pilot_pairings enable row level security;
+-- A trigger on all three refuses insert/update/delete once measurement_pilot_settings.frozen_at is set [B:722].
+```
+
+### 4.3 Consent
+
+```sql
+-- 0004_consent.sql
+create table public.consent_invitations (
+  id              uuid primary key default gen_random_uuid(),
+  trainer_id      uuid not null references public.identity_profiles (id) on delete cascade,
+  label           text not null check (char_length(btrim(label)) >= 1),          -- upper bound OPEN-401
+  token_hash      bytea not null unique,
+  code_hash       bytea not null unique,
+  status          text not null default 'pending'
+                    check (status in ('pending', 'accepted', 'cancelled', 'replaced')),
+  expires_at      timestamptz,                                                    -- OPEN-305: no default
+  replaces_id     uuid references public.consent_invitations (id),
+  reissue_count   integer not null default 0 check (reissue_count >= 0),
+  accepted_by     uuid references public.identity_profiles (id) on delete set null,
+  relationship_id uuid,                                                           -- FK added below
+  issued_at       timestamptz not null default now(),
+  accepted_at     timestamptz,
+  cancelled_at    timestamptz,
+  revision        integer not null default 1 check (revision >= 1),
+  check ((status = 'accepted') = (accepted_by is not null and accepted_at is not null)),
+  check (accepted_by is null or accepted_by <> trainer_id)                        -- D-320
+);
+create index consent_invitations_trainer_pending on public.consent_invitations (trainer_id) where status = 'pending';
+
+create table public.consent_relationships (
+  id            uuid primary key default gen_random_uuid(),
+  client_id     uuid not null references public.identity_profiles (id) on delete cascade,
+  trainer_id    uuid not null references public.identity_profiles (id) on delete cascade,
+  state         text not null default 'accepted' check (state in ('accepted')),   -- ending: OPEN-318 / F-065
+  invitation_id uuid not null unique references public.consent_invitations (id),
+  accepted_at   timestamptz not null default now(),
+  check (client_id <> trainer_id),
+  unique (id, client_id, trainer_id)
+);
+create unique index consent_relationships_one_per_pair
+  on public.consent_relationships (client_id, trainer_id) where state = 'accepted';   -- D-320, AC-F002-03
+alter table public.consent_invitations
+  add foreign key (relationship_id) references public.consent_relationships (id);
+
+create table public.consent_grant_versions (
+  id              uuid primary key default gen_random_uuid(),
+  relationship_id uuid not null,
+  client_id       uuid not null,
+  trainer_id      uuid not null,
+  category        text not null check (category in ('workouts', 'nutrition')),
+  version         integer not null check (version >= 1),
+  state           text not null check (state in ('shared', 'not_shared')),
+  changed_at      timestamptz not null default now(),
+  changed_by      uuid not null references public.identity_profiles (id) on delete cascade,
+  operation_id    uuid not null,
+  access_from     timestamptz, access_until timestamptz,   -- request-time window   [B:57-59], OPEN-304
+  entries_from    date,        entries_until date,         -- entry-date window     [B:57-59], OPEN-304
+  foreign key (relationship_id, client_id, trainer_id)
+    references public.consent_relationships (id, client_id, trainer_id) on delete cascade,
+  unique (relationship_id, category, version),
+  check (changed_by = client_id),                                                  -- AC-F002-04
+  -- OPEN-304: windows stay null until inclusivity, zone and defaults are decided; dropping this check is the
+  -- migration that adopts them (the predicate below then gains its window clauses).
+  check (access_from is null and access_until is null and entries_from is null and entries_until is null)
+);
+create trigger consent_grant_versions_append_only before update on public.consent_grant_versions
+  for each row execute function private.forbid_change();
+-- Rows are removed only by the cascade of an account deletion (OPEN-314); no client role can delete (§4.8).
+
+alter table public.consent_invitations     enable row level security;
+alter table public.consent_relationships   enable row level security;
+alter table public.consent_grant_versions  enable row level security;
+
+grant select (id, trainer_id, label, status, expires_at, replaces_id, reissue_count, accepted_by,
+              relationship_id, issued_at, accepted_at, cancelled_at, revision)
+  on public.consent_invitations to authenticated;                                  -- hashes are never readable
+create policy consent_invitations_issuer_reads on public.consent_invitations
+  for select to authenticated using (trainer_id = auth.uid());                     -- BR-043
+
+grant select on public.consent_relationships to authenticated;
+create policy consent_relationships_parties_read on public.consent_relationships
+  for select to authenticated using (auth.uid() in (client_id, trainer_id));
+
+grant select on public.consent_grant_versions to authenticated;
+create policy consent_grant_versions_parties_read on public.consent_grant_versions
+  for select to authenticated using (auth.uid() in (client_id, trainer_id));       -- AC-F002-02
+
+-- Profiles: own row, and counterparts of an accepted relationship (names on connections, notes and comments).
+grant select on public.identity_profiles to authenticated;
+create policy identity_profiles_self_or_counterpart on public.identity_profiles
+  for select to authenticated using (
+    id = auth.uid() or exists (
+      select 1 from public.consent_relationships r
+      where r.state = 'accepted'
+        and ((r.client_id = auth.uid() and r.trainer_id = identity_profiles.id)
+          or (r.trainer_id = auth.uid() and r.client_id = identity_profiles.id))));
+
+-- The single access predicate (ADR-009, BR-023). Default deny; evaluated per request, no cache (BR-024).
+-- p_entry_date null = an undated resource of the category (for example an exercise name).
+create function private.can_read(p_actor uuid, p_client uuid, p_category text, p_entry_date date)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select coalesce(p_actor = p_client, false) or exists (
+    select 1
+    from public.consent_relationships r
+    cross join lateral (
+      select g.state from public.consent_grant_versions g
+      where g.relationship_id = r.id and g.category = p_category
+      order by g.version desc limit 1) cur
+    where r.client_id = p_client and r.trainer_id = p_actor and r.state = 'accepted'
+      and cur.state = 'shared');
+  -- Window clauses (OPEN-304) are added by the migration that lifts the null-window check.
+$$;
+grant execute on function private.can_read(uuid, uuid, text, date) to authenticated;
+
+create view public.consent_current_grants with (security_invoker = true) as
+  select distinct on (relationship_id, category)
+         relationship_id, client_id, trainer_id, category, version, state, changed_at, id as grant_version_id
+  from public.consent_grant_versions
+  order by relationship_id, category, version desc;
+
+create view public.consent_my_connections with (security_invoker = true) as
+  select r.id as relationship_id, r.client_id, r.trainer_id, r.accepted_at,
+         case when r.client_id = auth.uid() then 'client' else 'trainer' end as my_position,
+         cp.display_name as client_display_name, cp.email as client_email,
+         tp.display_name as trainer_display_name, tp.email as trainer_email,
+         w.state as workouts_state, w.version as workouts_version,
+         n.state as nutrition_state, n.version as nutrition_version
+  from public.consent_relationships r
+  join public.identity_profiles cp on cp.id = r.client_id
+  join public.identity_profiles tp on tp.id = r.trainer_id
+  join public.consent_current_grants w on w.relationship_id = r.id and w.category = 'workouts'
+  join public.consent_current_grants n on n.relationship_id = r.id and n.category = 'nutrition';
+
+create view public.consent_pending_invitations with (security_invoker = true) as
+  select id, label, issued_at, reissue_count, expires_at,
+         case when expires_at is not null and expires_at <= now() then 'expired' else 'valid' end as validity
+  from public.consent_invitations
+  where status = 'pending';                                -- BR-043; issuer-only through the table policy
+grant select on public.consent_current_grants, public.consent_my_connections, public.consent_pending_invitations
+  to authenticated;
+```
+
+Consent write functions (all `security definer`, `set search_path = ''`, return a `jsonb` Result; each starts with
+`if auth.uid() is null then return private.err('unauthenticated')`, then `private.op_begin`, and ends with
+`private.op_finish`):
+
+```sql
+create function public.consent_create_invitation(p_operation_id uuid, p_label text) returns jsonb ...;
+-- 1 label non-empty after trim else err('invalid', field=label, code=empty)
+-- 2 token := encode(extensions.gen_random_bytes(32), 'base64url'-equivalent); code per OPEN-402 (recommendation:
+--   10 characters, Crockford base32); store sha256 of both (D-410)
+-- 3 insert pending invitation; record_event('invitation_issued', actor, trainer, invitation)
+-- 4 return ok({invitationId, token, code}) but store ok({invitationId, secretsWithheld: true}) as the receipt result,
+--   so platform_operations never holds a secret; a replay returns the withheld form and the device reissues
+
+create function public.consent_reissue_invitation(p_operation_id uuid, p_invitation_id uuid, p_base_revision int)
+  returns jsonb ...;
+-- 1 row must belong to auth.uid() and be pending (valid or expired) else not_found / invalid(code=not_pending)
+-- 2 revision check -> stale_revision
+-- 3 old.status := 'replaced'; new pending row with replaces_id, reissue_count = old + 1, same label (SM-1 rows 3, 8)
+-- 4 record_event('invitation_reissued'); return ok({invitationId, token, code}); receipt stores the withheld form
+
+create function public.consent_cancel_invitation(p_operation_id uuid, p_invitation_id uuid, p_base_revision int)
+  returns jsonb ...;
+-- issuer only, pending only; status := 'cancelled'; record_event('invitation_cancelled')
+
+create function public.consent_preview_invitation(p_token text default null, p_code text default null)
+  returns jsonb ...;
+-- Query, no operation id; changes no consent state (BR-026). Requires a signed-in caller (bots cannot reach it).
+-- 1 find by sha256(token) or sha256(normalized code); none -> err('invitation_invalid')
+-- 2 status <> pending -> err('invitation_invalid'); expires_at <= now() -> err('invitation_expired')
+-- 3 trainer_id = auth.uid() -> err('own_invitation') (AC-F020-07)
+-- 4 record_event('invitation_opened', actor, trainer, invitation)
+-- 5 ok({trainerDisplayName, trainerEmail, alreadyConnected: bool})
+
+create function public.consent_accept_invitation(p_operation_id uuid, p_token text, p_code text,
+  p_share_workouts boolean, p_share_nutrition boolean) returns jsonb ...;
+-- 1 same checks as preview, with the row locked (select ... for update): exactly one acceptance wins
+-- 2 existing accepted relationship for (auth.uid(), trainer) -> err('already_connected') (D-320, AC-F002-03)
+-- 3 insert relationship; insert grant version 1 for workouts and nutrition from the two booleans (BR-027, D-321)
+-- 4 invitation: status accepted, accepted_by, accepted_at, relationship_id
+-- 5 record_event('invitation_accepted'); record_event('grant_changed') per category with attrs {category, state}
+-- 6 ok({relationshipId, workouts, nutrition})
+```
+
+`consent_change_grant` in full (SM-2, BR-024, AC-F021-01..04):
+
+```sql
+create function public.consent_change_grant(p_operation_id uuid, p_relationship_id uuid, p_category text,
+  p_state text, p_base_version integer)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_prior jsonb; r public.consent_relationships; cur public.consent_grant_versions; v_new uuid; v_result jsonb;
+begin
+  if auth.uid() is null then return private.err('unauthenticated'); end if;
+  v_prior := private.op_begin(p_operation_id, 'consent_change_grant', jsonb_build_object(
+    'relationship_id', p_relationship_id, 'category', p_category, 'state', p_state, 'base_version', p_base_version));
+  if v_prior is not null then return v_prior; end if;
+
+  if p_category not in ('workouts', 'nutrition') or p_state not in ('shared', 'not_shared') then
+    return private.op_finish(p_operation_id, private.err('invalid', '{"field":"category_or_state"}'));
+  end if;
+  select * into r from public.consent_relationships where id = p_relationship_id for update;
+  if not found or r.client_id <> auth.uid() then                       -- trainers never write grants (AC-F002-04)
+    return private.op_finish(p_operation_id, private.err('denied'));
+  end if;
+  select * into cur from public.consent_grant_versions
+   where relationship_id = r.id and category = p_category order by version desc limit 1;
+  if cur.version <> p_base_version then
+    return private.op_finish(p_operation_id,
+      private.err('stale_revision', jsonb_build_object('currentVersion', cur.version, 'currentState', cur.state)));
+  end if;
+  insert into public.consent_grant_versions (relationship_id, client_id, trainer_id, category, version, state,
+    changed_by, operation_id)
+  values (r.id, r.client_id, r.trainer_id, p_category, cur.version + 1, p_state, auth.uid(), p_operation_id)
+  returning id into v_new;
+  perform private.record_event('grant_changed', jsonb_build_object('actor_id', auth.uid(), 'client_id', r.client_id,
+    'trainer_id', r.trainer_id, 'relationship_id', r.id, 'grant_version_id', v_new),
+    jsonb_build_object('category', p_category, 'state', p_state));
+  v_result := private.ok(jsonb_build_object('grantVersionId', v_new, 'version', cur.version + 1, 'state', p_state));
+  return private.op_finish(p_operation_id, v_result);
+end $$;
+```
+
+A same-state change (shared → shared) is accepted as a new version only if `p_state <> cur.state`; otherwise it
+returns `ok` with the current version and stores nothing (no empty versions).
+
+### 4.4 Food
+
+```sql
+-- 0005_food_entries.sql
+create table public.food_entries (
+  id                      uuid primary key default gen_random_uuid(),
+  client_id               uuid not null references public.identity_profiles (id) on delete cascade,
+  route                   text not null check (route in ('manual', 'energy_only', 'copy')),
+  food_name               text check (food_name is null or char_length(btrim(food_name)) >= 1),
+  label_energy_value      numeric not null check (label_energy_value >= 0),
+  energy_unit             text not null check (energy_unit in ('kcal', 'kJ')),                   -- D-302
+  basis                   text not null check (basis in ('per_100_g', 'per_100_ml', 'per_serving', 'whole_portion')),
+  preparation_state       text check (preparation_state in ('as_sold', 'prepared', 'not_stated')),
+  portion_quantity        numeric check (portion_quantity > 0),
+  portion_measure         text check (portion_measure in ('g', 'mL', 'serving')),
+  energy_value            numeric not null check (energy_value >= 0),
+  protein_per_basis       numeric check (protein_per_basis >= 0),
+  fat_per_basis           numeric check (fat_per_basis >= 0),
+  carbohydrate_per_basis  numeric check (carbohydrate_per_basis >= 0),
+  whole_portion_confirmed boolean not null default false,
+  journal_date            date not null,
+  entry_zone              text not null,
+  copied_from             uuid references public.food_entries (id) on delete set null,
+  replaced_by             uuid references public.food_entries (id),
+  recorded_at             timestamptz not null default now(),
+  updated_at              timestamptz,
+  deleted_at              timestamptz,
+  revision                integer not null default 1 check (revision >= 1),
+  created_operation_id    uuid not null unique,
+  -- BR-013 energy-only shape
+  check ((route = 'energy_only') = (basis = 'whole_portion')),
+  check (basis <> 'whole_portion' or (portion_quantity is null and portion_measure is null
+         and preparation_state is null and whole_portion_confirmed and energy_value = label_energy_value)),
+  -- BR-004 the portion is in the label's measure; BR-005 the state is recorded
+  check (basis = 'whole_portion' or (preparation_state is not null and portion_quantity is not null and
+         portion_measure = case basis when 'per_100_g' then 'g' when 'per_100_ml' then 'mL' else 'serving' end)),
+  -- BR-001 E = V × P / Q, written as an exact numeric product (D-408)
+  check (basis = 'whole_portion' or energy_value =
+         label_energy_value * portion_quantity * case basis when 'per_serving' then 1 else 0.01 end),
+  check (copied_from is null or route = 'copy'),
+  check (replaced_by is null or (route = 'energy_only' and deleted_at is not null))
+);
+alter table public.food_entries enable row level security;
+create index food_entries_client_day on public.food_entries (client_id, journal_date) where deleted_at is null;
+
+grant select on public.food_entries to authenticated;
+create policy food_entries_owner_or_granted on public.food_entries
+  for select to authenticated using (
+    client_id = auth.uid()
+    or (deleted_at is null and private.can_read(auth.uid(), client_id, 'nutrition', journal_date)));
+
+-- Owner-only totals (BR-012, D-409). Trainers get no aggregate (BR-025, AC-F003-04): the view filters on the caller.
+create view public.food_day_totals with (security_invoker = true) as
+  select journal_date, energy_unit, sum(energy_value) as total_unrounded, count(*) as entry_count
+  from public.food_entries
+  where client_id = auth.uid() and deleted_at is null
+  group by journal_date, energy_unit;
+grant select on public.food_day_totals to authenticated;
+```
+
+`food_save_entry` in full (F-006, F-014, F-032, F-033; SM-4 rows 3, 5, 6, 7, 8):
+
+```sql
+create function public.food_save_entry(p_operation_id uuid, p_entry jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+-- p_entry: {route, foodName?, labelEnergyValue, energyUnit, basis, preparationState?, portionPreparationState?,
+--           portionQuantity?, proteinPerBasis?, fatPerBasis?, carbohydratePerBasis?, wholePortionConfirmed?,
+--           journalDate, entryZone, copiedFrom?, elapsedMs?}
+declare
+  v_prior jsonb; v_id uuid; v_v numeric; v_p numeric; v_basis text; v_e numeric; v_copied uuid; v_result jsonb;
+begin
+  if auth.uid() is null then return private.err('unauthenticated'); end if;
+  v_prior := private.op_begin(p_operation_id, 'food_save_entry', p_entry - 'elapsedMs');
+  if v_prior is not null then return v_prior; end if;
+
+  -- Validation mirrors food/model validateFoodEntryInput (same test vectors TV-001..TV-014, ADR-012)
+  v_basis := p_entry->>'basis';
+  v_v := (p_entry->>'labelEnergyValue')::numeric;
+  if v_v is null or v_v < 0 then
+    return private.op_finish(p_operation_id, private.err('invalid', '{"field":"labelEnergyValue","code":"required_non_negative"}'));
+  end if;
+  if (p_entry->>'route') = 'energy_only' then
+    if v_basis <> 'whole_portion' or coalesce((p_entry->>'wholePortionConfirmed')::boolean, false) is false then
+      return private.op_finish(p_operation_id, private.err('invalid', '{"field":"wholePortionConfirmed","code":"required"}'));
+    end if;
+    v_e := v_v;
+  else
+    if v_basis not in ('per_100_g', 'per_100_ml', 'per_serving') then
+      return private.op_finish(p_operation_id, private.err('invalid', '{"field":"basis","code":"required"}'));  -- BR-002
+    end if;
+    v_p := (p_entry->>'portionQuantity')::numeric;
+    if v_p is null or v_p <= 0 then
+      return private.op_finish(p_operation_id, private.err('invalid', '{"field":"portionQuantity","code":"positive"}'));
+    end if;
+    if p_entry->>'preparationState' = 'as_sold' and p_entry->>'portionPreparationState' = 'prepared' then
+      return private.op_finish(p_operation_id, private.err('invalid', '{"field":"preparationState","code":"prepared_value_required"}'));  -- BR-005, TV-006
+    end if;
+    v_e := v_v * v_p * case v_basis when 'per_serving' then 1 else 0.01 end;                     -- BR-001
+  end if;
+  if coalesce(p_entry->>'energyUnit', '') not in ('kcal', 'kJ') then                            -- BR-003
+    return private.op_finish(p_operation_id, private.err('invalid', '{"field":"energyUnit","code":"required"}'));
+  end if;
+  if p_entry->>'journalDate' is null then                                                          -- BR-010
+    return private.op_finish(p_operation_id, private.err('invalid', '{"field":"journalDate","code":"required"}'));
+  end if;
+  if not private.valid_zone(p_entry->>'entryZone') then
+    return private.op_finish(p_operation_id, private.err('invalid', '{"field":"entryZone","code":"unknown_zone"}'));
+  end if;
+  -- copy source: must be the caller's live entry, else the link is cleared (BR-014 exception)
+  select id into v_copied from public.food_entries
+   where id = (p_entry->>'copiedFrom')::uuid and client_id = auth.uid() and deleted_at is null;
+
+  insert into public.food_entries (client_id, route, food_name, label_energy_value, energy_unit, basis,
+    preparation_state, portion_quantity, portion_measure, energy_value, protein_per_basis, fat_per_basis,
+    carbohydrate_per_basis, whole_portion_confirmed, journal_date, entry_zone, copied_from, created_operation_id)
+  values (auth.uid(), p_entry->>'route', nullif(btrim(p_entry->>'foodName'), ''), v_v, p_entry->>'energyUnit', v_basis,
+    case when v_basis = 'whole_portion' then null else coalesce(p_entry->>'preparationState', 'not_stated') end,
+    v_p, case v_basis when 'per_100_g' then 'g' when 'per_100_ml' then 'mL' when 'per_serving' then 'serving' end,
+    v_e, (p_entry->>'proteinPerBasis')::numeric, (p_entry->>'fatPerBasis')::numeric,
+    (p_entry->>'carbohydratePerBasis')::numeric, v_basis = 'whole_portion',
+    (p_entry->>'journalDate')::date, p_entry->>'entryZone', v_copied, p_operation_id)
+  returning id into v_id;   -- a check-constraint failure here is a programming fault (validated above)
+
+  perform private.record_event('food_entry_created', jsonb_build_object('actor_id', auth.uid(),
+    'client_id', auth.uid(), 'entry_id', v_id),
+    jsonb_strip_nulls(jsonb_build_object('route', p_entry->>'route', 'elapsed_ms', (p_entry->>'elapsedMs')::bigint)));
+  select private.ok(to_jsonb(e)) into v_result from public.food_entries e where e.id = v_id;
+  return private.op_finish(p_operation_id, v_result);
+end $$;
+```
+
+`elapsedMs` (device-measured, AC-F014-07) is excluded from the idempotency hash because a retry measures a different
+time; the first stored event is kept.
+
+Other food commands (same skeleton):
+
+```sql
+create function public.food_revise_entry(p_operation_id uuid, p_entry_id uuid, p_base_revision int, p_entry jsonb)
+  returns jsonb ...;
+-- owner only (BR-046) else not_found; deleted -> not_found; revision check -> stale_revision {current}
+-- re-validate and recompute E as in food_save_entry (BR-007, BR-009); route and copied_from unchanged;
+-- journal date change moves the contribution once (BR-011) because totals are computed, never stored;
+-- recorded_at unchanged; updated_at = now(); revision + 1
+
+create function public.food_set_entry_deleted(p_operation_id uuid, p_entry_id uuid, p_base_revision int,
+  p_deleted boolean) returns jsonb ...;
+-- owner only; replaced entries cannot be restored (invalid, code=replaced); sets/clears deleted_at; revision + 1
+-- Undo (D-342) = the same function with p_deleted = false and the revision returned by the delete
+
+create function public.food_replace_energy_only(p_operation_id uuid, p_entry_id uuid, p_base_revision int,
+  p_entry jsonb) returns jsonb ...;
+-- owner; source route must be energy_only and live; revision check; validate p_entry as a manual entry;
+-- insert the detailed entry (journal date defaults to the source's, editable); source.deleted_at = now(),
+-- source.replaced_by = new id, revision + 1 — one transaction (BR-013, TV-032, F-033 Failure recovery)
+```
+
+### 4.5 Strength
+
+```sql
+-- 0006_strength.sql
+create table public.strength_exercises (
+  id          uuid primary key default gen_random_uuid(),
+  client_id   uuid not null references public.identity_profiles (id) on delete cascade,
+  name        text not null check (char_length(btrim(name)) >= 1),            -- upper bound OPEN-401
+  name_key    text not null,
+  created_at  timestamptz not null default now(),
+  revision    integer not null default 1 check (revision >= 1),
+  unique (client_id, name_key),                                               -- D-309, AC-F007-02
+  unique (id, client_id)
+);
+
+create table public.strength_sessions (
+  id                   uuid primary key,
+  client_id            uuid not null references public.identity_profiles (id) on delete cascade,
+  session_date         date not null,
+  entry_zone           text not null,
+  source               text not null check (source in ('logged', 'imported')),
+  confirmed_at         timestamptz not null default now(),
+  updated_at           timestamptz,
+  deleted_at           timestamptz,
+  revision             integer not null default 1 check (revision >= 1),
+  created_operation_id uuid not null,
+  unique (id, client_id)
+);
+create unique index strength_sessions_one_per_finish
+  on public.strength_sessions (created_operation_id) where source = 'logged';     -- BR-019, [B:402]
+create index strength_sessions_client_date on public.strength_sessions (client_id, session_date) where deleted_at is null;
+
+create table public.strength_sets (
+  id                       uuid primary key,
+  session_id               uuid not null,
+  client_id                uuid not null,
+  exercise_id              uuid not null,
+  position                 integer not null check (position >= 1),
+  load_value               numeric not null check (load_value >= 0),
+  load_unit                text not null check (load_unit in ('kg', 'lb')),
+  reps                     integer not null check (reps >= 1),                     -- AC-F008-02
+  excluded_from_comparison boolean not null default false,
+  foreign key (session_id, client_id) references public.strength_sessions (id, client_id) on delete cascade,
+  foreign key (exercise_id, client_id) references public.strength_exercises (id, client_id),
+  unique (session_id, position) deferrable initially deferred
+);
+create index strength_sets_client_exercise on public.strength_sets (client_id, exercise_id);
+
+create table public.strength_rest_timers (
+  client_id        uuid not null,
+  exercise_id      uuid not null,
+  enabled          boolean not null default false,
+  duration_seconds integer check (duration_seconds > 0),                             -- no default (D-328)
+  revision         integer not null default 1 check (revision >= 1),
+  updated_at       timestamptz not null default now(),
+  primary key (client_id, exercise_id),
+  foreign key (exercise_id, client_id) references public.strength_exercises (id, client_id) on delete cascade,
+  check (not enabled or duration_seconds is not null)
+);
+
+create table public.strength_equipment (
+  client_id        uuid primary key references public.identity_profiles (id) on delete cascade,
+  unit             text not null check (unit in ('kg', 'lb')),
+  bar_mass         numeric not null check (bar_mass > 0),
+  collars_counted  boolean not null,
+  collar_mass      numeric check (collar_mass >= 0),
+  plate_pairs      jsonb not null check (jsonb_typeof(plate_pairs) = 'array'),       -- element shape checked in function
+  revision         integer not null default 1 check (revision >= 1),
+  updated_at       timestamptz not null default now(),
+  check (collars_counted = (collar_mass is not null))
+);
+
+create table public.strength_exercise_reminders (
+  client_id    uuid not null,
+  exercise_id  uuid not null,
+  body         text not null check (char_length(btrim(body)) >= 1),                 -- upper bound OPEN-401
+  updated_at   timestamptz not null default now(),
+  deleted_at   timestamptz,
+  revision     integer not null default 1 check (revision >= 1),
+  primary key (client_id, exercise_id),                                             -- one cue per exercise (D-335)
+  foreign key (exercise_id, client_id) references public.strength_exercises (id, client_id) on delete cascade
+);
+
+alter table public.strength_exercises          enable row level security;
+alter table public.strength_sessions           enable row level security;
+alter table public.strength_sets               enable row level security;
+alter table public.strength_rest_timers        enable row level security;
+alter table public.strength_equipment          enable row level security;
+alter table public.strength_exercise_reminders enable row level security;
+
+grant select on public.strength_exercises, public.strength_sessions, public.strength_sets,
+  public.strength_rest_timers, public.strength_equipment, public.strength_exercise_reminders to authenticated;
+
+create policy strength_exercises_owner_or_granted on public.strength_exercises for select to authenticated
+  using (client_id = auth.uid() or private.can_read(auth.uid(), client_id, 'workouts', null));
+create policy strength_sessions_owner_or_granted on public.strength_sessions for select to authenticated
+  using (client_id = auth.uid()
+      or (deleted_at is null and private.can_read(auth.uid(), client_id, 'workouts', session_date)));
+create policy strength_sets_via_session on public.strength_sets for select to authenticated
+  using (exists (select 1 from public.strength_sessions s where s.id = strength_sets.session_id));  -- session RLS applies
+create policy strength_rest_timers_owner on public.strength_rest_timers for select to authenticated
+  using (client_id = auth.uid());                                                    -- AC-F048-03
+create policy strength_equipment_owner on public.strength_equipment for select to authenticated
+  using (client_id = auth.uid());                                                    -- F-051 never shared
+create policy strength_exercise_reminders_owner on public.strength_exercise_reminders for select to authenticated
+  using (client_id = auth.uid());                                                    -- BR-032, AC-F056-02
+
+-- Owner calendar (BR-042, AC-F045-01..04): drafts never reach the server, so they are never marked.
+create view public.strength_calendar_days with (security_invoker = true) as
+  select session_date, count(*) as session_count
+  from public.strength_sessions
+  where client_id = auth.uid() and deleted_at is null
+  group by session_date;
+grant select on public.strength_calendar_days to authenticated;
+
+-- Resume last set, part (b) of BR-016 (part (a) is the draft on the device). Owner only.
+create function public.strength_resume_set(p_exercise_id uuid)
+returns table (session_id uuid, session_date date, load_value numeric, load_unit text, reps integer)
+language sql stable security invoker set search_path = '' as $$
+  select s.id, s.session_date, t.load_value, t.load_unit, t.reps
+  from public.strength_sessions s
+  join public.strength_sets t on t.session_id = s.id
+  where s.client_id = auth.uid() and s.deleted_at is null
+    and t.exercise_id = p_exercise_id and not t.excluded_from_comparison           -- BR-016 exclusions
+  order by s.session_date desc, s.confirmed_at desc, t.position desc               -- D-420
+  limit 1;
+$$;
+```
+
+`strength_finish_session` in full (F-008 step 3, SM-3 rows 9-11, BR-019, TV-022, AC-F004-01..03):
+
+```sql
+create function public.strength_finish_session(p_operation_id uuid, p_session jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+-- p_session: {id, sessionDate, entryZone, sets: [{id, exerciseId, position, loadValue, loadUnit, reps}], elapsedMs?}
+declare v_prior jsonb; v_set jsonb; v_n int := 0; v_result jsonb;
+begin
+  if auth.uid() is null then return private.err('unauthenticated'); end if;
+  v_prior := private.op_begin(p_operation_id, 'strength_finish_session', p_session - 'elapsedMs');
+  if v_prior is not null then return v_prior; end if;            -- exact retry: same session back (TV-022a)
+
+  if jsonb_array_length(coalesce(p_session->'sets', '[]')) = 0 then  -- D-314
+    return private.op_finish(p_operation_id, private.err('invalid', '{"field":"sets","code":"empty_session"}'));
+  end if;
+  if not private.valid_zone(p_session->>'entryZone') then
+    return private.op_finish(p_operation_id, private.err('invalid', '{"field":"entryZone","code":"unknown_zone"}'));
+  end if;
+  if exists (select 1 from public.strength_sessions where id = (p_session->>'id')::uuid) then
+    -- the session id is already confirmed under another operation id: never a second session
+    return private.op_finish(p_operation_id, private.err('operation_conflict'));
+  end if;
+  for v_set in select * from jsonb_array_elements(p_session->'sets') loop
+    v_n := v_n + 1;
+    if (v_set->>'position')::int <> v_n
+       or (v_set->>'reps')::int < 1 or (v_set->>'loadValue')::numeric < 0
+       or v_set->>'loadUnit' not in ('kg', 'lb')
+       or not exists (select 1 from public.strength_exercises
+                      where id = (v_set->>'exerciseId')::uuid and client_id = auth.uid()) then
+      return private.op_finish(p_operation_id,
+        private.err('invalid', jsonb_build_object('field', 'sets', 'code', 'invalid_set', 'position', v_n)));
+    end if;
+  end loop;
+
+  insert into public.strength_sessions (id, client_id, session_date, entry_zone, source, created_operation_id)
+  values ((p_session->>'id')::uuid, auth.uid(), (p_session->>'sessionDate')::date, p_session->>'entryZone',
+          'logged', p_operation_id);
+  insert into public.strength_sets (id, session_id, client_id, exercise_id, position, load_value, load_unit, reps)
+  select (s->>'id')::uuid, (p_session->>'id')::uuid, auth.uid(), (s->>'exerciseId')::uuid, (s->>'position')::int,
+         (s->>'loadValue')::numeric, s->>'loadUnit', (s->>'reps')::int
+  from jsonb_array_elements(p_session->'sets') s;
+
+  perform private.record_event('workout_session_confirmed', jsonb_build_object('actor_id', auth.uid(),
+    'client_id', auth.uid(), 'session_id', (p_session->>'id')::uuid),
+    jsonb_strip_nulls(jsonb_build_object('elapsed_ms', (p_session->>'elapsedMs')::bigint)));   -- AC-F018-07
+  v_result := private.ok(jsonb_build_object('sessionId', p_session->>'id', 'revision', 1,
+    'confirmedAt', now(), 'setCount', v_n));
+  return private.op_finish(p_operation_id, v_result);
+end $$;
+```
+
+Other strength commands:
+
+```sql
+create function public.strength_create_exercise(p_operation_id uuid, p_name text) returns jsonb ...;
+-- name_key := lower(normalize(btrim(p_name), NFC)); empty -> invalid; an existing row with the key ->
+-- ok({exercise, created: false}) (AC-F007-02); else insert -> ok({exercise, created: true}) (AC-F007-01)
+
+create function public.strength_rename_exercise(p_operation_id uuid, p_exercise_id uuid, p_base_revision int,
+  p_name text) returns jsonb ...;
+-- owner; revision; key collision with another exercise -> invalid(code=name_taken, existingId); id unchanged (AC-F007-03)
+
+create function public.strength_revise_session(p_operation_id uuid, p_session_id uuid, p_base_revision int,
+  p_session jsonb) returns jsonb ...;
+-- p_session: {sessionDate, sets: [...] full ordered list}; owner only (BR-046, AC-F003-03) else not_found;
+-- revision check -> stale_revision {currentRevision, current: session with sets} (BR-020, TV-023);
+-- validate as finish; delete sets whose id is absent, update those present, insert new ids; keep
+-- excluded_from_comparison of existing sets; revision + 1; updated_at = now(). Zero sets -> invalid (use delete).
+-- Notes keep their reviewed_revision, so BR-029 labels follow automatically (TV-029).
+
+create function public.strength_set_session_deleted(p_operation_id uuid, p_session_id uuid, p_base_revision int,
+  p_deleted boolean) returns jsonb ...;
+-- owner; soft delete or restore (D-342, D-407); revision + 1
+
+create function public.strength_set_rest_timer(p_operation_id uuid, p_exercise_id uuid, p_base_revision int,
+  p_enabled boolean, p_duration_seconds int) returns jsonb ...;
+-- owner of the exercise; base_revision 0 = no row yet; enabled requires duration > 0 (AC-F048-01, D-328)
+
+create function public.strength_save_equipment(p_operation_id uuid, p_base_revision int, p_equipment jsonb)
+  returns jsonb ...;
+-- one unit for all inputs (TV-031), bar_mass > 0, collar mass iff counted, each pair {mass > 0, pairs >= 1}
+
+create function public.strength_save_reminder(p_operation_id uuid, p_exercise_id uuid, p_base_revision int,
+  p_body text) returns jsonb ...;
+create function public.strength_set_reminder_deleted(p_operation_id uuid, p_exercise_id uuid, p_base_revision int,
+  p_deleted boolean) returns jsonb ...;
+```
+
+### 4.6 Coaching
+
+```sql
+-- 0007_coaching.sql
+create table public.coaching_session_notes (
+  id                    uuid primary key default gen_random_uuid(),
+  session_id            uuid not null,
+  client_id             uuid not null,
+  trainer_id            uuid not null references public.identity_profiles (id) on delete cascade,
+  relationship_id       uuid not null references public.consent_relationships (id) on delete cascade,
+  grant_version_id      uuid not null references public.consent_grant_versions (id),
+  body                  text not null check (char_length(btrim(body)) >= 1),            -- upper bound OPEN-401
+  reviewed_revision     integer not null check (reviewed_revision >= 1),
+  first_published_at    timestamptz not null default now(),
+  edited_at             timestamptz,
+  revision              integer not null default 1 check (revision >= 1),
+  publish_operation_id  uuid not null unique,
+  foreign key (session_id, client_id) references public.strength_sessions (id, client_id) on delete cascade
+);
+create index coaching_session_notes_session on public.coaching_session_notes (session_id);
+
+create table public.coaching_session_comments (
+  id                    uuid primary key default gen_random_uuid(),
+  session_id            uuid not null,
+  client_id             uuid not null,
+  body                  text not null check (char_length(btrim(body)) >= 1),            -- upper bound OPEN-401
+  created_at            timestamptz not null default now(),
+  edited_at             timestamptz,
+  deleted_at            timestamptz,
+  revision              integer not null default 1 check (revision >= 1),
+  created_operation_id  uuid not null unique,
+  foreign key (session_id, client_id) references public.strength_sessions (id, client_id) on delete cascade
+);
+create index coaching_session_comments_session on public.coaching_session_comments (session_id);
+
+create table public.coaching_preparation_notes (
+  relationship_id  uuid primary key,
+  client_id        uuid not null,
+  trainer_id       uuid not null,
+  body             text not null check (char_length(btrim(body)) >= 1),                 -- upper bound OPEN-401
+  updated_at       timestamptz not null default now(),
+  revision         integer not null default 1 check (revision >= 1),
+  foreign key (relationship_id, client_id, trainer_id)
+    references public.consent_relationships (id, client_id, trainer_id) on delete cascade
+);
+
+alter table public.coaching_session_notes     enable row level security;
+alter table public.coaching_session_comments  enable row level security;
+alter table public.coaching_preparation_notes enable row level security;
+grant select on public.coaching_session_notes, public.coaching_session_comments, public.coaching_preparation_notes
+  to authenticated;
+
+-- Client: always (a note stays visible after revocation, F-021 A2). Author trainer: only while the session is
+-- readable under the current grant (BR-024). Other trainers of the same client: never (D-415).
+create policy coaching_session_notes_read on public.coaching_session_notes for select to authenticated
+  using (client_id = auth.uid()
+      or (trainer_id = auth.uid()
+          and exists (select 1 from public.strength_sessions s where s.id = coaching_session_notes.session_id)));
+-- Client: own comments. Trainers: any trainer who can read the session now (BR-030, D-327, D-425).
+create policy coaching_session_comments_read on public.coaching_session_comments for select to authenticated
+  using (client_id = auth.uid()
+      or (deleted_at is null
+          and exists (select 1 from public.strength_sessions s where s.id = coaching_session_comments.session_id)));
+-- Trainer of the pair only; never the client (BR-031, AC-F068-02).
+create policy coaching_preparation_notes_trainer on public.coaching_preparation_notes for select to authenticated
+  using (trainer_id = auth.uid());
+
+create view public.coaching_session_notes_view with (security_invoker = true) as
+  select n.id, n.session_id, n.client_id, n.trainer_id, p.display_name as author_display_name,
+         p.email as author_email, n.body, n.reviewed_revision, s.revision as session_revision,
+         s.revision > n.reviewed_revision as workout_changed_after_note,            -- BR-029, TV-029
+         n.first_published_at, n.edited_at, n.revision
+  from public.coaching_session_notes n
+  join public.strength_sessions s on s.id = n.session_id
+  join public.identity_profiles p on p.id = n.trainer_id;
+grant select on public.coaching_session_notes_view to authenticated;
+```
+
+`coaching_publish_note` in full (F-022, BR-028, TV-026, AC-F022-01..05, AC-F013-01):
+
+```sql
+create function public.coaching_publish_note(p_operation_id uuid, p_session_id uuid, p_reviewed_revision integer,
+  p_body text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_prior jsonb; s public.strength_sessions; r public.consent_relationships; v_grant uuid; v_id uuid; v_result jsonb;
+begin
+  if auth.uid() is null then return private.err('unauthenticated'); end if;
+  v_prior := private.op_begin(p_operation_id, 'coaching_publish_note', jsonb_build_object(
+    'session_id', p_session_id, 'reviewed_revision', p_reviewed_revision, 'body', p_body));
+  if v_prior is not null then return v_prior; end if;                              -- AC-F022-05
+
+  if char_length(btrim(coalesce(p_body, ''))) = 0 then
+    return private.op_finish(p_operation_id, private.err('invalid', '{"field":"body","code":"empty"}'));
+  end if;
+  select * into s from public.strength_sessions where id = p_session_id and deleted_at is null for share;
+  select * into r from public.consent_relationships
+   where client_id = s.client_id and trainer_id = auth.uid() and state = 'accepted';
+  -- The decision is taken now, at the publication request (BR-023, AC-F022-03); `for share` on the session and the
+  -- grant read in the same transaction make the check and the insert one unit.
+  if s.id is null or r.id is null or not private.can_read(auth.uid(), s.client_id, 'workouts', s.session_date) then
+    perform private.record_event('note_publication_denied', jsonb_build_object('actor_id', auth.uid(),
+      'trainer_id', auth.uid(), 'client_id', s.client_id, 'session_id', p_session_id));
+    return private.op_finish(p_operation_id, private.err('denied'));               -- nothing stored (AC-F022-02)
+  end if;
+  if p_reviewed_revision < 1 or p_reviewed_revision > s.revision then
+    return private.op_finish(p_operation_id, private.err('invalid', '{"field":"reviewedRevision","code":"out_of_range"}'));
+  end if;
+  select grant_version_id into v_grant from public.consent_current_grants
+   where relationship_id = r.id and category = 'workouts';
+  insert into public.coaching_session_notes (session_id, client_id, trainer_id, relationship_id, grant_version_id,
+    body, reviewed_revision, publish_operation_id)
+  values (s.id, s.client_id, auth.uid(), r.id, v_grant, btrim(p_body), p_reviewed_revision, p_operation_id)
+  returning id into v_id;
+  perform private.record_event('note_published', jsonb_build_object('actor_id', auth.uid(), 'trainer_id', auth.uid(),
+    'client_id', s.client_id, 'session_id', s.id, 'note_id', v_id, 'relationship_id', r.id,
+    'grant_version_id', v_grant), '{"sharing_state":"shared"}');                   -- ids only [B:724]
+  select private.ok(to_jsonb(n)) into v_result from public.coaching_session_notes n where n.id = v_id;
+  return private.op_finish(p_operation_id, v_result);
+end $$;
+```
+
+Other coaching commands:
+
+```sql
+create function public.coaching_edit_note(p_operation_id uuid, p_note_id uuid, p_base_revision int, p_body text)
+  returns jsonb ...;
+-- author only AND the session still readable (can_read now) else denied; revision check; body non-empty;
+-- edited_at = now(); first_published_at unchanged (D-325, AC-F022-06); no new publication event (AC-F013-03)
+
+create function public.coaching_record_note_displayed(p_note_id uuid) returns jsonb ...;
+-- caller must be the note's client (the recipient) else denied; record_event('note_displayed') once per note
+-- (partial unique index); no operation id needed (idempotent by construction) [B:706]
+
+create function public.coaching_add_comment(p_operation_id uuid, p_session_id uuid, p_body text) returns jsonb ...;
+-- caller must own the live session else not_found (AC-F069-04: drafts are not on the server);
+-- body non-empty; insert; record_event('comment_saved', ids only)
+
+create function public.coaching_edit_comment(p_operation_id uuid, p_comment_id uuid, p_base_revision int,
+  p_body text) returns jsonb ...;
+create function public.coaching_set_comment_deleted(p_operation_id uuid, p_comment_id uuid, p_base_revision int,
+  p_deleted boolean) returns jsonb ...;
+
+create function public.coaching_save_prep_note(p_operation_id uuid, p_relationship_id uuid, p_base_revision int,
+  p_body text) returns jsonb ...;
+-- caller must be the relationship's trainer else denied; base 0 = create (one per pair; a create when a row exists
+-- -> stale_revision with the current cue, which the UI offers for editing, F-068 E2); no measurement event (AC-F068-04)
+
+create function public.coaching_unpin_prep_note(p_operation_id uuid, p_relationship_id uuid, p_base_revision int)
+  returns jsonb ...;
+-- trainer only; revision check; delete the row (D-336)
+```
+
+### 4.7 Transfer
+
+```sql
+-- 0008_transfer.sql
+create table public.transfer_import_batches (
+  id                                uuid primary key default gen_random_uuid(),
+  client_id                         uuid not null references public.identity_profiles (id) on delete cascade,
+  file_fingerprint                  text not null,
+  delimiter                         text not null check (delimiter in ('comma', 'semicolon', 'tab')),
+  date_order                        text not null check (date_order in ('dmy', 'mdy', 'ymd')),
+  decimal_mark                      text not null check (decimal_mark in ('point', 'comma')),
+  column_mapping                    jsonb not null check (jsonb_typeof(column_mapping) = 'object'),
+  row_count                         integer not null check (row_count >= 0),
+  imported_count                    integer not null check (imported_count >= 0),
+  duplicate_count                   integer not null check (duplicate_count >= 0),
+  possible_duplicate_skipped_count  integer not null check (possible_duplicate_skipped_count >= 0),
+  unresolved_count                  integer not null check (unresolved_count >= 0),
+  needs_confirmation_count          integer not null check (needs_confirmation_count >= 0),
+  confirmed_at                      timestamptz not null default now(),
+  operation_id                      uuid not null unique,
+  unique (id, client_id),
+  check (row_count = imported_count + duplicate_count + possible_duplicate_skipped_count
+                     + unresolved_count + needs_confirmation_count)
+);
+
+create table public.transfer_import_rows (
+  batch_id          uuid not null,
+  row_number        integer not null check (row_number >= 1),
+  client_id         uuid not null,
+  fingerprint       text not null,
+  outcome           text not null check (outcome in ('imported', 'duplicate', 'possible_duplicate_skipped',
+                                                     'unresolved_exercise', 'needs_confirmation')),
+  source_cells      jsonb,
+  unresolved_label  text,
+  session_id        uuid references public.strength_sessions (id) on delete set null,
+  set_id            uuid references public.strength_sets (id) on delete set null,
+  primary key (batch_id, row_number),
+  foreign key (batch_id, client_id) references public.transfer_import_batches (id, client_id) on delete cascade,
+  check ((outcome = 'imported') = (source_cells is not null)),
+  check ((outcome = 'unresolved_exercise') = (unresolved_label is not null))
+);
+create unique index transfer_import_rows_fingerprint_once
+  on public.transfer_import_rows (client_id, fingerprint) where outcome = 'imported';   -- BR-041, AC-F023-07
+
+alter table public.transfer_import_batches enable row level security;
+alter table public.transfer_import_rows    enable row level security;
+grant select on public.transfer_import_batches, public.transfer_import_rows to authenticated;
+create policy transfer_import_batches_owner on public.transfer_import_batches for select to authenticated
+  using (client_id = auth.uid());
+create policy transfer_import_rows_owner on public.transfer_import_rows for select to authenticated
+  using (client_id = auth.uid());
+
+-- Preview support (owner): which fingerprints are already imported, and which dates/exercises have logged sets.
+create function public.transfer_import_candidates(p_fingerprints text[], p_dates date[])
+returns table (kind text, fingerprint text, session_date date, exercise_id uuid)
+language sql stable security invoker set search_path = '' as $$
+  select 'imported', r.fingerprint, null::date, null::uuid
+  from public.transfer_import_rows r
+  where r.client_id = auth.uid() and r.outcome = 'imported' and r.fingerprint = any (p_fingerprints)
+  union all
+  select distinct 'logged', null, s.session_date, t.exercise_id
+  from public.strength_sessions s join public.strength_sets t on t.session_id = s.id
+  where s.client_id = auth.uid() and s.deleted_at is null and s.source = 'logged'
+    and s.session_date = any (p_dates);                                            -- AC-F023-08
+$$;
+
+create function public.transfer_import_batch(p_operation_id uuid, p_batch jsonb) returns jsonb ...;
+-- p_batch: {fileFingerprint, format: {delimiter, dateOrder, decimalMark}, columnMapping,
+--           newExercises: [{tempId, name}], sessions: [{id, sessionDate, entryZone,
+--           sets: [{id, exerciseRef, position, loadValue, loadUnit, reps, excludedFromComparison, rowNumber}]}],
+--           rows: [{rowNumber, fingerprint, outcome, sourceCells?, unresolvedLabel?}]}
+-- 1 op_begin; at least one row with outcome imported (SM-5 row 9) else invalid
+-- 2 create or reuse exercises by name_key (same rule as strength_create_exercise) for newExercises
+-- 3 rows marked imported whose fingerprint is already imported by the caller become 'duplicate' (server is the
+--   authority; the unique index is the final guard) and their sets are dropped; empty sessions are dropped
+-- 4 insert sessions with source 'imported', created_operation_id = p_operation_id, and their sets
+-- 5 insert the batch with recomputed counts, and every row with lineage (session_id, set_id)
+-- 6 record_event('import_batch_confirmed', ids, counts only); ok({batchId, counts, sessionIds})
+
+-- Personal workout export (F-060, BR-037). Owner only; trainers are denied even with workouts shared (AC-F060-03).
+create function public.transfer_export_workouts(p_client_id uuid) returns jsonb ...;
+-- 1 unauthenticated -> err; p_client_id <> auth.uid() -> err('denied')
+-- 2 rows: one per set of the caller's live sessions, ordered by session_date, confirmed_at, position:
+--   {sessionId, workoutDate, exercise (current name), setOrder, load (original string form), unit, reps}
+--   No notes, comments, food or reminders (AC-F060-02)
+-- 3 none -> ok({rows: []}) (F-060 A1, the UI shows "No workouts to export")
+-- 4 record_event('export_downloaded', actor and client ids, {row_count}); ok({rows})
+-- CSV text is produced on the device by transfer/model formatExportCsv (format OPEN-312, D-418).
+```
+
+### 4.8 Grants and the RLS check
+
+After the last migration of a release, a final migration re-asserts the API surface:
+
+```sql
+-- 0099_api_surface.sql (re-run as the last file of every release)
+revoke insert, update, delete, truncate on all tables in schema public from anon, authenticated;
+revoke all on all tables in schema public from anon;
+revoke execute on all functions in schema public from public, anon;
+-- every exposed command and query is granted by name (contracts.md lists them), for example:
+grant execute on function public.food_save_entry(uuid, jsonb) to authenticated;
+-- ... one grant per function in contracts.md §3
+```
+
+EN-8 (`supabase/tests/rls_everywhere`) fails when a table in `public` lacks RLS, when `anon` or `authenticated` holds a
+write privilege on a table, when a function in `public` is executable by `anon`, or when a foreign key points against
+the domain graph (§5).
+
+## 5. Ownership and cross-domain references
+
+| Table prefix | Owner domain | Tables | Outgoing FK targets (domain) |
+| --- | --- | --- | --- |
+| `identity_`, `platform_` | identity | identity_profiles, platform_operations | identity |
+| `measurement_` | measurement | measurement_events, measurement_pilot_settings, measurement_pilot_roster, measurement_pilot_pairings | identity (events: none, D-413) |
+| `consent_` | consent | consent_invitations, consent_relationships, consent_grant_versions | identity, consent |
+| `food_` | food | food_entries | identity, food |
+| `strength_` | strength | strength_exercises, strength_sessions, strength_sets, strength_rest_timers, strength_equipment, strength_exercise_reminders | identity, strength |
+| `coaching_` | coaching | coaching_session_notes, coaching_session_comments, coaching_preparation_notes | identity, consent, strength |
+| `transfer_` | transfer | transfer_import_batches, transfer_import_rows | identity, strength |
+
+Every edge is in the allowed set of `domains.md` (validated by script, `stage-report.md`). Functions follow the same rule:
+a function in domain A reads or writes only tables of A and of A's allowed dependencies, and calls `private.can_read`
+(consent) and `private.record_event` (measurement). Writes into another domain's tables happen only where the edge
+allows it and only through that domain's rules: `transfer_import_batch` inserts strength rows with the same checks as
+`strength_finish_session` (FLOW 11 extracts them into `private.strength_insert_session`, owned by strength).
+
+## 6. Behaviour over time
+
+### 6.1 Transactions
+
+Every command is one SQL function call, therefore one transaction: the operation receipt, the business rows and the
+pilot event commit together or not at all (ADR-006, ADR-010, ADR-016). Composite commands that FLOW 03 requires to be
+atomic: accept invitation (relationship + two grant versions + invitation update, F-020); replace energy-only entry
+(new entry + source removal, BR-013); revise session (set list replacement + revision, BR-018); import batch (exercises,
+sessions, sets, batch, rows, F-023). Reads run under RLS in the caller's transaction; a trainer read evaluates the
+current grant at that statement (BR-024).
+
+### 6.2 Concurrency and conflict resolution
+
+| Case | Rule | Mechanism | Test |
+| --- | --- | --- | --- |
+| Retry after a lost acknowledgement | Same id + same payload → first result, no duplicate | `private.op_begin` returns the stored result | TV-022a, AC-F004-01 |
+| Overlapping retries | One record | Primary-key wait in `op_begin` | AC-F004-02 |
+| Same id, changed payload | Conflict, nothing stored | Hash mismatch → `operation_conflict` | TV-022b |
+| Two distinct finishes, identical sets | Two sessions | Different ids → different receipts, different session ids | TV-022c, AC-F004-03 |
+| Finish with a session id already confirmed under another operation | No second session | Session PK check → `operation_conflict` | SM-3 row 11 |
+| Stale edit (TV-023) | Reject; newer value stays; attempted change kept for review | `base_revision <> revision` → `stale_revision` with the current record; the device keeps the attempted change and shows both (D-344) | TV-023, AC-F004-04 |
+| Exact retry of an applied edit | Returns the applied result | Same operation id → stored result (BR-020 exception) | TV-023 note |
+| Concurrent grant change and note publication | Publication sees either the old or the new grant, never a mix | `consent_change_grant` locks the relationship row `for update`; `coaching_publish_note` reads the grant in its own statement after locking the session; whichever commits first decides; a revocation committed before the publication statement denies it | AC-F022-03, TV-026 row 4 |
+| Two acceptances of one token | One relationship | Invitation row `for update` | SM-1 row 6 |
+| Multiple editors of one workout | Not merged; one active session per client (D-315); stale edits rejected | Revision per session | OPEN-308 stays open |
+
+Disjoint-set edits from two copies are also rejected as stale (session-level revision, D-406); finer merging is not built
+because multiple editors are open (OPEN-308, [B:408], [B:830]).
+
+### 6.3 Migrations policy
+
+- One forward-only series under `supabase/migrations/`, file `YYYYMMDDHHMMSS_<domain>_<slug>.sql`; a file is never
+  edited after it reaches staging (ADR-019). Fixes go forward.
+- Each migration stays compatible with the previous client release for one release (ADR-019): add columns nullable or
+  with a constant default, add functions under new names before removing old ones, never rename a column in place.
+- Destructive changes (dropping a column or table, deleting rows) need an ADR and a pre-migration backup (ADR-019,
+  ADR-020).
+- Feature composition (ADR-015, reconciliation R-13): migrations are grouped by feature; the approved scope (FLOW 10)
+  decides which groups enter the series before the first production deploy. After that, selecting a feature appends its
+  group; deselecting one never drops its tables (data stays, functions are revoked).
+- Device store (IndexedDB `ritm`): versioned with the same rules; a record the app cannot read is kept, never deleted
+  (F-019 Validation, ADR-010).
+- Example of an additive conditional migration (F-049, only if selected):
+
+```sql
+-- yyyymmddhhmmss_strength_set_warmup.sql (F-049 Mark a set as warm-up; conditional, not in the eligible build)
+alter table public.strength_sets add column is_warmup boolean not null default false;  -- existing sets: not marked
+```
+
+### 6.4 Import and export formats
+
+| Direction | Format | Status |
+| --- | --- | --- |
+| Import (F-023) | CSV read on the device; delimiter comma, semicolon or tab; date order dmy, mdy or ymd; decimal point or comma; each confirmed separately (D-333, BR-038); quoted cells per RFC 4180 parsing on the device; text decoded as UTF-8 (a file that is not valid UTF-8 text is "cannot be read as CSV", SM-5 row 2) | D-333 (82%); OPEN-311 (validate on consented sample files) |
+| Import payload | JSON `transfer_import_batch` input (§4.7) | This pass |
+| Export (F-060) | Columns: session id, workout date, exercise, set order, load (as recorded), unit, repetitions (BR-037). Encoding, delimiter, date and decimal notation: **OPEN-312** (recommended: UTF-8, comma, ISO dates, decimal point; test with participants' tools) | OPEN-312 |
+| Pilot events | Operator export of `measurement_events` (ids, types, times, whitelisted attrs) as CSV through the provider's SQL console | ADR-016 |
+
+### 6.5 Retention and deletion (mechanism only; periods are OPEN-314)
+
+| Data | Mechanism | Period |
+| --- | --- | --- |
+| Soft-deleted rows (food entries, sessions, comments, reminders) | A scheduled SQL job (`private.purge_deleted(p_older_than interval)`) hard-deletes rows whose `deleted_at` is older than the parameter; cascades remove dependent sets, notes on deleted sessions and lineage links | OPEN-314 (with OPEN-403); until set, nothing is purged |
+| Operation receipts | Same job, by `created_at`; a receipt must outlive any retry the device can still send (unconfirmed drafts retry at the next launch, D-317) | OPEN-403 |
+| Account deletion | `private.delete_account(p_account uuid)` run by the operator: deletes `auth.users` row, which cascades through `identity_profiles` to every owned journal row; grant versions are removed with their relationship; `measurement_events` keep or lose the account's ids according to the decision under OPEN-314 (events have no FK, D-413) | OPEN-314 (scope, effect on the trainer's notes and on pilot events, legal basis) |
+| Unpinned preparation note | Deleted at unpin (D-336) | Immediate |
+| Device drafts | Removed by discard or confirmed finish only | — |
+| Downloaded exports | Outside Ritm's control; stated before download [B:438] | — |
+
+No self-service deletion command is exposed in V1 because its scope is a legal decision (OPEN-314, ADR-021).
+
+### 6.6 Backup and recovery hooks
+
+- Provider daily backups for production (ADR-020, owner decision OD-4) plus a logical dump before every production
+  migration (ADR-019).
+- No derived data is stored (totals, calendar counts and "changed after note" are computed at read time), so a restore
+  needs no rebuild step.
+- Receipts, sessions and events are restored together; a device that retries an operation committed before the backup
+  point but lost by the restore creates it again under the same id, which is the intended outcome (the draft is still on
+  the device until confirmation).
+- Restore rehearsal on staging (ADR-020) replays the four-state authorization tests (TV-026) and the idempotency tests
+  (TV-022) on the restored data.
+
+### 6.7 Time zones
+
+- Civil dates (`journal_date`, `session_date`) are chosen on the device in its current zone at screen open (food,
+  D-306) or session start (workouts, D-334), are editable, and never change with the device zone (D-307, AC-F017-04).
+- Instants are server `now()`; device-measured elapsed times travel as durations, never as instants.
+- `entry_zone` is recorded for context; pilot windows are computed in the frozen pilot zone (`measurement_pilot_settings`,
+  OPEN-321), never in an entry's zone [B:722].
+- Request-time and entry-date windows (OPEN-304) will compare `now()` with instants and `journal_date`/`session_date` with
+  dates [B:57-59]; their inclusivity and zone are decided with OPEN-304.
+
+### 6.8 Historical records and calculation semantics
+
+- A saved food entry keeps every input and its computed energy; later changes to other entries, display rules or
+  preferences never recalculate it (BR-009, TV-003). Editing it recomputes from its own new inputs (BR-007).
+- Display rounding happens only on the device (BR-006); totals are summed unrounded in SQL and rounded once on display
+  (TV-033).
+- Loads and energy units are stored as entered; comparisons convert for display only (BR-015, D-302).
+- Grant history is append-only (AC-F002-02); session history keeps only the current set values plus the revision number
+  (OPEN-307 keeps earlier values out of V1); notes keep the reviewed revision (D-326).
+- Preference changes (load unit default, rest timer, equipment) affect only new input and never rewrite stored records
+  (J-09, BR-039).
+
+## 7. Decisions and open items of this pass
+
+| ID | Decision | Alternatives | Rationale | Confidence | Reversible |
+| --- | --- | --- | --- | --- | --- |
+| D-401 | UUID keys; device-generated for sessions, sets and operation ids; bigint identity for pilot events | Server serials; ULIDs | Drafts need ids before the server; UUIDs avoid enumeration | 88% | Yes (new tables) |
+| D-402 | Tables in `public` with an owning-domain prefix; helpers in a non-exposed `private` schema | A Postgres schema per domain | The API exposes `public`; prefixes make EN-8 a name rule | 82% | Yes |
+| D-403 | Commands return `jsonb` Results; domain errors never raise | Raise exceptions with codes | Denial events must commit while the denied write does not (F-003 Persistence); ADR-012 | 85% | Yes |
+| D-404 | Receipt table with a payload hash per operation id | Unique `operation_id` columns on each table | One mechanism for every command, including edits (BR-019, BR-020) | 85% | Yes |
+| D-405 | Integer revision per aggregate; base 0 = expect no row | Timestamps; ETags | Simple equality check (BR-020) | 88% | Yes |
+| D-406 | A confirmed session is revised as a whole (full set list) | Per-set commands | One revision per change (D-343) and one atomic correction | 82% | Yes |
+| D-407 | Undoable deletes are soft and restored by the same command | Hard delete with client-side re-create | Undo restores the same id and lineage (D-342) | 85% | Yes |
+| D-408 | Server computes `E` in `numeric` as `V × P × 0.01` or `V × P`; the device previews with decimal strings | Float math | Exact and reproducible (BR-001, BR-009) | 90% | Yes |
+| D-409 | Day totals and calendar counts are owner-only SQL views; no trainer aggregate | Client-side sums | Exact decimal sums; BR-025 | 85% | Yes |
+| D-410 | Invitation token (32 random bytes) and code stored as SHA-256 hashes, shown once; the token travels in the URL fragment | Plain tokens readable by the issuer | A database read never yields a usable token; the static host never receives it; reissue covers a lost link (F-067) | 85% | Yes |
+| D-412 | Grant versions append-only; window columns exist and are constrained null until OPEN-304 | A separate SharingWindow entity | Mechanism ready, behaviour not invented | 85% | Yes |
+| D-413 | Pilot events: no FKs, whitelisted attrs, write in a subtransaction | FKs; separate table per type | Append-only evidence independent of account lifecycle; BR-044 | 82% | Yes |
+| D-414 | No trainer capability flag; positions in a relationship define roles | Operator-granted capability (ADR-007 first pass) | D-318; consent is the access gate (reconciliation R-02) | 85% | Yes |
+| D-415 | A session note is visible to its client and its author only | Every connected trainer | Least disclosure; not specified otherwise | 82% | Yes |
+| D-416 | Exercise name key = `lower(NFC(trim(name)))`, computed in the function | Generated column; citext | Matches D-309 wording; avoids immutability limits of generated columns | 85% | Yes |
+| D-417 | Import lineage stored in transfer (rows → sets) | Lineage columns on strength sets | Keeps strength free of transfer references (domain graph) | 88% | Yes |
+| D-418 | Export rows from SQL; CSV built on the device | Server-generated file | No file storage (ADR-009 Files); format OPEN-312 isolated in one pure function | 85% | Yes |
+| D-419 | Device draft store: IndexedDB `ritm` v1, `workoutDrafts` keyed by account | localStorage | Durable writes and structured records (ADR-010) | 85% | Yes |
+| D-420 | "Most recent confirmed session" = latest session date, then latest confirmation | Latest confirmation only | Follows the client's workout date (BR-045) | 82% | Yes |
+| D-421 | Device-measured elapsed times are optional command inputs excluded from the hash; note display is an explicit call | In-app tracking | F-013 names these two events with a stated purpose (reconciliation R-11) | 82% | Yes |
+| D-423 | Profile email copied at creation; display name optional | Required display name | No questionnaire (J-01); the email identifies the trainer (AC-F020-02) | 82% | Yes |
+| D-424 | Table reads return zero rows when denied; single-item reads map no row to `not_found`; writes return `denied` | Distinct "denied" for reads | Denials reveal no content or existence (BR-023, AC-F003-02) | 85% | Yes |
+| D-425 | Client comments are readable by every trainer who can read the session now | Author-chosen audience | D-327 | 90% | Yes |
+
+D-411 and D-422 were drafted and not adopted: the invitation code format became OPEN-402 and text upper bounds became
+OPEN-401. The numbers are not reused.
+
+| ID | Open item | Affects | Recommended resolution | Confidence | Blocks |
+| --- | --- | --- | --- | --- | --- |
+| OPEN-401 | Upper length bounds for names, labels, notes, comments, cues | All text columns | Decide in FLOW 06 as abuse guards (for example 200 characters for names and labels, 2,000 for notes and comments); FLOW 05 shows them | 70% | Nothing; non-empty checks are in place |
+| OPEN-402 | Invitation code format and attempt limit | F-020 | 10-character Crockford base32 code; per-account and per-IP attempt limits from the FLOW 06 threat model | 70% | Release with real users |
+| OPEN-403 | Retention of operation receipts and of soft-deleted rows before purge | F-004, D-342 | Keep receipts for the pilot duration; tie soft-delete purge to OPEN-314 | 70% | Nothing for build |
+| OPEN-404 | Auth session lifetime and one-time code lifetime (provider settings) | F-001 | Use provider defaults in staging; FLOW 06 sets values with the threat model | 70% | Release with real users |

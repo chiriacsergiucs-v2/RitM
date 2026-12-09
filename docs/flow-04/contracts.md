@@ -1,0 +1,524 @@
+# FLOW 04 — Contracts (second pass)
+
+- Stage: RUN FLOW 04, second pass (04b), 2026-12-08. Data model: `data-model.md`; domains: `domains.md`; decisions:
+  `adr/`, reconciled in `reconciliation.md`.
+- Scope: every use case of the 26 eligible features (`docs/flow-03/functional-specs.md`). Eligibility is not approval
+  [APF:14]; a contract is built only for a selected feature (ADR-015).
+- Shape (ADR-006, ADR-012): a **command** writes through one SQL function in `public`, carries a device-generated
+  `operationId` and, for edits, a `baseRevision`; a **query** reads tables or `security_invoker` views under RLS, or a
+  read-only SQL function; a **model** contract is a pure TypeScript function in a domain's `model/` (no I/O, EN-4); a
+  **device** contract reads or writes IndexedDB through `src/platform/device-store`; an **auth** contract calls the
+  backend's auth API through `src/platform/backend`.
+- Authorization column cites business rules; every server check is the database's (ADR-009). Reviewer: an in-context
+  analytical pass, not an independent agent.
+
+## 1. Shared kernel and platform contracts
+
+```ts
+// src/shared/result.ts — errors are values (ADR-012, D-403)
+export type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
+
+// src/shared/ids.ts
+export type Brand<T, B extends string> = T & { readonly __brand: B };
+export type Uuid = Brand<string, 'Uuid'>;
+export type AccountId = Brand<Uuid, 'AccountId'>;
+export type OperationId = Brand<Uuid, 'OperationId'>;        // one per intended action (BR-019)
+
+// src/shared/time.ts (ADR-013)
+export type CivilDate = Brand<string, 'CivilDate'>;          // 'YYYY-MM-DD', no zone (D-307)
+export type Instant = Brand<string, 'Instant'>;              // ISO 8601 UTC, server time
+export type IanaZone = Brand<string, 'IanaZone'>;            // e.g. 'Europe/Bucharest'
+
+// src/shared/decimal.ts — canonical decimal strings, '.' separator, no binary float (D-408)
+export type Decimal = Brand<string, 'Decimal'>;
+
+// src/shared/errors.ts — error kinds common to every command and query
+export type Unauthenticated = { kind: 'unauthenticated' };
+export type Denied = { kind: 'denied' };                     // writes only; reads return no rows (D-424)
+export type NotFound = { kind: 'not_found' };                // absent or not readable, indistinguishable (D-424)
+export type Invalid<F extends string = string> = { kind: 'invalid'; field: F; code: string };
+export type StaleRevision<C> = { kind: 'stale_revision'; currentRevision: number; current: C };  // BR-020
+export type OperationConflict = { kind: 'operation_conflict' };                                  // BR-019
+export type Unconfirmed = { kind: 'unconfirmed' };   // request sent, no acknowledgement (D-317, SM-3 row 10)
+export type Offline = { kind: 'offline' };           // not sent: the device reports no connection (D-317)
+export type Transport = Unconfirmed | Offline;
+export type CommonCommandError = Unauthenticated | OperationConflict | Transport;
+```
+
+| ID | Name | Kind | Actor | Input → Output | Errors | Authorization | Idempotency | Implementation | ACs |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| C-PL-01 | `runCommand` | platform | any signed-in account | `(name: CommandName, input: I, opts: { operationId: OperationId })` → `Result<T, E \| CommonCommandError>` | `Transport` added by the client; server errors passed through; SQLSTATE `22P02` → `Invalid` | Server function decides | Reuses `operationId`; the caller keeps the id until a definitive answer (confirmed, invalid, denied, conflict) | `src/platform/commands`; server `private.op_begin`, `private.op_finish`, table `platform_operations` | AC-F004-01, AC-F004-02, AC-F004-04, AC-F032-04 |
+| C-PL-02 | `newOperationId` | platform | device | `()` → `OperationId` (`crypto.randomUUID()`) | — | — | One per intended action | `src/platform/commands` | AC-F004-03 |
+| C-PL-03 | `draftStore` | device | device | `get(accountId)`, `put(draft)`, `remove(accountId)` → `Result<WorkoutDraft \| null, DraftStoreError>` | `{ kind: 'unreadable'; raw: unknown }`, `{ kind: 'storage_unavailable' }` | Account-scoped key (F-019 E2) | `put` is a full replace of the account's record | `src/platform/device-store`, IndexedDB `ritm` / `workoutDrafts` (D-419) | AC-F019-01, AC-F019-02 |
+
+`CommandName` is the union of the SQL function names in §3; the platform maps `name` to `rpc(name, args)` and is the
+only module that imports the backend SDK (EN-5).
+
+## 2. Domain contracts
+
+### 2.1 identity (F-001)
+
+```ts
+export type Profile = { id: AccountId; email: string; displayName: string | null; createdAt: Instant };
+export type SignInError = { kind: 'code_invalid_or_expired' } | { kind: 'rate_limited' } | Transport;
+export type Session = { accountId: AccountId; expiresAt: Instant };
+```
+
+| ID | Name | Kind | Actor | Input → Output | Errors | Authorization | Idempotency | Implementation | ACs |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| C-ID-01 | `requestSignInCode` | auth | anyone | `{ email: string; returnTo?: string }` → `Result<void, SignInError>` | as typed; never reveals whether the email has an account (F-001 E1) | — | Re-request sends a new code | Auth API `signInWithOtp` (ADR-007) | AC-F001-01 |
+| C-ID-02 | `verifySignInCode` | auth | anyone | `{ email: string; code: string }` → `Result<Session, SignInError>`; first sign-in creates the account | as typed | — | — | Auth API `verifyOtp`; trigger `private.on_auth_user_created` creates `identity_profiles` and the `account_created` event | AC-F001-01, AC-F001-04 |
+| C-ID-03 | `restoreSession` | auth | device | `()` → `Session \| null` (silent refresh) | `Transport` | — | — | Auth API `getSession`; lifetime OPEN-404 | AC-F001-02 |
+| C-ID-04 | `signOut` | auth | signed-in | `()` → `void`; the account's draft stays on the device, hidden from other accounts (F-019 E2) | — | — | Yes | Auth API `signOut` | — (J-10) |
+| C-ID-05 | `getMyProfile` | query | signed-in | `()` → `Result<Profile, Unauthenticated>` | as typed | BR-047 | — | table `identity_profiles` | AC-F001-01 |
+| C-ID-06 | `updateDisplayName` | command | signed-in | `{ displayName: string \| null }` → `Result<Profile, Invalid<'displayName'> \| CommonCommandError>` | as typed | Own profile only (BR-047) | `operationId` | `identity_update_display_name` | AC-F020-02 |
+
+`returnTo` (C-ID-01) carries the invitation route so the app returns to it after sign-in (AC-F001-04); the invitation
+token stays in the URL fragment and in memory, never in the email (D-410).
+
+### 2.2 measurement (F-013)
+
+```ts
+export type PilotEventType =
+  | 'account_created' | 'invitation_issued' | 'invitation_reissued' | 'invitation_cancelled'
+  | 'invitation_opened' | 'invitation_accepted' | 'grant_changed' | 'food_entry_created'
+  | 'workout_session_confirmed' | 'note_published' | 'note_publication_denied' | 'note_displayed'
+  | 'comment_saved' | 'import_batch_confirmed' | 'export_downloaded';
+```
+
+| ID | Name | Kind | Actor | Input → Output | Errors | Authorization | Idempotency | Implementation | ACs |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| C-ME-01 | `recordEvent` | server-internal | the command's SQL function | `(type, ids, attrs)` → `void` | Swallowed in a subtransaction (BR-044) | Not callable by clients | `note_displayed`: once per note (unique index) | `private.record_event`, table `measurement_events` | AC-F013-01, AC-F013-02, AC-F013-03, AC-F013-04, AC-F014-07, AC-F018-07, AC-F068-04 |
+| C-ME-02 | `readPilotEvents` | operator query | pilot operator | SQL over `measurement_events` → CSV | — | Service role only (no client policy) | — | provider SQL console (ADR-016) | AC-F013-02 |
+| C-ME-03 | `freezePilot` | operator command | pilot operator | kickoff date, zone, roster, pairings (OPEN-321) | Refused after `frozen_at` | Service role only | — | tables `measurement_pilot_settings`, `measurement_pilot_roster`, `measurement_pilot_pairings` | — ([B:722]) |
+
+No client-facing measurement contract exists; the app has no event-sending code except the two command inputs of D-421
+(`elapsedMs`) and `recordNoteDisplayed` (C-CH-04).
+
+### 2.3 consent (F-002, F-003, F-020, F-021, F-067)
+
+```ts
+export type Category = 'workouts' | 'nutrition';
+export type GrantState = 'shared' | 'not_shared';
+export type InvitationSecret = { token: string } | { code: string };
+export type IssuedInvitation = { invitationId: Uuid; token: string; code: string }      // shown once (D-410)
+  | { invitationId: Uuid; secretsWithheld: true };                                      // replayed receipt
+export type InvitationPreview = { trainerDisplayName: string | null; trainerEmail: string; alreadyConnected: boolean };
+export type InvitationError =
+  | { kind: 'invitation_invalid' } | { kind: 'invitation_expired' } | { kind: 'own_invitation' }
+  | { kind: 'already_connected' };
+export type PendingInvitation = { id: Uuid; label: string; issuedAt: Instant; reissueCount: number;
+  validity: 'valid' | 'expired' };                       // 'expired' only once OPEN-305 sets expires_at
+export type Connection = { relationshipId: Uuid; myPosition: 'client' | 'trainer'; clientId: AccountId;
+  trainerId: AccountId; clientName: string | null; clientEmail: string; trainerName: string | null;
+  trainerEmail: string; acceptedAt: Instant;
+  grants: Record<Category, { state: GrantState; version: number }> };   // server-confirmed (D-322)
+export type GrantVersion = { id: Uuid; category: Category; version: number; state: GrantState; changedAt: Instant };
+export type GrantChangeError = Denied | StaleRevision<{ version: number; state: GrantState }> | Invalid<'category_or_state'>;
+```
+
+| ID | Name | Kind | Actor | Input → Output | Errors | Authorization | Idempotency | Implementation | ACs |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| C-CO-01 | `createInvitation` | command | any account as trainer (D-318) | `{ label: string }` → `IssuedInvitation` | `Invalid<'label'>`, common | Issuer = actor | `operationId`; a retry returns the invitation id with `secretsWithheld: true` (secrets are never stored, D-410); the device then calls C-CO-02 | `consent_create_invitation` | AC-F067-01 |
+| C-CO-02 | `reissueInvitation` | command | issuer | `{ invitationId; baseRevision }` → `IssuedInvitation` | `NotFound`, `Invalid<'status'>`, `StaleRevision`, common | Issuer only (BR-026, BR-043) | `operationId` | `consent_reissue_invitation` | AC-F020-05, AC-F020-06 |
+| C-CO-03 | `cancelInvitation` | command | issuer | `{ invitationId; baseRevision }` → `void` | `NotFound`, `Invalid<'status'>`, `StaleRevision`, common | Issuer only | `operationId` | `consent_cancel_invitation` | AC-F067-03 |
+| C-CO-04 | `previewInvitation` | query (records `invitation_opened`) | signed-in client | `InvitationSecret` → `Result<InvitationPreview, InvitationError \| Unauthenticated>` | as typed | Signed in; never consumes the token or changes consent (BR-026) | Read-only for consent; event per call | `consent_preview_invitation` | AC-F001-04, AC-F020-02, AC-F020-03, AC-F020-05, AC-F020-06, AC-F020-07, AC-F013-04 |
+| C-CO-05 | `acceptInvitation` | command | signed-in client | `InvitationSecret & { share: Record<Category, boolean> }` → `Connection` | `InvitationError`, common | Not the issuer; no existing pair (D-320); grants only as ticked (BR-027) | `operationId`; retry gives one relationship (F-020 Failure recovery) | `consent_accept_invitation` | AC-F002-01, AC-F002-03, AC-F020-01, AC-F020-03, AC-F020-04, AC-F020-07, AC-F020-08 |
+| C-CO-06 | `listPendingInvitations` | query | trainer | `()` → `PendingInvitation[]` | `Unauthenticated` | Issuer's own pending only (BR-043) | — | view `consent_pending_invitations` | AC-F067-01, AC-F067-02, AC-F067-03, AC-F067-04 |
+| C-CO-07 | `listMyConnections` | query | client or trainer | `()` → `Connection[]` | `Unauthenticated` | Parties of the relationship | — | view `consent_my_connections` | AC-F020-01, AC-F021-04 |
+| C-CO-08 | `changeGrant` | command | client | `{ relationshipId; category; state: GrantState; baseVersion: number }` → `GrantVersion` | `GrantChangeError`, common | Owning client only (AC-F002-04, BR-046); effective from the next request (BR-024) | `operationId` | `consent_change_grant` | AC-F002-02, AC-F002-04, AC-F021-01, AC-F021-02, AC-F021-04, AC-F069-03 |
+| C-CO-09 | `getGrantHistory` | query | client or trainer | `{ relationshipId }` → `GrantVersion[]` | `Unauthenticated` | Parties only | — | table `consent_grant_versions` | AC-F002-02 |
+| C-CO-10 | `canRead` | server predicate | every protected read and note write | `(actor, client, category, entryDate?)` → boolean | — (default deny) | BR-023, BR-024, BR-025, BR-046 | — | `private.can_read`, RLS policies on `food_entries`, `strength_exercises`, `strength_sessions`, `strength_sets`, `coaching_session_notes`, `coaching_session_comments` | AC-F001-03, AC-F003-01, AC-F003-02, AC-F003-05, AC-F020-04, AC-F021-01, AC-F021-03 |
+| C-CO-11 | `readInvitationSecret` | model | device | `(url: string \| null, typedCode: string \| null)` → `Result<InvitationSecret, Invalid<'code'>>` (token from the URL fragment; code normalized: trim, upper-case, ambiguous characters per OPEN-402) | as typed | — | — | `consent/model` | AC-F001-04 |
+
+Decline (F-020 A1) has no contract: it leaves the screen and changes nothing on the server (SM-1 row 7). The
+"Change requested" state of AC-F021-02 is the UI state between sending C-CO-08 and its result (D-322); the server never
+stores a requested state.
+
+### 2.4 food (F-006, F-014, F-017, F-032, F-033)
+
+```ts
+export type EnergyUnit = 'kcal' | 'kJ';
+export type Basis = 'per_100_g' | 'per_100_ml' | 'per_serving';
+export type PreparationState = 'as_sold' | 'prepared' | 'not_stated';
+export type LabelEntryInput = { route: 'manual' | 'copy'; foodName?: string; labelEnergyValue: Decimal;
+  energyUnit: EnergyUnit; basis: Basis; preparationState: PreparationState;
+  portionPreparationState: PreparationState; portionQuantity: Decimal;
+  proteinPerBasis?: Decimal; fatPerBasis?: Decimal; carbohydratePerBasis?: Decimal;
+  journalDate: CivilDate; entryZone: IanaZone; copiedFrom?: Uuid; elapsedMs?: number };
+export type EnergyOnlyInput = { route: 'energy_only'; foodName?: string; labelEnergyValue: Decimal;
+  energyUnit: EnergyUnit; basis: 'whole_portion'; wholePortionConfirmed: true;
+  journalDate: CivilDate; entryZone: IanaZone; elapsedMs?: number };
+export type FoodEntryInput = LabelEntryInput | EnergyOnlyInput;
+export type FoodEntry = { id: Uuid; clientId: AccountId; route: FoodEntryInput['route']; foodName: string | null;
+  labelEnergyValue: Decimal; energyUnit: EnergyUnit; basis: Basis | 'whole_portion';
+  preparationState: PreparationState | null; portionQuantity: Decimal | null; portionMeasure: 'g' | 'mL' | 'serving' | null;
+  energyValue: Decimal;                                   // unrounded E (BR-006)
+  proteinPerBasis: Decimal | null; fatPerBasis: Decimal | null; carbohydratePerBasis: Decimal | null;  // null = unknown
+  journalDate: CivilDate; entryZone: IanaZone; copiedFrom: Uuid | null; recordedAt: Instant;
+  updatedAt: Instant | null; deletedAt: Instant | null; revision: number };
+export type FoodField = 'labelEnergyValue' | 'energyUnit' | 'basis' | 'portionQuantity' | 'preparationState'
+  | 'wholePortionConfirmed' | 'journalDate' | 'entryZone';
+export type FoodInvalidCode = 'required' | 'required_non_negative' | 'positive' | 'measure_mismatch'
+  | 'prepared_value_required' | 'unknown_zone' | 'replaced';
+export type FoodError = Invalid<FoodField> | NotFound | StaleRevision<FoodEntry> | CommonCommandError;
+export type DayTotals = { journalDate: CivilDate; lines: { unit: EnergyUnit; totalUnrounded: Decimal; entryCount: number }[] };
+export type DayTotalLine = { unit: EnergyUnit; displayTotal: string; entryCount: number };  // [] = "No entries"
+```
+
+| ID | Name | Kind | Actor | Input → Output | Errors | Authorization | Idempotency | Implementation | ACs |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| C-FO-01 | `saveFoodEntry` | command | client | `FoodEntryInput` → `FoodEntry` | `FoodError` | Owner = actor (BR-046, BR-047) | `operationId`; `elapsedMs` excluded from the hash (D-421) | `food_save_entry` | AC-F006-01, AC-F006-02, AC-F014-03, AC-F014-04, AC-F014-05, AC-F014-06, AC-F014-07, AC-F032-02, AC-F032-04, AC-F033-01 |
+| C-FO-02 | `reviseFoodEntry` | command | client | `{ entryId; baseRevision; input: FoodEntryInput }` → `FoodEntry` | `FoodError` | Owner only (BR-046) | `operationId` + `baseRevision` (BR-020) | `food_revise_entry` | AC-F017-02, AC-F032-03 |
+| C-FO-03 | `deleteFoodEntry` | command | client | `{ entryId; baseRevision }` → `FoodEntry` (with `deletedAt`) | `FoodError` | Owner only | `operationId` + `baseRevision` | `food_set_entry_deleted` (`p_deleted = true`) | AC-F017-06 |
+| C-FO-04 | `undoDeleteFoodEntry` | command | client | `{ entryId; baseRevision }` → `FoodEntry` | `FoodError` (`invalid/replaced` for replaced entries) | Owner only | `operationId` + `baseRevision` | `food_set_entry_deleted` (`p_deleted = false`) | AC-F017-06 |
+| C-FO-05 | `replaceEnergyOnlyEntry` | command | client | `{ entryId; baseRevision; input: LabelEntryInput }` → `{ replacement: FoodEntry; replacedId: Uuid }` | `FoodError` | Owner only | `operationId` + `baseRevision`; atomic (BR-013) | `food_replace_energy_only` | AC-F033-04 |
+| C-FO-06 | `getFoodDay` | query | client | `{ date: CivilDate }` → `{ entries: FoodEntry[]; totals: DayTotals }` | `Unauthenticated` | Own rows; totals owner-only (BR-025) | — | table `food_entries` + view `food_day_totals` | AC-F017-01, AC-F017-02, AC-F017-03, AC-F017-04, AC-F017-07, AC-F003-04 |
+| C-FO-07 | `getFoodEntry` | query | client | `{ entryId }` → `Result<FoodEntry, NotFound>` | as typed | Own row (or granted trainer, read only) | — | table `food_entries` | AC-F001-03, AC-F006-01, AC-F006-03, AC-F014-03, AC-F033-03 |
+| C-FO-08 | `getClientFoodDay` | query | trainer | `{ clientId; date }` → `FoodEntry[]` (no totals) | `Unauthenticated` | `canRead(nutrition, journal_date)` (BR-023); deleted rows hidden | — | table `food_entries` | AC-F003-01, AC-F003-04, AC-F021-03 |
+| C-FO-09 | `computePortionEnergy` | model | device | `{ labelEnergyValue; basis; portionQuantity }` → `Result<Decimal, Invalid<FoodField>>` (`E = V × P × f`) | as typed | — | Pure | `food/model` (scaled BigInt, D-408) | AC-F006-02, AC-F014-01 |
+| C-FO-10 | `validateFoodEntryInput` | model | device | `Partial<FoodEntryInput>` → `Result<FoodEntryInput, Invalid<FoodField>[]>`; Save is enabled only on `ok` | as typed | — | Pure; same vectors as the SQL checks (TV-001..TV-014) | `food/model` | AC-F014-02, AC-F014-04, AC-F014-05, AC-F033-02 |
+| C-FO-11 | `formatDayTotals` / `formatEnergy` | model | device | `DayTotals` → `DayTotalLine[]`; `Decimal` → display string (0 dp, half away from zero; `ro-RO`) | — | — | Pure (BR-006, BR-012, D-308 label) | `food/model` | AC-F006-03, AC-F014-06, AC-F017-03, AC-F017-05, AC-F017-07, AC-F033-03 |
+| C-FO-12 | `prefillCopy` | model | device | `(source: FoodEntry, today: CivilDate)` → draft `LabelEntryInput` with `copiedFrom` and "Copied from" markers; nothing is written | — | — | Pure (D-340, BR-014) | `food/model` | AC-F032-01, AC-F032-02 |
+
+### 2.5 strength (F-007, F-008, F-018, F-019, F-045, F-048, F-051, F-056)
+
+```ts
+export type LoadUnit = 'kg' | 'lb';
+export type Exercise = { id: Uuid; name: string; revision: number };
+export type SetInput = { id: Uuid; exerciseId: Uuid; position: number; loadValue: Decimal; loadUnit: LoadUnit; reps: number };
+export type PerformedSet = SetInput & { excludedFromComparison: boolean };
+export type WorkoutSession = { id: Uuid; clientId: AccountId; sessionDate: CivilDate; source: 'logged' | 'imported';
+  confirmedAt: Instant; revision: number; deletedAt: Instant | null; sets: PerformedSet[] };
+export type WorkoutDraft = { accountId: AccountId; schemaVersion: 1; sessionId: Uuid; sessionDate: CivilDate;
+  entryZone: IanaZone; startedAt: Instant; status: 'in_progress' | 'unconfirmed';
+  finishOperationId: OperationId | null; sets: (SetInput & { exerciseName: string; savedAt: Instant })[];
+  restTimerRun: { exerciseId: Uuid; startedAt: Instant; durationSeconds: number } | null };
+export type SetField = 'loadValue' | 'loadUnit' | 'reps' | 'exerciseId' | 'sets' | 'sessionDate' | 'name';
+export type StrengthError = Invalid<SetField> | NotFound | StaleRevision<WorkoutSession> | CommonCommandError;
+export type DraftError = { kind: 'session_active'; draft: WorkoutDraft } | { kind: 'unreadable'; raw: unknown }
+  | { kind: 'storage_unavailable' };
+export type ResumePrefill = { loadValue: Decimal; loadUnit: LoadUnit; reps: number;
+  from: { kind: 'this_session' } | { kind: 'previous_session'; sessionDate: CivilDate } } | null;
+export type RestTimer = { exerciseId: Uuid; enabled: boolean; durationSeconds: number | null; revision: number };
+export type Equipment = { unit: LoadUnit; barMass: Decimal; collarsCounted: boolean; collarMass: Decimal | null;
+  platePairs: { mass: Decimal; pairs: number }[]; revision: number };
+export type PlateResult =
+  | { kind: 'plates'; perSide: { mass: Decimal; count: number }[] }
+  | { kind: 'bar_only' }
+  | { kind: 'cannot_be_assembled'; below: Decimal | null; above: Decimal | null }
+  | { kind: 'below_bar' };
+export type PlateError = Invalid<'unit' | 'barMass' | 'platePairs' | 'target'>;
+export type Reminder = { exerciseId: Uuid; body: string; revision: number; deletedAt: Instant | null };
+```
+
+| ID | Name | Kind | Actor | Input → Output | Errors | Authorization | Idempotency | Implementation | ACs |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| C-ST-01 | `searchExercises` | query | client | `{ text: string }` → `Exercise[]` (own, name-key prefix match on the device) | `Unauthenticated` | Own rows | — | table `strength_exercises` | AC-F007-02 |
+| C-ST-02 | `createExercise` | command | client | `{ name: string }` → `{ exercise: Exercise; created: boolean }` | `Invalid<'name'>`, common | Owner = actor | `operationId`; existing name key returns the existing exercise (D-309) | `strength_create_exercise` | AC-F007-01, AC-F007-02 |
+| C-ST-03 | `renameExercise` | command | client | `{ exerciseId; baseRevision; name }` → `Exercise` | `Invalid<'name'>` (`name_taken`), `NotFound`, `StaleRevision`, common | Owner only | `operationId` + `baseRevision` | `strength_rename_exercise` | AC-F007-03 |
+| C-ST-04 | `startWorkout` | device | client | `{ today: CivilDate; zone: IanaZone }` → `Result<WorkoutDraft, DraftError>`; `session_active` when a draft exists (Resume or Discard first) | as typed | Signed-in account key | Creates the session id once | `strength/data` over C-PL-03 | AC-F008-04, AC-F045-04 |
+| C-ST-05 | `saveDraftSet` / `editDraftSet` / `deleteDraftSet` | device | client | `{ set: SetInput }` → `Result<WorkoutDraft, Invalid<SetField> \| DraftError>`; written before "Saved on this device" (D-316); a prefill is never saved by itself (BR-017) | as typed | — | Set id is stable | `strength/model` `validateSet` + C-PL-03 | AC-F008-02, AC-F018-02, AC-F018-03 |
+| C-ST-06 | `recoverDraft` | device | client | `(accountId)` → `Result<WorkoutDraft \| null, DraftError>`; sets in order, units kept, no duplicates (BR-021); an `unconfirmed` draft triggers C-ST-08 with its stored id (D-317) | as typed | Same account only (F-019 E2) | — | C-PL-03 | AC-F019-01, AC-F019-02 |
+| C-ST-07 | `discardDraft` | device | client | `(accountId)` → `void`; never returns (BR-021) | `storage_unavailable` | — | Yes | C-PL-03 | AC-F008-03, AC-F019-04 |
+| C-ST-08 | `finishWorkout` | command | client | `{ draft: WorkoutDraft }` → `{ sessionId; revision: 1; confirmedAt; setCount }`; assigns and stores `finishOperationId` before sending; on `Unconfirmed` marks the draft `unconfirmed`; on `Offline` refuses (D-317); on success removes the draft | `StrengthError` | Owner = actor; ≥ 1 set (D-314) | Stored `finishOperationId` reused for every retry, manual or at next launch (BR-019) | `strength_finish_session` | AC-F004-01, AC-F004-02, AC-F004-03, AC-F008-01, AC-F008-03, AC-F018-02, AC-F018-07 |
+| C-ST-09 | `reviseWorkoutSession` | command | client | `{ sessionId; baseRevision; sessionDate; sets: SetInput[] }` → `WorkoutSession` | `StrengthError` (stale returns the current session, D-344) | Owner only (BR-046) | `operationId` + `baseRevision` | `strength_revise_session` | AC-F003-03, AC-F004-04, AC-F018-06, AC-F045-03 |
+| C-ST-10 | `deleteWorkoutSession` / `undoDeleteWorkoutSession` | command | client | `{ sessionId; baseRevision }` → `WorkoutSession` | `StrengthError` | Owner only (BR-046) | `operationId` + `baseRevision` | `strength_set_session_deleted` | AC-F003-03 |
+| C-ST-11 | `getResumePrefill` | query + model | client | `{ exerciseId; draft: WorkoutDraft }` → `ResumePrefill` (draft first, then server) | `Unauthenticated` | Own rows | — | `strength/model` `selectResumeSet` + `strength_resume_set` | AC-F018-01, AC-F018-04, AC-F018-05 |
+| C-ST-12 | `listSessions` | query | client (own) or trainer (`clientId`) | `{ clientId?; from?: CivilDate; to?: CivilDate }` → `WorkoutSession[]` | `Unauthenticated` | Owner, or `canRead(workouts, session_date)` (BR-023) | — | tables `strength_sessions`, `strength_sets`, `strength_exercises` | AC-F003-01, AC-F018-02, AC-F019-03, AC-F023-06, AC-F045-01 |
+| C-ST-13 | `getSession` | query | client or trainer | `{ sessionId }` → `Result<WorkoutSession, NotFound>` | as typed | As C-ST-12; reminders and timers are never part of it | — | same tables | AC-F003-01, AC-F048-03, AC-F056-02 |
+| C-ST-14 | `getCalendarMonth` | query | client | `{ month: 'YYYY-MM' }` → `{ date: CivilDate; sessionCount: number }[]` (blank dates = "no logged workout", BR-042) | `Unauthenticated` | Own rows | — | view `strength_calendar_days` | AC-F045-01, AC-F045-02, AC-F045-03, AC-F045-04 |
+| C-ST-15 | `setRestTimer` | command | client | `{ exerciseId; baseRevision; enabled; durationSeconds: number \| null }` → `RestTimer` | `Invalid<'durationSeconds'>`, `StaleRevision`, common | Owner only | `operationId` + `baseRevision` (0 = new) | `strength_set_rest_timer` | AC-F048-02 |
+| C-ST-16 | `getRestTimers` | query | client | `()` → `RestTimer[]` | `Unauthenticated` | Owner only (trainers never) | — | table `strength_rest_timers` | AC-F048-01, AC-F048-03 |
+| C-ST-17 | `restCountdown` | model | device | `{ startedAt; durationSeconds; now }` → `{ remainingSeconds: number; done: boolean }`; starts only on a new saved set (BR-033, D-330) | — | — | Pure | `strength/model` | AC-F048-01, AC-F048-02, AC-F048-04 |
+| C-ST-18 | `computePlateBreakdown` | model | device | `{ target: Decimal; equipment: Equipment }` → `Result<PlateResult, PlateError>` (exact search in thousandths, BR-034) | as typed | — | Pure; writes nothing (AC-F051-04) | `strength/model` | AC-F051-01, AC-F051-02, AC-F051-03, AC-F051-04 |
+| C-ST-19 | `saveEquipment` | command | client | `{ baseRevision; equipment }` → `Equipment` | `Invalid`, `StaleRevision`, common | Owner only | `operationId` + `baseRevision` | `strength_save_equipment` | AC-F051-05 |
+| C-ST-20 | `getEquipment` | query | client | `()` → `Equipment \| null` (prefill; result shown only after confirmation) | `Unauthenticated` | Owner only | — | table `strength_equipment` | AC-F051-05 |
+| C-ST-21 | `saveExerciseReminder` | command | client | `{ exerciseId; baseRevision; body }` → `Reminder` | `Invalid<'body'>`, `StaleRevision`, common | Owner only (BR-032) | `operationId` + `baseRevision` | `strength_save_reminder` | AC-F056-01, AC-F056-03 |
+| C-ST-22 | `removeExerciseReminder` / `undoRemoveExerciseReminder` | command | client | `{ exerciseId; baseRevision }` → `Reminder` | `NotFound`, `StaleRevision`, common | Owner only | `operationId` + `baseRevision` | `strength_set_reminder_deleted` | AC-F056-01 |
+| C-ST-23 | `getExerciseReminders` | query | client | `()` → `Reminder[]` | `Unauthenticated` | Owner only; never in trainer responses | — | table `strength_exercise_reminders` | AC-F056-01, AC-F056-02 |
+| C-ST-24 | `convertLoadForDisplay` | model | device | `{ value: Decimal; from: LoadUnit; to: LoadUnit }` → `Decimal` (1 lb = 0.45359237 kg, 2 dp display) | — | — | Pure; never rewrites stored values (BR-015) | `strength/model` | AC-F018-04 |
+
+### 2.6 coaching (F-022, F-068, F-069)
+
+```ts
+export type SessionNote = { id: Uuid; sessionId: Uuid; trainerId: AccountId; authorName: string | null;
+  authorEmail: string; body: string; reviewedRevision: number; sessionRevision: number;
+  workoutChangedAfterNote: boolean; firstPublishedAt: Instant; editedAt: Instant | null; revision: number };
+export type SessionComment = { id: Uuid; sessionId: Uuid; clientId: AccountId; body: string; createdAt: Instant;
+  editedAt: Instant | null; deletedAt: Instant | null; revision: number };
+export type PreparationNote = { relationshipId: Uuid; body: string; updatedAt: Instant; revision: number };
+export type CoachingError = Denied | NotFound | Invalid<'body' | 'reviewedRevision'> | StaleRevision<unknown>
+  | CommonCommandError;
+```
+
+| ID | Name | Kind | Actor | Input → Output | Errors | Authorization | Idempotency | Implementation | ACs |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| C-CH-01 | `publishSessionNote` | command | trainer | `{ sessionId; reviewedRevision; body }` → `SessionNote` | `CoachingError` | BR-023 at the publication request, accepted pair, confirmed session (BR-028); denial stores nothing and records `note_publication_denied` | `operationId` (AC-F022-05) | `coaching_publish_note` | AC-F003-01, AC-F013-01, AC-F021-01, AC-F022-01, AC-F022-02, AC-F022-03, AC-F022-05 |
+| C-CH-02 | `editSessionNote` | command | author trainer | `{ noteId; baseRevision; body }` → `SessionNote` | `CoachingError` | Author and current workouts grant (BR-024) | `operationId` + `baseRevision` | `coaching_edit_note` | AC-F013-03, AC-F022-06 |
+| C-CH-03 | `listSessionNotes` | query | client or author trainer | `{ sessionId }` → `SessionNote[]` | `Unauthenticated` | Client always; author while the session is readable (D-415) | — | view `coaching_session_notes_view` | AC-F022-01, AC-F022-04, AC-F022-06 |
+| C-CH-04 | `recordNoteDisplayed` | command (event only) | client (recipient) | `{ noteId }` → `void` | `Denied`, `Unauthenticated` | Note's client only | Once per note (unique index) | `coaching_record_note_displayed` | AC-F013-02 |
+| C-CH-05 | `addSessionComment` | command | client | `{ sessionId; body }` → `SessionComment` | `CoachingError` | Session owner; confirmed sessions only (drafts are not on the server) | `operationId` | `coaching_add_comment` | AC-F069-01, AC-F069-04 |
+| C-CH-06 | `editSessionComment` | command | client | `{ commentId; baseRevision; body }` → `SessionComment` | `CoachingError` | Author only | `operationId` + `baseRevision` | `coaching_edit_comment` | AC-F069-01 |
+| C-CH-07 | `deleteSessionComment` / `undoDeleteSessionComment` | command | client | `{ commentId; baseRevision }` → `SessionComment` | `CoachingError` | Author only | `operationId` + `baseRevision` | `coaching_set_comment_deleted` | AC-F069-03 |
+| C-CH-08 | `listSessionComments` | query | client or trainer | `{ sessionId }` → `SessionComment[]` (empty when not readable) | `Unauthenticated` | Client always; trainer under `canRead(workouts)` (BR-030, D-327) | — | table `coaching_session_comments` | AC-F069-01, AC-F069-02, AC-F069-03 |
+| C-CH-09 | `savePreparationNote` | command | trainer of the pair | `{ relationshipId; baseRevision; body }` → `PreparationNote` | `CoachingError` (stale on a second pin returns the current cue) | Pair's trainer only (BR-031) | `operationId` + `baseRevision` (0 = new) | `coaching_save_prep_note` | AC-F068-01, AC-F068-04 |
+| C-CH-10 | `unpinPreparationNote` | command | trainer of the pair | `{ relationshipId; baseRevision }` → `void` | `CoachingError` | Pair's trainer only | `operationId` + `baseRevision` | `coaching_unpin_prep_note` | AC-F068-03 |
+| C-CH-11 | `getPreparationNote` | query | trainer of the pair | `{ relationshipId }` → `PreparationNote \| null` | `Unauthenticated` | Trainer only; a client's request returns nothing (BR-031) | — | table `coaching_preparation_notes` | AC-F068-01, AC-F068-02, AC-F068-03 |
+
+### 2.7 transfer (F-023, F-060)
+
+```ts
+export type Delimiter = 'comma' | 'semicolon' | 'tab';
+export type DateOrder = 'dmy' | 'mdy' | 'ymd';
+export type DecimalMark = 'point' | 'comma';
+export type CsvFormat = { delimiter: Delimiter; dateOrder: DateOrder; decimalMark: DecimalMark };
+export type ColumnMapping = { date: number; exercise: number; load: number;
+  unit: { column: number } | { fixed: 'kg' | 'lb' }; reps: number; setOrder?: number; session?: number };
+export type RawTable = { rows: string[][] };
+export type RowStatus = 'ready' | 'needs_confirmation' | 'duplicate' | 'possible_duplicate' | 'unresolved_exercise';
+export type PreviewRow = { rowNumber: number; cells: string[]; date: CivilDate | null; load: Decimal | null;
+  unit: 'kg' | 'lb' | null; reps: number | null; exerciseLabel: string; exerciseRef: Uuid | string | null;
+  fingerprint: string; status: RowStatus; confirmedByClient: boolean };
+export type ImportSummary = { batchId: Uuid; rowCount: number; importedCount: number; duplicateCount: number;
+  possibleDuplicateSkippedCount: number; unresolvedCount: number; needsConfirmationCount: number; sessionIds: Uuid[] };
+export type ExportRow = { sessionId: Uuid; workoutDate: CivilDate; exercise: string; setOrder: number;
+  load: Decimal; unit: 'kg' | 'lb'; reps: number };
+export type TransferError = Invalid<'file' | 'format' | 'mapping' | 'rows'> | Denied | CommonCommandError;
+```
+
+| ID | Name | Kind | Actor | Input → Output | Errors | Authorization | Idempotency | Implementation | ACs |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| C-TR-01 | `parseCsv` | model | device | `(bytes: Uint8Array, delimiter: Delimiter)` → `Result<RawTable, Invalid<'file'>>` (UTF-8, RFC 4180 quoting) | `file` "cannot be read as CSV" (SM-5 row 2) | — | Pure | `transfer/model` | AC-F023-01 |
+| C-TR-02 | `interpretRows` | model | device | `(table, format: CsvFormat, mapping: ColumnMapping)` → `PreviewRow[]`; unreadable date, number or unit → `needs_confirmation` (BR-038, BR-039) | — | — | Pure | `transfer/model` | AC-F023-01, AC-F023-02, AC-F023-03, AC-F023-04 |
+| C-TR-03 | `fingerprintRow` | model | device | `PreviewRow` → `string` (BR-041 fields, normalized) | — | — | Pure; same input → same fingerprint | `transfer/model` | AC-F023-07 |
+| C-TR-04 | `getImportCandidates` | query | client | `{ fingerprints: string[]; dates: CivilDate[] }` → `{ importedFingerprints: string[]; loggedOn: { date; exerciseId }[] }` | `Unauthenticated` | Own rows | — | `transfer_import_candidates` | AC-F023-07, AC-F023-08 |
+| C-TR-05 | `buildImportPreview` | model | device | `(rows, candidates, exerciseLinks)` → `PreviewRow[]` with statuses; unlinked labels → `unresolved_exercise` (BR-040) | — | — | Pure | `transfer/model` | AC-F023-03, AC-F023-04, AC-F023-05, AC-F023-08 |
+| C-TR-06 | `importWorkouts` | command | client | `{ fileFingerprint; format; mapping; newExercises; rows: PreviewRow[] }` → `ImportSummary` (sessions grouped by date and session column, D-333) | `TransferError` | Owner = actor | `operationId`; server re-checks fingerprints (BR-041) | `transfer_import_batch` | AC-F023-05, AC-F023-06, AC-F023-07 |
+| C-TR-07 | `exportWorkouts` | command (read + event) | client | `{ clientId: AccountId }` → `ExportRow[]` | `Denied` (another account, AC-F060-03), `Unauthenticated`, `Transport` | Owner only (BR-037) | Each call is one export (one event) | `transfer_export_workouts` | AC-F060-01, AC-F060-02, AC-F060-03 |
+| C-TR-08 | `formatExportCsv` | model | device | `ExportRow[]` → `{ fileName: string; text: string }` per OPEN-312 (recommended UTF-8, comma, ISO dates, decimal point) | — | — | Pure | `transfer/model` | AC-F060-01, AC-F060-04 |
+
+## 3. SQL surface (name index)
+
+Commands (`security definer`, `jsonb` Result; granted to `authenticated` only): `identity_update_display_name`,
+`consent_create_invitation`, `consent_reissue_invitation`, `consent_cancel_invitation`, `consent_accept_invitation`,
+`consent_change_grant`, `food_save_entry`, `food_revise_entry`, `food_set_entry_deleted`, `food_replace_energy_only`,
+`strength_create_exercise`, `strength_rename_exercise`, `strength_finish_session`, `strength_revise_session`,
+`strength_set_session_deleted`, `strength_set_rest_timer`, `strength_save_equipment`, `strength_save_reminder`,
+`strength_set_reminder_deleted`, `coaching_publish_note`, `coaching_edit_note`, `coaching_record_note_displayed`,
+`coaching_add_comment`, `coaching_edit_comment`, `coaching_set_comment_deleted`, `coaching_save_prep_note`,
+`coaching_unpin_prep_note`, `transfer_import_batch`, `transfer_export_workouts`.
+
+Queries: `consent_preview_invitation` (function, records an event), `strength_resume_set`, `transfer_import_candidates`
+(functions); views `consent_current_grants`, `consent_my_connections`, `consent_pending_invitations`, `food_day_totals`,
+`strength_calendar_days`, `coaching_session_notes_view`; tables under RLS listed per contract.
+
+Internal (schema `private`, not exposed): `op_begin`, `op_finish`, `ok`, `err`, `valid_zone`, `can_read`,
+`record_event`, `forbid_change`, `on_auth_user_created`, `purge_deleted` (OPEN-314/OPEN-403), `delete_account`
+(OPEN-314).
+
+## 4. Module public interfaces (`index.ts`)
+
+Cross-domain imports go only through these files (ADR-022, EN-3). Model functions are pure (EN-4); data functions call
+`runCommand` or the platform's query helper; `ui` exports are route modules that `src/app` mounts when the feature is
+enabled in `src/app/features.ts` (ADR-015). Hooks (TanStack Query, ADR-011) stay inside each domain's `ui/`.
+
+```ts
+// src/domains/identity/index.ts           (allowed deps: none; plus src/platform, src/shared)
+export type { Profile, Session, SignInError } from './model/types';
+export { requestSignInCode, verifySignInCode, restoreSession, signOut, getMyProfile, updateDisplayName } from './data';
+export { identityRoutes } from './ui/routes';        // F-001
+
+// src/domains/measurement/index.ts        (deps: identity) — no ui/ (domains.md)
+export type { PilotEventType } from './model/events';
+
+// src/domains/consent/index.ts            (deps: identity, measurement)
+export type { Category, GrantState, Connection, GrantVersion, PendingInvitation, InvitationPreview,
+  InvitationError, IssuedInvitation, InvitationSecret, GrantChangeError } from './model/types';
+export { CATEGORIES } from './model/types';           // 'workouts' | 'nutrition' constants for journal domains
+export { readInvitationSecret } from './model/invitation';
+export { createInvitation, reissueInvitation, cancelInvitation, previewInvitation, acceptInvitation,
+  listPendingInvitations, listMyConnections, changeGrant, getGrantHistory } from './data';
+export { consentRoutes } from './ui/routes';          // F-020, F-021, F-067
+
+// src/domains/food/index.ts               (deps: consent, measurement, identity)
+export type { FoodEntry, FoodEntryInput, LabelEntryInput, EnergyOnlyInput, DayTotals, DayTotalLine, FoodError,
+  EnergyUnit, Basis, PreparationState } from './model/types';
+export { computePortionEnergy, validateFoodEntryInput, formatDayTotals, formatEnergy, prefillCopy } from './model';
+export { saveFoodEntry, reviseFoodEntry, deleteFoodEntry, undoDeleteFoodEntry, replaceEnergyOnlyEntry,
+  getFoodDay, getFoodEntry, getClientFoodDay } from './data';
+export { foodRoutes, ClientFoodDayView } from './ui';  // F-014, F-017, F-032, F-033; trainer view composed by src/app
+
+// src/domains/strength/index.ts           (deps: consent, measurement, identity)
+export type { Exercise, SetInput, PerformedSet, WorkoutSession, WorkoutDraft, StrengthError, DraftError,
+  ResumePrefill, RestTimer, Equipment, PlateResult, Reminder, LoadUnit } from './model/types';
+export { validateSet, selectResumeSet, restCountdown, computePlateBreakdown, convertLoadForDisplay } from './model';
+export { searchExercises, createExercise, renameExercise, startWorkout, saveDraftSet, editDraftSet, deleteDraftSet,
+  recoverDraft, discardDraft, finishWorkout, reviseWorkoutSession, deleteWorkoutSession, undoDeleteWorkoutSession,
+  getResumePrefill, listSessions, getSession, getCalendarMonth, setRestTimer, getRestTimers, saveEquipment,
+  getEquipment, saveExerciseReminder, removeExerciseReminder, undoRemoveExerciseReminder,
+  getExerciseReminders } from './data';
+export { strengthRoutes, SessionView } from './ui';   // SessionView is composed with coaching panels by src/app
+
+// src/domains/coaching/index.ts           (deps: strength, food, consent, measurement, identity)
+export type { SessionNote, SessionComment, PreparationNote, CoachingError } from './model/types';
+export { publishSessionNote, editSessionNote, listSessionNotes, recordNoteDisplayed, addSessionComment,
+  editSessionComment, deleteSessionComment, undoDeleteSessionComment, listSessionComments, savePreparationNote,
+  unpinPreparationNote, getPreparationNote } from './data';
+export { SessionNotesPanel, SessionCommentsPanel, PreparationNotePanel } from './ui';  // F-022, F-069, F-068
+
+// src/domains/transfer/index.ts           (deps: strength, consent, measurement, identity)
+export type { CsvFormat, ColumnMapping, PreviewRow, ImportSummary, ExportRow, TransferError } from './model/types';
+export { parseCsv, interpretRows, fingerprintRow, buildImportPreview, formatExportCsv } from './model';
+export { getImportCandidates, importWorkouts, exportWorkouts } from './data';
+export { transferRoutes } from './ui';                // F-023, F-060
+```
+
+```ts
+// src/platform (not a domain; imported by every domain, imports no domain — EN-1)
+export { runCommand, newOperationId } from './commands';       // C-PL-01, C-PL-02
+export { draftStore } from './device-store';                   // C-PL-03
+export { query } from './backend';                             // typed table/view/function reads
+export { t, formatDecimal, formatDate } from './i18n';         // ADR-014
+export { config } from './config';                             // ADR-015
+```
+
+Model code that needs another domain's types imports them from that domain's `index.ts` as `import type` only (EN-4).
+`food` and `strength` use `CATEGORIES` from consent for nothing but labels; the access check is the database's.
+
+## 5. Acceptance-criterion coverage
+
+Every AC id of `docs/flow-03/functional-specs.md` (122) with the contracts that realize it. "Blocked" means the
+contract exists and the AC cannot pass until the named open item is resolved. Parts of an AC that are pure screen text
+or layout are FLOW 05 work on top of the listed contract.
+
+| AC | Contracts | Note |
+| --- | --- | --- |
+| AC-F001-01 | C-ID-01, C-ID-02, C-ID-05 | Method from ADR-007 (OPEN-313 closed, `reconciliation.md` R-01) |
+| AC-F001-02 | C-ID-03 | Lifetime OPEN-404 |
+| AC-F001-03 | C-CO-10, C-FO-07 | |
+| AC-F001-04 | C-ID-01, C-ID-02, C-CO-04, C-CO-11 | |
+| AC-F002-01 | C-CO-05 | |
+| AC-F002-02 | C-CO-08, C-CO-09 | |
+| AC-F002-03 | C-CO-05 | |
+| AC-F002-04 | C-CO-08 | |
+| AC-F003-01 | C-CO-10, C-ST-12, C-ST-13, C-FO-08, C-CH-01 | |
+| AC-F003-02 | C-CO-10 | D-424 |
+| AC-F003-03 | C-ST-09, C-ST-10 | |
+| AC-F003-04 | C-FO-06, C-FO-08 | No trainer aggregate exists |
+| AC-F003-05 | C-CO-10 | |
+| AC-F004-01 | C-PL-01, C-ST-08 | |
+| AC-F004-02 | C-PL-01, C-ST-08 | |
+| AC-F004-03 | C-PL-02, C-ST-08 | |
+| AC-F004-04 | C-PL-01, C-ST-09 | |
+| AC-F006-01 | C-FO-01, C-FO-07 | |
+| AC-F006-02 | C-FO-01, C-FO-09 | |
+| AC-F006-03 | C-FO-07, C-FO-11 | |
+| AC-F007-01 | C-ST-02 | |
+| AC-F007-02 | C-ST-01, C-ST-02 | |
+| AC-F007-03 | C-ST-03 | |
+| AC-F008-01 | C-ST-08 | |
+| AC-F008-02 | C-ST-05 | Server check repeats it in C-ST-08 |
+| AC-F008-03 | C-ST-07, C-ST-08 | |
+| AC-F008-04 | C-ST-04 | |
+| AC-F013-01 | C-ME-01, C-CH-01 | |
+| AC-F013-02 | C-ME-01, C-ME-02, C-CH-04 | attrs whitelist check |
+| AC-F013-03 | C-ME-01, C-CH-02 | |
+| AC-F013-04 | C-ME-01, C-CO-04 | Bots cannot sign in; previews are not observable by a static host (R-12) |
+| AC-F014-01 | C-FO-09 | |
+| AC-F014-02 | C-FO-10 | |
+| AC-F014-03 | C-FO-01, C-FO-07 | |
+| AC-F014-04 | C-FO-10, C-FO-01 | |
+| AC-F014-05 | C-FO-10, C-FO-01 | |
+| AC-F014-06 | C-FO-01, C-FO-11 | |
+| AC-F014-07 | C-FO-01, C-ME-01 | Measurement test (`elapsed_ms`) |
+| AC-F017-01 | C-FO-06 | |
+| AC-F017-02 | C-FO-02, C-FO-06 | |
+| AC-F017-03 | C-FO-06, C-FO-11 | |
+| AC-F017-04 | C-FO-06 | Civil date stored (D-307) |
+| AC-F017-05 | C-FO-11 | |
+| AC-F017-06 | C-FO-03, C-FO-04 | |
+| AC-F017-07 | C-FO-06, C-FO-11 | |
+| AC-F018-01 | C-ST-11 | |
+| AC-F018-02 | C-ST-05, C-ST-08, C-ST-12 | |
+| AC-F018-03 | C-ST-05 | |
+| AC-F018-04 | C-ST-11, C-ST-24 | |
+| AC-F018-05 | C-ST-11 | |
+| AC-F018-06 | C-ST-09 | |
+| AC-F018-07 | C-ST-08, C-ME-01 | Measurement test (`elapsed_ms`) |
+| AC-F019-01 | C-PL-03, C-ST-06 | |
+| AC-F019-02 | C-PL-03, C-ST-06 | |
+| AC-F019-03 | C-ST-12 | Drafts are never on the server |
+| AC-F019-04 | C-ST-07 | |
+| AC-F020-01 | C-CO-05, C-CO-07 | |
+| AC-F020-02 | C-CO-04, C-ID-06 | |
+| AC-F020-03 | C-CO-04, C-CO-05 | |
+| AC-F020-04 | C-CO-05, C-CO-10 | |
+| AC-F020-05 | C-CO-02, C-CO-04 | |
+| AC-F020-06 | C-CO-02, C-CO-04 | **Blocked by OPEN-305** (expiry duration) |
+| AC-F020-07 | C-CO-04, C-CO-05 | |
+| AC-F020-08 | C-CO-05 | No payment input exists |
+| AC-F021-01 | C-CO-08, C-CO-10, C-CH-01 | |
+| AC-F021-02 | C-CO-08 | UI state between request and result |
+| AC-F021-03 | C-CO-10, C-FO-08 | |
+| AC-F021-04 | C-CO-08, C-CO-07 | |
+| AC-F022-01 | C-CH-01, C-CH-03 | |
+| AC-F022-02 | C-CH-01 | |
+| AC-F022-03 | C-CH-01 | |
+| AC-F022-04 | C-CH-03 | |
+| AC-F022-05 | C-CH-01 | |
+| AC-F022-06 | C-CH-02, C-CH-03 | |
+| AC-F023-01 | C-TR-01, C-TR-02 | |
+| AC-F023-02 | C-TR-02 | |
+| AC-F023-03 | C-TR-02, C-TR-05 | |
+| AC-F023-04 | C-TR-02, C-TR-05 | |
+| AC-F023-05 | C-TR-05, C-TR-06 | |
+| AC-F023-06 | C-TR-06, C-ST-12 | |
+| AC-F023-07 | C-TR-03, C-TR-04, C-TR-06 | |
+| AC-F023-08 | C-TR-04, C-TR-05 | |
+| AC-F032-01 | C-FO-12 | |
+| AC-F032-02 | C-FO-12, C-FO-01 | |
+| AC-F032-03 | C-FO-02 | |
+| AC-F032-04 | C-FO-01, C-PL-01 | |
+| AC-F033-01 | C-FO-01 | |
+| AC-F033-02 | C-FO-10 | |
+| AC-F033-03 | C-FO-07, C-FO-11 | |
+| AC-F033-04 | C-FO-05 | |
+| AC-F045-01 | C-ST-14, C-ST-12 | |
+| AC-F045-02 | C-ST-14 | |
+| AC-F045-03 | C-ST-09, C-ST-14 | |
+| AC-F045-04 | C-ST-04, C-ST-14 | |
+| AC-F048-01 | C-ST-16, C-ST-17 | |
+| AC-F048-02 | C-ST-15, C-ST-17 | |
+| AC-F048-03 | C-ST-13, C-ST-16 | |
+| AC-F048-04 | C-ST-17 | |
+| AC-F051-01 | C-ST-18 | |
+| AC-F051-02 | C-ST-18 | |
+| AC-F051-03 | C-ST-18 | |
+| AC-F051-04 | C-ST-18 | |
+| AC-F051-05 | C-ST-19, C-ST-20 | |
+| AC-F056-01 | C-ST-21, C-ST-22, C-ST-23 | |
+| AC-F056-02 | C-ST-13, C-ST-23 | |
+| AC-F056-03 | C-ST-21 | |
+| AC-F060-01 | C-TR-07, C-TR-08 | |
+| AC-F060-02 | C-TR-07 | |
+| AC-F060-03 | C-TR-07 | |
+| AC-F060-04 | C-TR-08 | **Blocked by OPEN-312** (file format vs participants' tools) |
+| AC-F067-01 | C-CO-01, C-CO-06 | |
+| AC-F067-02 | C-CO-06 | **Blocked by OPEN-305** |
+| AC-F067-03 | C-CO-03, C-CO-06 | |
+| AC-F067-04 | C-CO-06 | No "delivered" status exists |
+| AC-F068-01 | C-CH-09, C-CH-11 | |
+| AC-F068-02 | C-CH-11 | |
+| AC-F068-03 | C-CH-10, C-CH-11 | |
+| AC-F068-04 | C-CH-09, C-ME-01 | |
+| AC-F069-01 | C-CH-05, C-CH-06, C-CH-08 | |
+| AC-F069-02 | C-CH-08 | |
+| AC-F069-03 | C-CH-07, C-CH-08, C-CO-08 | |
+| AC-F069-04 | C-CH-05 | |
+
+### Uncovered acceptance criteria
+
+None: all 122 ACs map to at least one contract. Three are covered but cannot pass until an open item is resolved
+(AC-F020-06 and AC-F067-02: OPEN-305; AC-F060-04: OPEN-312). Two are measurement tests rather than pass/fail behaviour
+(AC-F014-07, AC-F018-07), as FLOW 03 recorded.
