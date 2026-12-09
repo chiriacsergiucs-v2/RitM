@@ -32,7 +32,7 @@ Phone, 390 px                                   Desktop, 1280 px
 ```
 
 - `CMP-001 AppShell` owns: the skip link `k:shell.skip` "Sari la conținut" (Skip to content) [P]; the top bar with the
-  wordmark "ritm." [B:885] and the account button `k:nav.account` "Cont" (Account) [P]; the status banner; the primary
+  wordmark "ritm." [B:885] (a link to `/jurnal` named `k:shell.homeLink` "ritm. — Jurnal" (ritm. — Journal) [P]) and the account button `k:nav.account` "Cont" (Account) [P]; the status banner; the primary
   navigation; the toast region (`CMP-015`, one `aria-live="polite"` region); the route outlet.
 - Signed-out routes (`/autentificare`, the not-found page) render the shell **without** the navigation and the account
   button.

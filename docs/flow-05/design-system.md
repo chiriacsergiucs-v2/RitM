@@ -207,7 +207,7 @@ Result: **52 of 52 pairs pass**; every body-text pair is ≥ 4.5:1 (lowest body-
 ## 8. Navigation components
 
 - **Top bar (CMP-002):** 56 px tall, `--surface`, bottom `--line`; left: wordmark "ritm." (link to `/jurnal`, accessible
-  name "ritm. — Jurnal" via `k:shell.homeLink` in components.md); centre (≥ 600 px) or below (< 600 px): the screen
+  name from `k:shell.homeLink`, navigation.md § 1); centre (≥ 600 px) or below (< 600 px): the screen
   title is in `main` as `h1`, not in the bar; right: "Cont" text button with person icon.
 - **Bottom navigation (< 1024 px, CMP-003):** 64 px + safe-area inset; 4 equal items; icon 24 px above the label
   (`--fs-xs`, 13 px, never wrapped); active item: `--primary-soft` pill behind the icon, label 600 weight, `aria-current`.
@@ -272,7 +272,7 @@ method and adds tokens here.
 | --- | --- | --- | --- | --- | --- |
 | UI-D15 | System font stack; no bundled or remote font | Bundle an open-licence font | No remote fonts (ADR-021); no brand typeface in the baseline; smallest bundle | 85% | Yes |
 | UI-D16 | Theme follows the system setting; no in-app switch in V1 | Add a theme toggle | No end-user configuration (ADR-015); both themes are complete | 85% | Yes |
-| UI-D17 | Functional green-teal primary (`#1D5C47` / `#7FC8AA`) chosen for contrast, not brand | Neutral grey primary | Needs a clear, accessible action colour; the baseline has no brand colour [B:885] only defines the wordmark | 80% | Yes |
+| UI-D17 | Functional green-teal primary (`#1D5C47` / `#7FC8AA`) chosen for contrast, not brand | Neutral grey primary | Needs a clear, accessible action colour; the baseline defines only the wordmark [B:885] and no brand colour | 80% | Yes |
 | UI-D18 | 44 px touch targets under coarse pointers; 40 px with a mouse | 48 px everywhere | WCAG 2.5.5 enhanced target size; phone-first gym use with gloves or sweat; denser desktop tables | 85% | Yes |
 | UI-D19 | No fixed-duration toasts; Undo stays until the next change or route change | 5 s toast | D-342 forbids an invented Undo time; WCAG 2.2.1 timing | 90% | Yes |
 | UI-D20 | Romanian glyph rendering verified on pilot devices before release | Assume system fonts support ș and ț | Device fonts were not checked in this session | 85% | Yes |
