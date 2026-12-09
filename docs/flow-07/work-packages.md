@@ -24,7 +24,7 @@
 | WP-002 | 0 | Owner and pilot product open items | F-002, F-020, F-021, F-060, F-067 | — | OPEN-304, OPEN-305, OPEN-312, OPEN-314, OPEN-321 | S | yes |
 | WP-003 | 0 | Team security parameters | F-001, F-020 | — | — | S | yes |
 | WP-004 | 0 | Reconciliation list for FLOW 09 | F-003, F-013, F-020, F-060 | — | — | M | yes |
-| WP-005 | 0 | Gate E: scope approval and freeze | — | WP-004 | GAP-004 | M | no |
+| WP-005 | 0 | Gate E: scope approval and freeze | — | WP-004 | — (GAP-004 resolved 2026-12-09, FLOW 10) | M | no |
 | WP-010 | 1 | Agent instructions and skills | — | WP-011, WP-012, WP-013, WP-014 | — | M | yes |
 | WP-011 | 1 | Toolchain | — | — | — | M | yes |
 | WP-012 | 1 | CI with the single `verify` check | — | WP-011, WP-013 | — | M | yes |

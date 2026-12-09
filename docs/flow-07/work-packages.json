@@ -193,9 +193,7 @@
     "docs": "Scope manifest (FLOW 10 output), `work-packages.json` status of each package.",
     "parallelizable": false,
     "size": "M",
-    "blockedBy": [
-      "GAP-004"
-    ]
+    "blockedBy": []
   },
   {
     "id": "WP-010",
