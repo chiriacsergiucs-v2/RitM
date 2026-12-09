@@ -1,7 +1,11 @@
 // The Romanian key table (ADR-014, QG-07). Keys and texts come from docs/flow-05/screens.md › Copy register; a key
 // marked "proposed here" is not in the register yet and is listed in the FLOW 11 report for the copy review.
 // `Key` is derived from this object, so an unknown key fails `pnpm typecheck`.
-export const ro = {
+import { roCoaching } from './ro-coaching.ts';
+import { roFood } from './ro-food.ts';
+import { roStrength } from './ro-strength.ts';
+
+const roBase = {
   'shell.skip': 'Sari la conținut',
   'shell.homeLink': 'ritm. — Jurnal',
   // The wordmark [B:885]; brand text, set in the UI font (design-system.md).
@@ -62,3 +66,5 @@ export const ro = {
   'update.ready': 'O versiune nouă este gata.',
   'update.reload': 'Reîncarcă',
 } as const satisfies Record<string, string>;
+
+export const ro = { ...roBase, ...roFood, ...roStrength, ...roCoaching } as const;

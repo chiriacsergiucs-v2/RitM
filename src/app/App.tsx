@@ -9,6 +9,9 @@ import { NotFound } from './NotFound.tsx';
 import { RouteErrorBoundary } from './RouteErrorBoundary.tsx';
 import { RouteGuard } from './RouteGuard.tsx';
 import { matchRoute, PATHS, safeNext } from './routes.ts';
+import { coachingScreen } from './screens-coaching.tsx';
+import { foodScreen } from './screens-food.tsx';
+import { strengthScreen } from './screens-strength.tsx';
 import { href, RouterProvider, useRouter } from './router.tsx';
 import { defaultServices, ServicesProvider, useServices, type AppServices } from './services.tsx';
 
@@ -88,7 +91,10 @@ function Outlet(): ReactElement | null {
       );
       break;
     default:
-      screen = <NotFound />;
+      screen = (match &&
+        (foodScreen(match.route.id, match.params) ??
+          strengthScreen(match.route.id, match.params) ??
+          coachingScreen(match.route.id, match.params))) ?? <NotFound />;
   }
   return (
     <RouteErrorBoundary resetKey={path}>

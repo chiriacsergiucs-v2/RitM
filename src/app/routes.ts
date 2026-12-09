@@ -3,6 +3,10 @@
 // feature constant's branch, so it is absent from a build that disables the feature (T-201).
 import type { MessageKey } from '../platform/i18n/index.ts';
 import type { IconName } from '../ui-kit/index.ts';
+import type { RouteDef } from './route-def.ts';
+import { COACHING_ROUTES } from './routes-coaching.ts';
+import { FOOD_ROUTES } from './routes-food.ts';
+import { STRENGTH_ROUTES } from './routes-strength.ts';
 
 export const PATHS = {
   root: '/',
@@ -39,12 +43,6 @@ export function parentOf(path: string): string {
  * Mounted routes. Screens arrive with their work packages; each entry is added inside its feature constant's branch.
  * Every other path renders SCR-003 (RT-04).
  */
-export type RouteDef = {
-  id: `RT-${string}`;
-  /** Pattern with `:param` segments. */
-  pattern: string;
-  auth: 'signedIn' | 'signedOut' | 'any';
-};
 export const ROUTES: ReadonlyArray<RouteDef> = [
   ...(__FEATURE_F_001__
     ? ([
@@ -53,7 +51,12 @@ export const ROUTES: ReadonlyArray<RouteDef> = [
         { id: 'RT-03', pattern: PATHS.account, auth: 'signedIn' },
       ] as const)
     : []),
+  ...FOOD_ROUTES,
+  ...STRENGTH_ROUTES,
+  ...COACHING_ROUTES,
 ];
+
+export type { RouteDef };
 
 export function matchRoute(path: string, routes: ReadonlyArray<RouteDef> = ROUTES) {
   const parts = path.split('/').filter(Boolean);
