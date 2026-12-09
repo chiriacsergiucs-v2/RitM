@@ -12,7 +12,7 @@ the 51 packages whose whole dependency chain needs no owner input.
 | OD-2 | Email sender and domain (ADR-008) | See ADR-008 | WP-001, WP-081, WP-084, WP-090 |
 | OD-3 | Hosting and URL (ADR-018) | GitHub Pages | WP-001 and the deploy packages |
 | OD-4 | Backups (ADR-020) | See ADR-020 | WP-001, WP-086 and the deploy packages |
-| OD-5 | Controller, legal basis, GDPR Art. 9 question, processors, retention (ADR-021) | Legal review; recommended as a Gate E input (RISK-020), but whether it gates Gate E is the owner's choice | WP-001 and the release packages |
+| OD-5 | Controller, legal basis, GDPR Art. 9 question, processors, retention (ADR-021) | Legal review. Owner, 2026-12-09: gates the pilot, not Gate E ("No, gate the pilot"); required before any real participant data | WP-001 and the release packages |
 | OPEN-304 | Sharing history depth and access duration | All history until revoked, stated on the acceptance screen (65%, not adopted) | WP-002 (pilot start) |
 | OPEN-305 | Invitation expiry duration | 7 days, labelled as the comparator's value; until decided F-067 ships without the valid/expired split | WP-002 |
 | OPEN-312 | Export file format (team and pilot item that WP-002 waits on) | Comma variant (RFC 4180, ISO dates, decimal point, UTF-8) first, tested with the participants' spreadsheet tools before release | WP-002 |

@@ -39,8 +39,9 @@ Date: 2026-12-09.
 - Closure was verified by the resolver and the manifest build.
 - The material decisions were consolidated in `owner-decisions.md`. Each one is mapped to the packages it blocks, and
   none of them is decided here.
-- One condition is recorded: OD-5 (legal basis, Art. 9) is recommended as a Gate E input. If the owner makes it a
-  condition, Gate E reverts to pending until OD-5 is answered.
+- OD-5 (legal basis, Art. 9): the owner decided on 2026-12-09 that OD-5 gates the pilot, not Gate E ("No, gate the
+  pilot"). The build proceeds; OD-5 must be answered before any real participant data (WP-001 and the release
+  packages).
 
 ## Validation evidence
 
