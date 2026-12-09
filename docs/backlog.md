@@ -10,24 +10,24 @@ or skipped items go to `docs/gaps.md`. Checked by `node scripts/check-ledgers.mj
 | --- | --- | --- | --- |
 | WP-001 | Owner decisions OD-1..OD-5 | Blocked | Blocked by OD-1, OD-2, OD-3, OD-4, OD-5 (owner answers) |
 | WP-002 | Owner and pilot product open items | Blocked | Blocked by OPEN-304, OPEN-305, OPEN-312, OPEN-314, OPEN-321 (owner answers) |
-| WP-003 | Team security parameters | Not started | — |
-| WP-004 | Reconciliation list for FLOW 09 | Not started | — |
+| WP-003 | Team security parameters | Done | CI run 48245148287 (PR #3, 730f87a); D-439..D-441; OPEN-401/402/403 stay open with provisional bounds per the WP boundary |
+| WP-004 | Reconciliation list for FLOW 09 | Done | CI run 48245148287 (PR #3, 730f87a); reconciliation.md §5, open remainder G-007, G-008 |
 | WP-005 | Gate E: scope approval and freeze | Done | PR #2 merged c3bb664 (FLOW 10 scope approval, Gate E) |
-| WP-010 | Agent instructions and skills | Not started | — |
-| WP-011 | Toolchain | Not started | — |
-| WP-012 | CI with the single `verify` check | Not started | — |
-| WP-013 | Documentation and id integrity checks | Not started | — |
-| WP-014 | Ledgers and ADR process | Not started | — |
-| WP-020 | Shared kernel, i18n, configuration | Not started | — |
-| WP-021 | Design system and shared components | Not started | — |
-| WP-022 | App shell, feature registry, test harnesses | Not started | — |
-| WP-023 | Architecture enforcement EN-1..EN-7 | Not started | — |
-| WP-024 | Backend foundation on the local stack | Not started | — |
-| WP-025 | Platform commands and device store | In progress | Built on the session branch, not merged: `src/platform/{backend,commands,device-store}`; T-082, T-202 (vacuous, D-715), T-244 (S2 part) pass locally; open: G-013 |
-| WP-026 | Accounts and sign-in | In progress | Built on the session branch, not merged: identity domain, SCR-001, SCR-002, migration `20261209000500`; T-001, T-005 (S3), T-002, T-184 (S2, S3, S5) pass locally against the local stack; open: G-009, G-010, G-011, G-012 |
-| WP-027 | Consent core and access predicate | Not started | — |
-| WP-028 | Pilot measurement foundation | Not started | — |
-| WP-029 | PWA manifest, service worker and update policy | Not started | — |
+| WP-010 | Agent instructions and skills | Done | CI run 48245148287 (PR #3, 730f87a); CLAUDE.md, AGENTS.md, 7 skills, check-agent-files |
+| WP-011 | Toolchain | Done | CI run 48245148287 (PR #3, 730f87a) |
+| WP-012 | CI with the single `verify` check | Done | CI run 48245148287 (PR #3, 730f87a); S0-S5 and verify |
+| WP-013 | Documentation and id integrity checks | Done | CI run 48245148287 (PR #3, 730f87a) |
+| WP-014 | Ledgers and ADR process | Done | CI run 48245148287 (PR #3, 730f87a) |
+| WP-020 | Shared kernel, i18n, configuration | Done | CI run 48245148287 (PR #3, 730f87a); T-216, T-217 |
+| WP-021 | Design system and shared components | Partially done | CI run 48245148287 (PR #3, 730f87a); T-197, T-198 pass; open: G-014 |
+| WP-022 | App shell, feature registry, test harnesses | Partially done | CI run 48245148287 (PR #3, 730f87a); T-177, T-178, T-195, SCR-003 pass; open: G-015 |
+| WP-023 | Architecture enforcement EN-1..EN-7 | Done | CI run 48245148287 (PR #3, 730f87a); T-174..T-176, each rule proven by a throwaway violation |
+| WP-024 | Backend foundation on the local stack | Done | CI run 48245148287 (PR #3, 730f87a); S3 98+ pgTAP, T-017, T-018, T-020, T-186, T-203, T-226, T-181 |
+| WP-025 | Platform commands and device store | Partially done | CI run 48245148287 (PR #3, 730f87a); T-082, T-202, T-244 (S2) pass; open: G-010, G-013 |
+| WP-026 | Accounts and sign-in | Partially done | CI run 48245148287 (PR #3, 730f87a); T-001, T-002, T-005, T-184 pass; open: G-009, G-011, G-012 |
+| WP-027 | Consent core and access predicate | Done | CI run 48245148287 (PR #3, 730f87a); T-007, T-009, T-019 |
+| WP-028 | Pilot measurement foundation | Done | CI run 48245148287 (PR #3, 730f87a); T-039, T-042 |
+| WP-029 | PWA manifest, service worker and update policy | Partially done | CI run 48245148287 (PR #3, 730f87a); new-version half of T-245 passes; open: G-009 |
 | WP-031 | Food journal entry model | Not started | — |
 | WP-032 | Manual label entry | Not started | — |
 | WP-033 | Food day view and totals | Not started | — |
