@@ -2,7 +2,7 @@
 // Generates docs/flow-08/dashboard.html from docs/flow-02/features.json (and work-packages.json when present).
 // The dashboard is a derived view: it embeds the source hash; `--check` fails when the HTML is stale. When
 // docs/flow-08/screens/screens.json exists (written by e2e/screens.capture.spec.ts), a "First screens" section shows
-// its PNGs, which the Pages workflow copies next to the page.
+// its PNGs, which the Pages workflow copies next to the page (published at /RitM/dashboard/).
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
@@ -19,7 +19,7 @@ const esc = (text) =>
 const screens = JSON.parse(screensRaw);
 const screensHtml = screens.length
   ? `<section id="screens" aria-labelledby="screens-h"><h2 id="screens-h">First screens</h2>
-<p>Captured from the production build against the local backend (Romanian UI, phone 390 px and desktop 1280 px). Not a live app: the hosted app waits for the staging and production setup.</p>
+<p>Captured from the production build against the local backend (Romanian UI, phone 390 px and desktop 1280 px). The app itself is published at <a href="../">/RitM/</a> without a backend yet, so sign-in cannot complete until the staging and production setup (OA-01..OA-03).</p>
 ${screens
   .map(
     (s) =>
