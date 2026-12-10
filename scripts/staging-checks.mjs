@@ -7,7 +7,8 @@
 //                             with "staging paused or unreachable" (FM-12), exit 3, not a test failure
 //   api-surface               T-200 (G-102): the hosted `public` functions the signed-in role may run equal the list
 //                             in supabase/tests/api_surface.sql, and the anonymous role runs no function and reads no
-//                             relation; prints the readable relations (the data-path inventory). Needs RITM_DB_URL, psql
+//                             relation; every readable relation is classified in supabase/tests/data_paths.json
+//                             (journal ones name their T-010 test); prints the inventory. Needs RITM_DB_URL, psql
 //   t205 [level]              T-205: the rehearsal from the production migration level; vacuous pass with the
 //                             recorded reason while no production project exists (D-715)
 import { execFileSync } from 'node:child_process';
@@ -88,8 +89,13 @@ export function parseHosted(text) {
     });
 }
 
-/** Listed signatures + hosted rows → { problems, readable } (T-200; names only, never row data). */
-export function compareSurface(listed, hosted) {
+/**
+ * Listed signatures + hosted rows (+ the data-path classification) → { problems, readable } (T-200; names only).
+ * @param {string[]} listed
+ * @param {{ kind: string, name: string, anon: boolean, authenticated: boolean }[]} hosted
+ * @param {{ journal: Record<string, string>, other: string[] } | null} [paths]
+ */
+export function compareSurface(listed, hosted, paths = null) {
   const problems = [];
   const fns = hosted.filter((r) => r.kind === 'function');
   const runnable = new Set(fns.filter((r) => r.authenticated).map((r) => r.name));
@@ -99,6 +105,12 @@ export function compareSurface(listed, hosted) {
   for (const r of hosted)
     if (r.anon) problems.push(`anonymous role can ${r.kind === 'function' ? 'run' : 'read'} ${r.name}`);
   const readable = hosted.filter((r) => r.kind !== 'function' && r.authenticated).map((r) => r.name);
+  if (paths) {
+    const known = new Set([...Object.keys(paths.journal), ...paths.other]);
+    for (const name of readable)
+      if (!known.has(name))
+        problems.push(`readable relation not classified in supabase/tests/data_paths.json: ${name}`);
+  }
   return { problems, readable };
 }
 
@@ -156,7 +168,8 @@ async function main() {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'inherit'],
     });
-    const { problems, readable } = compareSurface(listed, parseHosted(out));
+    const paths = JSON.parse(readFileSync('supabase/tests/data_paths.json', 'utf8'));
+    const { problems, readable } = compareSurface(listed, parseHosted(out), paths);
     if (problems.length) {
       for (const p of problems) console.error(`::error::T-200 ${p}`);
       process.exit(1);

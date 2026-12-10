@@ -7,7 +7,7 @@
 begin;
 \ir _helpers.psql
 \ir _coaching_fixture.psql
-select plan(52);
+select plan(58);
 
 -- A comment by each client on her 8 Dec session (C-CH-05), for the comment rows of T-010.
 select tap.call(('7e000000-0000-4000-8000-0000000000' || k)::uuid, format(
@@ -83,6 +83,11 @@ select is(tap.call(:t, format('select count(*) from public.coaching_session_note
   'T-010 state 4 the author''s note is denied with the session (D-349)');
 select is(tap.call(:c4, format('select count(*) from public.coaching_session_notes_view where id = %L::uuid',
             (select r #>> '{value,id}' from n4))), '1', 'T-010 state 4 the client still sees the note (F-021 A2)');
+select is(tap.call(:t, format('select count(*) from public.coaching_session_notes where id = %L::uuid',
+            (select r #>> '{value,id}' from n4))), '0',
+  'T-010 state 4 the notes table denies the author the note with the session (D-349)');
+select is(tap.call(:c4, format('select count(*) from public.coaching_session_notes where id = %L::uuid',
+            (select r #>> '{value,id}' from n4))), '1', 'T-010 state 4 the notes table still gives the client the note');
 select is(jsonb_array_length(tap.food(:t, :c4)), 2, 'T-097 AC-F021-03 revoking workouts leaves nutrition readable');
 
 -- T-238 / AC-F090-06: a trainer with no connection gets nothing by id.
@@ -100,6 +105,14 @@ select is(tap.call(:t, 'select count(*) from public.strength_my_exercises'), '0'
   'T-238 the trainer''s own exercise list holds no client exercise (C-ST-01)');
 select is(tap.call(:t, 'select count(*) from public.food_day_totals'), '0',
   'T-239 BR-025 the totals view serves the trainer no client aggregate');
+select is(tap.call(:t, 'select count(*) from public.strength_calendar_days'), '0',
+  'T-010 D-409 the calendar view serves the trainer no client day (workouts shared with C2 and C4)');
+select is(tap.call(:c2, 'select count(*) from public.strength_calendar_days'), '2',
+  'T-010 D-409 control: the client''s own calendar marks her two session dates');
+select is(tap.call(:t, 'select count(*) from public.food_day_totals'), '0',
+  'T-010 BR-025 with nutrition shared (C3, C4) the totals view still serves the trainer no client day');
+select is(tap.call(:c3, 'select count(*) from public.food_day_totals'), '2',
+  'T-010 BR-025 control: the client''s own totals hold her kcal and kJ day rows');
 select is(jsonb_array_length(tap.call(:c2, 'select public.strength_list_sessions(null, null)')), 2,
   'T-238 the client''s own list is unchanged');
 select is(tap.call(:c2, 'select count(*) from public.strength_my_exercises'), '1',

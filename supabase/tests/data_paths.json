@@ -1,0 +1,29 @@
+{
+  "_comment": "T-200 (G-102): every relation the signed-in role may read on a hosted project, classified. Journal relations (owner pick 2026-12-10: journal data only) name the SQL test holding their T-010 four-state rows; every relation is also in the generic T-003 cross-account sweep (authorization_cross_domain.sql). The staging api-surface step fails on a readable relation missing here.",
+  "journal": {
+    "coaching_session_comments": "authorization_four_states.sql",
+    "coaching_session_notes": "authorization_four_states.sql",
+    "coaching_session_notes_view": "authorization_four_states.sql",
+    "food_day_totals": "authorization_four_states.sql",
+    "food_entries": "authorization_four_states.sql",
+    "strength_calendar_days": "authorization_four_states.sql",
+    "strength_sessions": "authorization_four_states.sql",
+    "strength_sets": "authorization_four_states.sql"
+  },
+  "other": [
+    "consent_counterpart_profiles",
+    "consent_current_grants",
+    "consent_grant_versions",
+    "consent_my_connections",
+    "consent_pending_invitations",
+    "consent_relationships",
+    "identity_profiles",
+    "strength_equipment",
+    "strength_exercise_reminders",
+    "strength_exercises",
+    "strength_my_exercises",
+    "strength_rest_timers",
+    "transfer_import_batches",
+    "transfer_import_rows"
+  ]
+}
