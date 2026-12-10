@@ -76,7 +76,7 @@ export async function signInByKeyboard(page: Page, email: string): Promise<void>
   await expect(page.getByRole('heading', { level: 1, name: 'Intră în cont sau creează unul' })).toBeVisible();
   await typeInto(page, page.getByLabel('Adresa de e-mail'), email);
   await activate(page, page.getByRole('button', { name: 'Trimite codul' }));
-  await expect(page.getByText(`Am trimis un cod la ${email}.`)).toBeVisible();
+  await expect(page.getByText(`Am trimis un e-mail la ${email}.`, { exact: false })).toBeVisible();
   await typeInto(page, page.getByLabel('Codul primit pe e-mail'), await codeFor(email));
   await activate(page, page.getByRole('button', { name: 'Intră în cont' }));
 }
