@@ -1,0 +1,64 @@
+// ADR-007 R-03 (G-108): the hosted free plan's sign-in email carries a link, not the code. The sign-in request names
+// this app's start page as the link target, and a link opened at launch starts the session from the URL fragment, which
+// is removed from the address bar before anything else reads it. The SDK is replaced by a fake: no request leaves.
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+
+const auth = {
+  signInWithOtp: vi.fn(async () => ({ error: null })),
+  setSession: vi.fn(async ({ access_token }: { access_token: string }) => ({
+    data: { session: { user: { id: 'acc-1', email: 'a@example.test' }, expires_at: 2_000_000_000, access_token } },
+    error: null,
+  })),
+  getSession: vi.fn(async () => ({ data: { session: null }, error: null })),
+  stopAutoRefresh: vi.fn(async () => undefined),
+};
+
+vi.mock('@supabase/supabase-js', () => ({ createClient: () => ({ auth }), isAuthApiError: () => false }));
+vi.mock('../../../src/platform/config.ts', () => ({
+  config: { basePath: '/RitM/', backendUrl: 'https://backend.example.test', backendKey: 'sb_publishable_test' },
+}));
+
+const backend = await import('../../../src/platform/backend/index.ts');
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  backend.resetBackendForTests();
+});
+afterEach(() => window.history.replaceState(null, '', '/'));
+
+describe('ADR-007 R-03 sign-in link', () => {
+  test('the code request names the app start page as the link target', async () => {
+    await backend.requestEmailCode('a@example.test');
+    expect(auth.signInWithOtp).toHaveBeenCalledWith({
+      email: 'a@example.test',
+      options: { shouldCreateUser: true, emailRedirectTo: `${window.location.origin}/RitM/` },
+    });
+  });
+
+  test('a link opened at launch starts the session and leaves no token in the address bar', async () => {
+    window.history.replaceState(null, '', '/RitM/#access_token=AT&refresh_token=RT&type=signup');
+    backend.captureLaunchLink();
+    expect(window.location.hash).toBe('');
+    expect(window.location.pathname).toBe('/RitM/');
+    const restored = await backend.currentSession();
+    expect(auth.setSession).toHaveBeenCalledWith({ access_token: 'AT', refresh_token: 'RT' });
+    expect(restored).toEqual({ ok: true, value: expect.objectContaining({ accountId: 'acc-1' }) });
+    await backend.currentSession();
+    expect(auth.setSession).toHaveBeenCalledTimes(1);
+  });
+
+  test('an expired link is removed from the address bar and the stored session is used', async () => {
+    window.history.replaceState(null, '', '/RitM/#error=access_denied&error_code=otp_expired');
+    backend.captureLaunchLink();
+    expect(window.location.hash).toBe('');
+    expect(await backend.currentSession()).toEqual({ ok: true, value: null });
+    expect(auth.setSession).not.toHaveBeenCalled();
+  });
+
+  test('an app fragment that is not an auth answer is left alone', () => {
+    window.history.replaceState(null, '', '/RitM/jurnal#zi');
+    backend.captureLaunchLink();
+    expect(window.location.hash).toBe('#zi');
+    expect(backend.linkTokens('#access_token=A')).toBeNull();
+  });
+});

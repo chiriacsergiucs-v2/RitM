@@ -41,7 +41,8 @@ const roBase = {
   'auth.email.label': 'Adresa de e-mail',
   'auth.email.invalid': 'Scrie o adresă de e-mail validă.',
   'auth.sendCode': 'Trimite codul',
-  'auth.codeSent': 'Am trimis un cod la {email}.',
+  'auth.codeSent':
+    'Am trimis un e-mail la {email}. Deschide linkul din el pe acest dispozitiv sau scrie codul, dacă îl conține.',
   'auth.code.label': 'Codul primit pe e-mail',
   // Proposed here (WP-026): SCR-001 checks "code non-empty digits" but the copy register has no text for it.
   'auth.code.invalid': 'Scrie codul primit pe e-mail, doar cifre.',

@@ -31,7 +31,7 @@ async function signIn(page: Page, email: string): Promise<void> {
   await expect(page.getByRole('heading', { level: 1, name: 'Intră în cont sau creează unul' })).toBeVisible();
   await page.getByLabel('Adresa de e-mail').fill(email);
   await page.getByRole('button', { name: 'Trimite codul' }).click();
-  await expect(page.getByText(`Am trimis un cod la ${email}.`)).toBeVisible();
+  await expect(page.getByText(`Am trimis un e-mail la ${email}.`, { exact: false })).toBeVisible();
   await page.getByLabel('Codul primit pe e-mail').fill(await codeFor(email));
   await page.getByRole('button', { name: 'Intră în cont' }).click();
   await expect(page).toHaveURL(/\/RitM\/jurnal$/);

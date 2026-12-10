@@ -5036,7 +5036,7 @@ the denied, unconfirmed and conflict states of the screens above. F-013 emits no
 - **State ownership:** local — step (`email` | `code`), email, code, pending, error kind; URL — `next`; server — session
   is held by the backend SDK in `src/platform/backend` (ADR-007), never in component state.
 - **Actions and interactions:** type email → `k:auth.sendCode` "Trimite codul" (Send the code) [P] → step code with
-  `k:auth.codeSent` "Am trimis un cod la {email}." (We sent a code to {email}.) [P] → type code →
+  `k:auth.codeSent` "Am trimis un e-mail la {email}. Deschide linkul din el pe acest dispozitiv sau scrie codul, dacă îl conține." (We sent an email to {email}. Open its link on this device or type the code, if it has one; ADR-007 R-03.) [P] → type code →
   `k:auth.verify` "Intră în cont" (Sign in) [P] → navigate to `next` if valid (navigation.md § 8) else `/jurnal`
   (replace). `k:auth.resend` "Trimite alt cod" (Send another code) [P] calls `requestSignInCode` again;
   `k:auth.changeEmail` "Schimbă adresa" (Change the address) [P] returns to step email with the email kept.
@@ -7189,7 +7189,7 @@ key, Romanian text, English meaning, source (`P` = proposed copy, `B:n` = baseli
 | `active.unconfirmedReadOnly` | Antrenamentul a fost trimis, dar confirmarea nu a sosit. Seturile nu se mai pot modifica până la răspuns. | The workout was sent but no confirmation arrived. The sets cannot be changed until there is an answer. | proposed copy |
 | `auth.changeEmail` | Schimbă adresa | Change the address | proposed copy |
 | `auth.code.label` | Codul primit pe e-mail | The code you received by email | proposed copy |
-| `auth.codeSent` | Am trimis un cod la {email}. | We sent a code to {email}. | proposed copy |
+| `auth.codeSent` | Am trimis un e-mail la {email}. Deschide linkul din el pe acest dispozitiv sau scrie codul, dacă îl conține. | We sent an email to {email}. Open its link on this device or type the code, if it has one (ADR-007 R-03). | proposed copy |
 | `auth.email.invalid` | Scrie o adresă de e-mail validă. | Enter a valid email address. | proposed copy |
 | `auth.email.label` | Adresa de e-mail | Email address | proposed copy |
 | `auth.expired` | Sesiunea a expirat. Intră din nou în cont. | Your session expired. Sign in again. | proposed copy |
@@ -12365,6 +12365,18 @@ ADR-005, ADR-008. Used by ADR-009, ADR-016.
   from a cited standard (OWASP ASVS 4.0.3, NIST SP 800-63B-4). NIST SP 800-63B-4 §3.1.3.1 forbids email for
   out-of-band authentication, so this ADR's emailed code claims no 800-63B conformance; the values are upper bounds
   for the same threat (TH-002). Status and confidence unchanged.
+
+#### Revision 2026-12-10 (FLOW 13, staging sign-in, R-03)
+
+- **The email link is accepted in the app (R-03).** Owner pick 2026-12-10 "Accept the link in app": the staging
+  project is on the provider's free plan, whose email templates cannot be edited, so its sign-in email carries a link,
+  not the typed code (G-108). Option A already names the magic link as the secondary path; it is now built. The code
+  request names the app's start page (`/RitM/` on the same origin) as the link target; a link opened at launch puts the
+  session in the URL fragment, which `src/platform/backend` reads once before the router runs and removes from the
+  address bar; an expired link falls back to the stored session. The typed code stays the primary path wherever the
+  template carries `{{ .Token }}` (local stack, a custom sender, ADR-008). The install/browser split of option D still
+  applies to the link: opened in another browser, the session starts there. Test: `tests/ui/platform/sign-in-link.test.ts`.
+  Status and confidence unchanged.
 
 
 <!-- source: docs/flow-04/adr/ADR-008-transactional-email.md -->
@@ -19369,7 +19381,7 @@ FLOW 09 is complete as a draft integration. Stop: FLOW 10 needs the owner's sele
 | `docs/flow-03/state-models.md` | `f04088bfabc72e7d` |
 | `docs/flow-03/journeys.md` | `5b4ee3fef4364946` |
 | `docs/flow-05/navigation.md` | `696a0db9198b9d1c` |
-| `docs/flow-05/screens.md` | `639ecfd2f36989aa` |
+| `docs/flow-05/screens.md` | `09554c1bebf9753c` |
 | `docs/flow-05/components.md` | `d256028f4381e7cc` |
 | `docs/flow-05/ui-tests.md` | `5d91e309a171cf84` |
 | `docs/flow-05/design-system.md` | `fee70ee8132cf5a8` |
@@ -19385,7 +19397,7 @@ FLOW 09 is complete as a draft integration. Stop: FLOW 10 needs the owner's sele
 | `docs/flow-04/adr/ADR-004-build-and-package-tools.md` | `91aedf8494b30ffb` |
 | `docs/flow-04/adr/ADR-005-backend-and-database.md` | `16de657b062c02f1` |
 | `docs/flow-04/adr/ADR-006-api-style.md` | `137b26379a4d9cbf` |
-| `docs/flow-04/adr/ADR-007-authentication.md` | `a42e5d9910d7807a` |
+| `docs/flow-04/adr/ADR-007-authentication.md` | `ee17e27983f86f28` |
 | `docs/flow-04/adr/ADR-008-transactional-email.md` | `210cb1bdb1c2cc69` |
 | `docs/flow-04/adr/ADR-009-authorization-model.md` | `ba5a065fa8cd75c2` |
 | `docs/flow-04/adr/ADR-010-offline-and-sync.md` | `d5722575da528f40` |
