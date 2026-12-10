@@ -97,3 +97,42 @@ describe('T-200 hosted API surface (G-102)', () => {
     ]);
   });
 });
+
+const HELPER_READS: Record<string, string[]> = {
+  strength_sessions: ['list', 'get'],
+  strength_sets: ['get'],
+  food_entries: ['food'],
+  coaching_session_comments: ['comments'],
+};
+
+describe('T-200 data-path classification (G-102)', () => {
+  const paths = JSON.parse(readFileSync('supabase/tests/data_paths.json', 'utf8')) as {
+    journal: Record<string, string>;
+    other: string[];
+  };
+  test('P: every journal relation is read in a T-010 assertion of the test it names', () => {
+    for (const [relation, file] of Object.entries(paths.journal)) {
+      const t010 = readFileSync(`supabase/tests/${file}`, 'utf8')
+        .split(/\n(?=select )/)
+        .filter((stmt) => stmt.includes("'T-010"));
+      const direct = t010.some((stmt) => new RegExp(`public\\.${relation}\\b`).test(stmt));
+      // The fixture's trainer-read helpers: tap.list and tap.get read sessions and sets, tap.food the food entries,
+      // tap.comments the comments (row-level security decides every row, the functions run as the caller).
+      const helpers = HELPER_READS[relation] ?? [];
+      const viaHelper = t010.some((stmt) => helpers.some((h) => stmt.includes(`tap.${h}(`)));
+      expect(direct || viaHelper, `${relation} in a T-010 statement of ${file}`).toBe(true);
+    }
+  });
+  test('N: a readable relation missing from the list is reported', () => {
+    const hosted = [
+      { kind: 'r', name: 'food_entries', anon: false, authenticated: true },
+      { kind: 'v', name: 'new_journal_view', anon: false, authenticated: true },
+    ];
+    expect(compareSurface([], hosted, paths).problems).toEqual([
+      'readable relation not classified in supabase/tests/data_paths.json: new_journal_view',
+    ]);
+  });
+  test('P: no relation is both journal and other', () => {
+    expect(paths.other.filter((r) => r in paths.journal)).toEqual([]);
+  });
+});
