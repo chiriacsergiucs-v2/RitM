@@ -16,6 +16,7 @@
   §6 states one rule for production approval (RV4-028, D-711); owner actions OA-01..OA-16 are blockers recorded in
   `work-packages.json` (RV4-010, D-709); D-704's numeric cap is superseded by D-713 (RV5-022); the agent environment
   rule D-714 (RV4-016) and the first-release rule D-715 (RV4-022) are added to §9.
+- Revision 2026-12-10 (owner instruction): §7.3 adds the execution-plan choice for size L requests (D-716).
 
 ## 1. Instruction precedence and the one-source rule
 
@@ -224,6 +225,26 @@ merge when:
 6. in `auto`, confidence on what to build is low;
 7. the work would add or enable a feature outside the approved scope (APF line 14).
 
+### 7.3 Execution plan for size L requests
+
+Owner instruction, 2026-12-10: "When the user sends a prompt and the work that needs to be done seems to be of size L,
+analyze whether the possibility of parallelizing or batched execution would bring benefit token wise and cost wise"
+(D-716). In every mode, before starting a size L request the orchestrator:
+
+1. lists the independent parts of the work and the parts that depend on each other;
+2. estimates tokens and cost of three plans against one sequential pass: **Parallel** (independent parts in separate
+   subagents or sessions at the same time), **Batched** (similar steps grouped into fewer calls or passes) and **Both**
+   (batches run in parallel);
+3. if Parallel or Batched saves tokens and cost, asks the owner with the choice selector, options lettered A, B, C, the
+   recommended one first and marked "(Recommended)", each with a one-line saving marked "estimate"; Both is offered only
+   when it saves more than either alone; the work starts after the pick;
+4. otherwise starts sequentially and gives a one-line reason.
+
+Defaults, changeable by the owner: size L means 3 or more independent parts, about 10 or more files, or several rounds of
+agent work; parallel means subagents or sessions that already exist in the environment, never new infrastructure.
+In `auto` (§7.1, no questions) the orchestrator does not ask: it picks the plan with the lowest estimated cost and
+records the pick and its estimate in the pull request (owner pick 2026-12-10: "Pick it myself in auto").
+
 ## 8. Practice adoption register
 
 Every Furniture Builder practice group of ER §0.1, with its evidence and the Ritm verdict.
@@ -287,3 +308,4 @@ All are proposals of this stage, above 80% confidence and reversible.
 | D-713 | The root agent instruction file has no numeric cap; it holds only the sections of `skills.md` §1.2, no rule text duplicated from a skill, gate or ADR (duplication check, §1.2), and every rule cites its incident (ER §O) | D-704's 120-line and 8 KB cap | RV5-022: the cap was a convention, not a measurement, and the APF forbids arbitrary thresholds; FB's growth (ER §Q1) came from duplicated and dated rule text, which the structural checks address directly | 82% | Yes |
 | D-714 | Agent environment: WP-011 provisions Node 24 as the default `node`, the provider CLI and a Docker check; where local Docker is absent, the S3 SQL tests run only in CI and the pre-pull-request step runs S0-S2 | Require local Docker everywhere | RV4-016: the agent sandbox had no running Docker daemon and no provider CLI, so the step 8 rule could not be met there | 80% | Yes |
 | D-715 | First-release behaviour of T-202, T-204 and T-205: each passes vacuously with a recorded reason until a previous device-store version, a previous release or a production migration level exists | Move the tests to a later package | RV4-022: the tests had nothing to test when assigned; a recorded vacuous pass keeps the check wired from the start | 85% | Yes |
+| D-716 | Size L requests: the orchestrator compares sequential, parallel, batched and both by estimated tokens and cost and, when splitting saves, lets the owner pick A, B or C before starting, or in `auto` picks the cheapest and records it (§7.3) | Always sequential; or the orchestrator picks the plan | Owner instruction 2026-12-10 (§7.3 quote); the plan changes cost, which is the owner's call | 85% | Yes |
