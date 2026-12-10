@@ -12366,6 +12366,18 @@ ADR-005, ADR-008. Used by ADR-009, ADR-016.
   out-of-band authentication, so this ADR's emailed code claims no 800-63B conformance; the values are upper bounds
   for the same threat (TH-002). Status and confidence unchanged.
 
+#### Revision 2026-12-10 (FLOW 13, staging sign-in, R-03)
+
+- **The email link is accepted in the app (R-03).** Owner pick 2026-12-10 "Accept the link in app": the staging
+  project is on the provider's free plan, whose email templates cannot be edited, so its sign-in email carries a link,
+  not the typed code (G-108). Option A already names the magic link as the secondary path; it is now built. The code
+  request names the app's start page (`/RitM/` on the same origin) as the link target; a link opened at launch puts the
+  session in the URL fragment, which `src/platform/backend` reads once before the router runs and removes from the
+  address bar; an expired link falls back to the stored session. The typed code stays the primary path wherever the
+  template carries `{{ .Token }}` (local stack, a custom sender, ADR-008). The install/browser split of option D still
+  applies to the link: opened in another browser, the session starts there. Test: `tests/ui/platform/sign-in-link.test.ts`.
+  Status and confidence unchanged.
+
 
 <!-- source: docs/flow-04/adr/ADR-008-transactional-email.md -->
 
@@ -19385,7 +19397,7 @@ FLOW 09 is complete as a draft integration. Stop: FLOW 10 needs the owner's sele
 | `docs/flow-04/adr/ADR-004-build-and-package-tools.md` | `91aedf8494b30ffb` |
 | `docs/flow-04/adr/ADR-005-backend-and-database.md` | `16de657b062c02f1` |
 | `docs/flow-04/adr/ADR-006-api-style.md` | `137b26379a4d9cbf` |
-| `docs/flow-04/adr/ADR-007-authentication.md` | `a42e5d9910d7807a` |
+| `docs/flow-04/adr/ADR-007-authentication.md` | `ee17e27983f86f28` |
 | `docs/flow-04/adr/ADR-008-transactional-email.md` | `210cb1bdb1c2cc69` |
 | `docs/flow-04/adr/ADR-009-authorization-model.md` | `ba5a065fa8cd75c2` |
 | `docs/flow-04/adr/ADR-010-offline-and-sync.md` | `d5722575da528f40` |

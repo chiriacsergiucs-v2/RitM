@@ -96,3 +96,15 @@ ADR-005, ADR-008. Used by ADR-009, ADR-016.
   from a cited standard (OWASP ASVS 4.0.3, NIST SP 800-63B-4). NIST SP 800-63B-4 §3.1.3.1 forbids email for
   out-of-band authentication, so this ADR's emailed code claims no 800-63B conformance; the values are upper bounds
   for the same threat (TH-002). Status and confidence unchanged.
+
+## Revision 2026-12-10 (FLOW 13, staging sign-in, R-03)
+
+- **The email link is accepted in the app (R-03).** Owner pick 2026-12-10 "Accept the link in app": the staging
+  project is on the provider's free plan, whose email templates cannot be edited, so its sign-in email carries a link,
+  not the typed code (G-108). Option A already names the magic link as the secondary path; it is now built. The code
+  request names the app's start page (`/RitM/` on the same origin) as the link target; a link opened at launch puts the
+  session in the URL fragment, which `src/platform/backend` reads once before the router runs and removes from the
+  address bar; an expired link falls back to the stored session. The typed code stays the primary path wherever the
+  template carries `{{ .Token }}` (local stack, a custom sender, ADR-008). The install/browser split of option D still
+  applies to the link: opened in another browser, the session starts there. Test: `tests/ui/platform/sign-in-link.test.ts`.
+  Status and confidence unchanged.

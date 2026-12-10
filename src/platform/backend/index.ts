@@ -25,6 +25,43 @@ export const SESSION_STORAGE_KEY = 'ritm-auth';
 
 let client: SupabaseClient | null = null;
 
+/** The session tokens an email sign-in link puts in the URL fragment (ADR-007 R-03); null when there are none. */
+export function linkTokens(hash: string): { access_token: string; refresh_token: string } | null {
+  const params = new URLSearchParams(hash.replace(/^#/, ''));
+  const access = params.get('access_token');
+  const refresh = params.get('refresh_token');
+  return access && refresh ? { access_token: access, refresh_token: refresh } : null;
+}
+
+/** True when the fragment is an answer from the auth API (tokens or an expired-link error), never an app value. */
+const isAuthFragment = (hash: string): boolean => /(^#|&)(access_token|error_code|error)=/.test(hash);
+
+/**
+ * Read once when the app loads, before the router runs: a link from the sign-in email opens the app with the session
+ * in the fragment. The fragment is removed from the address bar at once so the tokens never stay in history.
+ */
+let launchLink: { access_token: string; refresh_token: string } | null = null;
+
+/** Takes the link's tokens from the current URL (called once at module load; tests call it after setting a URL). */
+export function captureLaunchLink(): void {
+  if (typeof window === 'undefined') return;
+  const { hash, pathname, search } = window.location;
+  if (!isAuthFragment(hash)) return;
+  try {
+    window.history.replaceState(window.history.state, '', pathname + search);
+  } catch {
+    // History unavailable: the fragment stays visible, the session is still taken from it once.
+  }
+  launchLink = linkTokens(hash);
+}
+captureLaunchLink();
+
+/** Where the sign-in email's link opens: this app's start page on the same origin (allowed in the auth settings). */
+function linkTarget(): { emailRedirectTo: string } | Record<string, never> {
+  if (typeof window === 'undefined') return {};
+  return { emailRedirectTo: new URL(config.basePath, window.location.origin).href };
+}
+
 /** The device's localStorage, named explicitly so the session lives in one known place (relaunch, sign-out). */
 const deviceStorage = {
   getItem: (key: string): string | null => {
@@ -63,7 +100,7 @@ function sdk(): SupabaseClient | null {
       storage: deviceStorage,
       persistSession: true,
       autoRefreshToken: true, // session refresh (WP-025): the SDK renews the access token before it expires
-      detectSessionInUrl: false, // the code is typed in the app (ADR-007); a URL never carries a session
+      detectSessionInUrl: false, // the email link's fragment is read once at load (launchLink, ADR-007 R-03)
       flowType: 'implicit',
     },
   });
@@ -101,12 +138,18 @@ function refusal(error: unknown): AuthRefusal | Transport {
   return { kind: 'refused' };
 }
 
-/** C-ID-01 transport: asks the auth API to email a one-time code; the account is created on first sign-in. */
+/**
+ * C-ID-01 transport: asks the auth API to email a one-time code and a link back to this app (ADR-007 R-03: the hosted
+ * free plan's email carries only the link); the account is created on first sign-in.
+ */
 export async function requestEmailCode(email: string): Promise<Result<void, AuthRefusal | Transport>> {
   const api = sdk();
   if (!api || offline()) return err<Offline>({ kind: 'offline' });
   try {
-    const { error } = await api.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+    const { error } = await api.auth.signInWithOtp({
+      email,
+      options: { shouldCreateUser: true, ...linkTarget() },
+    });
     return error ? err(refusal(error)) : ok(undefined);
   } catch {
     return err({ kind: 'unconfirmed' });
@@ -148,11 +191,21 @@ export function storedSession(): BackendSession | null {
   }
 }
 
-/** C-ID-03 transport: the stored session, refreshed silently when its access token has expired. */
+/**
+ * C-ID-03 transport: the session from an email sign-in link opened at launch, else the stored session, refreshed
+ * silently when its access token has expired. A refused link falls back to the stored session.
+ */
 export async function currentSession(): Promise<Result<BackendSession | null, Transport>> {
   const api = sdk();
   if (!api) return ok(null);
   try {
+    const link = launchLink;
+    launchLink = null;
+    if (link) {
+      const { data, error } = await api.auth.setSession(link);
+      if (!error && data.session) return ok(toSession(data.session));
+      if (error && isTransportFailure(error)) return err({ kind: 'unconfirmed' });
+    }
     const { data, error } = await api.auth.getSession();
     if (error) return isTransportFailure(error) ? err({ kind: 'unconfirmed' }) : ok(null);
     return ok(toSession(data.session));
@@ -228,4 +281,5 @@ export async function query<Row>(
 export function resetBackendForTests(): void {
   client?.auth.stopAutoRefresh().catch(() => undefined);
   client = null;
+  launchLink = null;
 }
