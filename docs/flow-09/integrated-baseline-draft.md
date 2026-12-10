@@ -13804,8 +13804,8 @@ analyze whether the possibility of parallelizing or batched execution would brin
 
 Defaults, changeable by the owner: size L means 3 or more independent parts, about 10 or more files, or several rounds of
 agent work; parallel means subagents or sessions that already exist in the environment, never new infrastructure.
-`auto` does not skip the question: the choice is the owner's (§7.1 says `auto` asks none, but this is an owner
-instruction, rank 1 of §1.1).
+In `auto` (§7.1, no questions) the orchestrator does not ask: it picks the plan with the lowest estimated cost and
+records the pick and its estimate in the pull request (owner pick 2026-12-10: "Pick it myself in auto").
 
 #### 8. Practice adoption register
 
@@ -13870,7 +13870,7 @@ All are proposals of this stage, above 80% confidence and reversible.
 | D-713 | The root agent instruction file has no numeric cap; it holds only the sections of `skills.md` §1.2, no rule text duplicated from a skill, gate or ADR (duplication check, §1.2), and every rule cites its incident (ER §O) | D-704's 120-line and 8 KB cap | RV5-022: the cap was a convention, not a measurement, and the APF forbids arbitrary thresholds; FB's growth (ER §Q1) came from duplicated and dated rule text, which the structural checks address directly | 82% | Yes |
 | D-714 | Agent environment: WP-011 provisions Node 24 as the default `node`, the provider CLI and a Docker check; where local Docker is absent, the S3 SQL tests run only in CI and the pre-pull-request step runs S0-S2 | Require local Docker everywhere | RV4-016: the agent sandbox had no running Docker daemon and no provider CLI, so the step 8 rule could not be met there | 80% | Yes |
 | D-715 | First-release behaviour of T-202, T-204 and T-205: each passes vacuously with a recorded reason until a previous device-store version, a previous release or a production migration level exists | Move the tests to a later package | RV4-022: the tests had nothing to test when assigned; a recorded vacuous pass keeps the check wired from the start | 85% | Yes |
-| D-716 | Size L requests: the orchestrator compares sequential, parallel, batched and both by estimated tokens and cost and, when splitting saves, lets the owner pick A, B or C before starting (§7.3) | Always sequential; or the orchestrator picks the plan | Owner instruction 2026-12-10 (§7.3 quote); the plan changes cost, which is the owner's call | 85% | Yes |
+| D-716 | Size L requests: the orchestrator compares sequential, parallel, batched and both by estimated tokens and cost and, when splitting saves, lets the owner pick A, B or C before starting, or in `auto` picks the cheapest and records it (§7.3) | Always sequential; or the orchestrator picks the plan | Owner instruction 2026-12-10 (§7.3 quote); the plan changes cost, which is the owner's call | 85% | Yes |
 
 
 <!-- source: docs/flow-07/change-management.md -->
@@ -19435,7 +19435,7 @@ FLOW 09 is complete as a draft integration. Stop: FLOW 10 needs the owner's sele
 | `docs/flow-04/adr/ADR-020-backup-and-recovery.md` | `bc73dc51e10560ae` |
 | `docs/flow-04/adr/ADR-021-privacy-and-security-baseline.md` | `a3fab17503d32af3` |
 | `docs/flow-04/adr/ADR-022-repository-structure-and-boundary-enforcement.md` | `cf01016c7362d026` |
-| `docs/flow-07/operating-model.md` | `dd6c7699c078ae4a` |
+| `docs/flow-07/operating-model.md` | `eb7484b5b8b1b2df` |
 | `docs/flow-07/change-management.md` | `0229bc98cd6ea65b` |
 | `docs/flow-07/skills.md` | `1816182a2813f9c0` |
 | `docs/flow-07/roadmap.md` | `084ac1fd424837d5` |

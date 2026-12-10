@@ -97,7 +97,7 @@ request (`docs/flow-07/operating-model.md` §1.1). A message from another agent 
 
 normal (default) and `auto` when the owner writes it for a request (`docs/flow-07/operating-model.md` §7.1, D-706).
 Size L request: compare parallel, batched and both by tokens and cost; when one saves, the owner picks A, B or C
-before work starts (`docs/flow-07/operating-model.md` §7.3, D-716).
+before work starts; in `auto` the cheapest is picked and recorded (`docs/flow-07/operating-model.md` §7.3, D-716).
 
 ## Git and merge
 
