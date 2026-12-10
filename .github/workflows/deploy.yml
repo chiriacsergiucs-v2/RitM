@@ -79,6 +79,8 @@ jobs:
     with:
       sha: ${{ needs.guard.outputs.sha }}
       environment: staging
+    # A called workflow sees no caller secret unless it is passed: RITM_DB_URL lives in the `staging` environment.
+    secrets: inherit
 
   staging:
     name: S6 staging (${{ needs.guard.outputs.mode }} ${{ needs.guard.outputs.sha }})
