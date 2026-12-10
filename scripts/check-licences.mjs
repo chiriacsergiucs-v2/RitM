@@ -23,6 +23,14 @@ export const DEV_EXCEPTIONS = [
     licence: 'CC-BY-4.0',
     reason: 'Browser support data read by build tools; not shipped',
   },
+  {
+    // Owner decision 2026-12-10, word for word: "Allow dev-only (Recommended)" (G-014, T-191).
+    name: /^axe-core$/,
+    licence: 'MPL-2.0',
+    reason:
+      'Accessibility rules engine for the T-191 tests (jsdom find-it and Playwright), unmodified; a devDependency, ' +
+      'nothing of it ships in the bundle',
+  },
 ];
 
 // Analytics, telemetry, session-replay and error-reporting packages (ADR-016, ADR-021: no third-party telemetry).
@@ -130,6 +138,9 @@ function selfTest() {
   expectPass('MIT dependency', checkLicences({ MIT: pkg('x') }, {}));
   expectPass('OR with one allowed term', checkLicences({ '(MIT OR GPL-3.0)': pkg('x') }, {}));
   expectPass('dev exception at dev time', checkLicences({ 'MPL-2.0': pkg('lightningcss-linux-x64-gnu') }, {}));
+  expectPass('axe-core as a dev-only test tool', checkLicences({ 'MPL-2.0': pkg('axe-core') }, {}));
+  expectFail('axe-core at runtime', checkLicences({ 'MPL-2.0': pkg('axe-core') }, { 'MPL-2.0': pkg('axe-core') }));
+  expectFail('another MPL-2.0 package', checkLicences({ 'MPL-2.0': pkg('axe-core-extra') }, {}));
   const lock =
     "packages:\n\n  '@sentry/browser@9.0.0':\n    resolution: {}\n  posthog-js@1.0.0:\n    resolution: {}\n  react@19.3.1:\n";
   const names = lockfilePackageNames(lock);

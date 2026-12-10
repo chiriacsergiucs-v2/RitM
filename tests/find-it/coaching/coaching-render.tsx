@@ -18,7 +18,7 @@ import {
   type FakeTrainerReads,
 } from '../fakes/coaching.ts';
 import { ALEX, connection, fakeConsent, type FakeConsent } from '../fakes/consent.ts';
-import { renderApp, type RenderAppOptions } from '../setup.tsx';
+import { expectAccessible, renderApp, type RenderAppOptions } from '../setup.tsx';
 
 export const TRAINER = { id: ALEX.id, email: ALEX.email };
 export const ANA = { id: '0a0a0a0a-0000-4000-8000-0000000000a0' as AccountId, email: 'ana@exemplu.ro' };
@@ -102,9 +102,13 @@ export function renderTrainer(world: Trainer, options: Options) {
 
 /** Unmounts, lets a closing dialog's history step land, then turns every coaching part back on. */
 export async function resetCoaching(): Promise<void> {
-  cleanup();
-  await new Promise((resolve) => setTimeout(resolve, 30));
-  Object.assign(coachingParts, { notes: true, comments: true, prep: true });
+  try {
+    await expectAccessible(); // layer A before the unmount
+  } finally {
+    cleanup();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    Object.assign(coachingParts, { notes: true, comments: true, prep: true });
+  }
 }
 
 export const clientRoute = (world: Trainer): string => `/conexiuni/client/${world.pair.relationshipId}`;

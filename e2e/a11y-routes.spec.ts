@@ -1,6 +1,5 @@
 // T-195 (QG-16, QG-17; WCAG 2.2 SC 1.4.10): no horizontal scroll at 320 CSS px on every route, in light and dark.
-// T-191 (the rules-engine accessibility scan) is not here yet: no rules engine with an allowlisted licence is
-// adopted (axe-core is MPL-2.0, outside the licence allowlist; see the FLOW 11 report).
+// T-191 (the rules-engine accessibility scan) is in e2e/a11y.spec.ts.
 import { expect, test } from '@playwright/test';
 import { ROUTE_PATHS } from './support/routes.ts';
 

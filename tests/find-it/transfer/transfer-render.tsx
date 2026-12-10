@@ -6,7 +6,7 @@ import { pluralText, resetWizard } from '../../../src/domains/transfer/index.ts'
 import { t } from '../../../src/platform/i18n/index.ts';
 import type { IanaZone } from '../../../src/shared/time.ts';
 import type { FakeTransfer } from '../fakes/transfer.ts';
-import { CLIENT, renderApp, type RenderAppOptions } from '../setup.tsx';
+import { CLIENT, expectAccessible, renderApp, type RenderAppOptions } from '../setup.tsx';
 
 export function renderTransfer(options: RenderAppOptions & { transfer: FakeTransfer }) {
   const { transfer, ...rest } = options;
@@ -20,9 +20,13 @@ export function renderTransfer(options: RenderAppOptions & { transfer: FakeTrans
 
 /** Unmounts, lets a closing dialog's history step land, then resets the wizard store. */
 export async function resetTransfer(): Promise<void> {
-  cleanup();
-  await new Promise((resolve) => setTimeout(resolve, 30));
-  resetWizard();
+  try {
+    await expectAccessible(); // layer A before the unmount
+  } finally {
+    cleanup();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    resetWizard();
+  }
 }
 
 export function setOnline(online: boolean): void {

@@ -1,25 +1,13 @@
 // Browser checks shared by e2e/a11y.spec.ts and e2e/layout.spec.ts (WP-072; ui-tests.md §4 A-05, A-07, A-10, A-11):
 // keyboard-only movement with the focus ring checked at every stop, pointer target sizes (WCAG 2.2 SC 2.5.8), page
-// overflow, navigation labels at 200 % text, and sign-in by emailed code against the local stack (M-mail).
+// overflow, navigation labels at 200 % text, and sign-in by emailed code against the local stack (M-mail). Also the
+// rules-engine scan (T-191, A-01), 44 px targets under `pointer: coarse` (A-10) and reduced motion (A-12).
 import { expect, type Locator, type Page } from '@playwright/test';
+import axe from 'axe-core';
+import { AXE_EXTRA_RULES, AXE_TAGS, describeViolations } from '../../tests/find-it/axe-rules.ts';
+import { codeFor } from './stack.ts';
 
-export const MAILPIT = process.env.RITM_MAILPIT_URL ?? '';
-
-async function codeFor(email: string): Promise<string> {
-  for (let attempt = 0; attempt < 75; attempt += 1) {
-    const found = (await (
-      await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)
-    ).json()) as { messages: { ID: string }[] };
-    const id = found.messages[0]?.ID;
-    if (id) {
-      const message = (await (await fetch(`${MAILPIT}/api/v1/message/${id}`)).json()) as { Text: string };
-      const code = /\b(\d{6,10})\b/.exec(message.Text)?.[1];
-      if (code) return code;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 200));
-  }
-  throw new Error('no code email arrived in the mail catcher');
-}
+export { MAILPIT } from './stack.ts';
 
 /** The focused element (or the option box that draws its ring, CMP-016) shows a visible outline (A-07). */
 export async function expectFocusVisible(page: Page): Promise<void> {
@@ -81,35 +69,82 @@ export async function signInByKeyboard(page: Page, email: string): Promise<void>
   await activate(page, page.getByRole('button', { name: 'Intră în cont' }));
 }
 
-/** Interactive elements smaller than 24 × 24 CSS px (WCAG 2.2 SC 2.5.8, T-196), with the criterion's exceptions. */
-export async function smallTargets(page: Page): Promise<string[]> {
+/**
+ * Interactive elements smaller than `min` × `min` CSS px, with the exceptions of WCAG 2.2 SC 2.5.8: 24 px by default
+ * (T-196). A-10 asks 44 px under `pointer: coarse` for buttons, links in rows, checkboxes and segments; with
+ * `rowLinksOnly` a link shown inline (inside running text) is not one of those and is left out.
+ */
+export async function smallTargets(page: Page, min = 24, rowLinksOnly = false): Promise<string[]> {
+  return page.evaluate(
+    ([MIN, ROW_LINKS_ONLY]) => {
+      const found: string[] = [];
+      const selector =
+        'a[href], button, input, select, textarea, summary, [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="menuitem"], [role="tab"]';
+      for (const el of document.querySelectorAll<HTMLElement>(selector)) {
+        const style = getComputedStyle(el);
+        let box = el.getBoundingClientRect();
+        if (style.display === 'none' || style.visibility === 'hidden' || box.width === 0 || box.height === 0) continue;
+        // Off-screen until focused (the skip link) or clipped to 1 px (a visually hidden native control).
+        if (box.bottom <= 0 || box.right <= 0 || box.left >= window.innerWidth) continue;
+        const hidden = style.opacity === '0' || (box.width <= 1 && box.height <= 1);
+        // A native control inside its label: the label is the target the person presses.
+        const label = el.closest('label');
+        if (label && (el.tagName === 'INPUT' || hidden)) box = label.getBoundingClientRect();
+        else if (hidden) continue;
+        // Inline exception: a link inside a sentence.
+        const parentText = (el.parentElement?.textContent ?? '').trim().length;
+        if (el.tagName === 'A' && style.display === 'inline' && parentText > (el.textContent ?? '').trim().length)
+          continue;
+        if (ROW_LINKS_ONLY && el.tagName === 'A' && style.display === 'inline') continue;
+        if (box.width < MIN || box.height < MIN) {
+          const name = (el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 40);
+          found.push(`${el.tagName.toLowerCase()} "${name}" ${+box.width.toFixed(1)}×${+box.height.toFixed(1)}`);
+        }
+      }
+      return found;
+    },
+    [min, rowLinksOnly] as const,
+  );
+}
+
+/** A-12: every element (or pseudo-element) whose computed transition or animation lasts longer than 0 s. */
+export function movingElements(page: Page): Promise<string[]> {
   return page.evaluate(() => {
-    const MIN = 24;
+    const seconds = (list: string): number =>
+      Math.max(
+        ...list.split(',').map((v) => (v.trim().endsWith('ms') ? Number.parseFloat(v) / 1000 : Number.parseFloat(v))),
+      );
     const found: string[] = [];
-    const selector =
-      'a[href], button, input, select, textarea, summary, [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="menuitem"], [role="tab"]';
-    for (const el of document.querySelectorAll<HTMLElement>(selector)) {
-      const style = getComputedStyle(el);
-      let box = el.getBoundingClientRect();
-      if (style.display === 'none' || style.visibility === 'hidden' || box.width === 0 || box.height === 0) continue;
-      // Off-screen until focused (the skip link) or clipped to 1 px (a visually hidden native control).
-      if (box.bottom <= 0 || box.right <= 0 || box.left >= window.innerWidth) continue;
-      const hidden = style.opacity === '0' || (box.width <= 1 && box.height <= 1);
-      // A native control inside its label: the label is the target the person presses.
-      const label = el.closest('label');
-      if (label && (el.tagName === 'INPUT' || hidden)) box = label.getBoundingClientRect();
-      else if (hidden) continue;
-      // Inline exception: a link inside a sentence.
-      const parentText = (el.parentElement?.textContent ?? '').trim().length;
-      if (el.tagName === 'A' && style.display === 'inline' && parentText > (el.textContent ?? '').trim().length)
-        continue;
-      if (box.width < MIN || box.height < MIN) {
-        const name = (el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 40);
-        found.push(`${el.tagName.toLowerCase()} "${name}" ${Math.round(box.width)}×${Math.round(box.height)}`);
+    for (const el of document.querySelectorAll<HTMLElement>('*')) {
+      for (const pseudo of [null, '::before', '::after']) {
+        const style = getComputedStyle(el, pseudo);
+        const longest = Math.max(seconds(style.transitionDuration), seconds(style.animationDuration));
+        if (longest > 0) found.push(`${el.tagName.toLowerCase()}.${String(el.className)}${pseudo ?? ''} ${longest}s`);
       }
     }
     return found;
   });
+}
+
+/**
+ * T-191 (A-01): the axe-core rules for WCAG 2.0, 2.1 and 2.2 at A and AA over the whole page, contrast included. The
+ * engine is injected as a script tag, so the context needs `bypassCSP` (the build's CSP allows only its own scripts).
+ */
+export async function axeViolations(page: Page): Promise<string[]> {
+  if (!(await page.evaluate(() => 'axe' in window))) await page.addScriptTag({ content: axe.source });
+  const violations = await page.evaluate(
+    async ({ tags, extra }) => {
+      const engine = (window as unknown as { axe: typeof axe }).axe;
+      const result = await engine.run(document, {
+        runOnly: { type: 'tag', values: tags },
+        rules: Object.fromEntries(extra.map((id) => [id, { enabled: true }])),
+        resultTypes: ['violations'],
+      });
+      return result.violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => ({ target: n.target })) }));
+    },
+    { tags: [...AXE_TAGS], extra: [...AXE_EXTRA_RULES] },
+  );
+  return describeViolations(violations);
 }
 
 /** Horizontal page overflow in CSS px (≤ 0 means none). */

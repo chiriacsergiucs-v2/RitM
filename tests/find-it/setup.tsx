@@ -1,10 +1,12 @@
 // Find-it harness (docs/flow-05/ui-tests.md §2; ADR-017): renders the bare app (real router and shell) at a phone or
 // desktop width, in a light or dark system theme, with a fixed clock and an optional signed-in account. Domain `data/`
 // fakes join the services as each domain lands (no domain data interface exists yet). Queries are by role, label and
-// visible text only (ESLint refuses selectors in tests/find-it).
-import { render, screen, type RenderResult } from '@testing-library/react';
+// visible text only (ESLint refuses selectors in tests/find-it). Every find-it test ends with the automated
+// accessibility check of the rendered screen (layer A, ui-tests.md §3 rule 5 and §4 A-01; T-191 in jsdom).
+import { cleanup, render, screen, type RenderResult } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
-import { expect } from 'vitest';
+import axe from 'axe-core';
+import { afterEach, expect } from 'vitest';
 import { App } from '../../src/app/App.tsx';
 import { href } from '../../src/app/router.tsx';
 import type { Account, AppData } from '../../src/app/services.tsx';
@@ -16,6 +18,7 @@ import { fakeFood } from './fakes/food.ts';
 import { fakeIdentity } from './fakes/identity.ts';
 import { fakeStrength } from './fakes/strength.ts';
 import { fakeTransfer } from './fakes/transfer.ts';
+import { AXE_EXTRA_RULES, AXE_TAGS, describeViolations } from './axe-rules.ts';
 
 export const WIDTHS = [390, 1280] as const;
 export type Width = (typeof WIDTHS)[number];
@@ -55,7 +58,49 @@ function defaultTrainerReads(data: Partial<AppData> | undefined): Pick<AppData, 
   return { strengthTrainer: data?.strengthTrainer ?? reads.strength, foodTrainer: data?.foodTrainer ?? reads.food };
 }
 
+/** A rendered app whose accessibility check has not run yet (reset by `renderApp`). */
+let unchecked = false;
+
+/**
+ * Layer A (A-01): axe-core over everything rendered in the body, with the WCAG A and AA rules. `color-contrast` is off
+ * here because axe-core states it does not work in jsdom (its README › JSDOM); contrast is checked from the tokens
+ * (T-01, tests/design/contrast.test.ts) and in the browser scan (T-191, e2e/a11y.spec.ts).
+ */
+export async function axeViolations(): Promise<string[]> {
+  const result = await axe.run(document.body, {
+    runOnly: { type: 'tag', values: [...AXE_TAGS] },
+    rules: {
+      'color-contrast': { enabled: false },
+      ...Object.fromEntries(AXE_EXTRA_RULES.map((id) => [id, { enabled: true }])),
+    },
+    resultTypes: ['violations'],
+  });
+  return describeViolations(result.violations);
+}
+
+/**
+ * Runs the check once per test on the last rendered screen. Called after every test (below) and by the reset helpers
+ * that unmount in their own `afterEach` (strength, coaching, transfer) before they unmount.
+ */
+export async function expectAccessible(): Promise<void> {
+  if (!unchecked) return;
+  unchecked = false;
+  expect(await axeViolations()).toEqual([]);
+}
+
+// Registered when a test file imports this harness, so it runs before the setup file's unmount (hooks run in stack
+// order); a file whose own afterEach unmounts calls `expectAccessible` first. A failed check still unmounts, so it
+// never leaks into the next test.
+afterEach(async () => {
+  try {
+    await expectAccessible();
+  } finally {
+    cleanup();
+  }
+});
+
 export function renderApp(options: RenderAppOptions = {}): RenderResult & { user: UserEvent } {
+  unchecked = true;
   const { route = '/', width = 390, account = null, now = '2026-12-08T10:00:00.000Z', theme = 'light' } = options;
   const data: AppData = {
     identity: options.data?.identity ?? fakeIdentity(),

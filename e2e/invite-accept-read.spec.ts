@@ -1,7 +1,8 @@
 // Trainer read journey on the production build against the local stack (WP-059; ui-tests.md B3): two accounts at
 // 390 px, signed in by emailed code (M-mail). The trainer invites; the client accepts with workouts ticked and logs a
 // workout; the trainer opens the client page and the session (T-083). With the client page open, the client revokes
-// workouts; on the next look the trainer's section shows the denied line and no session row (T-241, AC-F090-05).
+// workouts; on the next look the trainer's section shows the denied line and no session row (T-241, AC-F090-05). After
+// the trainer refreshes, the trainer's own view shows workouts as not shared and still no row (T-095, AC-F021-01).
 // Needs a build made with the stack's public settings and RITM_MAILPIT_URL (scripts/with-local-stack.mjs, CI S5);
 // without a stack it is skipped. Not run in the FLOW 12 wave B session (no local e2e run, G-058).
 import { expect, test, type Page } from '@playwright/test';
@@ -35,7 +36,7 @@ async function signInHere(page: Page, email: string): Promise<void> {
   await page.getByRole('button', { name: 'Intră în cont' }).click();
 }
 
-test('T-083 T-241 invite, accept with workouts, the trainer reads them; a revocation removes them, at 390 px', async ({
+test('T-083 T-241 T-095 invite, accept with workouts, the trainer reads them; a revocation removes them, at 390 px', async ({
   browser,
 }) => {
   const run = Date.now().toString(36);
@@ -99,5 +100,11 @@ test('T-083 T-241 invite, accept with workouts, the trainer reads them; a revoca
   // Trainer, page still open: the next look (focus refetch) shows the denied line and no row (T-241, UIAC-SCR042-03).
   await trainer.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(trainer.getByText('Nu mai ai acces la aceste date.')).toBeVisible();
+  await expect(trainer.getByRole('link', { name: /Ramat cu haltera/ })).toHaveCount(0);
+
+  // Trainer refreshes (T-095): the trainer's own view of the client shows the category as not shared, with no row.
+  await trainer.reload();
+  await expect(trainer.getByRole('heading', { level: 1, name: 'Ana – luni/joi' })).toBeVisible();
+  await expect(trainer.getByText('Antrenamentele nu sunt partajate.')).toBeVisible();
   await expect(trainer.getByRole('link', { name: /Ramat cu haltera/ })).toHaveCount(0);
 });

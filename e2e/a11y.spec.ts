@@ -4,10 +4,14 @@
 // - T-192: keyboard-only completion of the first food save, the first set, invitation acceptance and revocation, with
 //   the focus ring checked after every Tab (A-05, A-07). Needs the local stack (M-mail); without it these are skipped.
 // - A-11 (UI-D29): at 390 px with 200 % text every navigation label is fully visible.
-// T-191 (the rules-engine scan) is not here: no rules engine with an allowlisted licence is adopted (G-014).
-import { expect, test } from '@playwright/test';
+// - T-191 (A-01): the axe-core rules-engine scan (WCAG 2.0-2.2 A and AA, contrast included) of every route in the light
+//   and the dark theme at 390 and 1280 px, signed out here and signed in with the local stack. The engine is a dev-only
+//   test tool (MPL-2.0, owner decision 2026-12-10, scripts/check-licences.mjs); jsdom runs the same rules after every
+//   find-it test (tests/find-it/setup.tsx).
+import { expect, test, type Page } from '@playwright/test';
 import {
   activate,
+  axeViolations,
   chooseByKeyboard,
   clippedNavLabels,
   MAILPIT,
@@ -17,6 +21,45 @@ import {
   typeInto,
 } from './support/a11y.ts';
 import { ROUTE_PATHS } from './support/routes.ts';
+
+/** T-191: scans every route in both themes at both widths and lists each violation with where it was found. */
+async function scanAll(page: Page): Promise<string[]> {
+  const found: string[] = [];
+  for (const theme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: theme });
+    for (const width of [390, 1280] as const) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const path of ROUTE_PATHS) {
+        await page.goto(path.replace(/^\//, ''));
+        await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+        for (const violation of await axeViolations(page)) found.push(`${path} ${width} px ${theme}: ${violation}`);
+      }
+    }
+  }
+  return found;
+}
+
+test.describe('T-191 rules-engine scan', () => {
+  test.use({ bypassCSP: true });
+
+  test('T-191 every route signed out, light and dark, 390 and 1280 px: no axe-core violation', async ({ page }) => {
+    test.setTimeout(240_000);
+    expect(await scanAll(page)).toEqual([]);
+  });
+
+  test.describe('signed in (local stack)', () => {
+    test.skip(!MAILPIT, 'needs the local stack: run through scripts/with-local-stack.mjs (CI S5)');
+
+    test('T-191 every route signed in, light and dark, 390 and 1280 px: no axe-core violation', async ({ page }) => {
+      test.setTimeout(480_000);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto('');
+      await signInByKeyboard(page, `axe-${Date.now().toString(36)}@example.test`);
+      await expect(page).toHaveURL(/\/RitM\/jurnal$/);
+      expect(await scanAll(page)).toEqual([]);
+    });
+  });
+});
 
 for (const width of [390, 1280] as const) {
   test(`T-196 every route signed out at ${width} px: no pointer target under 24 × 24 px`, async ({ page }) => {
