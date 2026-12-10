@@ -1,7 +1,15 @@
 // WP-080 staging checks (FM-12, D-715, QG-12): settings fail closed by name, a paused or unreachable project is
 // reported as such, and T-205 passes vacuously with its reason while no production project exists.
 import { describe, expect, test } from 'vitest';
-import { classifyHealth, settingProblems, t205 } from '../../scripts/staging-checks.mjs';
+import { readFileSync } from 'node:fs';
+import {
+  classifyHealth,
+  compareSurface,
+  listedFunctions,
+  parseHosted,
+  settingProblems,
+  t205,
+} from '../../scripts/staging-checks.mjs';
 
 const full = {
   VITE_BACKEND_URL: 'https://staging.example.test',
@@ -55,5 +63,37 @@ describe('T-205 vacuous pass until production exists (D-715)', () => {
   });
   test('N: a production level is not silently passed', () => {
     expect(t205('20261209000100').pass).toBe(false);
+  });
+});
+
+describe('T-200 hosted API surface (G-102)', () => {
+  const listed = listedFunctions(readFileSync('supabase/tests/api_surface.sql', 'utf8'));
+  const row = (kind: string, name: string, anon = false, authenticated = true) => ({ kind, name, anon, authenticated });
+  const hosted = [
+    ...listed.map((sig) => row('function', sig)),
+    row('r', 'food_entries'),
+    row('r', 'platform_operations', false, false),
+  ];
+
+  test('P: the list is read from api_surface.sql', () => {
+    expect(listed.length).toBeGreaterThan(30);
+    expect(listed).toContain('food_save_entry(uuid,jsonb)');
+  });
+  test('P: a host equal to the list passes and names the readable relations', () => {
+    expect(compareSurface(listed, hosted)).toEqual({ problems: [], readable: ['food_entries'] });
+  });
+  test('N: an unlisted runnable function, a missing one and an anonymous grant are each reported', () => {
+    const drifted = [...hosted.slice(1), row('function', 'debug_dump()'), row('v', 'food_day_totals', true)];
+    expect(compareSurface(listed, drifted).problems).toEqual([
+      `listed function not runnable on the host: ${listed[0]}`,
+      'unlisted function runnable on the host: debug_dump()',
+      'anonymous role can read food_day_totals',
+    ]);
+  });
+  test('P: psql rows parse into flags', () => {
+    expect(parseHosted('function|f(uuid)|f|t\nr|t1|f|f\n')).toEqual([
+      row('function', 'f(uuid)'),
+      row('r', 't1', false, false),
+    ]);
   });
 });

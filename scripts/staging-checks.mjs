@@ -5,8 +5,13 @@
 //   settings <build|migrate>  fail closed with the owner action to do when a setting is missing (OA-01, OA-02, OA-03)
 //   health                    the backend answers before migrations and S6; a network error or a 5xx answer fails
 //                             with "staging paused or unreachable" (FM-12), exit 3, not a test failure
+//   api-surface               T-200 (G-102): the hosted `public` functions the signed-in role may run equal the list
+//                             in supabase/tests/api_surface.sql, and the anonymous role runs no function and reads no
+//                             relation; prints the readable relations (the data-path inventory). Needs RITM_DB_URL, psql
 //   t205 [level]              T-205: the rehearsal from the production migration level; vacuous pass with the
 //                             recorded reason while no production project exists (D-715)
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 /** The environment settings each step needs (environments-and-operations.md §2). */
@@ -56,6 +61,47 @@ export function t205(productionLevel) {
   };
 }
 
+/** The exposed function signatures listed in supabase/tests/api_surface.sql (without the `public.` prefix). */
+export function listedFunctions(sqlText) {
+  return [...sqlText.matchAll(/\('public\.([a-z_]+\([^)]*\))'\)/g)].map((m) => m[1]).sort();
+}
+
+/** One hosted row: `kind|name|anon|authenticated` (kind `function` or a relkind; flags `t`/`f`). */
+const HOSTED_QUERY = `
+select 'function', p.oid::regprocedure::text,
+  has_function_privilege('anon', p.oid, 'execute'), has_function_privilege('authenticated', p.oid, 'execute')
+from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
+union all
+select c.relkind::text, c.relname,
+  has_table_privilege('anon', c.oid, 'select'), has_table_privilege('authenticated', c.oid, 'select')
+from pg_class c join pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public' and c.relkind in ('r', 'v', 'm', 'f', 'p')
+order by 1, 2`;
+
+export function parseHosted(text) {
+  return text
+    .split('\n')
+    .filter((line) => line.trim() !== '')
+    .map((line) => {
+      const [kind, name, anon, authenticated] = line.split('|');
+      return { kind, name, anon: anon === 't', authenticated: authenticated === 't' };
+    });
+}
+
+/** Listed signatures + hosted rows → { problems, readable } (T-200; names only, never row data). */
+export function compareSurface(listed, hosted) {
+  const problems = [];
+  const fns = hosted.filter((r) => r.kind === 'function');
+  const runnable = new Set(fns.filter((r) => r.authenticated).map((r) => r.name));
+  for (const sig of listed) if (!runnable.has(sig)) problems.push(`listed function not runnable on the host: ${sig}`);
+  for (const sig of runnable)
+    if (!listed.includes(sig)) problems.push(`unlisted function runnable on the host: ${sig}`);
+  for (const r of hosted)
+    if (r.anon) problems.push(`anonymous role can ${r.kind === 'function' ? 'run' : 'read'} ${r.name}`);
+  const readable = hosted.filter((r) => r.kind !== 'function' && r.authenticated).map((r) => r.name);
+  return { problems, readable };
+}
+
 async function health(env) {
   const base = env.VITE_BACKEND_URL.replace(/\/+$/, '');
   try {
@@ -100,13 +146,36 @@ async function main() {
     console.log(result.message);
     return;
   }
+  if (command === 'api-surface') {
+    if (!(env.RITM_DB_URL ?? '').trim()) {
+      console.error('::error::secret RITM_DB_URL is not set in this GitHub environment');
+      process.exit(2);
+    }
+    const listed = listedFunctions(readFileSync('supabase/tests/api_surface.sql', 'utf8'));
+    const out = execFileSync('psql', [env.RITM_DB_URL, '-At', '-F', '|', '-v', 'ON_ERROR_STOP=1', '-c', HOSTED_QUERY], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'inherit'],
+    });
+    const { problems, readable } = compareSurface(listed, parseHosted(out));
+    if (problems.length) {
+      for (const p of problems) console.error(`::error::T-200 ${p}`);
+      process.exit(1);
+    }
+    console.log(
+      `T-200: ${listed.length} listed functions equal the hosted ones; the anonymous role runs and reads nothing`,
+    );
+    console.log(`T-200 readable relations (signed-in, row-level security decides): ${readable.join(', ')}`);
+    return;
+  }
   if (command === 't205') {
     const result = t205((arg ?? '').trim());
     (result.pass ? console.log : console.error)(result.message);
     if (!result.pass) process.exit(1);
     return;
   }
-  console.error('usage: node scripts/staging-checks.mjs settings <build|migrate> | health | t205 [production level]');
+  console.error(
+    'usage: node scripts/staging-checks.mjs settings <build|migrate> | health | api-surface | t205 [production level]',
+  );
   process.exit(2);
 }
 
