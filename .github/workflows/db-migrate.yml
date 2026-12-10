@@ -60,5 +60,9 @@ jobs:
         env:
           RITM_DB_URL: ${{ secrets.RITM_DB_URL }}
         run: bash supabase/scripts/check-migrations.sh remote
+      - name: T-200 hosted API surface equals the listed one (G-102)
+        env:
+          RITM_DB_URL: ${{ secrets.RITM_DB_URL }}
+        run: node scripts/staging-checks.mjs api-surface
       - name: T-205 rehearsal from the production level (vacuous until production exists, D-715)
         run: node scripts/staging-checks.mjs t205
