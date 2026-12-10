@@ -39,6 +39,9 @@ describe('WP-080 deploy.yml', () => {
   });
   test('P: migrations come before the client, of the same sha, in staging only', () => {
     expect(jobBlock(deploy, 'migrate')).toContain('environment: staging');
+    // The called workflow reads RITM_DB_URL from the staging environment only when the caller passes secrets
+    // (Deploy run 48422776933: "secret RITM_DB_URL is not set" with the secret stored).
+    expect(jobBlock(deploy, 'migrate')).toContain('secrets: inherit');
     expect(jobBlock(deploy, 'staging')).toMatch(/needs: \[guard, approve, migrate\]/);
     expect(jobBlock(deploy, 'staging')).toContain('ref: ${{ needs.guard.outputs.sha }}');
     expect(deploy).not.toMatch(/environment: production\n[\s\S]*secrets\./);
