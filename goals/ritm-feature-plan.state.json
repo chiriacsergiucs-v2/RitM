@@ -369,10 +369,10 @@
         "S14"
       ],
       "output": "docs/research/competitor-research.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-11",
+      "notes": "96 catalogue features (CAT-001..096) in 10 areas; 318 of 318 raw rows mapped once (orchestrator recount: 0 missing, 0 unknown, 0 dups); 87 merged features, 9 single-row; unsure merges noted in rows; Mero Aahar 0 rows; four S.R.L. pricing rows flagged in one entry for owner; C1-C3 pass",
       "substeps": []
     },
     {

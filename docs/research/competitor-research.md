@@ -2192,10 +2192,489 @@ The full text is at the line named in the pointer. None is resolved here.
 
 ## Chapter 13. Catalogue
 
-Status: reserved, pending, steps S15 and S16
+Status: content added for the catalogue features, step S15; implementation notes pending, step S16
 
 <!-- SLOT: catalogue-features BEGIN -->
-Empty slot: normalised catalogue features (step S15), built from `docs/research/work/raw-features.md`.
+The catalogue merges the raw rows of `docs/research/work/raw-features.md` (step S14, 318 rows) into catalogue
+features. A raw row is one data row of a "B. Feature inventory" table or one user-story leaf of an "E. Feature tree"
+in chapters 2, 4, 5, 7, 8 and 9; the Mero Aahar chapter has no rows. Two rows are merged only when they describe the
+same capability; when it was unclear, the rows stay in separate features and the Tags column says "possible merge
+with" the other feature. Nothing was dropped or excluded: every one of the 318 raw rows sits in exactly one catalogue
+feature, including pricing-table rows, rows that bundle two capabilities and platform facts.
+
+Catalogue ids are CAT-001 onward (the prefix was unused in the repository). They run by functional area, then in the
+order of the first raw row of each feature in the raw list. The areas were derived from the rows. The columns are: the
+catalogue id; a neutral feature name written for this catalogue; every name the apps use (the feature name of each B
+row, verbatim, de-duplicated; an E leaf has no name of its own, only a story sentence, so it is counted as "user
+stories (n)" and its sentence stays in the raw list); the apps that have it, named as in chapter 11; every raw row id;
+and the tags carried (the number of rows whose tags cell holds a `[VERIFY]` mark, the rows whose tags cell or feature
+text holds a conflict note, and the merge notes). Tags and conflicts are counted, never resolved; the rows in the raw
+list keep their wording. Tier, platform, limits and first-seen data stay with the raw rows and are expanded per
+feature in step S16.
+
+Flag for the owner: the four rows of the S.R.L. pricing table ("Abonament PRO Lunar (monthly)", "Abonament PRO - 6
+Luni", "Abonament PRO Anual (annual)", "Eat & Track PRO"; the raw list marks each "pricing table, not a feature
+table") are mapped to one entry, "Pricing and plans (non-feature rows)". The owner decides whether it counts as a
+feature. The goal text names three such rows; the raw list has four.
+
+### 13.1 Food logging and food database
+
+| Catalogue id | Catalogue feature | Every name used by the apps | Apps that have it | Raw rows | Tags carried |
+| --- | --- | --- | --- | --- | --- |
+| CAT-001 | Food database and food search | Romanian food database; Food and recipe database updates; Food database; Food database search; user stories (4) | Eat & Track (EAT & TRACK S.R.L.), MyFitnessPal, YAZIO, Lose It! | RAW-SRL-001, RAW-SRL-036, RAW-SRL-047, RAW-MFP-002, RAW-MFP-034, RAW-YAZIO-002, RAW-YAZIO-028, RAW-LOSEIT-003, RAW-LOSEIT-026 | `[VERIFY]` in 4 of 9 rows; conflict note in RAW-MFP-002, RAW-LOSEIT-003, RAW-LOSEIT-026 |
+| CAT-002 | Food diary with calorie and macro totals | Food diary; Calorie/food diary and food search; Food diary and calorie goals; user stories (2) | Eat & Track (EAT & TRACK S.R.L.), MyFitnessPal, YAZIO | RAW-SRL-002, RAW-SRL-051, RAW-MFP-001, RAW-YAZIO-001, RAW-YAZIO-027 | `[VERIFY]` in 3 of 5 rows |
+| CAT-003 | Barcode scanning | Barcode scanning; Barcode Scanner; Barcode Scan; Barcode scanner; user stories (5) | Eat & Track (EAT & TRACK S.R.L.), Eat and Track (Campbell Ventures LLC), MyFitnessPal, YAZIO, Lose It! | RAW-SRL-004, RAW-SRL-048, RAW-CV-003, RAW-CV-018, RAW-MFP-017, RAW-MFP-037, RAW-YAZIO-003, RAW-YAZIO-029, RAW-LOSEIT-008, RAW-LOSEIT-030 | `[VERIFY]` in 7 of 10 rows; conflict note in RAW-MFP-017 |
+| CAT-004 | Custom foods and recipes creation | Custom foods and recipes; Save own foods and recipes; user stories (2) | Eat & Track (EAT & TRACK S.R.L.), MyFitnessPal | RAW-SRL-005, RAW-SRL-052, RAW-MFP-013, RAW-MFP-035 | `[VERIFY]` in 3 of 4 rows; possible merge with CAT-058 |
+| CAT-005 | Saved (custom) meals | Saved meals; Custom meals; user stories (2) | Eat & Track (EAT & TRACK S.R.L.), YAZIO | RAW-SRL-006, RAW-SRL-053, RAW-YAZIO-006, RAW-YAZIO-031 | `[VERIFY]` in 2 of 4 rows |
+| CAT-006 | Nutri-Score display | Nutri-Score display; user stories (1) | Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-014, RAW-SRL-049 | `[VERIFY]` in 2 of 2 rows |
+| CAT-007 | AI calorie estimation from meal photos | AI calorie estimation from meal photos; AI Photo Meal Recognition (Quick Scan & Precision Scan); Meal Scan; AI photo food logging; Snap It (photo meal logging); user stories (6) | Eat & Track (EAT & TRACK S.R.L.), Eat and Track (Campbell Ventures LLC), MyFitnessPal, YAZIO, Lose It! | RAW-SRL-018, RAW-SRL-055, RAW-CV-004, RAW-CV-019, RAW-CV-020, RAW-MFP-018, RAW-MFP-038, RAW-YAZIO-010, RAW-YAZIO-030, RAW-LOSEIT-006, RAW-LOSEIT-028 | `[VERIFY]` in 10 of 11 rows; conflict note in RAW-MFP-018; the S.R.L. rows use an external chatbot and a secure link, the others describe in-app recognition; possible split |
+| CAT-008 | Favourites and favourite-food tagging | Favourite foods tagging; Favourites; user stories (1) | Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-019, RAW-SRL-026, RAW-SRL-056 | `[VERIFY]` in 2 of 3 rows |
+| CAT-009 | Meal photos in the diary | Meal photos in diary; user stories (1) | Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-023, RAW-SRL-054 | `[VERIFY]` in 2 of 2 rows |
+| CAT-010 | Food and nutrition comparison | Food comparison; Nutri-Score and nutrition comparison (dated mention); user stories (1) | Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-025, RAW-SRL-042, RAW-SRL-050 | `[VERIFY]` in 3 of 3 rows; the dated mention also names Nutri-Score; possible merge with CAT-006 |
+| CAT-011 | Search, previous-meal and manual-entry logging | Food Database Search & Manual Logging; user stories (1) | Eat and Track (Campbell Ventures LLC) | RAW-CV-001, RAW-CV-016 | `[VERIFY]` in 2 of 2 rows; possible merge with CAT-001, CAT-002 and CAT-014 |
+| CAT-012 | Meal category reassignment and entry timestamps | Meal Category Reassignment & Timestamps; user stories (1) | Eat and Track (Campbell Ventures LLC) | RAW-CV-002, RAW-CV-017 | `[VERIFY]` in 1 of 2 rows |
+| CAT-013 | Natural-language text meal description logging | Natural-Language / Description Meal Logging; user stories (1) | Eat and Track (Campbell Ventures LLC) | RAW-CV-005, RAW-CV-021 | `[VERIFY]` in 1 of 2 rows; possible merge with CAT-015 |
+| CAT-014 | Quick add and multi-day repeat logging | Quick-log macros/calories per meal; Multi-day logging; user stories (1) | MyFitnessPal | RAW-MFP-007, RAW-MFP-008, RAW-MFP-040 | `[VERIFY]` in 3 of 3 rows; two capabilities (quick add, repeat for up to 7 days) are named together in one story; possible split |
+| CAT-015 | Voice logging | Voice Log; Voice logging (AI voice / Say It); user stories (2) | MyFitnessPal, Lose It! | RAW-MFP-019, RAW-MFP-039, RAW-LOSEIT-007, RAW-LOSEIT-029 | `[VERIFY]` in 4 of 4 rows; conflict note in RAW-MFP-019; possible merge with CAT-013 |
+| CAT-016 | Food ratings | Food ratings | YAZIO | RAW-YAZIO-005 | none; possible merge with CAT-006 |
+| CAT-017 | Combined food, exercise and weight logging | Food, exercise, weight logging; user stories (1) | Lose It! | RAW-LOSEIT-002, RAW-LOSEIT-037 | `[VERIFY]` in 2 of 2 rows; possible merge with CAT-002, CAT-034 and CAT-031 |
+| CAT-018 | Verified-foods filter | Verified-foods filter; user stories (1) | Lose It! | RAW-LOSEIT-021, RAW-LOSEIT-027 | `[VERIFY]` in 2 of 2 rows |
+
+### 13.2 Nutrient tracking and analysis
+
+| Catalogue id | Catalogue feature | Every name used by the apps | Apps that have it | Raw rows | Tags carried |
+| --- | --- | --- | --- | --- | --- |
+| CAT-019 | Nutrient analysis and in-depth food analysis | Nutrient analysis; In-depth food analysis; user stories (2) | Eat & Track (EAT & TRACK S.R.L.), YAZIO | RAW-SRL-029, RAW-SRL-065, RAW-YAZIO-017, RAW-YAZIO-033 | none; possible merge with CAT-023 |
+| CAT-020 | Micronutrient tracking | Macro, vitamin, micronutrient tracking; Micronutrient tracking; user stories (1) | MyFitnessPal, Lose It! | RAW-MFP-003, RAW-LOSEIT-010, RAW-LOSEIT-033 | `[VERIFY]` in 3 of 3 rows; the Lose It! story also names pattern insights; possible merge with CAT-024 |
+| CAT-021 | Net carbs mode | Net Carbs Mode; user stories (1) | MyFitnessPal | RAW-MFP-006, RAW-MFP-043 | `[VERIFY]` in 2 of 2 rows |
+| CAT-022 | Macro totals and breakdown | Macro and nutrition analysis; Basic macros (carb/protein/fat); user stories (1) | YAZIO, Lose It! | RAW-YAZIO-004, RAW-LOSEIT-004, RAW-LOSEIT-031 | `[VERIFY]` in 2 of 3 rows |
+| CAT-023 | Advanced calorie tools (store wording) | Advanced calorie tools | YAZIO | RAW-YAZIO-015 | none; possible merge with CAT-019 |
+| CAT-024 | Insights and long-term trend analysis | Long-term trend insights; Insights / pattern detection; user stories (1) | YAZIO, Lose It! | RAW-YAZIO-020, RAW-YAZIO-034, RAW-LOSEIT-018 | `[VERIFY]` in 1 of 3 rows |
+| CAT-025 | Advanced macros and health metrics | Advanced macros and health metrics; user stories (1) | Lose It! | RAW-LOSEIT-009, RAW-LOSEIT-032 | `[VERIFY]` in 2 of 2 rows |
+
+### 13.3 Goals, targets and calculators
+
+| Catalogue id | Catalogue feature | Every name used by the apps | Apps that have it | Raw rows | Tags carried |
+| --- | --- | --- | --- | --- | --- |
+| CAT-026 | Personalised calorie and macro goals | Calorie/macro goals and calculator; Personal Nutrition Targets & Daily Fuel View; Profile-based target setting; Calorie tracking / daily budget; user stories (4) | Eat & Track (EAT & TRACK S.R.L.), Eat and Track (Campbell Ventures LLC), Mero: Macro Meal Planner, Lose It! | RAW-SRL-003, RAW-SRL-062, RAW-CV-006, RAW-CV-022, RAW-MERO-014, RAW-MERO-044, RAW-LOSEIT-001, RAW-LOSEIT-024 | `[VERIFY]` in 5 of 8 rows; the Campbell Ventures rows add a daily progress view and a next-step card; possible split |
+| CAT-027 | Body-stat calculators (BMR, BMI, TDEE and related) | BMR/BMI/TDEE calculator (web, eatntrack.ro); BMR/BMI calculators; Calculators; user stories (3) | Eat & Track (EAT & TRACK S.R.L.), MyFitnessPal, YAZIO | RAW-SRL-038, RAW-SRL-064, RAW-MFP-011, RAW-MFP-044, RAW-YAZIO-023, RAW-YAZIO-042 | `[VERIFY]` in 3 of 6 rows; possible merge with CAT-026 |
+| CAT-028 | Custom nutrient targets and per-day goals | Custom nutrient targets (protein, sodium, fiber); Custom Macro Goals; user stories (2) | Eat & Track (EAT & TRACK S.R.L.), MyFitnessPal | RAW-SRL-063, RAW-MFP-004, RAW-MFP-005, RAW-MFP-042 | `[VERIFY]` in 4 of 4 rows; conflict note in RAW-SRL-063; possible merge with CAT-026 |
+| CAT-029 | Free web macro calculator with sample week | Website Macro Calculator & Sample Week Preview; Free macro meal planner (web); user stories (1) | Mero: Macro Meal Planner | RAW-MERO-001, RAW-MERO-029, RAW-MERO-030 | `[VERIFY]` in 3 of 3 rows; possible merge with CAT-027 and CAT-060 |
+| CAT-030 | Weekly weight check-in and adaptive calorie targets | Weekly Weight Check-In & Adaptive Calorie Calibration; Weight check-in; Adaptive calorie targets; user stories (2) | Mero: Macro Meal Planner | RAW-MERO-011, RAW-MERO-024, RAW-MERO-025, RAW-MERO-041, RAW-MERO-054 | none; possible merge with CAT-031 |
+| CAT-031 | Weight logging and weight goal tracking | Weight goal tracking; user stories (1) | MyFitnessPal | RAW-MFP-010, RAW-MFP-052 | `[VERIFY]` in 2 of 2 rows |
+| CAT-032 | Meal-level calorie and macro targets | Meal planning and targets; user stories (1) | Lose It! | RAW-LOSEIT-012, RAW-LOSEIT-034 | `[VERIFY]` in 2 of 2 rows |
+| CAT-033 | Flexible weekly calorie budget | Flexible weekly calorie budget; user stories (1) | Lose It! | RAW-LOSEIT-017, RAW-LOSEIT-025 | `[VERIFY]` in 2 of 2 rows |
+
+### 13.4 Exercise, activity and devices
+
+| Catalogue id | Catalogue feature | Every name used by the apps | Apps that have it | Raw rows | Tags carried |
+| --- | --- | --- | --- | --- | --- |
+| CAT-034 | Exercise, steps and activity logging | Activity logging; Exercise tracking; Step, workout and symptom tracking; user stories (3) | Eat & Track (EAT & TRACK S.R.L.), MyFitnessPal, YAZIO | RAW-SRL-010, RAW-SRL-072, RAW-MFP-012, RAW-MFP-051, RAW-YAZIO-007, RAW-YAZIO-036 | `[VERIFY]` in 2 of 6 rows; the YAZIO feature row also names symptoms; possible merge with CAT-048 |
+| CAT-035 | Workout ideas and videos | Workout ideas; user stories (1) | Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-021, RAW-SRL-074 | none |
+| CAT-036 | Health and fitness app and device sync | Health/fitness sync; Apple Health Integration; Integrations (40+); Fitbit, Garmin and other sync; Fitness app and device syncs; user stories (5) | Eat & Track (EAT & TRACK S.R.L.), Eat and Track (Campbell Ventures LLC), MyFitnessPal, YAZIO, Lose It! | RAW-SRL-030, RAW-SRL-073, RAW-CV-012, RAW-CV-024, RAW-MFP-016, RAW-MFP-053, RAW-YAZIO-018, RAW-YAZIO-037, RAW-LOSEIT-014, RAW-LOSEIT-039 | `[VERIFY]` in 7 of 10 rows; conflict note in RAW-SRL-030 |
+| CAT-037 | Training schedule inputs and in-week overrides | In-Week Training Overrides & Carb-First Fuel Top-Ups; Training schedule inputs; user stories (2) | Mero: Macro Meal Planner | RAW-MERO-007, RAW-MERO-022, RAW-MERO-036, RAW-MERO-045 | `[VERIFY]` in 1 of 4 rows; RAW-MERO-007 also names fuel top-ups; possible merge with CAT-038 |
+| CAT-038 | Carb-first fuel top-ups | Fuel top-ups; user stories (1) | Mero: Macro Meal Planner | RAW-MERO-023, RAW-MERO-046 | none; possible merge with CAT-037 |
+| CAT-039 | Watch, tablet and other device apps | Wearable apps; Apple Watch and iPad apps; Apple Watch / Mac / Vision builds; user stories (2) | MyFitnessPal, YAZIO, Lose It! | RAW-MFP-033, RAW-YAZIO-024, RAW-YAZIO-044, RAW-LOSEIT-022, RAW-LOSEIT-044 | `[VERIFY]` in 2 of 5 rows |
+
+### 13.5 Body, health and wellbeing tracking
+
+| Catalogue id | Catalogue feature | Every name used by the apps | Apps that have it | Raw rows | Tags carried |
+| --- | --- | --- | --- | --- | --- |
+| CAT-040 | Water tracking | Water tracking; Hydration / Water Tracking; Water tracker; Water tracker and reminders; Water and sleep tracking; user stories (4) | Eat & Track (EAT & TRACK S.R.L.), Eat and Track (Campbell Ventures LLC), MyFitnessPal, YAZIO, Lose It! | RAW-SRL-007, RAW-SRL-057, RAW-CV-011, RAW-CV-023, RAW-MFP-009, RAW-MFP-036, RAW-YAZIO-008, RAW-YAZIO-032, RAW-LOSEIT-016 | `[VERIFY]` in 6 of 9 rows; YAZIO rows add reminders, Lose It! row adds sleep |
+| CAT-041 | Body measurements | Body measurements; user stories (2) | Eat & Track (EAT & TRACK S.R.L.), Lose It! | RAW-SRL-011, RAW-SRL-068, RAW-LOSEIT-019, RAW-LOSEIT-038 | `[VERIFY]` in 4 of 4 rows; the Lose It! story also names water and sleep |
+| CAT-042 | Intermittent fasting | Intermittent fasting; Fasting and fibre tracking (evidence); Intermittent fasting tracker; Fasting tracker; user stories (4) | Eat & Track (EAT & TRACK S.R.L.), MyFitnessPal, YAZIO, Lose It! | RAW-SRL-013, RAW-SRL-037, RAW-SRL-058, RAW-MFP-021, RAW-MFP-045, RAW-YAZIO-011, RAW-YAZIO-039, RAW-LOSEIT-011, RAW-LOSEIT-036 | `[VERIFY]` in 8 of 9 rows; conflict note in RAW-YAZIO-011, RAW-YAZIO-039; the S.R.L. evidence row also names fibre tracking |
+| CAT-043 | Menstrual cycle tracking | Menstrual cycle tracking; user stories (1) | Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-016, RAW-SRL-070 | `[VERIFY]` in 2 of 2 rows |
+| CAT-044 | Progress photos | Progress photos; user stories (1) | Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-022, RAW-SRL-069 | `[VERIFY]` in 2 of 2 rows |
+| CAT-045 | Digestion and bowel monitoring | Digestion/bowel monitoring; user stories (1) | Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-034, RAW-SRL-071 | `[VERIFY]` in 1 of 2 rows |
+| CAT-046 | GLP-1 three-meal plan mode | GLP-1 3-meal mode; user stories (1) | Mero: Macro Meal Planner | RAW-MERO-027, RAW-MERO-056 | `[VERIFY]` in 1 of 2 rows; possible merge with CAT-047 |
+| CAT-047 | GLP-1 medication logging | GLP-1 support; user stories (2) | MyFitnessPal, Lose It! | RAW-MFP-023, RAW-MFP-047, RAW-LOSEIT-015, RAW-LOSEIT-040 | `[VERIFY]` in 2 of 4 rows; conflict note in RAW-MFP-023 |
+| CAT-048 | Mood, symptom and body metric tracking | Mood, symptom and body metric tracking; user stories (1) | YAZIO | RAW-YAZIO-019, RAW-YAZIO-038 | none; possible merge with CAT-025 |
+
+### 13.6 Progress, charts and reports
+
+| Catalogue id | Catalogue feature | Every name used by the apps | Apps that have it | Raw rows | Tags carried |
+| --- | --- | --- | --- | --- | --- |
+| CAT-049 | Data export | Excel export; Data export; user stories (1) | Eat & Track (EAT & TRACK S.R.L.), YAZIO | RAW-SRL-027, RAW-SRL-085, RAW-YAZIO-026 | `[VERIFY]` in 2 of 3 rows |
+| CAT-050 | Measurement report | Measurement report; user stories (1) | Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-028, RAW-SRL-066 | `[VERIFY]` in 1 of 2 rows; possible merge with CAT-051 and CAT-053 |
+| CAT-051 | Progress charts and history graphs | Progress reports and graphs; Visual history insights; user stories (2) | Eat & Track (EAT & TRACK S.R.L.), YAZIO | RAW-SRL-039, RAW-SRL-067, RAW-YAZIO-009, RAW-YAZIO-035 | `[VERIFY]` in 1 of 4 rows |
+| CAT-052 | Weekly summary and recall | Weekly Summary & Weekly Recall; user stories (1) | Eat and Track (Campbell Ventures LLC) | RAW-CV-013, RAW-CV-030 | `[VERIFY]` in 1 of 2 rows |
+| CAT-053 | Downloadable progress reports | Downloadable progress reports; user stories (1) | MyFitnessPal | RAW-MFP-031, RAW-MFP-054 | `[VERIFY]` in 2 of 2 rows; conflict note in RAW-MFP-031; possible merge with CAT-050 |
+
+### 13.7 Meal planning, recipes and groceries
+
+| Catalogue id | Catalogue feature | Every name used by the apps | Apps that have it | Raw rows | Tags carried |
+| --- | --- | --- | --- | --- | --- |
+| CAT-054 | Grocery list from diary or plan | Shopping list; Automated Grocery Checklist; Unified Aisle-Grouped Grocery List; Grocery list; Automated grocery/ingredient lists; Smart grocery list; user stories (5) | Eat & Track (EAT & TRACK S.R.L.), Eat and Track (Campbell Ventures LLC), Mero: Macro Meal Planner, MyFitnessPal, YAZIO | RAW-SRL-008, RAW-SRL-060, RAW-CV-008, RAW-CV-026, RAW-MERO-008, RAW-MERO-018, RAW-MERO-037, RAW-MERO-050, RAW-MFP-027, RAW-MFP-050, RAW-YAZIO-013 | `[VERIFY]` in 8 of 11 rows; the MFP story row also names app syncing and sharing |
+| CAT-055 | Recipe links to any URL | Recipe links to any URL; user stories (1) | Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-017, RAW-SRL-061 | `[VERIFY]` in 2 of 2 rows |
+| CAT-056 | Meal ideas fitting the calorie limit | Meal ideas; user stories (1) | Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-020, RAW-SRL-059 | `[VERIFY]` in 1 of 2 rows; conflict note in RAW-SRL-020; possible merge with CAT-069 |
+| CAT-057 | User-built weekly meal plan with drafts | Weekly Meal Planning & Drafts; user stories (1) | Eat and Track (Campbell Ventures LLC) | RAW-CV-007, RAW-CV-025 | `[VERIFY]` in 1 of 2 rows; possible merge with CAT-070 |
+| CAT-058 | Recipe builder and dictation | Custom Recipe Builder & Dictation; user stories (1) | Eat and Track (Campbell Ventures LLC) | RAW-CV-009, RAW-CV-027 | `[VERIFY]` in 2 of 2 rows; possible merge with CAT-004 |
+| CAT-059 | Community recipe feed, social interactions and badges | Community Recipe Feed, Social Interactions & Badges; user stories (2) | Eat and Track (Campbell Ventures LLC) | RAW-CV-010, RAW-CV-028, RAW-CV-029 | `[VERIFY]` in 1 of 3 rows |
+| CAT-060 | Pre-subscription plan preview | Pre-Subscription First-Day & Weekly Targets Preview; user stories (1) | Mero: Macro Meal Planner | RAW-MERO-002, RAW-MERO-031 | `[VERIFY]` in 2 of 2 rows; possible merge with CAT-029 |
+| CAT-061 | Training-aware weekly meal plan | Training-Synced Weekly Meal Plan (Mon–Sun & Starter Week); Training-aware weekly meal plan; Mid-week starter plan; user stories (2) | Mero: Macro Meal Planner | RAW-MERO-003, RAW-MERO-013, RAW-MERO-028, RAW-MERO-033, RAW-MERO-043 | `[VERIFY]` in 3 of 5 rows |
+| CAT-062 | Selective meal-slot planning | Selective Meal-Slot & Custom Baseline Target Planning; Plan only selected meals; user stories (2) | Mero: Macro Meal Planner | RAW-MERO-004, RAW-MERO-017, RAW-MERO-034, RAW-MERO-047 | `[VERIFY]` in 2 of 4 rows |
+| CAT-063 | Allergy and cooking-routine filtering | Allergy & Cooking-Routine Filtering; Allergy handling; user stories (2) | Mero: Macro Meal Planner | RAW-MERO-005, RAW-MERO-026, RAW-MERO-032, RAW-MERO-055 | `[VERIFY]` in 3 of 4 rows |
+| CAT-064 | Plan review and meal swapping | Weekly Plan Review & Meal Swapping; Meal swaps; user stories (2) | Mero: Macro Meal Planner | RAW-MERO-006, RAW-MERO-016, RAW-MERO-035, RAW-MERO-049 | `[VERIFY]` in 1 of 4 rows |
+| CAT-065 | Batch-prep plan (Prep Session) | Batch-Prep Plan ("Prep Session") & Kitchen Mode; Meal prep planning and Prep Session; user stories (2) | Mero: Macro Meal Planner | RAW-MERO-009, RAW-MERO-019, RAW-MERO-038, RAW-MERO-051 | none; RAW-MERO-009 also names Kitchen Mode; possible merge with CAT-068 |
+| CAT-066 | Daily meal and training checklist | Daily Meal & Training Checklist ("Today"); Today checklist (meal check-off); user stories (2) | Mero: Macro Meal Planner | RAW-MERO-010, RAW-MERO-021, RAW-MERO-040, RAW-MERO-053 | `[VERIFY]` in 3 of 4 rows |
+| CAT-067 | Recipes with calories and macros per portion | Recipes with calories and macros; user stories (1) | Mero: Macro Meal Planner | RAW-MERO-015, RAW-MERO-048 | `[VERIFY]` in 1 of 2 rows; possible merge with CAT-069 |
+| CAT-068 | Kitchen Mode (step-by-step cooking view) | Kitchen Mode; user stories (2) | Mero: Macro Meal Planner | RAW-MERO-020, RAW-MERO-039, RAW-MERO-052 | `[VERIFY]` in 1 of 3 rows; possible merge with CAT-065 |
+| CAT-069 | In-app recipe library | In-app recipes; 1,500+ recipes; Recipes; user stories (2) | MyFitnessPal, YAZIO | RAW-MFP-014, RAW-MFP-025, RAW-MFP-049, RAW-YAZIO-012, RAW-YAZIO-040 | `[VERIFY]` in 5 of 5 rows; conflict note in RAW-YAZIO-012, RAW-YAZIO-040; YAZIO rows also name filters, cooking mode and a grocery list |
+| CAT-070 | Goal-based custom meal plans | Meal planner / Meal Plan Builder; Meal plans; Custom meal plans; user stories (2) | MyFitnessPal, YAZIO | RAW-MFP-024, RAW-MFP-048, RAW-YAZIO-014, RAW-YAZIO-016, RAW-YAZIO-041 | `[VERIFY]` in 3 of 5 rows |
+| CAT-071 | Budget and time-friendly meal options | Budget/time-friendly meal options | MyFitnessPal | RAW-MFP-026 | `[VERIFY]` in 1 of 1 rows; possible merge with CAT-069 |
+| CAT-072 | Grocery app syncing and delivery | Grocery app syncing / delivery | MyFitnessPal | RAW-MFP-028 | `[VERIFY]` in 1 of 1 rows |
+| CAT-073 | Recipe and grocery list sharing | Recipe and grocery list sharing | MyFitnessPal | RAW-MFP-029 | `[VERIFY]` in 1 of 1 rows |
+| CAT-074 | Meal Prep Mode and Diet Preference | Meal Prep Mode, Diet Preference | MyFitnessPal | RAW-MFP-030 | `[VERIFY]` in 1 of 1 rows; listed in a help-center snippet only; possible merge with CAT-065 |
+| CAT-075 | Weight-loss diet plans | Weight-loss diet plans; user stories (1) | Lose It! | RAW-LOSEIT-013, RAW-LOSEIT-035 | `[VERIFY]` in 2 of 2 rows; possible merge with CAT-070 |
+
+### 13.8 Social, coach and community
+
+| Catalogue id | Catalogue feature | Every name used by the apps | Apps that have it | Raw rows | Tags carried |
+| --- | --- | --- | --- | --- | --- |
+| CAT-076 | Nutritionist or specialist collaboration | Nutritionist/coach collaboration; Nutritionist plans, activities, video workouts and chat; user stories (3) | Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-012, RAW-SRL-040, RAW-SRL-075, RAW-SRL-076, RAW-SRL-077 | `[VERIFY]` in 2 of 5 rows |
+| CAT-077 | Share a day or meal as an image | Share a day or meal as image; user stories (1) | Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-015, RAW-SRL-080 | `[VERIFY]` in 2 of 2 rows |
+| CAT-078 | Friends' diary sharing | Friends; user stories (1) | Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-024, RAW-SRL-079 | `[VERIFY]` in 1 of 2 rows; possible merge with CAT-084 |
+| CAT-079 | Specialist plan export | Specialist plan export (web); user stories (1) | Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-041, RAW-SRL-078 | none; possible merge with CAT-076 |
+| CAT-080 | Care Circle (child feeding and caregiver coordination) | Care Circle (Child Feeding & Diaper Coordination); user stories (2) | Eat and Track (Campbell Ventures LLC) | RAW-CV-014, RAW-CV-032, RAW-CV-033 | `[VERIFY]` in 3 of 3 rows |
+| CAT-081 | Community forum | Community forum; user stories (1) | MyFitnessPal | RAW-MFP-015, RAW-MFP-056 | `[VERIFY]` in 2 of 2 rows; possible merge with CAT-084 |
+| CAT-082 | AI nutrition coach and guidance | AI Coach; user stories (1) | MyFitnessPal | RAW-MFP-020, RAW-MFP-046 | `[VERIFY]` in 1 of 2 rows; conflict note in RAW-MFP-020 |
+| CAT-083 | Nutrition coach content | Nutrition coach | YAZIO | RAW-YAZIO-022 | `[VERIFY]` in 1 of 1 rows; possible merge with CAT-082 |
+| CAT-084 | Friends and support groups | Community and friends / support groups; user stories (1) | Lose It! | RAW-LOSEIT-005, RAW-LOSEIT-041 | `[VERIFY]` in 2 of 2 rows; the store listing and the secondary source differ on challenges and forums; possible merge with CAT-078 and CAT-081 |
+
+### 13.9 Premium, pricing and account
+
+| Catalogue id | Catalogue feature | Every name used by the apps | Apps that have it | Raw rows | Tags carried |
+| --- | --- | --- | --- | --- | --- |
+| CAT-085 | Ad-free experience | No ads; Ad-free logging; Ad-free experience; user stories (2) | Eat & Track (EAT & TRACK S.R.L.), MyFitnessPal, YAZIO, Lose It! | RAW-SRL-035, RAW-MFP-022, RAW-MFP-041, RAW-YAZIO-021, RAW-LOSEIT-020, RAW-LOSEIT-042 | `[VERIFY]` in 4 of 6 rows |
+| CAT-086 | Pricing and plans (non-feature rows) | Abonament PRO Lunar (monthly); Abonament PRO - 6 Luni; Abonament PRO Anual (annual); Eat & Track PRO | Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-043, RAW-SRL-044, RAW-SRL-045, RAW-SRL-046 | none; price rows from a pricing table, not a feature table; kept so no row is dropped; the owner decides whether this is a feature |
+| CAT-087 | Pro trial, subscriptions and onboarding walkthrough | Pro Trial, Subscriptions & Onboarding Walkthrough; user stories (1) | Eat and Track (Campbell Ventures LLC) | RAW-CV-015, RAW-CV-031 | `[VERIFY]` in 1 of 2 rows |
+| CAT-088 | Privacy controls, account deletion and membership screen | Privacy Controls, Account Deletion & Membership Screen; user stories (1) | Mero: Macro Meal Planner | RAW-MERO-012, RAW-MERO-042 | none |
+| CAT-089 | Priority customer support | Priority customer support; user stories (1) | MyFitnessPal | RAW-MFP-032, RAW-MFP-055 | none |
+| CAT-090 | PRO subscription unlocking extras and removing ads | user stories (1) | YAZIO | RAW-YAZIO-043 | `[VERIFY]` in 1 of 1 rows; possible merge with CAT-085 and CAT-091 |
+| CAT-091 | Cross-platform Premium entitlement | Cross-platform Premium entitlement; user stories (1) | Lose It! | RAW-LOSEIT-023, RAW-LOSEIT-043 | `[VERIFY]` in 2 of 2 rows; possible merge with CAT-090 |
+
+### 13.10 Platform, personalisation and onboarding
+
+| Catalogue id | Catalogue feature | Every name used by the apps | Apps that have it | Raw rows | Tags carried |
+| --- | --- | --- | --- | --- | --- |
+| CAT-092 | Reminders | Reminders; user stories (1) | Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-009, RAW-SRL-081 | `[VERIFY]` in 1 of 2 rows |
+| CAT-093 | Home-screen widget | Home-screen widget; user stories (1) | Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-031, RAW-SRL-082 | `[VERIFY]` in 1 of 2 rows |
+| CAT-094 | Web app access | Web app access; user stories (1) | Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-032, RAW-SRL-083 | `[VERIFY]` in 1 of 2 rows |
+| CAT-095 | Personalisation (colours, customisable meals) | Personalisation; user stories (1) | Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-033, RAW-SRL-084 | `[VERIFY]` in 2 of 2 rows; conflict note in RAW-SRL-033; the S.R.L. rows also name per-day goals and no ads; possible merge with CAT-028 and CAT-085 |
+| CAT-096 | Instant start without signup | Instant start without signup | YAZIO | RAW-YAZIO-025 | none |
+
+### 13.11 Coverage
+
+The catalogue has 96 features in 10 areas. 318 raw rows are mapped, each exactly once. Raw rows per app, mapped over
+listed: Eat & Track (EAT & TRACK S.R.L.) = 85/85; Eat and Track (Campbell Ventures LLC) = 33/33; Mero: Macro Meal
+Planner = 56/56; MyFitnessPal = 56/56; YAZIO = 44/44; Lose It! = 44/44; Mero Aahar = 0/0. Mero Aahar has no raw rows,
+so it appears in no feature. Features that merge two or more raw rows: 87 of 96; single-row features: 9.
+
+Output of the script below, as run for this step (the coverage check compares the raw list with the mapping):
+
+```text
+COVERAGE|features=96|areas=10|raw_rows=318|mapped_ids=318|missing=[]|duplicates=[]|unknown=[]
+PERAPP|Eat & Track (EAT & TRACK S.R.L.)=85/85|Eat and Track (Campbell Ventures LLC)=33/33|Mero: Macro Meal Planner=56/56|MyFitnessPal=56/56|YAZIO=44/44|Lose It!=44/44|Mero Aahar=0/0
+MERGES|87
+```
+
+The check is exact: `mapped_ids` equals `raw_rows`, and `missing`, `duplicates` and `unknown` are empty, so every RAW
+id of the raw list appears exactly once across all tables above.
+
+### 13.12 Generator script
+
+The tables above were generated by this script. The mapping was written by hand in its `SPEC` block (raw rows to
+features, with the area order) before any table was produced; the script expands it, checks coverage and prints the
+tables. Steps S16 and S34 can re-run it against the raw list (it was kept outside the repository, in the session
+scratchpad).
+
+```python
+#!/usr/bin/env python3
+# S15 catalogue generator. Reads docs/research/work/raw-features.md, applies SPEC (the mapping judged by hand),
+# checks coverage and prints the slot text for chapter 13.
+import re, sys, collections
+
+RAW = '/home/user/RitM/docs/research/work/raw-features.md'
+APPS = {  # RAW prefix -> app name as in chapter 11
+    'SRL': 'Eat & Track (EAT & TRACK S.R.L.)',
+    'CV': 'Eat and Track (Campbell Ventures LLC)',
+    'MERO': 'Mero: Macro Meal Planner',
+    'MFP': 'MyFitnessPal',
+    'YAZIO': 'YAZIO',
+    'LOSEIT': 'Lose It!',
+}
+ALL_APPS = list(APPS.values()) + ['Mero Aahar']  # Mero Aahar has no rows
+
+# SPEC: "## area" starts an area; each feature line is  key | name | raw ids | note
+# raw ids: APP:n,n,a-b ... (numbers are the RAW suffix); note may use {key} for another feature's id.
+SPEC = r"""
+## Food logging and food database
+db | Food database and food search | SRL:1,36,47 MFP:2,34 YAZIO:2,28 LOSEIT:3,26 |
+diary | Food diary with calorie and macro totals | SRL:2,51 MFP:1 YAZIO:1,27 |
+manual | Search, previous-meal and manual-entry logging | CV:1,16 | possible merge with {db}, {diary} and {quick}
+combolog | Combined food, exercise and weight logging | LOSEIT:2,37 | possible merge with {diary}, {exlog} and {weightgoal}
+barcode | Barcode scanning | SRL:4,48 CV:3,18 MFP:17,37 YAZIO:3,29 LOSEIT:8,30 |
+aiphoto | AI calorie estimation from meal photos | SRL:18,55 CV:4,19,20 MFP:18,38 YAZIO:10,30 LOSEIT:6,28 | the S.R.L. rows use an external chatbot and a secure link, the others describe in-app recognition; possible split
+nl | Natural-language text meal description logging | CV:5,21 | possible merge with {voice}
+voice | Voice logging | MFP:19,39 LOSEIT:7,29 | possible merge with {nl}
+quick | Quick add and multi-day repeat logging | MFP:7,8,40 | two capabilities (quick add, repeat for up to 7 days) are named together in one story; possible split
+recat | Meal category reassignment and entry timestamps | CV:2,17 |
+savedmeal | Saved (custom) meals | SRL:6,53 YAZIO:6,31 |
+customfood | Custom foods and recipes creation | SRL:5,52 MFP:13,35 | possible merge with {recipebuild}
+mealphoto | Meal photos in the diary | SRL:23,54 |
+fav | Favourites and favourite-food tagging | SRL:19,26,56 |
+compare | Food and nutrition comparison | SRL:25,42,50 | the dated mention also names Nutri-Score; possible merge with {nutriscore}
+nutriscore | Nutri-Score display | SRL:14,49 |
+rating | Food ratings | YAZIO:5 | possible merge with {nutriscore}
+verified | Verified-foods filter | LOSEIT:21,27 |
+## Nutrient tracking and analysis
+macro | Macro totals and breakdown | LOSEIT:4,31 YAZIO:4 |
+micro | Micronutrient tracking | MFP:3 LOSEIT:10,33 | the Lose It! story also names pattern insights; possible merge with {insights}
+analysis | Nutrient analysis and in-depth food analysis | SRL:29,65 YAZIO:17,33 | possible merge with {advcal}
+advcal | Advanced calorie tools (store wording) | YAZIO:15 | possible merge with {analysis}
+advmacro | Advanced macros and health metrics | LOSEIT:9,32 |
+netcarbs | Net carbs mode | MFP:6,43 |
+insights | Insights and long-term trend analysis | LOSEIT:18 YAZIO:20,34 |
+## Goals, targets and calculators
+goals | Personalised calorie and macro goals | SRL:3,62 CV:6,22 MERO:14,44 LOSEIT:1,24 | the Campbell Ventures rows add a daily progress view and a next-step card; possible split
+customtargets | Custom nutrient targets and per-day goals | SRL:63 MFP:4,5,42 | possible merge with {goals}
+calc | Body-stat calculators (BMR, BMI, TDEE and related) | SRL:38,64 MFP:11,44 YAZIO:23,42 | possible merge with {goals}
+webcalc | Free web macro calculator with sample week | MERO:1,29,30 | possible merge with {calc} and {preview}
+weeklybudget | Flexible weekly calorie budget | LOSEIT:17,25 |
+mealtargets | Meal-level calorie and macro targets | LOSEIT:12,34 |
+weightgoal | Weight logging and weight goal tracking | MFP:10,52 |
+checkin | Weekly weight check-in and adaptive calorie targets | MERO:11,24,25,41,54 | possible merge with {weightgoal}
+## Exercise, activity and devices
+exlog | Exercise, steps and activity logging | SRL:10,72 MFP:12,51 YAZIO:7,36 | the YAZIO feature row also names symptoms; possible merge with {symptom}
+workoutideas | Workout ideas and videos | SRL:21,74 |
+sched | Training schedule inputs and in-week overrides | MERO:7,22,36,45 | RAW-MERO-007 also names fuel top-ups; possible merge with {topups}
+topups | Carb-first fuel top-ups | MERO:23,46 | possible merge with {sched}
+sync | Health and fitness app and device sync | SRL:30,73 CV:12,24 MFP:16,53 YAZIO:18,37 LOSEIT:14,39 |
+watch | Watch, tablet and other device apps | MFP:33 YAZIO:24,44 LOSEIT:22,44 |
+## Body, health and wellbeing tracking
+meas | Body measurements | SRL:11,68 LOSEIT:19,38 | the Lose It! story also names water and sleep
+photos | Progress photos | SRL:22,69 |
+water | Water tracking | SRL:7,57 CV:11,23 MFP:9,36 YAZIO:8,32 LOSEIT:16 | YAZIO rows add reminders, Lose It! row adds sleep
+fasting | Intermittent fasting | SRL:13,37,58 MFP:21,45 YAZIO:11,39 LOSEIT:11,36 | the S.R.L. evidence row also names fibre tracking
+cycle | Menstrual cycle tracking | SRL:16,70 |
+digest | Digestion and bowel monitoring | SRL:34,71 |
+symptom | Mood, symptom and body metric tracking | YAZIO:19,38 | possible merge with {advmacro}
+glp1 | GLP-1 medication logging | MFP:23,47 LOSEIT:15,40 |
+glp1plan | GLP-1 three-meal plan mode | MERO:27,56 | possible merge with {glp1}
+## Progress, charts and reports
+charts | Progress charts and history graphs | SRL:39,67 YAZIO:9,35 |
+measreport | Measurement report | SRL:28,66 | possible merge with {charts} and {reports}
+reports | Downloadable progress reports | MFP:31,54 | possible merge with {measreport}
+weekly | Weekly summary and recall | CV:13,30 |
+export | Data export | SRL:27,85 YAZIO:26 |
+## Meal planning, recipes and groceries
+plan_train | Training-aware weekly meal plan | MERO:3,13,28,33,43 |
+plan_user | User-built weekly meal plan with drafts | CV:7,25 | possible merge with {plan_goal}
+plan_goal | Goal-based custom meal plans | MFP:24,48 YAZIO:14,16,41 |
+plan_diet | Weight-loss diet plans | LOSEIT:13,35 | possible merge with {plan_goal}
+plan_slots | Selective meal-slot planning | MERO:4,17,34,47 |
+plan_allergy | Allergy and cooking-routine filtering | MERO:5,26,32,55 |
+plan_swap | Plan review and meal swapping | MERO:6,16,35,49 |
+preview | Pre-subscription plan preview | MERO:2,31 | possible merge with {webcalc}
+grocery | Grocery list from diary or plan | SRL:8,60 CV:8,26 MERO:8,18,37,50 MFP:27,50 YAZIO:13 | the MFP story row also names app syncing and sharing
+grocerydel | Grocery app syncing and delivery | MFP:28 |
+share | Recipe and grocery list sharing | MFP:29 |
+prep | Batch-prep plan (Prep Session) | MERO:9,19,38,51 | RAW-MERO-009 also names Kitchen Mode; possible merge with {kitchen}
+kitchen | Kitchen Mode (step-by-step cooking view) | MERO:20,39,52 | possible merge with {prep}
+mealprep | Meal Prep Mode and Diet Preference | MFP:30 | listed in a help-center snippet only; possible merge with {prep}
+checklist | Daily meal and training checklist | MERO:10,21,40,53 |
+recipes | In-app recipe library | MFP:14,25,49 YAZIO:12,40 | YAZIO rows also name filters, cooking mode and a grocery list
+recipemacros | Recipes with calories and macros per portion | MERO:15,48 | possible merge with {recipes}
+planfilters | Budget and time-friendly meal options | MFP:26 | possible merge with {recipes}
+ideas | Meal ideas fitting the calorie limit | SRL:20,59 | possible merge with {recipes}
+recipeurl | Recipe links to any URL | SRL:17,61 |
+recipebuild | Recipe builder and dictation | CV:9,27 | possible merge with {customfood}
+community | Community recipe feed, social interactions and badges | CV:10,28,29 |
+## Social, coach and community
+coach | Nutritionist or specialist collaboration | SRL:12,40,75,76,77 |
+specexp | Specialist plan export | SRL:41,78 | possible merge with {coach}
+aicoach | AI nutrition coach and guidance | MFP:20,46 |
+nutcoach | Nutrition coach content | YAZIO:22 | possible merge with {aicoach}
+friends | Friends' diary sharing | SRL:24,79 | possible merge with {groups}
+groups | Friends and support groups | LOSEIT:5,41 | the store listing and the secondary source differ on challenges and forums; possible merge with {friends} and {forum}
+forum | Community forum | MFP:15,56 | possible merge with {groups}
+shareimg | Share a day or meal as an image | SRL:15,80 |
+care | Care Circle (child feeding and caregiver coordination) | CV:14,32,33 |
+## Premium, pricing and account
+pricing | Pricing and plans (non-feature rows) | SRL:43-46 | price rows from a pricing table, not a feature table; kept so no row is dropped; the owner decides whether this is a feature
+trial | Pro trial, subscriptions and onboarding walkthrough | CV:15,31 |
+proun | PRO subscription unlocking extras and removing ads | YAZIO:43 | possible merge with {noads} and {xplat}
+xplat | Cross-platform Premium entitlement | LOSEIT:23,43 | possible merge with {proun}
+support | Priority customer support | MFP:32,55 |
+noads | Ad-free experience | SRL:35 MFP:22,41 YAZIO:21 LOSEIT:20,42 |
+privacy | Privacy controls, account deletion and membership screen | MERO:12,42 |
+## Platform, personalisation and onboarding
+widget | Home-screen widget | SRL:31,82 |
+web | Web app access | SRL:32,83 |
+reminders | Reminders | SRL:9,81 |
+personal | Personalisation (colours, customisable meals) | SRL:33,84 | the S.R.L. rows also name per-day goals and no ads; possible merge with {customtargets} and {noads}
+instant | Instant start without signup | YAZIO:25 |
+"""
+
+def load_rows():
+    rows = []  # (rid, feature text, tags cell)
+    for l in open(RAW, encoding='utf8'):
+        if not l.startswith('| RAW-'):
+            continue
+        c = [x.strip() for x in l.strip().strip('|').split(' | ')]
+        if c[0].startswith('RAW-MERO'):
+            rows.append((c[0], c[3], c[5]))
+        else:
+            rows.append((c[0], c[2], c[4]))
+    return rows
+
+def expand(ids):
+    out = []
+    for part in ids.split():
+        app, nums = part.split(':')
+        for n in nums.split(','):
+            if '-' in n:
+                a, b = n.split('-'); rng = range(int(a), int(b) + 1)
+            else:
+                rng = [int(n)]
+            out += ['RAW-%s-%03d' % (app, x) for x in rng]
+    return out
+
+def parse_spec():
+    areas, feats = [], []  # feats: dict(key,name,ids,note,area)
+    for line in SPEC.strip().splitlines():
+        if line.startswith('## '):
+            areas.append(line[3:]); continue
+        k, name, ids, note = [x.strip() for x in line.split(' | ')] if line.count(' | ') == 3 else \
+            [x.strip() for x in (line.rstrip().rstrip('|') + ' | ').split(' | ')][:4]
+        feats.append(dict(key=k, name=name, ids=expand(ids), note=note, area=len(areas) - 1))
+    return areas, feats
+
+def main():
+    rows = load_rows()
+    order = {r[0]: i for i, r in enumerate(rows)}
+    info = {r[0]: r for r in rows}
+    areas, feats = parse_spec()
+    # coverage
+    seen = collections.Counter(i for f in feats for i in f['ids'])
+    missing = [r[0] for r in rows if seen[r[0]] == 0]
+    dup = [i for i, n in seen.items() if n > 1]
+    unknown = [i for i in seen if i not in info]
+    # ids: area order, then first-seen order of the first raw row
+    feats.sort(key=lambda f: (f['area'], min(order[i] for i in f['ids'])))
+    for n, f in enumerate(feats, 1):
+        f['cat'] = 'CAT-%03d' % n
+    keymap = {f['key']: f['cat'] for f in feats}
+    for f in feats:
+        f['ids'].sort(key=lambda i: order[i])
+        f['note'] = re.sub(r'\{(\w+)\}', lambda m: keymap[m.group(1)], f['note'])
+    def app_of(rid): return APPS[rid.split('-')[1]]
+    def name_of(rid):
+        t = info[rid][1]
+        return t.split(' — ')[0] if not t.startswith(('As a', 'User story: As a')) and ' — ' in t else \
+            (t if not t.startswith(('As a', 'User story:')) else None)
+    out = []
+    out.append('MAPPING_START')
+    for a_i, a in enumerate(areas):
+        fs = [f for f in feats if f['area'] == a_i]
+        out.append('AREA|%d|%s|%d' % (a_i + 1, a, len(fs)))
+        for f in fs:
+            apps = [x for x in ALL_APPS if any(app_of(i) == x for i in f['ids'])]
+            names, seenn = [], set()
+            nstory = 0
+            for i in f['ids']:
+                nm = info[i][1]
+                if nm.startswith(('As a', 'User story: As a')):
+                    nstory += 1; continue
+                nm = nm.split(' — ')[0]
+                nm = re.sub(r'\s+Description:.*$', '', nm)
+                if nm.startswith('B report') or nm == 'B report': continue
+                if nm not in seenn: seenn.add(nm); names.append(nm)
+            namecell = '; '.join(names)
+            if nstory:
+                namecell += ('; ' if namecell else '') + 'user stories (%d)' % nstory
+            nv = sum(1 for i in f['ids'] if 'VERIFY' in info[i][2].upper())
+            conf = [i for i in f['ids'] if re.search(r'onflict|differ', info[i][2] + info[i][1])]
+            tg = []
+            if nv: tg.append('`[VERIFY]` in %d of %d rows' % (nv, len(f['ids'])))
+            if conf: tg.append('conflict note in ' + ', '.join(conf))
+            note = ('; ' + f['note']) if f['note'] else ''
+            tagcell = ('; '.join(tg) if tg else 'none') + note
+            out.append('ROW|%s|%s|%s|%s|%s|%s' % (f['cat'], f['name'], namecell.replace('|', '/'),
+                       ', '.join(apps), ', '.join(f['ids']), tagcell.replace('|', '/')))
+    out.append('MAPPING_END')
+    per = collections.Counter(app_of(r[0]) for r in rows)
+    mapped = collections.Counter(app_of(i) for f in feats for i in f['ids'])
+    print('\n'.join(out))
+    print('COVERAGE|features=%d|areas=%d|raw_rows=%d|mapped_ids=%d|missing=%s|duplicates=%s|unknown=%s' % (
+        len(feats), len(areas), len(rows), sum(seen.values()), missing, dup, unknown))
+    print('PERAPP|' + '|'.join('%s=%d/%d' % (a, mapped[a], per[a]) for a in ALL_APPS))
+    print('MERGES|%d' % sum(1 for f in feats if len(f['ids']) > 1))
+    print('MAP|' + ' '.join('%s=%s' % (i[4:], f['cat']) for i in sorted(info, key=lambda x: order[x]) for f in feats if i in f['ids']))
+
+if __name__ == '__main__':
+    main()
+```
+
+### 13.13 Mapping, raw row to catalogue id
+
+Each entry reads app and row number, then the catalogue feature (SRL = Eat & Track S.R.L., CV = Eat and Track Campbell
+Ventures, MERO = Mero: Macro Meal Planner, MFP = MyFitnessPal, YAZIO, LOSEIT = Lose It!). The full raw id is `RAW-`
+plus the entry's left side.
+
+```text
+SRL-001=CAT-001 SRL-002=CAT-002 SRL-003=CAT-026 SRL-004=CAT-003 SRL-005=CAT-004 SRL-006=CAT-005 SRL-007=CAT-040
+SRL-008=CAT-054 SRL-009=CAT-092 SRL-010=CAT-034 SRL-011=CAT-041 SRL-012=CAT-076 SRL-013=CAT-042 SRL-014=CAT-006
+SRL-015=CAT-077 SRL-016=CAT-043 SRL-017=CAT-055 SRL-018=CAT-007 SRL-019=CAT-008 SRL-020=CAT-056 SRL-021=CAT-035
+SRL-022=CAT-044 SRL-023=CAT-009 SRL-024=CAT-078 SRL-025=CAT-010 SRL-026=CAT-008 SRL-027=CAT-049 SRL-028=CAT-050
+SRL-029=CAT-019 SRL-030=CAT-036 SRL-031=CAT-093 SRL-032=CAT-094 SRL-033=CAT-095 SRL-034=CAT-045 SRL-035=CAT-085
+SRL-036=CAT-001 SRL-037=CAT-042 SRL-038=CAT-027 SRL-039=CAT-051 SRL-040=CAT-076 SRL-041=CAT-079 SRL-042=CAT-010
+SRL-043=CAT-086 SRL-044=CAT-086 SRL-045=CAT-086 SRL-046=CAT-086 SRL-047=CAT-001 SRL-048=CAT-003 SRL-049=CAT-006
+SRL-050=CAT-010 SRL-051=CAT-002 SRL-052=CAT-004 SRL-053=CAT-005 SRL-054=CAT-009 SRL-055=CAT-007 SRL-056=CAT-008
+SRL-057=CAT-040 SRL-058=CAT-042 SRL-059=CAT-056 SRL-060=CAT-054 SRL-061=CAT-055 SRL-062=CAT-026 SRL-063=CAT-028
+SRL-064=CAT-027 SRL-065=CAT-019 SRL-066=CAT-050 SRL-067=CAT-051 SRL-068=CAT-041 SRL-069=CAT-044 SRL-070=CAT-043
+SRL-071=CAT-045 SRL-072=CAT-034 SRL-073=CAT-036 SRL-074=CAT-035 SRL-075=CAT-076 SRL-076=CAT-076 SRL-077=CAT-076
+SRL-078=CAT-079 SRL-079=CAT-078 SRL-080=CAT-077 SRL-081=CAT-092 SRL-082=CAT-093 SRL-083=CAT-094 SRL-084=CAT-095
+SRL-085=CAT-049 CV-001=CAT-011 CV-002=CAT-012 CV-003=CAT-003 CV-004=CAT-007 CV-005=CAT-013 CV-006=CAT-026
+CV-007=CAT-057 CV-008=CAT-054 CV-009=CAT-058 CV-010=CAT-059 CV-011=CAT-040 CV-012=CAT-036 CV-013=CAT-052
+CV-014=CAT-080 CV-015=CAT-087 CV-016=CAT-011 CV-017=CAT-012 CV-018=CAT-003 CV-019=CAT-007 CV-020=CAT-007
+CV-021=CAT-013 CV-022=CAT-026 CV-023=CAT-040 CV-024=CAT-036 CV-025=CAT-057 CV-026=CAT-054 CV-027=CAT-058
+CV-028=CAT-059 CV-029=CAT-059 CV-030=CAT-052 CV-031=CAT-087 CV-032=CAT-080 CV-033=CAT-080 MERO-001=CAT-029
+MERO-002=CAT-060 MERO-003=CAT-061 MERO-004=CAT-062 MERO-005=CAT-063 MERO-006=CAT-064 MERO-007=CAT-037
+MERO-008=CAT-054 MERO-009=CAT-065 MERO-010=CAT-066 MERO-011=CAT-030 MERO-012=CAT-088 MERO-013=CAT-061
+MERO-014=CAT-026 MERO-015=CAT-067 MERO-016=CAT-064 MERO-017=CAT-062 MERO-018=CAT-054 MERO-019=CAT-065
+MERO-020=CAT-068 MERO-021=CAT-066 MERO-022=CAT-037 MERO-023=CAT-038 MERO-024=CAT-030 MERO-025=CAT-030
+MERO-026=CAT-063 MERO-027=CAT-046 MERO-028=CAT-061 MERO-029=CAT-029 MERO-030=CAT-029 MERO-031=CAT-060
+MERO-032=CAT-063 MERO-033=CAT-061 MERO-034=CAT-062 MERO-035=CAT-064 MERO-036=CAT-037 MERO-037=CAT-054
+MERO-038=CAT-065 MERO-039=CAT-068 MERO-040=CAT-066 MERO-041=CAT-030 MERO-042=CAT-088 MERO-043=CAT-061
+MERO-044=CAT-026 MERO-045=CAT-037 MERO-046=CAT-038 MERO-047=CAT-062 MERO-048=CAT-067 MERO-049=CAT-064
+MERO-050=CAT-054 MERO-051=CAT-065 MERO-052=CAT-068 MERO-053=CAT-066 MERO-054=CAT-030 MERO-055=CAT-063
+MERO-056=CAT-046 MFP-001=CAT-002 MFP-002=CAT-001 MFP-003=CAT-020 MFP-004=CAT-028 MFP-005=CAT-028 MFP-006=CAT-021
+MFP-007=CAT-014 MFP-008=CAT-014 MFP-009=CAT-040 MFP-010=CAT-031 MFP-011=CAT-027 MFP-012=CAT-034 MFP-013=CAT-004
+MFP-014=CAT-069 MFP-015=CAT-081 MFP-016=CAT-036 MFP-017=CAT-003 MFP-018=CAT-007 MFP-019=CAT-015 MFP-020=CAT-082
+MFP-021=CAT-042 MFP-022=CAT-085 MFP-023=CAT-047 MFP-024=CAT-070 MFP-025=CAT-069 MFP-026=CAT-071 MFP-027=CAT-054
+MFP-028=CAT-072 MFP-029=CAT-073 MFP-030=CAT-074 MFP-031=CAT-053 MFP-032=CAT-089 MFP-033=CAT-039 MFP-034=CAT-001
+MFP-035=CAT-004 MFP-036=CAT-040 MFP-037=CAT-003 MFP-038=CAT-007 MFP-039=CAT-015 MFP-040=CAT-014 MFP-041=CAT-085
+MFP-042=CAT-028 MFP-043=CAT-021 MFP-044=CAT-027 MFP-045=CAT-042 MFP-046=CAT-082 MFP-047=CAT-047 MFP-048=CAT-070
+MFP-049=CAT-069 MFP-050=CAT-054 MFP-051=CAT-034 MFP-052=CAT-031 MFP-053=CAT-036 MFP-054=CAT-053 MFP-055=CAT-089
+MFP-056=CAT-081 YAZIO-001=CAT-002 YAZIO-002=CAT-001 YAZIO-003=CAT-003 YAZIO-004=CAT-022 YAZIO-005=CAT-016
+YAZIO-006=CAT-005 YAZIO-007=CAT-034 YAZIO-008=CAT-040 YAZIO-009=CAT-051 YAZIO-010=CAT-007 YAZIO-011=CAT-042
+YAZIO-012=CAT-069 YAZIO-013=CAT-054 YAZIO-014=CAT-070 YAZIO-015=CAT-023 YAZIO-016=CAT-070 YAZIO-017=CAT-019
+YAZIO-018=CAT-036 YAZIO-019=CAT-048 YAZIO-020=CAT-024 YAZIO-021=CAT-085 YAZIO-022=CAT-083 YAZIO-023=CAT-027
+YAZIO-024=CAT-039 YAZIO-025=CAT-096 YAZIO-026=CAT-049 YAZIO-027=CAT-002 YAZIO-028=CAT-001 YAZIO-029=CAT-003
+YAZIO-030=CAT-007 YAZIO-031=CAT-005 YAZIO-032=CAT-040 YAZIO-033=CAT-019 YAZIO-034=CAT-024 YAZIO-035=CAT-051
+YAZIO-036=CAT-034 YAZIO-037=CAT-036 YAZIO-038=CAT-048 YAZIO-039=CAT-042 YAZIO-040=CAT-069 YAZIO-041=CAT-070
+YAZIO-042=CAT-027 YAZIO-043=CAT-090 YAZIO-044=CAT-039 LOSEIT-001=CAT-026 LOSEIT-002=CAT-017 LOSEIT-003=CAT-001
+LOSEIT-004=CAT-022 LOSEIT-005=CAT-084 LOSEIT-006=CAT-007 LOSEIT-007=CAT-015 LOSEIT-008=CAT-003
+LOSEIT-009=CAT-025 LOSEIT-010=CAT-020 LOSEIT-011=CAT-042 LOSEIT-012=CAT-032 LOSEIT-013=CAT-075
+LOSEIT-014=CAT-036 LOSEIT-015=CAT-047 LOSEIT-016=CAT-040 LOSEIT-017=CAT-033 LOSEIT-018=CAT-024
+LOSEIT-019=CAT-041 LOSEIT-020=CAT-085 LOSEIT-021=CAT-018 LOSEIT-022=CAT-039 LOSEIT-023=CAT-091
+LOSEIT-024=CAT-026 LOSEIT-025=CAT-033 LOSEIT-026=CAT-001 LOSEIT-027=CAT-018 LOSEIT-028=CAT-007
+LOSEIT-029=CAT-015 LOSEIT-030=CAT-003 LOSEIT-031=CAT-022 LOSEIT-032=CAT-025 LOSEIT-033=CAT-020
+LOSEIT-034=CAT-032 LOSEIT-035=CAT-075 LOSEIT-036=CAT-042 LOSEIT-037=CAT-017 LOSEIT-038=CAT-041
+LOSEIT-039=CAT-036 LOSEIT-040=CAT-047 LOSEIT-041=CAT-084 LOSEIT-042=CAT-085 LOSEIT-043=CAT-091
+LOSEIT-044=CAT-039
+```
 <!-- SLOT: catalogue-features END -->
 
 <!-- SLOT: catalogue-implementation BEGIN -->
