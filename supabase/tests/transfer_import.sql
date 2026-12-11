@@ -3,7 +3,7 @@
 -- BR-038..BR-041, D-333, D-346, UI-D12). FX-06 import rows are built here; synthetic accounts only.
 begin;
 \ir _helpers.psql
-select plan(39);
+select plan(45);
 
 select tap.new_account('7a000000-0000-4000-8000-000000000001', 'ic@example.test');
 select tap.new_account('7a000000-0000-4000-8000-000000000002', 'io@example.test');
@@ -140,6 +140,36 @@ select is((select count(*)::int from public.transfer_import_rows where client_id
             and outcome in ('unresolved_exercise', 'needs_confirmation', 'possible_duplicate_skipped')
             and set_id is null and source_cells is null), 3,
   'T-070 rows left unresolved, unconfirmed or aside are no sets and keep no cells');
+-- T-070 (G-036): an unresolved row cannot reach strength_sets at all, so strength_resume_set (which reads only
+-- strength_sets) can never prefill from one. The import refuses a set that carries an unresolved row or has no resolved
+-- unit, and the table itself cannot hold a set without an exercise or with another unit.
+select is(tap.import(:c, '7a0f0000-0000-4000-8000-0000000000d1', tap.batch(jsonb_build_array(
+    tap.session('7a540000-0000-4000-8000-000000000001', '2026-11-25', jsonb_build_array(
+      tap.iset('7a5f0000-0000-4000-8000-000000000051', 1, :row, 1, '20', 5),
+      tap.iset('7a5f0000-0000-4000-8000-000000000052', 2, :row, 2, '20', 5)))),
+    jsonb_build_array(tap.irow(1, 'fe1', 'unresolved_exercise', 'Ramat cu haltera'), tap.irow(2, 'fe2', 'imported'))))
+    ->'error', '{"kind": "invalid", "field": "rows", "code": "invalid_set", "rowNumber": 1}'::jsonb,
+  'T-070 a set that carries an unresolved-exercise row is rejected');
+select is(tap.import(:c, '7a0f0000-0000-4000-8000-0000000000d2', tap.batch(jsonb_build_array(
+    tap.session('7a540000-0000-4000-8000-000000000002', '2026-11-25', jsonb_build_array(
+      tap.iset('7a5f0000-0000-4000-8000-000000000053', 1, :row, 1, '20', 5, null)))),
+    jsonb_build_array(tap.irow(1, 'fe3', 'imported'))))->'error',
+  '{"kind": "invalid", "field": "rows", "code": "invalid_set", "rowNumber": 1}'::jsonb,
+  'T-070 a set with an unresolved unit is rejected');
+select is(tap.sets_of(:c), 4, 'T-070 the two rejected imports stored no set');
+select throws_ok($$ insert into public.strength_sets (id, session_id, client_id, exercise_id, position, load_value,
+    load_unit, reps) values (gen_random_uuid(), '7a510000-0000-4000-8000-000000000001',
+    '7a000000-0000-4000-8000-000000000001', null, 9, 20, 'kg', 5) $$, '23502', null,
+  'T-070 the schema cannot hold a set without a resolved exercise');
+select throws_ok($$ insert into public.strength_sets (id, session_id, client_id, exercise_id, position, load_value,
+    load_unit, reps) values (gen_random_uuid(), '7a510000-0000-4000-8000-000000000001',
+    '7a000000-0000-4000-8000-000000000001', '7a0e0000-0000-4000-8000-000000000001', 9, 20, 'buc', 5) $$, '23514', null,
+  'T-070 the schema cannot hold a set with a unit other than kg or lb');
+-- The client later adds the exercise the unresolved label named: prefill still finds nothing for it.
+insert into public.strength_exercises (id, client_id, name, name_key) values
+  ('7a0e0000-0000-4000-8000-000000000003', '7a000000-0000-4000-8000-000000000001', 'Ramat cu haltera', 'ramat cu haltera');
+select is(tap.st(:c, 'select public.strength_resume_set(''7a0e0000-0000-4000-8000-000000000003''::uuid)'), 'null'::jsonb,
+  'T-070 strength_resume_set never returns the unresolved row, even once its label exists as an exercise');
 
 -- T-118 / BR-019: a timeout retry with the same id and payload returns the first result and imports once.
 select is(tap.import(:c, '7a0f0000-0000-4000-8000-0000000000a1', (select b from file_a)), (select r from result_a),

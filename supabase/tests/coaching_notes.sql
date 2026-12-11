@@ -1,6 +1,6 @@
 -- Trainer session notes (WP-055; F-022, F-013): T-038, T-040, T-100, T-101, T-102 (the revocation committed before
 -- the publication request), T-103, T-104, T-105, T-106, T-107 (server half), T-108, T-233 and C-CH-04. Synthetic
--- accounts (FX-02, FX-04). T-228 (two database connections at once) is not run here: G-055.
+-- accounts (FX-02, FX-04). T-228 (two database connections at once) runs in tests/integration/coaching-race.test.ts.
 begin;
 \ir _helpers.psql
 \ir _coaching_fixture.psql
