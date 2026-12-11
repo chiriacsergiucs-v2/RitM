@@ -2677,3 +2677,8707 @@ PM-09 Deferred domains (first part): 15 entries, effort 654, layers 0-5, scope p
 PM-10 Deferred domains (second part): 6 entries, effort 152, layers 6-8, scope no
 PA first milestone: PA-001 PM-01, PA-002 PM-07, PA-003 PM-01, PA-004 PM-01, PA-005 PM-01, PA-006 PM-01, PA-007 PM-01, PA-008 PM-01, PA-009 PM-01, PA-010 PM-01, PA-011 PM-07, PA-012 PM-07, PA-013 PM-01, PA-014 PM-04, PA-015 PM-01, PA-016 PM-03, PA-017 PM-01, PA-018 PM-01, PA-019 PM-10, PA-020 PM-01, PA-021 PM-01, PA-022 PM-05
 ```
+## Tasks (S28)
+
+Proposed tasks (PT ids) per milestone, written by eight workers (one per milestone or pair of milestones) and merged by script. A task is
+something one pull request can deliver. Each task lists what is in and out, the areas touched, acceptance criteria, tests, dependencies,
+the feature and user story it serves, and an effort of 1 to 100 on the relative scale of S23. PT ids are provisional and sit in a range per
+milestone: PM-01 001-099, PM-02 100-199, PM-03 200-299, PM-04 400-499, PM-05 500-599, PM-06 600-699, PM-07 700-799, PM-08 800-899, PM-10
+900-999, PM-09 1000-1099 (four digits, to avoid the clash with PM-10). A dependency on an earlier milestone is written as the PF entry or as
+"PM-nn task(s) for PF-nnn"; the index at the end of this section resolves each PF entry to its PT ids. Tasks that only record an owner
+decision, open an OPEN item or propose an ADR are proposals, not approvals. Task effort sums can differ from the S23 effort of the entry; the
+per-entry line shows both, and a feature score is the sum capped at 100 with the true sum shown.
+
+### PM-01 tasks: Finish the approved scope
+
+#### PF-002 Food diary with calorie and macro totals
+
+##### PT-001 Add the owner-only view of daily macro totals
+
+- In: Adds the additive view `food_day_macro_totals` that sums protein, fat and carbohydrate grams per journal date
+  from `food_entries` (per-basis value times the portion factor already used for energy), with security_invoker like
+  `food_day_totals`. Counts entries that lack a macro value as incomplete instead of treating them as zero. Adds the
+  type for the new row shape to the contract docs.
+- Out: No screen and no text keys (PT-002). No trainer read: a trainer gets no aggregate. No energy recomputation from
+  macros. No percentage of energy (PF-022 tasks).
+- Areas touched: new migration under `supabase/migrations/` (`<timestamp>_food_day_macro_totals.sql`); new SQL test
+  file under `supabase/tests/`; `docs/flow-04/contracts.md` and `docs/flow-04/data-model.md` (rows for the view);
+  `supabase/tests/data_paths.json` if the data-path inventory lists views [VERIFY].
+- Acceptance criteria: (1) a signed-in owner reads grams per macro for each journal date from the view; (2) an entry
+  without a protein, fat or carbohydrate value adds nothing to that sum and raises the incomplete count for it, and is
+  never shown as zero; (3) a trainer or another account reads no row, with or without a grant; (4) the energy total of
+  `food_day_totals` is unchanged; (5) the migration is forward-only and no applied file is edited.
+- Tests: SQL (stage S3): new tests for the view and its denied readers; existing T-017, T-018, T-020, T-015
+  (no trainer aggregate), T-199 (index on the owner column), T-203. New tests needed: SQL for sums and the incomplete
+  count.
+- Dependencies: PA-005 and PA-017 (does a new view row shape need its own ADR; both Proposed, S26) before merging;
+  the existing food day view of the food day package (WP-033, Partially done). Stop condition: item 1 (contract type,
+  QG-24); a new ADR file or a recorded owner answer under PA-005.
+- Serves: PF-002; As a client, I want my food diary to add up the carbohydrate, protein and fat I ate in a day, so that
+  I see my intake at a glance.
+- Effort: 4 (basis: 1 migration with 1 view, 1 SQL test file, 2 docs rows; one unknown, the ADR path).
+
+##### PT-002 Show macro totals in the day summary
+
+- In: Adds the macro rows to the day summary: a read of the view of PT-001 in the food data adapter, a pure total
+  helper in `src/domains/food/model/totals.ts`, and rows with the keys `food.day.macros.protein`, `.fat`,
+  `.carbohydrate` and `.incomplete`. Numbers are shown in `ro-RO`; unknown nutrients read "unknown", never 0.
+- Out: No breakdown, percentages or chart (PF-022 tasks). No trainer view. No new table or dependency.
+- Areas touched: `src/domains/food/ui/FoodDaySummary.tsx` and `FoodDayScreen.tsx`; `src/domains/food/model/totals.ts`;
+  `src/domains/food/data/index.ts`; `src/platform/i18n/ro-food.ts`; new find-it test file under `tests/find-it/food/`.
+- Acceptance criteria: (1) the day screen shows carbohydrate, protein and fat grams for a day with macros entered;
+  (2) a day whose entries lack a macro shows the incomplete wording and no invented zero; (3) an empty day still shows
+  "No entries" and no macro totals; (4) kcal and kJ lines stay separate and no combined figure appears; (5) every
+  string comes from `t()` with a typed key and numbers use `ro-RO`.
+- Tests: find-it (S2) and unit (S1); existing T-029, T-060, T-062, T-064, T-216, T-194, T-191, T-198. New tests
+  needed: unit for the macro sum helper, find-it for macro rows and the incomplete state.
+- Dependencies: PT-001; owner scope confirmation that macro rows extend selected F-017 (7.2 item 7). OPEN-301 only if
+  a combined kJ figure is wanted (not here).
+- Serves: PF-002; As a client, I want to see carbohydrate, protein and fat totals next to my calories, so that I can
+  judge my day without adding them myself.
+- Effort: 6 (basis: 1 model file, 1 key group, 1 screen change, 2 test kinds).
+
+Task effort sum: 10 (entry effort in S23: 10; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-014 Quick add and multi-day repeat logging
+
+##### PT-003 Record the multi-day repeat rule
+
+- In: Records the owner's rule for repeating an entry: the maximum number of days (the competitor's 7 is not a Ritm
+  rule), and whether the repeat shows a preview and needs a confirm, which resolves the conflict with the copy rule of
+  BR-014 (a copy is a draft saved only on explicit Save). Writes the result into the docs and test-matrix rows in the
+  same pull request.
+- Out: No code, no migration. Quick add itself is built (WP-035) and is not touched.
+- Areas touched: `docs/flow-03/business-rules.md` and `docs/flow-03/decisions.md` (rule and decision rows),
+  `docs/flow-06/test-matrix.md` (new rows for the repeat), `docs/backlog.md`.
+- Acceptance criteria: (1) the day limit is written as an owner decision with its source; (2) the preview and confirm
+  choice is written and BR-014 is consistent with it; (3) the new test-matrix rows name the vectors the later tasks
+  must pass; (4) `pnpm docs:check` and `pnpm check:ids` pass.
+- Tests: none to run; the matrix rows are written here. New tests needed: none beyond the rows.
+- Dependencies: owner decision (a Ritm choice, not a fact to invent, operating-model 7.2 item 3); PA-005 for the
+  command type question. Stop condition: item 3.
+- Serves: PF-014; As a client, I want to repeat a food over several days in one go, so that I do not log the same meal
+  again each day.
+- Effort: 2 (basis: docs only, 1 owner decision).
+
+##### PT-004 Add the idempotent repeat command
+
+- In: Adds the SQL command `food_repeat_entry(source id, dates, operation id)` that writes one `food_entries` row per
+  chosen date with route `copy` and `copied_from` pointing at the source, in one transaction, and returns the same
+  result on a retry with the same operation id (ADR-010). Rejects a date list over the limit of PT-003.
+- Out: No screen (PT-005). No new table. No change to the single-entry copy of WP-034.
+- Areas touched: new migration under `supabase/migrations/`; new SQL test file under `supabase/tests/`; the command
+  name union in `src/platform/commands/index.ts`; `docs/flow-04/contracts.md` (one command row, no new type per the
+  entry).
+- Acceptance criteria: (1) a repeat over several dates creates exactly one row per date, each with its own journal
+  date; (2) a retry with the same operation id returns the first result and adds no rows; (3) a changed payload with
+  the same id is a conflict and stores nothing; (4) a date list over the limit is refused as a typed value; (5) a
+  source that is not the caller's entry is refused with no content.
+- Tests: SQL (S3); existing T-123, T-124 (copy retry), T-023, T-026 (operation id behaviour), T-018, T-057. New tests
+  needed: SQL for one row per date, retry and over-limit refusal.
+- Dependencies: PT-003; PA-005 (cite ADR-006 and ADR-010 or a new ADR, S26). Stop condition: item 1 (new command
+  contract row).
+- Serves: PF-014; As a client, I want a repeat to be saved once even if I tap twice, so that my diary has no
+  duplicates.
+- Effort: 8 (basis: 1 function, 1 SQL test file, 1 command-union change, 2 unknowns).
+
+##### PT-005 Add the repeat dialog with a date picker
+
+- In: Adds a repeat dialog on the food entry that lets the person pick dates, shows a visible count of rows that will
+  be created, and calls the command of PT-004 through the command runner with an operation id. Uses the keys
+  `food.repeat.*`.
+- Out: No change to quick add (energy-only entry). No server logic (PT-004).
+- Areas touched: `src/domains/food/ui/RepeatEntryDialog.tsx` (new file), `src/domains/food/model/prefill-copy.ts`
+  (existing), `src/domains/food/data/index.ts`, `src/platform/i18n/ro-food.ts`, new find-it test file under
+  `tests/find-it/food/`.
+- Acceptance criteria: (1) the dialog shows how many rows will be created before the person confirms; (2) a double tap
+  saves once; (3) a failed or unconfirmed save keeps the chosen dates and can be retried with the same operation id;
+  (4) dates beyond the limit cannot be picked; (5) the dialog works at phone and desktop width, by role and visible
+  Romanian text.
+- Tests: find-it (S2); existing T-121, T-125, T-229, T-194, T-195. New tests needed: find-it for count, double tap and
+  failed save.
+- Dependencies: PT-004; PT-003 (limit and preview rule).
+- Serves: PF-014; As a client, I want to choose the days a food repeats and see how many entries will be added, so
+  that I stay in control of my diary.
+- Effort: 8 (basis: 1 dialog, 1 key group, 1 model change, 1 test kind, 2 unknowns).
+
+Task effort sum: 18 (entry effort in S23: 20; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-022 Macro totals and breakdown
+
+##### PT-006 Add the macro breakdown model
+
+- In: Adds a pure model that turns the macro grams of PT-001 into a breakdown: grams per macro and share of energy,
+  using energy factors per gram that the owner records first. A kJ entry gets no percentage. Missing macros are counted
+  as incomplete, never zero.
+- Out: No screen (PT-007). No change to stored energy: BR-008 says energy uses the declared value, never a
+  recomputation, so the share is labelled a share of the macro energy, not a stored figure [VERIFY wording with the
+  owner].
+- Areas touched: `src/domains/food/model/totals.ts` (existing) or a new file beside it; new unit test file under
+  `tests/`; `docs/flow-03/decisions.md` (the factor decision row).
+- Acceptance criteria: (1) with the recorded factors, a known set of grams gives the expected shares; (2) rounding is
+  half away from zero and uses decimal arithmetic, no binary float; (3) a day with a kJ-only entry returns a typed
+  value for "no share", not a guess; (4) an incomplete day returns shares only over the entries that have macros and
+  says so; (5) the model imports no React and no backend SDK (EN-4).
+- Tests: unit (S1) and property test; existing T-175, T-056, T-216. New tests needed: unit for shares, rounding and the
+  kJ case.
+- Dependencies: PT-001, PT-002; owner records the energy factor per gram of each macro as a new OPEN item (a domain
+  fact, not invented here; stop condition 7.2 item 4 and 3); OPEN-301 for kJ. PA-005 is not needed (rule C: reads the
+  view of PT-001).
+- Serves: PF-022; As a client, I want my carbohydrate, protein and fat shown as a breakdown, so that I understand what
+  my calories are made of.
+- Effort: 5 (basis: 1 model file, 1 unit test kind, 3 unknowns).
+
+##### PT-007 Show the macro breakdown in the day summary
+
+- In: Adds the breakdown rows to `FoodDaySummary`: grams and share per macro, in text first; a bar, if any, is plain
+  CSS or inline SVG with the numbers also as text. Keys `food.day.breakdown.*`.
+- Out: No chart library. No trainer view. No nutrient analysis beyond the three macros (a separate entry).
+- Areas touched: `src/domains/food/ui/FoodDaySummary.tsx`, `src/platform/i18n/ro-food.ts`, new find-it test file under
+  `tests/find-it/food/`.
+- Acceptance criteria: (1) the breakdown shows grams and share for each macro for a complete day; (2) an incomplete
+  day shows the incomplete note; (3) a kJ-only day shows no percentage and no error; (4) the breakdown is readable
+  without the bar (text alternative) and passes the accessibility scan in both themes; (5) all strings go through
+  `t()` and numbers use `ro-RO`.
+- Tests: find-it (S2); existing T-191, T-193, T-194, T-197, T-198, T-216. New tests needed: find-it for complete,
+  incomplete and kJ days.
+- Dependencies: PT-006, PT-002; the owner's factor decision (via PT-006).
+- Serves: PF-022; As a client, I want to see how much of my day came from each macro, so that I can adjust what I eat.
+- Effort: 6 (basis: 1 key group, 1 screen change, 1 test kind, 2 unknowns).
+
+Task effort sum: 11 (entry effort in S23: 13; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-034 Exercise, steps and activity logging
+
+##### PT-008 Record the scope decision and the ADR for activity entries
+
+- In: Records the owner's scope decision for steps and general activity (in no register row today) and writes the ADR
+  for the new `ActivityEntry` type and its three commands. States whether a trainer may read activity: the default is
+  owner-only; reuse of the existing workouts category is an owner choice that needs PA-020.
+- Out: No code, no migration. No calorie-burn estimate: its formula is a domain fact left as an OPEN item. No device
+  sync (PF-036).
+- Areas touched: a new ADR file under `docs/flow-04/adr/` with its index row; `docs/flow-04/contracts.md`;
+  `docs/flow-10/selection.json` is changed only by the owner at approval, not by this task.
+- Acceptance criteria: (1) the ADR names the type, tables and commands of PT-009; (2) the scope decision is recorded
+  with the owner's name and date; (3) the trainer-read choice is stated as owner-only or as a category change;
+  (4) the calorie-burn estimate is listed as an OPEN item, not designed; (5) `pnpm docs:check` and `pnpm check:ids`
+  pass.
+- Tests: none to run. New tests needed: none.
+- Dependencies: PA-005 and PA-018 (ADR per entry or per domain, S26); PA-020 and PA-010 if a trainer may read it;
+  owner scope decision (7.2 items 1, 3 and 7).
+- Serves: PF-034; As a client, I want to log activities and steps by hand, so that my journal covers more than food
+  and lifting.
+- Effort: 3 (basis: docs only, 1 ADR, 2 owner decisions).
+
+##### PT-009 Add the activity table and its commands
+
+- In: Adds `strength_activity_entries` (client_id, id, activity_date, kind, duration_seconds, distance_m, steps, note,
+  revision, deleted_at) with the owner select policy and no client write policy; adds `strength_log_activity`,
+  `strength_revise_activity` and `strength_set_activity_deleted`, each with an operation id and base revision like
+  `strength_revise_session`, and the read `strength_list_activities(p_from, p_to)` under row-level security.
+- Out: No screen, no model (PT-011 to PT-013). No trainer path unless PT-008 decided one. No calorie estimate. No
+  imported cardio (it stays in transfer).
+- Areas touched: new migration under `supabase/migrations/`; the command name union in `src/platform/commands/index.ts`;
+  `docs/flow-04/data-model.md` and `docs/flow-04/contracts.md`.
+- Acceptance criteria: (1) a client inserts, revises and soft-deletes only through the functions; direct writes are
+  refused; (2) a retry with the same operation id returns the first result; (3) a revise on a stale base revision
+  returns the stale-revision answer with the current record; (4) constraints refuse negative durations, distances and
+  steps as typed values; (5) the owner reads rows by date range with an index on the owner column; (6) the migration
+  is forward-only.
+- Tests: SQL (S3) in PT-010; existing T-017, T-018, T-020, T-025, T-203, T-204, T-199.
+- Dependencies: PT-008; PA-005, PA-018; stop condition 7.2 item 1. Needs the owner's selection of the feature.
+- Serves: PF-034; As a client, I want my activity entries saved safely, so that a retry never doubles an entry.
+- Effort: 12 (basis: 1 table, 4 functions, 1 policy set, 1 command-union change, 2 unknowns).
+
+##### PT-010 Write the SQL tests for activity entries
+
+- In: Writes the SQL tests for PT-009: authorization first (owner only, anonymous and other accounts denied),
+  idempotent retry, changed payload conflict, stale revision, constraint vectors and soft delete.
+- Out: No UI tests. No tests for a trainer path unless PT-008 chose one.
+- Areas touched: new file under `supabase/tests/`; `supabase/tests/data_paths.json`, `rls_everywhere.sql` and
+  `authorization_four_states.sql` entries for the new table and functions [VERIFY the exact inventory files].
+- Acceptance criteria: (1) another account and the anonymous key read and write nothing; (2) the denied body holds no
+  journal values (marker scan); (3) each constraint vector from PT-009 is refused with its typed value; (4) the suite
+  runs in CI stage S3 with no skip; (5) denied and not-found look alike for another account's ids.
+- Tests: SQL (S3): T-010, T-013, T-017, T-018, T-020, T-023, T-025, T-026, T-187, T-226. New tests needed: the new
+  file.
+- Dependencies: PT-009. SQL tests run in CI only without local Docker (D-714).
+- Serves: PF-034; As a client, I want my activity log readable only by me, so that my data stays private.
+- Effort: 6 (basis: 1 SQL test file, 1 inventory update, 3 vector groups).
+
+##### PT-011 Add the activity model and validators
+
+- In: Adds the pure `ActivityEntry` types and validators in the strength model: kind, duration, distance and steps as
+  typed values, no silent clamping, plus formatting helpers in `ro-RO`.
+- Out: No data adapter (PT-012), no screen. No burn estimate.
+- Areas touched: a new file in `src/domains/strength/model/`; `src/domains/strength/index.ts` (exports); new unit test
+  file under `tests/`.
+- Acceptance criteria: (1) valid input returns an `ActivityEntry` value; (2) invalid input returns a typed error with
+  its field, never an exception or a clamped value; (3) every error kind has a message key; (4) the model imports no
+  React or backend SDK (EN-4); (5) the same vectors pass in the SQL constraints of PT-009.
+- Tests: unit (S1): existing T-175, T-216, T-243. New tests needed: unit for each validator vector.
+- Dependencies: PT-008 (type shape); PT-009 for constraint parity.
+- Serves: PF-034; As a client, I want a clear message when an activity value is not valid, so that I can fix it.
+- Effort: 5 (basis: 1 model file, 1 unit test kind, 2 unknowns).
+
+##### PT-012 Add the activity data adapter
+
+- In: Adds the adapter in `src/domains/strength/data/` that calls the three commands through the command runner (with
+  operation id and base revision) and the list read, and maps results to model values and typed errors.
+- Out: No screen. No offline queue: a save with no connection is refused (ADR-010).
+- Areas touched: `src/domains/strength/data/index.ts` or a new file beside it; `src/platform/commands/index.ts` (names
+  only); new unit test file under `tests/`.
+- Acceptance criteria: (1) a save carries an operation id and a retry reuses it; (2) an unconfirmed save is reported
+  as such, not as success; (3) a stale revision returns the current record to the caller; (4) the adapter is the only
+  code that touches the backend for activity, through the one network door (EN-5).
+- Tests: unit (S1) with a fake backend; existing T-176, T-244, T-021. New tests needed: unit for the adapter.
+- Dependencies: PT-009, PT-011.
+- Serves: PF-034; As a client, I want a save that did not get confirmed to be retried safely, so that I do not lose or
+  double an entry.
+- Effort: 4 (basis: 1 adapter, 1 unit test kind, 1 unknown).
+
+##### PT-013 Add the activity list-and-form screen
+
+- In: Adds one list-and-form screen for activity entries (list by date range, add, edit, delete with undo) with keys in
+  the `activity.*` family (title, kind labels, duration, distance, steps, empty state, validation errors), the route
+  and screen mapping in `src/app`, and the feature registry entry added only after the owner selects it.
+- Out: No calorie estimate. No import from devices. No trainer view.
+- Areas touched: new screen in `src/domains/strength/ui/`; `src/app` route table and screen mapping (`routes-*.ts`,
+  `screens-*.tsx`); `src/app/features.ts`; `src/platform/i18n/ro-strength.ts`; new find-it test file under
+  `tests/find-it/strength/`.
+- Acceptance criteria: (1) a person adds, edits and deletes an entry and sees it in the list for its date; (2) an empty
+  list shows an empty-state text, not a zero; (3) invalid values show the typed message next to the field; (4) the
+  screen is reachable by role and visible Romanian text at phone and desktop width, with no horizontal scroll;
+  (5) with the feature off, the route and strings are absent from the production build (QG-18).
+- Tests: find-it (S2) and the build check; existing T-194, T-195, T-196, T-191, T-198, T-201, T-216. New tests needed:
+  find-it for list, add, edit, delete and undo.
+- Dependencies: PT-012; owner selection of the feature (7.2 item 7).
+- Serves: PF-034; As a client, I want to record my activities and steps by hand, so that my journal shows what I did
+  besides lifting.
+- Effort: 10 (basis: 1 screen, 1 key group, 1 route and registry change, 1 test kind, 2 unknowns).
+
+##### PT-014 Sync the docs and the matrix for activity entries
+
+- In: Adds the contract and data-model rows, the test-matrix rows for the new T ids, the backlog row and any gaps for
+  the activity entries, per the `documentation` skill, and runs the docs checks.
+- Out: No code.
+- Areas touched: `docs/flow-04/contracts.md`, `docs/flow-04/data-model.md`, `docs/flow-06/test-matrix.md`,
+  `docs/backlog.md`, `docs/gaps.md`.
+- Acceptance criteria: (1) every new test has a matrix row mapped to one work package; (2) the backlog row changes
+  status only with CI evidence; (3) unbuilt parts (burn estimate, trainer read, device sync) are in the gaps ledger;
+  (4) `pnpm docs:check`, `pnpm check:refs`, `pnpm check:ids`, `pnpm check:coverage` pass.
+- Tests: docs checks; QG-24 and QG-09 apply.
+- Dependencies: PT-009 to PT-013.
+- Serves: PF-034; As a client, I want the activity log to be backed by documented, tested rules, so that I can trust
+  it.
+- Effort: 3 (basis: docs only, 5 files).
+
+Task effort sum: 43 (entry effort in S23: 44; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-035 Workout ideas and videos
+
+##### PT-015 Decide who writes the workout idea texts and supply them
+
+- In: Records the owner's decision on who authors and who reviews the Romanian workout ideas (title, equipment, level,
+  steps) and delivers the first content set as reviewed text. Records that video is not part of the first set.
+- Out: No code, no table, no video, no origin.
+- Areas touched: `docs/flow-03/decisions.md` (decision row and, if the author is unknown, an OPEN row); the content
+  source file handed to PT-016.
+- Acceptance criteria: (1) the author and the reviewer are named in a decision row; (2) each idea has a title,
+  equipment, level and steps in Romanian; (3) the owner or reviewer signs off the texts before PT-016 starts;
+  (4) no exercise instruction is invented by the agent.
+- Tests: none to run. New tests needed: none.
+- Dependencies: owner item (who writes the content; stop condition 7.2 items 3 and 4); owner scope decision (item 7).
+- Serves: PF-035; As a client, I want workout ideas written by someone accountable, so that I can trust what I
+  follow.
+- Effort: 4 (basis: 1 owner decision, content delivery outside code).
+
+##### PT-016 Add the typed workout idea data and its model
+
+- In: Adds the idea content as typed data compiled into `src/domains/strength/model` (title, equipment, level, steps),
+  with a pure lookup and filter by equipment and level, and a link from an idea to the exercise picker through
+  `searchExercises`.
+- Out: No table, no origin, no media. A table `strength_workout_ideas` is not built here (only if the owner later wants
+  editable ideas).
+- Areas touched: new files in `src/domains/strength/model/`; `src/domains/strength/index.ts`; new unit test file under
+  `tests/`.
+- Acceptance criteria: (1) every idea in the data file passes a shape check (non-empty title and steps, known
+  equipment value); (2) filtering by equipment returns only matching ideas; (3) the idea-to-exercise link resolves
+  through `searchExercises` or reports no match as a typed value; (4) the model imports no React or backend SDK.
+- Tests: unit (S1): existing T-175. New tests needed: unit for shape, filter and link.
+- Dependencies: PT-015. PA-003 only if a table is later chosen (a food or strength read-only catalogue); not needed
+  for typed data.
+- Serves: PF-035; As a client, I want workout ideas I can filter by the equipment I have, so that I find something
+  I can do now.
+- Effort: 4 (basis: 1 model file, 1 data file, 1 unit test kind).
+
+##### PT-017 Add the ideas list and detail screens
+
+- In: Adds an ideas list and a detail screen in `src/domains/strength/ui` with the keys in the `ideas.*` family,
+  the route and mapping in `src/app`, and the registry entry once the owner selects it.
+- Out: No video player. No account data, no save of favourites. No trainer view.
+- Areas touched: new screens in `src/domains/strength/ui/`; `src/app` route table and screen mapping;
+  `src/app/features.ts`; `src/platform/i18n/ro-strength.ts`; new find-it test file under `tests/find-it/strength/`.
+- Acceptance criteria: (1) the list shows every idea and can be filtered by equipment; (2) the detail shows the
+  steps in order; (3) a link opens the exercise picker for that exercise; (4) the screens are reachable by role and
+  visible Romanian text at phone and desktop width with no horizontal scroll; (5) with the feature off, the route is
+  absent from the build (QG-18).
+- Tests: find-it (S2) and the build check; existing T-194, T-195, T-191, T-198, T-201. New tests needed: find-it for
+  list, filter and detail.
+- Dependencies: PT-016; owner selection (item 7).
+- Serves: PF-035; As a client, I want to browse workout ideas with their steps, so that I know what to train with.
+- Effort: 8 (basis: 2 screens, 1 key group, 1 route and registry change, 1 test kind, 2 unknowns).
+
+##### PT-018 Test and document the ideas slice
+
+- In: Adds the accessibility and responsive passes for the ideas screens and syncs the docs and matrix rows for the
+  slice (typed data, no table, video deferred) per the `documentation` skill.
+- Out: No code beyond tests. No video.
+- Areas touched: new tests under `tests/find-it/strength/`; `docs/flow-06/test-matrix.md`, `docs/backlog.md`,
+  `docs/gaps.md`.
+- Acceptance criteria: (1) the scan finds no violation on the ideas routes in both themes; (2) targets are at least the
+  size WCAG 2.2 SC 2.5.8 sets; (3) the ledger lists video and editable ideas as unbuilt; (4) the docs checks pass.
+- Tests: accessibility and responsive (S2, S5): T-191, T-194, T-195, T-196, T-197, T-198. New tests needed: the
+  find-it additions.
+- Dependencies: PT-017.
+- Serves: PF-035; As a client, I want the ideas screens to work on my phone and with assistive technology, so that I
+  can use them anywhere.
+- Effort: 4 (basis: 2 test kinds, docs).
+
+##### PT-019 Add step-by-step video to workout ideas
+
+- In: Adds playback of a step video from the project's own storage through the native `<video>` element, a private
+  bucket and its read rule, and the content-security-policy entry, if the owner accepts the storage and origin
+  decision. Each idea gets an optional media reference.
+- Out: Not part of the text slice. No third-party player. No upload by clients. No new library.
+- Areas touched: a new bucket and policy migration under `supabase/migrations/`; `src/domains/strength/ui/` (ideas
+  detail); build CSP in `vite.config.ts` [VERIFY]; `src/platform/backend/index.ts` (signed read); docs
+  (`docs/flow-04/domains.md` and an ADR file).
+- Acceptance criteria: (1) a video plays only through a short-lived signed read for a signed-in account; (2) the built
+  CSP lists the media origin and no other new origin; (3) an idea without a media reference shows its text only;
+  (4) the video has a text alternative and works with the keyboard; (5) no secret appears in `src/` or `dist/`.
+- Tests: SQL (S3) for the bucket rule; build (S4) T-177, T-178, T-180; find-it (S2). New tests needed: SQL for the
+  storage policy, find-it for playback states.
+- Dependencies: PT-017, PT-018; PA-006 (files on the server) and PA-008 (a media origin; S26 does not list this entry
+  under PA-008 [VERIFY]); stop condition 7.2 item 1 (network boundary, storage). OA-01 if a provider account is
+  needed [VERIFY].
+- Serves: PF-035; As a client, I want a short video for each step of a workout idea, so that I can copy the movement
+  correctly.
+- Effort: 8 (basis: 1 bucket, 1 policy, 1 UI change, 1 CSP change, 3 unknowns).
+
+Task effort sum: 28 (entry effort in S23: 28; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-049 Data export
+
+##### PT-020 Settle the transfer-to-food boundary for a food export
+
+- In: Records how a food export may exist under the boundary rules: either a transfer-to-food edge added to the matrix
+  in `docs/flow-04/domains.md` and the architecture test together (ADR-022), or the composition in `src/app`, which may
+  import every domain index. Writes the ADR or the recorded owner answer.
+- Out: No export code. No xlsx library, no email delivery.
+- Areas touched: `docs/flow-04/domains.md` (matrix row and invariant text), the architecture test data (EN-7 matrix) if
+  an edge is added [VERIFY file], a new ADR file under `docs/flow-04/adr/`.
+- Acceptance criteria: (1) the chosen option is written with the matrix row and test row changed together, or a note
+  that no edge is added; (2) the transfer invariant "own strength records only" is updated or kept consistent;
+  (3) EN-1 to EN-3, EN-7 and EN-8 pass on the source; (4) the docs checks pass.
+- Tests: unit (S1) T-174; existing T-175, T-176. New tests needed: architecture test row if an edge is added.
+- Dependencies: PA-001 (new edge), PA-005; owner scope decision for the food part (7.2 items 1 and 7).
+- Serves: PF-049; As a client, I want to export my food diary as well as my workouts, so that I keep my own data.
+- Effort: 3 (basis: docs and 1 architecture-test row, 1 owner decision).
+
+##### PT-021 Add the owner-only food export read
+
+- In: Adds the SQL read function `transfer_export_food(p_from, p_to)` that returns the owner's entries and day totals
+  from the existing `food_day_totals` view under row-level security, so the device formats and never recomputes totals.
+- Out: No new table. No measurements (they need stored measurements, PF-050 and PF-031). No trainer path.
+- Areas touched: new migration under `supabase/migrations/`; new SQL test file under `supabase/tests/`;
+  `docs/flow-04/contracts.md` (read row).
+- Acceptance criteria: (1) the owner gets rows for the date range and only for their own entries; (2) a trainer or
+  another account gets nothing, with or without a grant; (3) the export is an authenticated response, not a reusable
+  link; (4) a deleted entry is absent; (5) totals equal the day view totals.
+- Tests: SQL (S3): existing T-017, T-020, T-158, T-161 (workout analogues), T-187, T-199. New tests needed: SQL for the
+  food export read.
+- Dependencies: PT-020; PA-001; PA-013 (what an export contains and its rights; OPEN-314, owner and legal).
+- Serves: PF-049; As a client, I want to download my own food diary, so that I can keep or analyse it elsewhere.
+- Effort: 5 (basis: 1 function, 1 SQL test file, 2 unknowns).
+
+##### PT-022 Add the food export file builder
+
+- In: Adds a pure builder that turns the rows of PT-021 into a file the person opens in a spreadsheet: CSV written in
+  UTF-8 with a byte-order mark first, the delimiter, date and decimal notation as OPEN-312 decides, and handling of
+  text cells that start with a formula character as that decision says.
+- Out: No `.xlsx` file and no `exceljs`; no email delivery (a secret, an origin and personal data in mail would need
+  an ADR). No change to the workout export format (WP-062).
+- Areas touched: `src/domains/transfer/model/` (a new file beside `export-csv.ts`); new unit test file under `tests/`.
+- Acceptance criteria: (1) the file has one row per entry with its day total as read, never recomputed; (2) a name
+  starting with `=`, `+`, `-` or `@` is handled as the decision says; (3) the file reads back in a spreadsheet tool
+  with the set delimiter and decimal notation; (4) the builder imports no React or backend SDK.
+- Tests: unit (S1) and security (S1): existing T-160 (formula cells, OPEN-312), T-156, T-157 (workout analogues);
+  T-159 is a pilot measurement for the workout file. New tests needed: unit for the food builder.
+- Dependencies: PT-021; OPEN-312 (format; stop condition 7.2 item 3, WP-062 blocked by it).
+- Serves: PF-049; As a client, I want the exported file to open correctly in my spreadsheet, so that I can use it
+  without fixing it.
+- Effort: 4 (basis: 1 model file, 1 unit test kind, 2 unknowns).
+
+##### PT-023 Extend the export screen with food and a date range
+
+- In: Extends the export screen with a data-set choice (workouts, food) and a date range, explains what the file
+  holds before download, and downloads the file of PT-022 through an authenticated read. Keys `export.food.*`.
+- Out: No email delivery. No printable report (F-037 is a separate entry). No measurements.
+- Areas touched: `src/domains/transfer/ui/ExportScreen.tsx`; `src/domains/transfer/data/`; `src/platform/i18n/
+  ro-transfer.ts`; new find-it tests under `tests/find-it/transfer/`.
+- Acceptance criteria: (1) the person picks food and a date range and downloads a file; (2) an empty range shows an
+  empty-history message and no empty file; (3) the scope text says what the file holds and excludes notes and other
+  categories; (4) the workout export still works unchanged; (5) the screen works at phone and desktop width.
+- Tests: find-it (S2); existing T-194, T-195, T-157. New tests needed: find-it for the food choice and range.
+- Dependencies: PT-022; WP-061 and WP-062 (workout export, WP-062 blocked by OPEN-312); owner scope decision (item 7).
+- Serves: PF-049; As a client, I want to choose which of my data to export and for which dates, so that I take only
+  what I need.
+- Effort: 5 (basis: 1 screen change, 1 key group, 1 test kind, 2 unknowns).
+
+Task effort sum: 17 (entry effort in S23: 17; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-076 Nutritionist or specialist collaboration
+
+##### PT-024 Decide the specialist position and write its ADR
+
+- In: Records whether a specialist is in scope and writes the ADR for a second kind of position in an accepted
+  relationship (a `kind` on `consent_relationships`, values trainer and specialist) and what the predicate
+  `private.can_read` may let a specialist read. States that messages are read by polling, not a realtime connection.
+- Out: No migration or code. No paid side (commerce). No meal plans (a later entry).
+- Areas touched: a new ADR file under `docs/flow-04/adr/` (it amends the authorization model in the way chosen);
+  `docs/flow-04/contracts.md`, `docs/flow-04/data-model.md`, `docs/flow-04/domains.md` (identity invariant on
+  "trainer is a position").
+- Acceptance criteria: (1) the ADR states the allowed categories and actions for each kind; (2) the database stays the
+  only decider and the default is deny; (3) the realtime question is closed in favour of polling or opened as its own
+  decision; (4) OD-5 status for health data is cited, not assumed; (5) the docs checks pass.
+- Tests: none to run. New tests needed: none.
+- Dependencies: PA-010 (a new kind of relationship in the predicate) and PA-004 (plans, for the meal-plan part);
+  PA-008 if realtime is wanted; OD-5 (legal basis for health data, ADR-021 Proposed); owner scope decision. Stop
+  condition 7.2 items 1 and 3.
+- Serves: PF-076; As a client, I want to choose a specialist and share only what I decide, so that I stay in control
+  of my data.
+- Effort: 3 (basis: docs only, 1 ADR, 3 owner or ADR decisions).
+
+##### PT-025 Add the specialist kind to the relationship and the predicate
+
+- In: Adds the column `kind` with a default to `consent_relationships` and teaches `private.can_read` and the grant
+  model the specialist's categories per PT-024. The invitation carries the kind, so a specialist is invited the way a
+  trainer is [VERIFY how the kind is set].
+- Out: No messages (PT-027). No screens beyond what the existing invitation flow shows. No change for existing trainer
+  rows: they keep kind trainer.
+- Areas touched: new migration under `supabase/migrations/`; the consent functions (create invitation, accept) in that
+  migration; `src/domains/consent/` model and data (kind value); `docs/flow-04/data-model.md`.
+- Acceptance criteria: (1) existing relationships read as trainer after the migration and nothing they read changes;
+  (2) a specialist reads only the categories granted to that kind; (3) the predicate denies when a row is missing or
+  unreadable; (4) a self-registered account acting as specialist reads nothing the client has not shared; (5) the
+  migration is forward-only and checks no existing row breaks.
+- Tests: SQL (S3) in PT-026; existing T-010, T-019, T-224, T-226. 
+- Dependencies: PT-024; PA-010; OD-5; stop condition 7.2 items 1 and 2 (migration over existing rows).
+- Serves: PF-076; As a client, I want a specialist to read only what I have shared, so that nobody sees more than I
+  allowed.
+- Effort: 7 (basis: 1 column, 2 functions, 1 policy change, 2 unknowns).
+
+##### PT-026 Test the specialist authorization
+
+- In: Writes the SQL tests for the specialist kind: the four access states, denied bodies, revoke while open, and the
+  trainer rows unchanged.
+- Out: No UI tests.
+- Areas touched: new or extended files under `supabase/tests/` (`authorization_four_states.sql` pattern).
+- Acceptance criteria: (1) the four states return what the grant allows for a specialist; (2) a specialist connected
+  to client A is denied client B; (3) after a confirmed revocation the next read is denied; (4) denied responses hold
+  no content; (5) no skip and no quarantine (QG-13).
+- Tests: SQL (S3): T-010, T-013, T-016, T-019, T-187, T-224, T-094, T-097. New tests needed: the specialist cases.
+- Dependencies: PT-025.
+- Serves: PF-076; As a client, I want revoking a specialist's access to take effect at once, so that I can withdraw
+  consent.
+- Effort: 4 (basis: 1 SQL test file, 5 vectors).
+
+##### PT-027 Add the messages table and the send command
+
+- In: Adds `coaching_messages` (relationship_id, sender_id, body, created_at, read_at) and the command
+  `coaching_send_message` with an operation id, plus a read under row-level security for the two parties of an
+  accepted relationship. Reading is by polling.
+- Out: No realtime connection. No attachments. No digest or scheduled message. No push.
+- Areas touched: new migration under `supabase/migrations/`; the command union in `src/platform/commands/index.ts`;
+  `docs/flow-04/data-model.md` and `contracts.md`.
+- Acceptance criteria: (1) only the two parties of an accepted relationship send and read; (2) a pending or revoked
+  relationship returns nothing; (3) a retry with the same operation id stores one message; (4) the sender is the
+  authenticated actor even if another id is passed; (5) message text never reaches a log (QG-05).
+- Tests: SQL (S3) in PT-028; existing T-104, T-108, T-181, T-017, T-018.
+- Dependencies: PT-025; PA-005; PA-010; OD-5; stop condition 7.2 item 1.
+- Serves: PF-076; As a client, I want to message my specialist inside the app, so that I do not use another channel.
+- Effort: 5 (basis: 1 table, 1 function, 1 policy set, 1 command change, 2 unknowns).
+
+##### PT-028 Test the messages table and command
+
+- In: Writes the SQL tests for PT-027 covering authorization, idempotent send, actor binding and log markers.
+- Out: No UI tests.
+- Areas touched: new file under `supabase/tests/`; `supabase/tests/data_paths.json` and `rls_everywhere.sql` entries
+  [VERIFY].
+- Acceptance criteria: (1) a third account reads nothing; (2) a retry stores one message; (3) a spoofed sender id is
+  ignored; (4) seeded marker text never appears in function logs; (5) the new table appears in the row-level security
+  inventory.
+- Tests: SQL (S3): T-017, T-018, T-020, T-104, T-108, T-181, T-187. New tests needed: the new file.
+- Dependencies: PT-027.
+- Serves: PF-076; As a client, I want my messages visible only to me and my specialist, so that my conversation stays
+  private.
+- Effort: 3 (basis: 1 SQL test file, 4 vectors).
+
+##### PT-029 Add the messages model and data adapter
+
+- In: Adds the message types, validators and the polling data adapter in `src/domains/coaching`: send through the
+  command runner, list by relationship, mark read.
+- Out: No screen. No realtime.
+- Areas touched: `src/domains/coaching/model/`, `src/domains/coaching/data/`, `src/domains/coaching/index.ts`; new unit
+  tests under `tests/`.
+- Acceptance criteria: (1) an empty or whitespace-only message is refused as a typed value; (2) an unconfirmed send is
+  reported and can be resent with the same operation id; (3) the adapter is the only code that reaches the backend for
+  messages; (4) the model imports no React or backend SDK.
+- Tests: unit (S1): existing T-107 (whitespace pattern), T-175, T-176, T-244. New tests needed: unit for the model and
+  adapter.
+- Dependencies: PT-027. OPEN-401 (length bound) is a related owner item [VERIFY].
+- Serves: PF-076; As a client, I want a message that did not send to be retried safely, so that nothing is lost or
+  doubled.
+- Effort: 3 (basis: 1 model file, 1 adapter, 1 unit test kind).
+
+##### PT-030 Add the message thread screen
+
+- In: Adds a thread screen under `coaching/ui` with the `chat.*` keys, polled refresh, compose box and sent and
+  failed states, composed in `src/app` and registered only after the owner selects the feature.
+- Out: No attachments, no notifications (PF-092 tasks), no group chat.
+- Areas touched: new screen in `src/domains/coaching/ui/`; `src/app` route table and screen mapping;
+  `src/app/features.ts`; `src/platform/i18n/ro-coaching.ts`; new find-it tests under `tests/find-it/coaching/`.
+- Acceptance criteria: (1) both parties see the thread in order with author and time; (2) a failed send keeps the text
+  and offers retry; (3) after revocation the next refresh shows no content and the denied text; (4) the screen is
+  reachable by role at phone and desktop width; (5) with the feature off, it is absent from the build.
+- Tests: find-it (S2); existing T-099, T-194, T-195, T-191, T-201. New tests needed: find-it for thread, failed send
+  and revoked state.
+- Dependencies: PT-029; owner selection (7.2 item 7).
+- Serves: PF-076; As a client, I want to read and answer my specialist in one thread, so that advice and questions
+  stay together.
+- Effort: 6 (basis: 1 screen, 1 key group, 1 route change, 1 test kind, 2 unknowns).
+
+##### PT-031 Add specialist feedback on a food day
+
+- In: Adds a feedback note type for a specialist on a client's food day, published only while the nutrition grant is
+  valid, shown to the client with author and time, next to the session-note pattern.
+- Out: No meal plans or plan assignments. No aggregate shown to the specialist (BR-025). No publication to a pending
+  relationship.
+- Areas touched: new migration under `supabase/migrations/` (a note table and publish function in coaching);
+  `src/domains/coaching/` model, data, ui; `src/platform/i18n/ro-coaching.ts`; SQL and find-it tests.
+- Acceptance criteria: (1) a specialist publishes a note for a food day only with the nutrition category granted;
+  (2) after revocation publish is denied and nothing is stored; (3) the client sees the note with author and time;
+  (4) a retried publish with the same operation id stores one note; (5) the note text never reaches a log.
+- Tests: SQL (S3) and find-it (S2): existing T-100, T-101, T-102, T-104, T-105 (workout-note analogues), T-181. New
+  tests needed: SQL and find-it for the food-day note.
+- Dependencies: PT-025, PT-029; PA-010; PA-020 (a new data kind for a note); OD-5; stop condition 7.2 item 1
+  (authorization).
+- Serves: PF-076; As a client, I want my specialist's feedback on my food day to appear in the app, so that I can act
+  on it.
+- Effort: 6 (basis: 1 table, 1 function, 1 screen part, 2 test kinds, 3 unknowns).
+
+Task effort sum: 37 (entry effort in S23: 37; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-092 Reminders
+
+##### PT-032 Decide the delivery path and write the ADR
+
+- In: Records the owner's scope decision for reminders, the email provider account and domain (an owner action, OA-06),
+  and writes the ADR for scheduled server work: a scheduled database job calling an Edge Function that sends through
+  the owner's SMTP provider, where the secrets are held, and whether web push is in or out.
+- Out: No code. No water reminder (it needs a water log, a later entry). No custom free-text notifications beyond what
+  the ADR allows [VERIFY].
+- Areas touched: a new ADR file under `docs/flow-04/adr/`; `docs/flow-04/contracts.md`; `docs/flow-04/domains.md`
+  (identity entity NotificationPreference); `docs/flow-07/operating-model.md` is not changed.
+- Acceptance criteria: (1) the ADR names the runtime, the job trigger and where each secret lives (QG-12); (2) the
+  availability of `pg_cron` on the chosen plan is checked or stated as an OPEN item, not assumed; (3) the message
+  contents are limited to no journal content (QG-05); (4) the push option is accepted or dropped with its reason.
+- Tests: none to run. New tests needed: none.
+- Dependencies: PA-007 (where non-SQL code runs), PA-008 (origins), PA-009 (delivery and trigger), PA-005; OA-06 and
+  OD-2 (accepted; the account and domain remain owner actions); stop condition 7.2 items 1 and 3.
+- Serves: PF-092; As a client, I want reminders by a channel I choose, so that I remember to log without opening the
+  app.
+- Effort: 4 (basis: docs only, 1 ADR, 4 decisions).
+
+##### PT-033 Add the notification preferences table and save command
+
+- In: Adds `identity_notification_preferences` (account_id, kind, local_time, weekdays, channel, enabled, revision) and
+  the command `identity_save_notification_preference` with an operation id and base revision, owner-only.
+- Out: No sending (PT-036). No water kind. No screen.
+- Areas touched: new migration under `supabase/migrations/`; the command union in `src/platform/commands/index.ts`;
+  new SQL test file under `supabase/tests/`; `docs/flow-04/data-model.md`.
+- Acceptance criteria: (1) a person saves, changes and disables a preference only through the function; (2) another
+  account reads nothing; (3) a retry with the same operation id returns the first result; (4) an invalid time or
+  weekday value is refused as a typed value; (5) a stored opt-in is not treated as proof of eligibility and journals
+  work without it.
+- Tests: SQL (S3): existing T-017, T-018, T-020, T-025, T-026, T-187, T-203. New tests needed: SQL for the table and
+  command.
+- Dependencies: PT-032; PA-005; stop condition 7.2 item 1.
+- Serves: PF-092; As a client, I want to set when I am reminded to log a meal, so that the reminder fits my day.
+- Effort: 9 (basis: 1 table, 1 function, 1 policy set, 1 SQL test file, 2 unknowns).
+
+##### PT-034 Add the preferences model and adapter
+
+- In: Adds the preference types, validators (time of day, weekdays, channel) and the adapter in `src/domains/identity`,
+  through the command runner.
+- Out: No screen, no sending.
+- Areas touched: `src/domains/identity/model/`, `src/domains/identity/data/`, `src/domains/identity/index.ts`; new unit
+  tests under `tests/`.
+- Acceptance criteria: (1) valid input returns a preference value; (2) invalid input returns a typed error with its
+  field, no silent clamping; (3) every error kind has a message key; (4) the model imports no React or backend SDK;
+  (5) the time of day is stored with the person's time zone as ADR-013 sets [VERIFY].
+- Tests: unit (S1): existing T-175, T-217, T-243. New tests needed: unit for validators and the adapter.
+- Dependencies: PT-033.
+- Serves: PF-092; As a client, I want invalid reminder settings explained, so that I can correct them.
+- Effort: 5 (basis: 1 model file, 1 adapter, 1 unit test kind, 1 unknown).
+
+##### PT-035 Add the reminders settings screen
+
+- In: Adds a screen in `src/domains/identity/ui` to set, change and switch off meal reminders (time, weekdays, channel),
+  with the `reminders.*` keys, composed in `src/app` and registered after the owner selects the feature.
+- Out: No sending, no push permission prompt (PT-038). No water reminder.
+- Areas touched: new screen in `src/domains/identity/ui/`; `src/app` route table and mapping; `src/app/features.ts`;
+  `src/platform/i18n/` identity key file [VERIFY `ro.ts` or `ro-security.ts`]; new find-it tests under `tests/find-it/`.
+- Acceptance criteria: (1) a person sets a meal reminder and sees it saved after confirmation; (2) switching it off
+  stops it and the screen shows it off; (3) the screen says that the app works without reminders; (4) the screen is
+  reachable by role and visible Romanian text at phone and desktop width; (5) with the feature off it is absent from
+  the build.
+- Tests: find-it (S2); existing T-194, T-195, T-191, T-198, T-201, T-216. New tests needed: find-it for set, change and
+  switch off.
+- Dependencies: PT-034; owner selection (7.2 item 7).
+- Serves: PF-092; As a client, I want to switch reminders on and off myself, so that I get them only when I want.
+- Effort: 8 (basis: 1 screen, 1 key group, 1 route change, 1 test kind, 2 unknowns).
+
+##### PT-036 Add the scheduled job and the sending function
+
+- In: Adds a scheduled database job that finds due preferences and an Edge Function that sends a short email through
+  the owner's SMTP provider with no journal content, holding the provider secrets as project secrets. Deployed after
+  CI like other changes.
+- Out: No web push (PT-038). No retry storm: failures are logged without content. No digest.
+- Areas touched: new migration for the job (`pg_cron` availability is [VERIFY]); a new Edge Function folder under
+  `supabase/` [VERIFY path against the proposed repository tree]; `.github/workflows/` deploy steps for the function
+  [VERIFY]; `src/platform/config.ts` only for public settings.
+- Acceptance criteria: (1) a due, enabled preference produces one email at its local time; (2) a disabled preference
+  produces none; (3) the message text holds no journal content and no personal data beyond the address (QG-05);
+  (4) no secret appears in the repository, build or CI logs (QG-12); (5) a provider failure leaves the preference
+  unchanged and records an id-only log line.
+- Tests: SQL (S3) for the job's selection; integration with a fake provider; existing T-181, T-177, T-186, T-215 (mail
+  with tracking off). New tests needed: integration for send and no-content.
+- Dependencies: PT-033, PT-032; PA-007, PA-009; OA-06 (provider account and domain), OD-2 (accepted); WP-081
+  (real email delivery, Not started); stop condition 7.2 items 1 and 3.
+- Serves: PF-092; As a client, I want a reminder email at the time I chose, so that I log my meal before I forget.
+- Effort: 13 (basis: 1 job, 1 function, 1 external service, 1 secret store, 1 deploy path, 3 unknowns).
+
+##### PT-037 Test the reminder delivery end to end
+
+- In: Adds tests for delivery: due and not due, disabled, time zone and daylight change, no content in the message or
+  logs, and a failed send.
+- Out: No production sending.
+- Areas touched: `supabase/tests/`; integration tests under `tests/`; `docs/flow-06/test-matrix.md` rows.
+- Acceptance criteria: (1) a seeded marker never appears in the message or any log; (2) civil time and daylight vectors
+  fire once; (3) a failed send is recorded and not repeated without a rule; (4) the suite runs in CI with no real
+  provider.
+- Tests: SQL, integration and unit (S1, S3): T-181, T-217, T-215. New tests needed: the new vectors.
+- Dependencies: PT-036.
+- Serves: PF-092; As a client, I want reminders to arrive once at the right local time, so that they are useful.
+- Effort: 6 (basis: 2 test kinds, 3 vector groups, 1 fake provider).
+
+##### PT-038 Add opt-in web push for installed apps
+
+- In: Adds an opt-in web push channel: a service-worker push handler in `src/app/pwa/sw.js`, a subscription saved with
+  the preference, and signing in the Edge Function with the `web-push` package (MPL-2.0, 4.0.0; its use under the Deno
+  runtime is [VERIFY]). The VAPID private key is a project secret.
+- Out: No feature may depend on push (ADR-002). No journal content in the push payload. No iPhone claim before an
+  installed-app check.
+- Areas touched: `src/app/pwa/sw.js`; `src/app/pwa/` prompt; the Edge Function of PT-036; the preference table
+  (a channel value) via a forward migration; `package.json` for the dependency (exact pin, licence and telemetry check,
+  QG-08); build CSP for push-service origins [VERIFY].
+- Acceptance criteria: (1) permission is asked only after the person opts in; (2) a push arrives with no journal
+  content; (3) with push denied or unsupported the email path still works; (4) the dependency is exact-pinned with its
+  licence on the allowlist and no telemetry; (5) the VAPID key is absent from `src/` and `dist/`.
+- Tests: unit (S1), find-it (S2), build (S4): T-177, T-178, T-179, T-180. New tests needed: unit for payload content,
+  find-it for the opt-in flow.
+- Dependencies: PT-036; PA-009 option (b), PA-008 (push-service origins), PA-007; stop condition 7.2 item 1
+  (network boundary, secret). WP-029 (PWA, Partially done).
+- Serves: PF-092; As a client, I want an optional push reminder on my installed app, so that I am reminded instantly
+  without opening email.
+- Effort: 7 (basis: 1 library, 1 service-worker change, 1 secret, 1 origin, 3 unknowns).
+
+Task effort sum: 52 (entry effort in S23: 52; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-099 Pilot measurement event log
+
+##### PT-039 Settle how the operator reaches the pilot read
+
+- In: Records how the operator, who reads pilot events, holds that access from the client (the read functions are
+  operator-only and how the role is held is [VERIFY]) and writes the ADR or note. Confirms that no client or trainer
+  view of events is built.
+- Out: No code. No client call that records events (the commands write them in their own transaction, ADR-016).
+- Areas touched: a new ADR file under `docs/flow-04/adr/` or a recorded owner answer; `docs/flow-04/domains.md`
+  (measurement row: the V1 TypeScript table says measurement has no `src` folder, so adding one changes that table).
+- Acceptance criteria: (1) the way the operator is identified is written; (2) the denied case for any other account is
+  stated; (3) the change to the V1 TypeScript edges is made together with the matrix test row; (4) the docs checks
+  pass.
+- Tests: none to run. New tests needed: architecture test row (T-174 style) if the edge table changes.
+- Dependencies: PA-005; PA-020 (a new reader audience); stop condition 7.2 item 1 (authorization).
+- Serves: PF-099; As a trainer, I want the pilot evidence to be read only by the operator, so that my clients' and my
+  activity stays private.
+- Effort: 2 (basis: docs only, 1 decision).
+
+##### PT-040 Add the measurement model and operator data adapter
+
+- In: Creates `src/domains/measurement/{model,data,ui,index.ts}`, with the event types read, a data adapter that calls
+  the existing operator read function and the view `measurement_event_gaps`, and unit tests.
+- Out: No screen (PT-041). No recording call from the client. No new table.
+- Areas touched: new folder `src/domains/measurement/`; `src/app` edge for the composition; the V1 edge table in
+  `docs/flow-04/domains.md`; new unit tests under `tests/`.
+- Acceptance criteria: (1) the adapter returns events and gap rows as typed values; (2) a denied read returns the typed
+  denied value with no content; (3) no event holds note text, load, reps or energy values; (4) the folder obeys
+  EN-1 to EN-8.
+- Tests: unit (S1): existing T-039, T-174, T-175, T-176. New tests needed: unit for the adapter.
+- Dependencies: PT-039; WP-028 (pilot foundation, Done), WP-075 (event-write failure behaviour, In progress).
+- Serves: PF-099; As a trainer, I want the pilot to count real use without reading my clients' content, so that I can
+  trust the measures.
+- Effort: 3 (basis: 1 domain folder, 1 adapter, 1 unit test kind).
+
+##### PT-041 Add the operator screen for pilot events
+
+- In: Adds a read-only operator screen over the read function and `measurement_event_gaps`, showing events and missing
+  events with the `measurement.*` keys.
+- Out: No client or trainer view. No edit or delete of events (append-only). No export.
+- Areas touched: new screen in `src/domains/measurement/ui/`; `src/app` route table and mapping;
+  `src/app/features.ts`; `src/platform/i18n/` [VERIFY key file]; new find-it tests.
+- Acceptance criteria: (1) the operator sees events and gap rows; (2) any other signed-in account sees the denied text
+  and no event; (3) a missing event shows as a gap, never as an inactive trainer; (4) the screen is reachable by role
+  at phone and desktop width.
+- Tests: find-it (S2) and SQL (S3): existing T-043, T-039, T-013, T-194. New tests needed: find-it for operator and
+  denied states.
+- Dependencies: PT-040; owner items on WP-092 (OD-5, OPEN-304, OPEN-312, OPEN-316, OPEN-321) before the pilot, not
+  before the build [VERIFY].
+- Serves: PF-099; As a trainer, I want the owner to see whether the app works for real people during the pilot, so
+  that the product improves for my clients.
+- Effort: 3 (basis: 1 screen, 1 key group, 1 test kind).
+
+##### PT-042 Add pilot event types as the measures are defined
+
+- In: Adds a pilot event type by a forward migration each time a measure is defined by the owner (OPEN-316), widening
+  `PilotEventType`, with a SQL test that the event holds ids and metadata only.
+- Out: No retroactive change to stored events. No migration over existing rows that break a bound unless an ADR says
+  so.
+- Areas touched: new migration under `supabase/migrations/`; `supabase/tests/`; `docs/flow-04/contracts.md`
+  (`PilotEventType`).
+- Acceptance criteria: (1) a new type is accepted by the whitelist and written in the command's transaction; (2) a
+  rolled-back command writes no event; (3) no event holds note, comment, load, reps or energy values; (4) existing
+  events are unchanged.
+- Tests: SQL (S3): T-038, T-039, T-040, T-041, T-042, T-043. New tests needed: one case per new type.
+- Dependencies: no earlier task is needed; PA-021 (constraint or event-type migration), PA-005; OPEN-316, OPEN-321; stop
+  condition 7.2 items 1 to 3.
+- Serves: PF-099; As a trainer, I want my own invitation and note use to be measured by ids only, so that the pilot
+  shows whether coaching in the app works.
+- Effort: 3 (basis: 1 migration, 1 SQL test, 2 owner items).
+
+Task effort sum: 11 (entry effort in S23: 11; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-100 Workout draft recovery
+
+##### PT-043 Close the remaining acceptance of draft recovery
+
+- In: Inventories the acceptance criteria of the draft recovery package against its evidence and finishes what is
+  missing. The backlog records T-075 and T-079 (browser) as paid in PR #18, not merged, and G-033 and G-027 as related
+  ledger rows; the rest of what remains is not named [VERIFY]. Lands the browser tests, the retry of an unconfirmed
+  finish if missing, and the backlog evidence.
+- Out: No cross-device draft and no offline finishing (ADR-010; OPEN-309). No change to the device store schema.
+- Areas touched: `src/platform/device-store/index.ts`, `src/domains/strength/data/draft-recovery.ts`,
+  `src/domains/strength/ui/ActiveWorkoutScreen.tsx`, `dialogs.tsx`; `e2e/draft-recovery.spec.ts`;
+  `docs/backlog.md`; `docs/gaps.md`.
+- Acceptance criteria: (1) the same unfinished session returns after background and after process kill, with sets in
+  order, original units and no duplicates (AC-F019-01, AC-F019-02); (2) a discarded draft stays gone; (3) the draft is
+  absent from completed history; (4) an unreadable draft is reported and kept; (5) another account on the same device
+  sees no draft.
+- Tests: recovery and e2e (S2, S5): T-075, T-077, T-078, T-079, T-080, T-081, T-082, T-202; device check T-076 is S8.
+- Dependencies: WP-043 (Partially done), WP-041; PA-015 only if the stored draft shape changes (item 1, device store
+  schema); OPEN-320 (recovery of interrupted entries, owner) and OPEN-308 are open.
+- Serves: PF-100; As a client, I want my unfinished workout to come back after the app closes, so that I do not lose
+  my sets.
+- Effort: 5 (basis: mostly built; remaining browser tests and unnamed acceptance parts; 1 device-store change, 1
+  unknown).
+
+Task effort sum: 5 (entry effort in S23: 5; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-101 Sheets CSV import
+
+##### PT-044 Add the total or plates-per-side choice per load column
+
+- In: Lets the person say, per load column in the import, whether the loads are totals or plates per side, using the
+  exported but uncalled `reconstructBarbellTotal`, as the owner decides under OPEN-306 (the gap row is G-073). Keeps
+  the original cell and shows the reconstructed total in the preview.
+- Out: No default bar or collar value (the person confirms them). No change to logging of sets. No fuzzy exercise
+  matching (OPEN-310).
+- Areas touched: `src/domains/transfer/model/barbell.ts`, `src/domains/transfer/ui/` (column step and preview),
+  `src/platform/i18n/ro-transfer.ts`; new find-it and unit tests.
+- Acceptance criteria: (1) the choice is explicit per load column and required before preview when a barbell load is
+  present; (2) the original cell stays visible with the reconstructed total beside it; (3) an unknown convention keeps
+  the set as recorded and excluded from comparison; (4) no default bar mass is assumed.
+- Tests: unit (S1) and find-it (S2): existing T-150, T-234, T-109, T-112, T-194. New tests needed: unit and find-it
+  for the choice.
+- Dependencies: WP-060, WP-063, WP-064 (Partially done); OPEN-306 (owner; stop condition 7.2 items 3 and 4).
+- Serves: PF-101; As a client, I want to say whether my spreadsheet loads are totals or per side, so that my imported
+  history shows the right weights.
+- Effort: 3 (basis: 1 model call, 1 UI step, 2 test kinds, 2 unknowns).
+
+##### PT-045 Keep the import wizard state across a reload
+
+- In: Keeps the wizard state (file, choices, links, fixes) across a reload or leaving `/cont/import` (gap row G-075),
+  in the device store. This stores file content on the device outside the draft-only rule of ADR-010, so it follows the
+  device-store decision.
+- Out: No server storage of the file. No offline import. No cross-device wizard.
+- Areas touched: `src/platform/device-store/index.ts` (schema version 1 would change), `src/domains/transfer/data/`,
+  `src/domains/transfer/ui/`; `docs/flow-04/` ADR note.
+- Acceptance criteria: (1) after a reload the wizard resumes at its step with the choices kept; (2) a different account
+  on the device sees nothing; (3) sign-out or finishing removes the stored state; (4) an upgrade of the store keeps an
+  existing workout draft readable; (5) a sent import still survives through its operation id.
+- Tests: persistence (S2): T-202, T-244, T-081, T-118. New tests needed: unit and find-it for resume and clearing.
+- Dependencies: PA-015 option (c) (a device-store field; ADR-010 amended); WP-064; stop condition 7.2 item 1 (device
+  store schema).
+- Serves: PF-101; As a client, I want my import to survive a reload, so that I do not redo the column mapping.
+- Effort: 3 (basis: 1 device-store schema change, 2 test kinds, 1 unknown).
+
+Task effort sum: 6 (entry effort in S23: 6; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-102 Completed workout calendar
+
+##### PT-046 Close the remaining acceptance of the workout calendar
+
+- In: Checks the calendar package against its acceptance and evidence and closes what is left. The backlog row lists
+  T-131 to T-136 and the UIAC rows as passing; what remains is not named [VERIFY], so the first step is the inventory.
+  Ensures a date with two sessions opens a short list, a blank date says "No logged workout on this date", and the
+  backlog row changes status with evidence.
+- Out: No new table or view. No calendar of drafts. No change to dates for other domains.
+- Areas touched: `src/domains/strength/ui/CalendarScreen.tsx`; `src/platform/i18n/ro-strength.ts`;
+  `docs/backlog.md`.
+- Acceptance criteria: (1) two sessions on one date show a count and a list that opens either (AC-F045-01); (2) a blank
+  date never claims there was no workout beyond the neutral wording; (3) an edited session date moves on the grid;
+  (4) the draft date is not marked; (5) weeks start on Monday and dates use `ro-RO`.
+- Tests: find-it, unit, SQL (S1, S2, S3): T-131, T-132, T-133, T-134, T-135, T-136, T-216.
+- Dependencies: WP-044 (Partially done), WP-042.
+- Serves: PF-102; As a client, I want a month grid of my completed workouts, so that I find a past session quickly.
+- Effort: 5 (basis: mostly built; unnamed remaining parts; 1 screen, 1 key group, 1 test kind).
+
+Task effort sum: 5 (entry effort in S23: 5; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-103 Set-triggered rest timer
+
+##### PT-047 Keep the screen awake during the rest countdown
+
+- In: Requests the Screen Wake Lock API while a rest countdown runs and releases it when the countdown ends or the page
+  is hidden. Where the API is missing or refused, the countdown still works from the stored completion time.
+- Out: No sound or notification at the end (PT-049). No change to what trainers see (never rest taken).
+- Areas touched: `src/domains/strength/ui/RestTimerDialog.tsx` or the dialog in `dialogs.tsx`;
+  `src/domains/strength/model/rest-countdown.ts`; `src/platform/i18n/ro-strength.ts`; new unit and find-it tests.
+- Acceptance criteria: (1) while a countdown runs, the screen is held awake where supported; (2) the lock is released
+  at the end, on stop and when the page is hidden; (3) with no support the countdown still shows the correct remaining
+  time; (4) the remaining time after the page was in the background equals the set time minus the time elapsed.
+- Tests: unit (S1) and find-it (S2): T-137, T-138, T-139, T-140, T-197.
+- Dependencies: WP-046 (Partially done); platform behaviour of background timers and Wake Lock is [VERIFY].
+- Serves: PF-103; As a client, I want my phone screen to stay on while I rest between sets, so that I can see the
+  countdown.
+- Effort: 5 (basis: 1 browser API, 1 model change, 2 test kinds, 2 unknowns).
+
+##### PT-048 Audit the countdown against its acceptance
+
+- In: Checks the rest timer package against its acceptance (starts only when a new set is saved, adjust and stop work,
+  a false or repeated start does not occur) and closes any gap; records the result in the backlog.
+- Out: No new setting or table.
+- Areas touched: `src/domains/strength/model/rest-countdown.ts`, the rest dialog, tests; `docs/backlog.md`.
+- Acceptance criteria: (1) a new account starts no countdown by default; (2) editing a saved set starts none;
+  (3) a new set restarts the countdown; (4) the person can adjust or stop it; (5) trainer responses hold no timer
+  value.
+- Tests: component, unit, SQL (S1, S2, S3): T-137, T-138, T-139, T-140.
+- Dependencies: WP-046.
+- Serves: PF-103; As a client, I want the rest countdown to start only when I finish a set, so that I do not need a
+  separate stopwatch.
+- Effort: 2 (basis: audit and small fixes, 1 test kind).
+
+##### PT-049 Notify at the end of the rest
+
+- In: Sends a notification when the countdown ends while the page is hidden, using the push path built in PT-038 with
+  no workout values in the payload.
+- Out: Only for people who opted in to push; no feature depends on it. No change to the countdown rule.
+- Areas touched: `src/app/pwa/sw.js`; the rest setting in `src/domains/strength`; the push subscription of PT-038.
+- Acceptance criteria: (1) a person who opted in gets a notice at the end of the rest; (2) a person who did not gets
+  none and the in-app countdown works; (3) the payload carries no load, reps or exercise name; (4) the notice is
+  cancelled when the countdown is stopped.
+- Tests: unit (S1) and find-it (S2): T-140, T-178, T-180. New tests needed: unit for the scheduled notice and its
+  cancellation.
+- Dependencies: PT-038, PT-047; PA-009 (b), PA-008; owner item for a push credential (7.2 items 1 and 3).
+- Serves: PF-103; As a client, I want a notice when my rest is over, so that I start my next set on time.
+- Effort: 4 (basis: 1 push use, 1 service-worker change, 1 test kind, 2 unknowns).
+
+Task effort sum: 11 (entry effort in S23: 11; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-104 Plate breakdown for a target load
+
+##### PT-050 Close the remaining acceptance of the plate breakdown
+
+- In: Checks the plate breakdown package against its acceptance and evidence (the backlog lists T-141 to T-149 and
+  T-152 as passing, so what remains is not named [VERIFY]) and closes any gap: exact search, the nearest alternatives,
+  a typed infeasible result, and equipment inputs saved owner-only. Updates the backlog row with evidence.
+- Out: No default bar mass or collar value (OPEN-306 only if a default is ever proposed). No equipment profiles by
+  location (a separate entry).
+- Areas touched: `src/domains/strength/model/plates.ts`, `src/domains/strength/ui/PlatesDialog.tsx`,
+  `src/platform/i18n/ro-strength.ts`; `docs/backlog.md`.
+- Acceptance criteria: (1) a target assemblable from the confirmed plates shows plates per side with fewest plates;
+  (2) a target that cannot be made shows the nearest lower and higher; (3) a target below the bar and collars shows the
+  message; (4) mixed kg and lb inputs are refused as a typed value; (5) closing the calculator leaves the set unchanged.
+- Tests: calculation, property, SQL (S1, S2, S3): T-141, T-142, T-143, T-144, T-145, T-146, T-147, T-148, T-149,
+  T-152.
+- Dependencies: WP-047 (Partially done), WP-041.
+- Serves: PF-104; As a client, I want to see which plates to load on each side, so that I do not calculate it in my
+  head.
+- Effort: 5 (basis: mostly built; unnamed remaining parts; 1 model file, 1 key group, 1 test kind).
+
+Task effort sum: 5 (entry effort in S23: 5; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-105 Pending coaching invitations
+
+##### PT-051 Apply the invitation expiry rule
+
+- In: Once the owner decides OPEN-305, sets `expires_at` on invitations by the rule, makes the server read it, and
+  returns "expired" on opening with reissue offered (the invitation expiry package, WP-053; gap row G-025).
+- Out: No screen change (PT-052). No recording of a declined invitation (OPEN-324).
+- Areas touched: new migration under `supabase/migrations/` (consent invitation expiry); SQL test file under
+  `supabase/tests/`; `docs/flow-04/data-model.md`.
+- Acceptance criteria: (1) an invitation older than the owner's expiry shows as expired when opened; (2) an expired
+  invitation can be reissued and the old token stays invalid; (3) an accepted or cancelled invitation is unaffected;
+  (4) the rule is the one the owner chose, written in a decision row; (5) the migration is forward-only.
+- Tests: SQL (S3): T-088, T-087, T-093, T-163, T-085, T-091. 
+- Dependencies: OPEN-305 (owner; stop condition 7.2 items 3 and 4); WP-053 (Blocked), WP-052.
+- Serves: PF-105; As a trainer, I want expired invitations to be marked, so that I know whom to invite again.
+- Effort: 3 (basis: 1 migration, 1 SQL test, 1 owner decision).
+
+##### PT-052 Show valid and expired in the pending list
+
+- In: Adds the valid and expired labels and the reissue action to the pending invitations list, and removes any wording
+  that implies delivery or reading.
+- Out: No new table. No decline record.
+- Areas touched: `src/domains/consent/ui/PendingInvitationsScreen.tsx`; `src/platform/i18n/` consent keys
+  (`consent.pending.*`); find-it tests under `tests/find-it/consent/`.
+- Acceptance criteria: (1) each pending item shows valid or expired; (2) a new invitation can be sent from the list;
+  (3) an accepted invitation is absent; (4) the list shows only the issuing trainer's items; (5) no text implies the
+  invitation was delivered or read.
+- Tests: find-it (S2) and SQL (S3): T-162, T-163, T-164, T-165, T-237.
+- Dependencies: PT-051; WP-052.
+- Serves: PF-105; As a trainer, I want one list of invitations that were not answered, so that I do not lose track of
+  who has not replied.
+- Effort: 2 (basis: 1 screen change, 1 key group, 1 test kind).
+
+Task effort sum: 5 (entry effort in S23: 5; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-106 Pinned trainer preparation note
+
+##### PT-053 Add the length bound to preparation notes
+
+- In: Adds an SQL length bound on the preparation note text after the owner decides OPEN-401, by a forward-only
+  migration that first checks no existing row breaks it.
+- Out: No bound for session notes or comments (other tasks and entries). No UI change beyond the typed message.
+- Areas touched: new migration under `supabase/migrations/`; SQL tests under `supabase/tests/`;
+  `src/domains/coaching/model/` validator; `src/platform/i18n/ro-coaching.ts`.
+- Acceptance criteria: (1) a note over the bound is refused as a typed value in the model and in SQL with the same
+  vectors; (2) existing rows are unchanged; (3) if a row would break the bound the migration stops and an ADR is
+  needed; (4) the bound is the owner's decision, written in a decision row.
+- Tests: SQL and unit (S3, S1): existing T-167, T-168, T-169, T-235, T-107. New tests needed: bound vectors.
+- Dependencies: OPEN-401 (owner); PA-021 (constraint migration); PA-005; stop condition 7.2 items 1 to 3.
+- Serves: PF-106; As a trainer, I want my preparation note to hold a short reminder only, so that it stays usable.
+- Effort: 3 (basis: 1 migration, 1 validator, 2 test kinds, 1 owner decision).
+
+##### PT-054 Close the remaining acceptance of the preparation note
+
+- In: Closes what the preparation note package still lacks: the discard prompt when leaving the note screen with text
+  (gap row G-051), and the evidence for the pinned cue at the top of the client page, unpin with undo and no
+  publication event.
+- Out: No client-visible note. No length bound (PT-053).
+- Areas touched: `src/domains/coaching/ui/PreparationNotePanel.tsx`; `src/platform/i18n/ro-coaching.ts`;
+  `tests/find-it/coaching/`; `docs/backlog.md`, `docs/gaps.md`.
+- Acceptance criteria: (1) leaving with unsaved text asks to discard; (2) the pinned cue shows at the top for the
+  trainer; (3) no client request returns the cue; (4) unpin with undo restores the same text; (5) saving a cue writes
+  no publication event.
+- Tests: find-it and SQL (S2, S3): T-166, T-167, T-168, T-169, T-235.
+- Dependencies: WP-056 (Partially done); PT-053 not required.
+- Serves: PF-106; As a trainer, I want to pin and remove a private reminder about a client, so that I remember the
+  follow-up before the next review.
+- Effort: 2 (basis: 1 screen change, 1 key group, 1 test kind).
+
+Task effort sum: 5 (entry effort in S23: 5; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-107 Client comments on workout sessions
+
+##### PT-055 Add the length bound to client comments
+
+- In: Adds an SQL length bound on comment text after OPEN-401, by a forward-only migration that checks existing rows
+  first, with the same validator in the model.
+- Out: No private per-comment option (OPEN-323 is an owner decision; a design is not written here). No bound for
+  other text columns.
+- Areas touched: new migration under `supabase/migrations/`; `supabase/tests/`; `src/domains/coaching/model/`;
+  `src/platform/i18n/ro-coaching.ts`.
+- Acceptance criteria: (1) a comment over the bound is refused as a typed value in the model and in SQL;
+  (2) existing comments are unchanged; (3) a row that would break the bound stops the migration for an ADR; (4) the
+  bound is the owner's, written in a decision row.
+- Tests: SQL and unit (S3, S1): existing T-170, T-171, T-172, T-173, T-236, T-107. New tests needed: bound vectors.
+- Dependencies: OPEN-401 (owner); PA-021, PA-005; stop condition 7.2 items 1 to 3. OPEN-304 (history depth of a grant)
+  also names this feature.
+- Serves: PF-107; As a client, I want my comment to be kept short and clear, so that my trainer reads it.
+- Effort: 2 (basis: 1 migration, 1 validator, 2 test kinds).
+
+##### PT-056 Finish the comments panel
+
+- In: Finishes what the comments package lacks: the copy-reviewed keys (gap row G-052) and the evidence that the
+  compose box names its audience before Save. If the owner picks a private option for OPEN-323, that becomes a new
+  task, not part of this one.
+- Out: No private option. No comments on drafts.
+- Areas touched: `src/domains/coaching/ui/CommentsPanel.tsx`; `src/platform/i18n/ro-coaching.ts`;
+  `tests/find-it/coaching/`; `docs/backlog.md`, `docs/gaps.md`.
+- Acceptance criteria: (1) the compose box names each trainer who can read it or "Only you"; (2) a draft session shows
+  no comment control; (3) a comment is visible to the trainer while workouts are shared and denied after revocation;
+  (4) the keys proposed in the package exist in the key table with reviewed copy.
+- Tests: find-it and SQL (S2, S3): T-170, T-171, T-172, T-173, T-236, T-010.
+- Dependencies: WP-057 (Partially done); OPEN-323 (owner), OPEN-304.
+- Serves: PF-107; As a client, I want to explain a swapped exercise in a comment my trainer sees, so that my history
+  has its reason.
+- Effort: 3 (basis: 1 screen change, 1 key group, 1 test kind, 1 unknown).
+
+Task effort sum: 5 (entry effort in S23: 5; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-108 Server-side authorization on every protected request
+
+##### PT-057 Add a denied-actor test for every new table and function of PM-01
+
+- In: For every table, view, function and bucket that the tasks of this milestone add, adds the denied-actor check to
+  the SQL suite and to the data-path inventory: anonymous, another account, a trainer without a grant, and after
+  revocation, each with no content in the answer.
+- Out: No new consent category (an ADR question, PA-010). No client-side access check.
+- Areas touched: `supabase/tests/rls_everywhere.sql`, `supabase/tests/authorization_four_states.sql`,
+  `supabase/tests/data_paths.json`; `docs/flow-06/test-matrix.md` rows.
+- Acceptance criteria: (1) every new exposed table has row-level security on and no client write grant; (2) every new
+  read function calls the predicate for its category or is owner-only, and a denied actor gets no content; (3) denied
+  and not-found answers are alike for another account's ids; (4) no skip and no quarantine; (5) a new table missing
+  from the inventory fails the suite.
+- Tests: SQL (S3): T-010, T-013, T-017, T-018, T-020, T-187, T-200, T-224, T-226.
+- Dependencies: PT-001, PT-009, PT-021, PT-025, PT-027, PT-031, PT-033 (the new objects it covers; run after each
+  merges); PA-010.
+- Serves: PF-108; As a client, I want the server to check every read and write against what I agreed to share, so that
+  no screen can show my data to someone I did not allow.
+- Effort: 5 (basis: mostly built; 1 policy set, 1 SQL test kind, 1 unknown).
+
+Task effort sum: 5 (entry effort in S23: 5; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-109 Journal persistence and save confirmation
+
+##### PT-058 Keep a pending save when the person leaves the form
+
+- In: Moves the pending save and its operation id out of the mounted food form so that leaving the form or an expired
+  session keeps the pending command and retries it on return (gap row G-027). Stays inside the existing pending-command
+  store; checks whether the persisted `pendingCommands` store already covers it [VERIFY].
+- Out: No offline finishing and no offline food save: a save with no connection is refused and stores nothing
+  (ADR-010). No cross-device recovery.
+- Areas touched: `src/platform/commands/index.ts`, `src/platform/device-store/index.ts`,
+  `src/domains/food/ui/LabelEntryScreen.tsx` and `EnergyOnlyScreen.tsx`; `docs/gaps.md`.
+- Acceptance criteria: (1) a save that was not confirmed survives leaving the form and is resent with the same
+  operation id; (2) exactly one record exists after the retry; (3) a save with no connection is refused with the typed
+  value and stores nothing; (4) a definitive answer removes the stored command.
+- Tests: unit, persistence, component (S1, S2, S5): T-244, T-221, T-229, T-021, T-022, T-202.
+- Dependencies: WP-041, WP-025; PA-015 only if the device-store schema changes (stop condition 7.2 item 1).
+- Serves: PF-109; As a client, I want a save that did not confirm to be tried again safely, so that nothing is lost or
+  doubled.
+- Effort: 4 (basis: mostly built; 1 device-store change, 1 unknown).
+
+Task effort sum: 4 (entry effort in S23: 4; sum capped at 100 for the feature score, true sum shown)
+
+### PM-02 tasks: Nothing to decide
+
+#### PF-023 Advanced calorie tools (store wording)
+
+##### PT-100 Record what the store wording names, or close the entry
+
+- In: Raises one OPEN item that asks the owner which concrete capability the store text of the source app promises,
+  and records the answer. If the owner says it is the nutrient analysis of PF-019, the entry is closed as a duplicate
+  and no code is written here; if no capability can be named, the entry is closed as untraceable.
+- Out: No table, function, screen or text key. No design of any calorie tool, because the sources name none and a
+  design would invent a domain fact.
+- Areas touched: `docs/flow-03/decisions.md` (new OPEN row, where the existing OPEN items live [VERIFY that a new OPEN
+  item goes there]).
+- Acceptance criteria: (1) the OPEN item names the question and the owner decision that closes it; (2) the answer is
+  recorded with its source, or the entry is marked closed as untraceable; (3) if merged into PF-019, the record names
+  PF-019 as the entry that carries the work and no second task is created; (4) `pnpm docs:check` and `pnpm check:ids`
+  pass with the new row.
+- Tests: none: documentation only; the checks are `pnpm docs:check`, `pnpm check:refs`, `pnpm check:ids`.
+- Dependencies: none (no PT, no PA). Owner item: a new OPEN item (id assigned when it is raised). Stop conditions:
+  item 4 (a domain fact is unknown), item 7 (no register row).
+- Serves: PF-023. As a client, I want to know which calorie tools the app offers beyond the daily total, so that I can
+  use them when I log food.
+- Effort: 7 (basis: two unknowns, no build (entry basis in S23))
+
+Task effort sum: 7 (entry effort in S23: 7; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-024 Insights and long-term trend analysis
+
+##### PT-101 Add the daily series read function
+
+- In: Adds a read function `food_daily_series(from, to)` that returns per-journal-date totals for a date range from
+  the existing daily total and macro views, readable by the owner only, with SQL tests. No new table.
+- Out: No trainer read of the series (a trainer view is a separate consent-checked read and would meet the coaching
+  rule that no total or average over a client's entries is shown to a trainer). No chart, no screen.
+- Areas touched: `supabase/migrations/<timestamp>_food_daily_series.sql` (new file);
+  `supabase/tests/food_daily_series.sql` (new file); reads view `food_day_totals` (existing) and the macro view
+  `food_day_macro_totals` that the PM-01 task for PF-002 introduces.
+- Acceptance criteria: (1) the function returns one row per journal date in the range using the civil journal date,
+  never the save time (T-058 pattern); (2) an unknown nutrient stays unknown and is never returned as 0; (3) another
+  account's rows are never returned and anonymous callers are denied; (4) the range read uses the index on the owning
+  client column; (5) the migration is forward-only and the contract row is added to `docs/flow-04/contracts.md` in the
+  same pull request.
+- Tests: SQL tests (S3) T-010, T-013, T-017, T-018, T-020 (authorization), T-203, T-204 (migrations), T-199 (index on
+  the owning client column), T-181 (log marker scan); new SQL test file for the function; T-058, T-062 (journal date
+  and empty day) are the closest existing day tests.
+- Dependencies: PM-01 task(s) for PF-002 (the macro view); PA-005 (does a read function need its own ADR or a cite of
+  ADR-006); stop condition 7 (the owner has not selected the entry).
+- Serves: PF-024. As a client, I want my daily food totals returned for a range of dates, so that I can see how what I
+  eat changes over time.
+- Effort: 12 (basis: 1 function, 1 SQL test file, 1 contract row, 1 unknown (entry S23 basis spread over three tasks))
+
+##### PT-102 Add the trend model and its data adapter
+
+- In: Adds `trends.ts` in the food model with a moving average and the best and worst days over the returned series,
+  in the shared decimal type, and a data adapter that calls `food_daily_series`. Unusable input returns a typed value,
+  never a clamped number.
+- Out: No screen, no route. No pattern rule or range that the owner has not chosen: the ranges and pattern rules are
+  an owner choice and stay parameters until chosen.
+- Areas touched: `src/domains/food/model/trends.ts` (new file); `src/domains/food/model/index.ts`;
+  `src/domains/food/data/trends.ts` (new file); `src/domains/food/index.ts`; `tests/` (new unit test file).
+- Acceptance criteria: (1) the moving average and best and worst day are computed in decimal with no binary-float
+  drift; (2) a range with no entries returns a typed empty value, not 0; (3) the data adapter returns typed errors for
+  a failed read and imports no other domain; (4) whether a device-side moving average is allowed beside the rule that
+  device code never recomputes day totals is settled by the owner or the ADR cite before merge [VERIFY].
+- Tests: new unit tests (S1) for the model, in the style of T-056 (decimal invariant); new adapter test; T-216 (ro-RO
+  numbers).
+- Dependencies: PT-101; PA-005; owner choice of ranges and pattern rules (new OPEN item); stop conditions: item 4
+  (pattern rules are an owner fact), item 7.
+- Serves: PF-024. As a client, I want a moving average and my best and worst days, so that I can see a pattern and not
+  a single day.
+- Effort: 9 (basis: 1 domain-model file, 1 adapter, 2 test kinds, 2 unknowns)
+
+##### PT-103 Add the trends screen with an inline sparkline
+
+- In: Adds the route `/food/trends` with a table of daily totals, the moving average and an inline SVG sparkline (no
+  chart library), Romanian text through typed keys `food.trends.*` and `ro-RO` dates; the screen is registered in the
+  feature registry and absent from the build until the owner selects it.
+- Out: No chart library, no new dependency, no trainer view, no export of the series.
+- Areas touched: `src/domains/food/ui/TrendsScreen.tsx` (new file); `src/domains/food/ui/index.ts`;
+  `src/app/routes-food.ts`; `src/app/screens-food.tsx`; `src/app/features.ts`; `src/platform/i18n/ro-food.ts`;
+  `src/domains/food/ui/food.css`; `tests/` (new find-it file).
+- Acceptance criteria: (1) a signed-in client finds the screen by role and visible Romanian text at phone and desktop
+  width; (2) the sparkline has a text alternative and the table carries the same numbers; (3) no horizontal scroll at
+  320 CSS px; (4) with the feature disabled the route and its text are absent from the production bundle; (5) every
+  string goes through `t()` with a typed key.
+- Tests: find-it (S2) for the screen; T-191, T-194, T-195, T-196, T-197, T-198 (accessibility, responsive, theme),
+  T-216 (ro-RO formatting); T-201 (feature absent when disabled).
+- Dependencies: PT-102; PA-005 (ADR cite); stop condition 7 (the owner has not selected the entry).
+- Serves: PF-024. As a client, I want a screen of my long-term food trends, so that I see how my eating changes over
+  weeks.
+- Effort: 15 (basis: 1 screen, 1 text key group, 1 route, 1 find-it file, 1 registry entry)
+
+Task effort sum: 36 (entry effort in S23: 36; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-053 Downloadable progress reports
+
+##### PT-104 Add the nutrition report model
+
+- In: Adds `report.ts` in the food model that composes a date-limited nutrition report on the device from the owner's
+  day and macro views for a chosen range. The nutrition report is the whole task; a report that adds workouts or
+  weight is a separate cross-domain composition and a separate decision.
+- Out: No workouts, weight or measurements in the file. No PDF library. No server function and no new table. No
+  trainer access to the report.
+- Areas touched: `src/domains/food/model/report.ts` (new file); `src/domains/food/model/index.ts`;
+  `src/domains/food/data/index.ts` (existing day reads, no new read); `tests/` (new unit test file).
+- Acceptance criteria: (1) the report holds only rows of the signed-in owner for the chosen range; (2) the range is
+  bounded by civil journal dates and an empty range returns a typed empty value; (3) unknown nutrients are labelled
+  unknown, never 0; (4) what the file may contain is confirmed by the owner under OPEN-314 (export rights) before
+  merge.
+- Tests: new unit tests (S1) for the model; T-058, T-062, T-064 (journal date, empty day, kcal and kJ kept separate)
+  as references; T-216.
+- Dependencies: PM-01 task(s) for PF-002 (day and macro views); owner item OPEN-314 (named in the entry's
+  Dependencies; the plan table lists no owner item for PM-02, see the coverage note); PA-005; stop condition 7 (the
+  owner has not selected the entry).
+- Serves: PF-053. As a client, I want a nutrition report for a date range, so that I can keep or show my progress.
+- Effort: 9 (basis: 1 domain-model file, 1 test kind, 1 unknown)
+
+##### PT-105 Add the report screen with the print stylesheet
+
+- In: Adds the route `/food/report` with a range picker, a preview and a print stylesheet so the browser print dialog
+  can save a PDF; Romanian text and `ro-RO` numbers and dates through typed keys `food.report.*`.
+- Out: No PDF or Word library, no email, no share link: the file leaves the app only through the browser's own print
+  or save action.
+- Areas touched: `src/domains/food/ui/NutritionReportScreen.tsx` (new file); `src/domains/food/ui/food.css` (print
+  rules); `src/app/routes-food.ts`; `src/app/screens-food.tsx`; `src/app/features.ts`; `src/platform/i18n/ro-food.ts`;
+  `tests/` (new find-it file).
+- Acceptance criteria: (1) the screen is reachable by role and visible Romanian text at phone and desktop width; (2)
+  the print view shows the report without app chrome; (3) the screen makes no network request of its own; (4) with the
+  feature disabled the route is absent from the bundle; (5) all strings are typed keys.
+- Tests: find-it (S2); T-191, T-194, T-195, T-196, T-197, T-198 (accessibility, responsive, theme), T-216 (ro-RO
+  formatting); T-201; T-181 (no journal values in logs or console).
+- Dependencies: PT-104; PA-005; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-053. As a client, I want to print or save my nutrition report, so that I can show it to my trainer or
+  keep a copy.
+- Effort: 15 (basis: 1 screen, 1 text key group, 1 print stylesheet, 1 find-it file, 1 unknown)
+
+Task effort sum: 24 (entry effort in S23: 24; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-094 Web app access
+
+##### PT-106 Check the installed app at desktop width and list what remains
+
+- In: The access is already built (installable web app, service worker for the app shell, update prompt). This task
+  runs the existing responsive and accessibility checks at desktop width on the main routes, records the result, and
+  lists any remaining wide-layout work and the supported-device list for the release checklist.
+- Out: No new feature code. The two-pane layouts of the open gap are a separate piece of work; this task only records
+  whether they are still wanted. No change to `supabase/` or to a domain folder.
+- Areas touched: `src/app/pwa/sw.js` and `src/app/pwa/UpdatePrompt.tsx` (read, not changed); `src/ui-kit` and
+  `src/app/styles.css` only if the check finds a defect; `docs/gaps.md` (update of the existing two-pane row G-057
+  with evidence); `docs/backlog.md` (evidence for WP-029 and WP-085, never a status change without evidence).
+- Acceptance criteria: (1) the keyboard and accessibility scan passes on the main routes at desktop width; (2) no
+  horizontal page scroll at 320 CSS px is still true; (3) the result names which routes were checked; (4) the
+  supported-device list is written as an owner item for the release checklist, not decided here; (5) any defect found
+  becomes a separate task, not a silent change.
+- Tests: existing T-191, T-194, T-195, T-196, T-197, T-198 (interface); T-192 (keyboard-only completion); no new test
+  unless a defect is found.
+- Dependencies: none among PT ids. Work packages WP-029 (partially done) and WP-085 (device checks, blocked by OA-14);
+  gap G-057 (two-pane layouts); owner item: the supported-device list. Stop conditions: none expected; item 3 only for
+  the device list.
+- Serves: PF-094. As a client, I want to open Ritm in a browser on a computer, so that I can log from there.
+- Effort: 1 (basis: mostly built, a check and a note (entry S23 basis: built discount))
+
+Task effort sum: 1 (entry effort in S23: 1; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-122 Estimated one-rep max
+
+##### PT-107 Add the one-rep-max estimate model
+
+- In: Adds a pure function with a version constant in the strength model that returns an estimated one-rep max from a
+  performed set, with a typed result when the inputs are unusable. The formula is the owner's choice and is a
+  parameter until the owner supplies it.
+- Out: No stored value and no table: the estimate is computed on the device and never replaces the stored load and
+  repetitions. No formula chosen by the agent, because that is a sports-science fact.
+- Areas touched: `src/domains/strength/model/e1rm.ts` (new file); `src/domains/strength/model/index.ts`; `tests/` (new
+  unit test file).
+- Acceptance criteria: (1) the function never changes stored load or repetitions; (2) unusable input (no reps, no
+  load, unit unresolved) returns a typed value and no number; (3) the formula version is exported with the result; (4)
+  the formula is recorded as an owner decision before merge; (5) kg and lb loads are handled by the existing `Load`
+  type without silent conversion.
+- Tests: new unit tests (S1); T-069 and T-073 (lb kept unconverted, display conversion) as references for the load
+  handling; T-216.
+- Dependencies: PM-01 task(s) for PF-034 (stored sets); owner item: the formula choice (new OPEN item, no id yet);
+  stop conditions: item 4, item 7.
+- Serves: PF-122. As a client, I want an estimated one-rep max next to my real sets, so that I can compare sessions
+  where load and repetitions both change.
+- Effort: 8 (basis: 1 domain-model file, 1 test kind, 2 unknowns)
+
+##### PT-108 Show the estimate on the session and history screens
+
+- In: Shows the estimate next to a set on the session and history screens, labelled as an estimate with the formula
+  version, with Romanian text and `ro-RO` numbers through typed keys `strength.e1rm.*`.
+- Out: No new route, no table, no export of the estimate in the CSV (the export format is provisional).
+- Areas touched: `src/domains/strength/ui/SessionScreen.tsx`; `src/domains/strength/ui/WorkoutsScreen.tsx`;
+  `src/domains/strength/ui/shared.tsx`; `src/platform/i18n/ro-strength.ts`; `src/app/features.ts`; `tests/` (new
+  find-it cases).
+- Acceptance criteria: (1) the estimate is always labelled as an estimate and shows the raw load and repetitions as
+  the primary record; (2) when the model returns a typed unusable value the label is hidden, not 0; (3) with the
+  feature disabled no estimate text is in the bundle; (4) all strings are typed keys.
+- Tests: find-it (S2) for the two screens; T-191, T-194, T-195, T-196, T-197, T-198 (accessibility, responsive,
+  theme), T-216 (ro-RO formatting); T-201.
+- Dependencies: PT-107; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-122. As a client, I want the estimate labelled and placed beside the real sets, so that I am not misled
+  about what was lifted.
+- Effort: 11 (basis: 1 text key group, 2 screens changed, 1 find-it file, 1 unknown)
+
+Task effort sum: 19 (entry effort in S23: 19; sum capped at 100 for the feature score, true sum shown)
+
+### PM-03 tasks: ADRs the owner can take
+
+#### PF-004 Custom foods and recipes creation
+
+##### PT-200 Add the personal foods table and save function
+
+- In: Adds the table `food_personal_foods` (client_id, name, basis, energy, protein, fat, carbohydrate per basis,
+  revision) with row-level security owned by the client and trainer reads only through `private.can_read` for the
+  nutrition category, and the command `food_save_personal_food` with operation id and revision like `food_save_entry`.
+- Out: No recipe tables (PT-203). No change to the FoodEntry contract (PT-206). No barcode or catalogue source. No
+  density or volume conversion.
+- Areas touched: `supabase/migrations/<timestamp>_food_personal_foods.sql` (new file);
+  `supabase/tests/food_personal_foods.sql` (new file); `docs/flow-04/contracts.md` (PersonalFood row).
+- Acceptance criteria: (1) client roles cannot insert, update or delete directly and writes go only through the
+  function; (2) a repeated call with the same operation id returns the first result and a changed payload with the
+  same id is a conflict; (3) a stale revision answers `stale_revision`; (4) per-100 g values follow the existing food
+  constraints (no basis preselected, mass and volume never crossed) and invalid input is refused with a typed error,
+  never clamped; (5) a trainer without the nutrition grant cannot read the rows; (6) anonymous requests are denied.
+- Tests: SQL tests (S3) T-010, T-013, T-017, T-018, T-020 (authorization), T-203, T-204 (migrations), T-199 (index on
+  the owning client column), T-181 (log marker scan); T-023, T-025, T-026 (idempotency and revision, adapted to the
+  new function); T-057 (server rejects invalid food values); new SQL tests for the table and function.
+- Dependencies: PM-01 task(s) for PF-002 and the existing food entry model (WP-031, partially done); PA-005; PA-004
+  (who owns Recipe and plan, decided before the recipe tables); PA-017 (additive table pattern); an ADR that creates
+  the PersonalFood type (stop condition 1); stop condition 7 (the owner has not selected the entry).
+- Serves: PF-004. As a client, I want to save my own foods with values per 100 g, so that I can log home foods again
+  later.
+- Effort: 13 (basis: 1 table, 1 function, 1 policy set, 1 SQL test file)
+
+##### PT-201 Add the personal food model
+
+- In: Adds `personal-food.ts` in the food model: the values per 100 g, validation with typed errors, and the
+  per-portion result that reuses energy per 100 g times grams over 100 from `energy.ts`.
+- Out: No screen, no data adapter, no recipes, no silent clamping.
+- Areas touched: `src/domains/food/model/personal-food.ts` (new file); `src/domains/food/model/energy.ts` (reused, not
+  changed); `src/domains/food/model/validate.ts` (extended); `src/domains/food/model/index.ts`; `tests/` (new unit
+  test file).
+- Acceptance criteria: (1) the portion result equals the value per 100 g times grams over 100 in decimal arithmetic;
+  (2) a missing basis, a negative value or a zero portion returns a typed error; (3) kJ and kcal are never combined;
+  (4) every error kind has a message key id for the screen task.
+- Tests: new unit tests (S1) built on the vectors of T-044, T-048, T-053, T-054, T-056 (portion calculation, mass and
+  volume refusal, property test).
+- Dependencies: PT-200 (the shape of the row); PA-016; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-004. As a client, I want the app to work out the values per serving from my food, so that I do not
+  calculate them by hand.
+- Effort: 7 (basis: 1 domain-model file, 1 test kind)
+
+##### PT-202 Add the personal foods adapter and screen
+
+- In: Adds a data adapter for the personal foods and the screen `PersonalFoodScreen` to create, edit and list the
+  client's own foods at the route `/food/foods`, with typed keys `food.personalFood.*` and `ro-RO` numbers.
+- Out: No recipe screen, no food search, no sharing, no logging from the food (PT-206).
+- Areas touched: `src/domains/food/data/personal-foods.ts` (new file); `src/domains/food/ui/PersonalFoodScreen.tsx`
+  (new file); `src/app/routes-food.ts`; `src/app/screens-food.tsx`; `src/app/features.ts`;
+  `src/platform/i18n/ro-food.ts`; `tests/` (new find-it file).
+- Acceptance criteria: (1) a client creates a food and sees it again after reloading, in Romanian; (2) an invalid
+  value shows the field error from the typed key, with Save disabled until the basis is chosen; (3) the pending save
+  keeps one operation id across a retry; (4) the screen is reachable at phone and desktop width and with the keyboard;
+  (5) with the feature disabled the route is absent from the bundle.
+- Tests: find-it (S2) for the screen; T-191, T-194, T-195, T-196, T-197, T-198 (accessibility, responsive, theme),
+  T-216 (ro-RO formatting); T-201; T-046, T-029 (basis required, unknown shown as unknown) as references.
+- Dependencies: PT-200, PT-201; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-004. As a client, I want a screen where I create and edit my own foods, so that my home foods are there
+  when I log.
+- Effort: 11 (basis: 1 screen, 1 adapter, 1 text key group, 1 find-it file)
+
+##### PT-203 Add the recipe tables and save function
+
+- In: Adds `food_recipes` (with the cooked batch weight in grams) and `food_recipe_ingredients` (recipe id, food
+  reference, grams) with the same row-level security pattern, and the command `food_save_recipe` with operation id and
+  revision.
+- Out: No portions column or per-portion view (PF-067). No steps table (PF-065). No instructions text, no URL, no
+  dictation.
+- Areas touched: `supabase/migrations/<timestamp>_food_recipes.sql` (new file); `supabase/tests/food_recipes.sql` (new
+  file); `docs/flow-04/contracts.md` (Recipe rows).
+- Acceptance criteria: (1) a recipe saves together with its ingredient lines in one transaction; (2) the ingredient
+  food reference points to a personal food of the same client only; (3) the cooked batch weight must be a positive
+  weight or the save is refused with a typed error; (4) the same operation id returns the first result; (5) trainer
+  reads pass only the nutrition predicate; (6) the foreign key between tables follows the allowed edges (EN-8).
+- Tests: SQL tests (S3) T-010, T-013, T-017, T-018, T-020 (authorization), T-203, T-204 (migrations), T-199 (index on
+  the owning client column), T-181 (log marker scan); new SQL tests; T-017 (EN-8 foreign keys).
+- Dependencies: PT-200; PA-004 (domain owner of Recipe); PA-005; PA-017; an ADR for the Recipe types (stop condition
+  1); stop condition 7 (the owner has not selected the entry).
+- Serves: PF-004. As a client, I want to save a recipe made of my foods with its cooked batch weight, so that I can
+  log a portion of a home dish.
+- Effort: 12 (basis: 2 tables, 1 function, 1 policy set, 1 SQL test file)
+
+##### PT-204 Add the recipe model
+
+- In: Adds `recipe.ts` in the food model: ingredient lines, the total of the batch from the ingredient values, and the
+  result for a weight of cooked food using the cooked batch weight, in decimal arithmetic.
+- Out: No screen, no adapter, no portions count, no per-portion display (PF-067).
+- Areas touched: `src/domains/food/model/recipe.ts` (new file); `src/domains/food/model/index.ts`; `tests/` (new unit
+  test file).
+- Acceptance criteria: (1) the batch total equals the sum of the ingredient values with no rounding before the final
+  display (round once); (2) a zero or missing batch weight returns a typed error; (3) the result for a given grams of
+  cooked food is proportional to the cooked batch weight; (4) a mass and a volume are never crossed.
+- Tests: new unit tests (S1) with vectors in the style of T-055 (sum unrounded, round once) and T-048 (mass and
+  volume).
+- Dependencies: PT-201, PT-203; PA-016; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-004. As a client, I want the app to work out the values of my recipe, so that I do not add up the
+  ingredients myself.
+- Effort: 6 (basis: 1 domain-model file, 1 test kind)
+
+##### PT-205 Add the recipe adapter and screen
+
+- In: Adds the recipe data adapter and `RecipeScreen` to build and list recipes at the route `/food/recipes`, picking
+  ingredients from the client's own foods, with typed keys `food.recipe.*`.
+- Out: No dictation, no URL import, no recipe photos, no per-portion display, no sharing.
+- Areas touched: `src/domains/food/data/recipes.ts` (new file); `src/domains/food/ui/RecipeScreen.tsx` (new file);
+  `src/app/routes-food.ts`; `src/app/screens-food.tsx`; `src/app/features.ts`; `src/platform/i18n/ro-food.ts`;
+  `tests/` (new find-it file).
+- Acceptance criteria: (1) a client adds ingredients and a cooked batch weight and saves the recipe; (2) the recipe
+  reopens with the same values; (3) an empty ingredient list or a missing batch weight shows a typed field error; (4)
+  the screen works at phone and desktop width and by keyboard; (5) with the feature disabled the route is absent from
+  the bundle.
+- Tests: find-it (S2); T-191, T-194, T-195, T-196, T-197, T-198 (accessibility, responsive, theme), T-216 (ro-RO
+  formatting); T-201.
+- Dependencies: PT-202, PT-204; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-004. As a client, I want to build a recipe on a screen, so that my home dishes are saved once.
+- Effort: 10 (basis: 1 screen, 1 adapter, 1 text key group, 1 find-it file)
+
+##### PT-206 Let a food entry reference a personal food or recipe
+
+- In: Adds nullable reference columns for a personal food or a recipe to the food entry table and lets the entry save
+  function accept them, plus a log action on both screens that writes an ordinary entry for a chosen grams. This is
+  the change to the FoodEntry contract type that the entry names.
+- Out: No change to how day totals are computed. No catalogue reference. No backfill of existing rows.
+- Areas touched: `supabase/migrations/<timestamp>_food_entry_food_reference.sql` (new file);
+  `supabase/tests/food_entries.sql` (existing, extended); `src/domains/food/model/types.ts`;
+  `src/domains/food/data/index.ts`; `src/domains/food/ui/PersonalFoodScreen.tsx` and `RecipeScreen.tsx`;
+  `src/platform/i18n/ro-food.ts`; `docs/flow-04/contracts.md` (FoodEntry type).
+- Acceptance criteria: (1) existing entries and totals are unchanged after the migration; (2) an entry logged from a
+  food keeps its stored inputs so later edits of the food do not change it (T-028 pattern); (3) a repeated tap with
+  one operation id logs once; (4) the migration is additive and nullable and no applied migration is edited; (5) the
+  contract change is covered by the ADR chosen under PA-016.
+- Tests: SQL tests (S3) T-010, T-013, T-017, T-018, T-020 (authorization), T-203, T-204 (migrations), T-199 (index on
+  the owning client column), T-181 (log marker scan); T-027, T-028 (entry stores inputs; later food change does not
+  alter it); T-124 (retry gives one entry) adapted; new SQL and find-it cases.
+- Dependencies: PT-202, PT-205; PA-016 (one ADR or one per entry for the FoodEntry type); PA-005; stop conditions:
+  item 1 (contract type), item 7.
+- Serves: PF-004. As a client, I want to log my own food or recipe in my diary, so that home dishes count in my day.
+- Effort: 10 (basis: 1 column set, 1 function change, 2 screens changed, 3 test kinds)
+
+Task effort sum: 69 (entry effort in S23: 69; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-005 Saved (custom) meals
+
+##### PT-207 Raise the OPEN item that defines a saved meal
+
+- In: Raises one OPEN item that asks the owner what a saved meal is and how it relates to the undefined meal group of
+  the register, and records the owner's scope answer against the two nearest register rows.
+- Out: No code and no table.
+- Areas touched: `docs/flow-03/decisions.md` (new OPEN row [VERIFY place for a new OPEN item]).
+- Acceptance criteria: (1) the item states the question, the two nearest register rows and the decision that closes
+  it; (2) the owner answer is recorded with its source; (3) `pnpm docs:check` and `pnpm check:ids` pass.
+- Tests: none: documentation only; `pnpm docs:check`, `pnpm check:refs`, `pnpm check:ids`.
+- Dependencies: none among PT ids; owner item: a new OPEN item (id assigned when raised); stop conditions: item 4 (the
+  meal group is undefined), item 7.
+- Serves: PF-005. As a client, I want the team to know exactly what a saved meal is, so that the feature matches how I
+  eat.
+- Effort: 4 (basis: 1 decision record, 1 unknown)
+
+##### PT-208 Add the saved meal tables and commands
+
+- In: Adds `food_saved_meals` and `food_saved_meal_lines` (the label values and portion of a line as in the food entry
+  table), the command `food_save_saved_meal`, and `food_log_saved_meal(meal id, journal date, operation id)` that
+  expands the lines into entry rows in one transaction, so a repeated tap with the same operation id returns the first
+  result.
+- Out: No screen. No sharing. No link to personal foods.
+- Areas touched: `supabase/migrations/<timestamp>_food_saved_meals.sql` (new file);
+  `supabase/tests/food_saved_meals.sql` (new file); `docs/flow-04/contracts.md` (SavedMeal type).
+- Acceptance criteria: (1) reads are owner-only and trainers read nothing here; (2) logging a saved meal twice with
+  the same operation id writes the lines once; (3) logging with a new operation id writes them again as separate
+  entries; (4) the lines are copied as stored values, so editing the saved meal later does not change logged entries;
+  (5) the explicit-save rule for copies (BR-014) is not weakened: the log command is its own rule, recorded in the ADR
+  [VERIFY].
+- Tests: SQL tests (S3) T-010, T-013, T-017, T-018, T-020 (authorization), T-203, T-204 (migrations), T-199 (index on
+  the owning client column), T-181 (log marker scan); T-023, T-024 (same id one result, distinct ids two results)
+  adapted; T-122 (copy leaves the source unchanged) adapted.
+- Dependencies: PT-207; PM-01 task(s) for PF-002; PA-005; PA-004; PA-017; an ADR creating the SavedMeal type (stop
+  condition 1); stop condition 7 (the owner has not selected the entry).
+- Serves: PF-005. As a client, I want to save a whole meal and log it in one step, so that I do not retype it.
+- Effort: 20 (basis: 2 tables, 2 functions, 1 SQL test file, 1 policy set, 1 unknown)
+
+##### PT-209 Add the saved meal model and adapter
+
+- In: Adds `saved-meal.ts` in the food model (the lines of a meal, the total of its energy with each line kept in its
+  own unit) and the data adapter `saved-meals.ts` for save and log.
+- Out: No screen. No change to the day total rules.
+- Areas touched: `src/domains/food/model/saved-meal.ts` (new file); `src/domains/food/data/saved-meals.ts` (new file);
+  `src/domains/food/model/index.ts`; `src/domains/food/index.ts`; `tests/` (new unit and adapter test files).
+- Acceptance criteria: (1) a meal with kcal and kJ lines keeps two separate totals; (2) the adapter reuses one
+  operation id across a retry; (3) typed errors cover a missing meal and a failed save; (4) the adapter imports no
+  other domain.
+- Tests: new unit tests (S1); T-064 (kcal and kJ separate) as reference; T-124 (retry one operation id) adapted.
+- Dependencies: PT-208; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-005. As a client, I want my saved meal to add up correctly, so that I trust what I log.
+- Effort: 10 (basis: 1 domain-model file, 1 adapter, 2 test kinds)
+
+##### PT-210 Add the save-as-meal action and the meals picker
+
+- In: Adds a `Save as meal` action on the day view and a picker screen at `/food/meals` to log or delete a saved meal,
+  with typed keys `food.savedMeal.*`.
+- Out: No sharing, no editing of lines beyond what the first slice needs [VERIFY], no change to the copy action.
+- Areas touched: `src/domains/food/ui/SavedMealScreen.tsx` (new file); `src/domains/food/ui/FoodDayScreen.tsx`;
+  `src/app/routes-food.ts`; `src/app/screens-food.tsx`; `src/app/features.ts`; `src/platform/i18n/ro-food.ts`;
+  `tests/` (new find-it file).
+- Acceptance criteria: (1) the action saves the entries of a chosen meal group as one saved meal; (2) the picker logs
+  a meal to a chosen day and the day total updates; (3) a double tap logs once; (4) the screens work at phone and
+  desktop width and by keyboard; (5) with the feature disabled the action and route are absent from the bundle.
+- Tests: find-it (S2); T-191, T-194, T-195, T-196, T-197, T-198 (accessibility, responsive, theme), T-216 (ro-RO
+  formatting); T-201; T-063 (undo before leaving) as reference for the day view.
+- Dependencies: PT-209; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-005. As a client, I want to log a saved meal from my day view, so that a repeated meal takes one tap.
+- Effort: 17 (basis: 1 screen, 1 existing screen changed, 1 text key group, 1 find-it file)
+
+Task effort sum: 51 (entry effort in S23: 51; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-019 Nutrient analysis and in-depth food analysis
+
+##### PT-211 Raise the OPEN item for reference intake values
+
+- In: Raises one OPEN item for the reference intake values that the analysis compares against, and records the owner's
+  source and the nutrients in scope. Until the owner answers, the screen shows the person's own values without a
+  comparison.
+- Out: No reference figure is written anywhere in code or docs; a recommendation value is an outside fact.
+- Areas touched: `docs/flow-03/decisions.md` (new OPEN row [VERIFY place for a new OPEN item]).
+- Acceptance criteria: (1) the item names the question, the nutrients in scope and the source the owner must supply;
+  (2) no figure is entered before the owner answers; (3) the docs checks pass.
+- Tests: none: documentation only; `pnpm docs:check`, `pnpm check:refs`, `pnpm check:ids`.
+- Dependencies: none among PT ids; owner item: a new OPEN item; stop conditions: item 4 (recommendation values are an
+  outside fact), item 7.
+- Serves: PF-019. As a client, I want the comparison to use a source the owner has confirmed, so that I am not shown
+  invented numbers.
+- Effort: 4 (basis: 1 decision record, 1 unknown)
+
+##### PT-212 Add the nutrient columns and the day nutrient view
+
+- In: Adds nullable columns for fibre, sugars, saturated fat and sodium to the food entry table, lets the save and
+  revise functions accept them, and adds the view `food_day_nutrients` (invoker security, owner only) with a typed
+  count of entries that lack a value.
+- Out: No micronutrients beyond these four (PF-020 is a later milestone). No reference values. No trainer read.
+- Areas touched: `supabase/migrations/<timestamp>_food_nutrient_columns.sql` (new file);
+  `supabase/tests/food_entries.sql` (existing, extended) and `supabase/tests/food_day_nutrients.sql` (new file);
+  `src/domains/food/data/index.ts`; `docs/flow-04/contracts.md` (FoodEntry fields).
+- Acceptance criteria: (1) existing rows stay valid and the new columns are nullable; (2) a missing value is counted
+  as incomplete and never summed as 0; (3) the view returns the owner's rows only; (4) the migration is forward-only
+  and the day total behaviour is unchanged; (5) the FoodEntry contract change is covered by the ADR chosen under
+  PA-016.
+- Tests: SQL tests (S3) T-010, T-013, T-017, T-018, T-020 (authorization), T-203, T-204 (migrations), T-199 (index on
+  the owning client column), T-181 (log marker scan); T-029, T-062 (unknown not 0, empty day) as references; T-027
+  (entry reads back every stored input); new SQL tests.
+- Dependencies: PA-016; PA-005; PM-01 task(s) for PF-002; stop conditions: item 1 (FoodEntry contract type), item 7.
+- Serves: PF-019. As a client, I want fibre, sugar, salt and saturated fat stored with my entries, so that they can be
+  analysed.
+- Effort: 14 (basis: 1 view, 4 columns, 1 function change, 1 SQL test file)
+
+##### PT-213 Add the analysis model
+
+- In: Adds `analysis.ts` in the food model that totals each nutrient for a day or a range from the view rows, keeps
+  unknown values unknown, and carries the incomplete count.
+- Out: No screen. No comparison to reference intake until the OPEN item of PT-211 is answered.
+- Areas touched: `src/domains/food/model/analysis.ts` (new file); `src/domains/food/model/index.ts`; `tests/` (new
+  unit test file).
+- Acceptance criteria: (1) a nutrient with no value in any entry is unknown, not 0; (2) totals are summed unrounded
+  and rounded once for display; (3) the incomplete count is returned with each total; (4) typed errors for an inverted
+  range.
+- Tests: new unit tests (S1); T-055 (sum unrounded, round once) and T-029 as references; T-216.
+- Dependencies: PT-212; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-019. As a client, I want my day's nutrients added up honestly, so that a missing value does not look like
+  zero.
+- Effort: 8 (basis: 1 domain-model file, 1 test kind)
+
+##### PT-214 Capture the new nutrients in the label entry form
+
+- In: Adds optional fields for the four nutrients to the manual label entry form and the energy-only form is left
+  unchanged, so the new columns can be filled. [VERIFY: the entry's Possible implementation names the columns but not
+  the form; without the form the columns stay empty.]
+- Out: No change to the required fields, to the basis rule or to the energy-only entry.
+- Areas touched: `src/domains/food/ui/LabelEntryScreen.tsx`; `src/domains/food/model/validate.ts`;
+  `src/domains/food/model/types.ts`; `src/platform/i18n/ro-food.ts`; `tests/` (existing find-it file for the screen,
+  extended).
+- Acceptance criteria: (1) the optional fields can stay empty and the entry still saves; (2) a negative value shows a
+  typed field error; (3) the saved values read back unchanged; (4) all labels are typed keys.
+- Tests: find-it (S2) extended; T-045, T-046 (energy display and basis rule unchanged); T-047 (value and unit reopen);
+  T-191, T-194, T-195, T-196, T-197, T-198 (accessibility, responsive, theme), T-216 (ro-RO formatting).
+- Dependencies: PT-212, PT-213; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-019. As a client, I want to type fibre, sugar, salt and saturated fat from the label, so that they appear
+  in my analysis.
+- Effort: 8 (basis: 1 screen changed, 1 text key group, 1 find-it change)
+
+##### PT-215 Add the analysis screen
+
+- In: Adds `AnalysisScreen` at the route `/food/analysis` with a per-nutrient table for a day or a range, the
+  incomplete count shown, and keys `food.analysis.*`; a comparison column appears only when the owner has supplied
+  reference values.
+- Out: No reference values in code, no trainer view, no charts.
+- Areas touched: `src/domains/food/ui/AnalysisScreen.tsx` (new file); `src/domains/food/data/index.ts`;
+  `src/app/routes-food.ts`; `src/app/screens-food.tsx`; `src/app/features.ts`; `src/platform/i18n/ro-food.ts`;
+  `tests/` (new find-it file).
+- Acceptance criteria: (1) the table lists the four nutrients for the chosen day or range in `ro-RO`; (2) a nutrient
+  with missing values shows unknown and the incomplete count; (3) no comparison is shown without an owner-supplied
+  source; (4) with the feature disabled the route is absent from the bundle; (5) the screen works at phone and desktop
+  width.
+- Tests: find-it (S2); T-191, T-194, T-195, T-196, T-197, T-198 (accessibility, responsive, theme), T-216 (ro-RO
+  formatting); T-201; T-062 (empty day shows no total) as reference.
+- Dependencies: PT-211, PT-213; PT-214 is not required; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-019. As a client, I want a table of my nutrients for a day or a week, so that I see more than energy.
+- Effort: 12 (basis: 1 screen, 1 text key group, 1 find-it file, 1 unknown)
+
+Task effort sum: 46 (entry effort in S23: 46; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-037 Training schedule inputs and in-week overrides
+
+##### PT-216 Decide the schedule types and the coaching boundary
+
+- In: Records the owner scope decision for the personal week schedule and writes the ADR that creates the schedule
+  types (day type, override). It also records whether a trainer may edit the schedule (a new sharing surface) and
+  whether a food-to-strength edge is wanted, or the composition stays in `src/app`.
+- Out: No code. Trainer moves of an assigned workout stay out (a later coaching entry).
+- Areas touched: a proposed new ADR file (not written by this plan) for the owner to approve under the ADR process;
+  `docs/flow-04/domains.md` and `docs/flow-04/contracts.md` change only with that ADR.
+- Acceptance criteria: (1) the ADR states the two new tables and their types; (2) it states that coaching edits are
+  out or opens a separate authorization decision; (3) it states where the link to meals is composed; (4) the owner
+  accepts or rejects it before PT-217 starts.
+- Tests: none: documentation only; `pnpm docs:check`, `pnpm check:refs`, `pnpm check:ids`.
+- Dependencies: PA-001 (new edge or composition in `src/app`); PA-004; PA-018 (strength table pattern); PA-005; stop
+  conditions: item 1 (new types; authorization if coaching edits), item 7.
+- Serves: PF-037. As a client, I want the schedule rules decided before they are built, so that moving a session does
+  not break my data.
+- Effort: 8 (basis: 1 ADR, 3 unknowns)
+
+##### PT-217 Add the schedule tables and functions
+
+- In: Adds `strength_schedule_days` (client_id, weekday, day type hard, easy or rest, planned routine id) and
+  `strength_schedule_overrides` (client_id, date, action move, skip, retime or intensity, revision), the commands
+  `strength_save_schedule_day` and `strength_set_schedule_override` with operation id and base revision, and the read
+  `strength_get_week_schedule(p_week_start)`.
+- Out: No trainer edits (a trainer move of an assigned workout belongs to coaching). No routine entity. No link to
+  meals.
+- Areas touched: `supabase/migrations/<timestamp>_strength_schedule.sql` (new file);
+  `supabase/tests/strength_schedule.sql` (new file); `docs/flow-04/contracts.md` (schedule types).
+- Acceptance criteria: (1) the day type accepts only hard, easy or rest and an invalid value is refused by the
+  database; (2) overrides are idempotent by operation id and refuse a stale revision; (3) the week read returns the
+  owner's rows only and is indexed on the owning client column; (4) a trainer cannot read or write the rows; (5) a
+  week with no rows returns an empty value, not an invented default.
+- Tests: SQL tests (S3) T-010, T-013, T-017, T-018, T-020 (authorization), T-203, T-204 (migrations), T-199 (index on
+  the owning client column), T-181 (log marker scan); T-023, T-025 adapted; new SQL tests.
+- Dependencies: PT-216; PA-018; PA-005; an ADR creating the schedule types (stop condition 1); stop condition 7 (the
+  owner has not selected the entry).
+- Serves: PF-037. As a client, I want my week of hard, easy and rest days saved, so that the app knows my training
+  week.
+- Effort: 17 (basis: 2 tables, 3 functions, 1 policy set, 1 SQL test file)
+
+##### PT-218 Add the schedule model and adapter
+
+- In: Adds `schedule.ts` in the strength model (day type, override action, week view) with typed errors, and a data
+  adapter calling the three functions.
+- Out: No screen. No reference to food.
+- Areas touched: `src/domains/strength/model/schedule.ts` (new file); `src/domains/strength/data/schedule.ts` (new
+  file); `src/domains/strength/model/index.ts`; `src/domains/strength/index.ts`; `tests/` (new unit and adapter test
+  files).
+- Acceptance criteria: (1) week rules use civil dates and a Monday-first week as the calendar does; (2) an override
+  with a missing session returns a typed error; (3) the adapter reuses one operation id across a retry; (4) the
+  strength domain imports no food code.
+- Tests: new unit tests (S1); T-217 (civil dates stable across a daylight change) as reference; T-124-style retry test
+  adapted.
+- Dependencies: PT-217; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-037. As a client, I want moved or skipped sessions handled correctly, so that my week stays consistent.
+- Effort: 8 (basis: 1 domain-model file, 1 adapter, 2 test kinds)
+
+##### PT-219 Add the week screen and the override sheet
+
+- In: Adds a week screen that lists seven days with their type and a bottom sheet for an override (move, retime, skip,
+  intensity), with typed keys `schedule.*`.
+- Out: No reordering of the food screen and no food top-ups: any link to meals is composed in `src/app` by a later
+  task, and the meal rules are not invented. No trainer view.
+- Areas touched: `src/domains/strength/ui/ScheduleScreen.tsx` (new file); `src/app/routes-strength.ts`;
+  `src/app/screens-strength.tsx`; `src/app/features.ts`; `src/platform/i18n/ro-strength.ts`; `tests/` (new find-it
+  file).
+- Acceptance criteria: (1) a client sets a day as hard, easy or rest and sees it after reloading; (2) an override can
+  be set and removed; (3) an invalid action shows a typed message; (4) the screen works at phone and desktop width and
+  by keyboard; (5) with the feature disabled the route is absent from the bundle.
+- Tests: find-it (S2); T-191, T-194, T-195, T-196, T-197, T-198 (accessibility, responsive, theme), T-216 (ro-RO
+  formatting); T-201.
+- Dependencies: PT-218; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-037. As a client, I want to move or skip a session during the week, so that my plan follows my real week.
+- Effort: 20 (basis: 1 screen, 1 sheet, 1 text key group, 1 find-it file, 1 unknown)
+
+Task effort sum: 53 (entry effort in S23: 53; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-038 Carb-first fuel top-ups
+
+##### PT-220 Raise the OPEN item for the carbohydrate timing rule and the FuelRule type
+
+- In: Raises one OPEN item for the carbohydrate timing rule (hours before a session, grams), whether the person or the
+  owner writes the rules, and the weekly cap (the "up to 3 a week" figure is a competitor description, not a Ritm
+  fact). Proposes the ADR for the FuelRule type.
+- Out: No rule value is written anywhere before the owner supplies it.
+- Areas touched: `docs/flow-03/decisions.md` (new OPEN row [VERIFY place]); a proposed ADR file for the owner to
+  approve [VERIFY path under the ADR process].
+- Acceptance criteria: (1) the item states the rule fields and the decision that closes it; (2) the cap is marked as
+  unconfirmed; (3) the docs checks pass.
+- Tests: none: documentation only; `pnpm docs:check`, `pnpm check:refs`, `pnpm check:ids`.
+- Dependencies: PT-216 (schedule ADR); PA-004; PA-017; PA-005; owner item: a new OPEN item; stop conditions: item 4
+  (nutrition fact), item 1, item 7.
+- Serves: PF-038. As a client, I want fuel advice that uses rules the owner confirmed, so that it is not invented.
+- Effort: 8 (basis: 1 decision record, 1 ADR, 5 unknowns)
+
+##### PT-221 Add the fuel rules table
+
+- In: Adds the table `food_fuel_rules` (hours before session, carbohydrate grams) with owner-only row-level security
+  and a save command with operation id.
+- Out: No screen, no rule values, no notification, no workout data copy.
+- Areas touched: `supabase/migrations/<timestamp>_food_fuel_rules.sql` (new file);
+  `supabase/tests/food_fuel_rules.sql` (new file); `docs/flow-04/contracts.md` (FuelRule type).
+- Acceptance criteria: (1) the table holds no workout data; (2) rows are readable by the owner only; (3) the save is
+  idempotent; (4) a value outside the owner-set bounds is refused with a typed error; (5) the migration is
+  forward-only.
+- Tests: SQL tests (S3) T-010, T-013, T-017, T-018, T-020 (authorization), T-203, T-204 (migrations), T-199 (index on
+  the owning client column), T-181 (log marker scan); new SQL tests.
+- Dependencies: PT-220; PA-017; PA-005; stop conditions: item 1, item 3 (owner rule), item 7.
+- Serves: PF-038. As a client, I want my fuel rules stored, so that suggestions follow them.
+- Effort: 12 (basis: 1 table, 1 function, 1 policy set, 1 SQL test file)
+
+##### PT-222 Add the fuel suggestion composition
+
+- In: Adds `src/app/fuel-suggestions.ts` that reads the schedule through the strength public index and the rules
+  through the food public index and joins them on the device; the food domain does not import strength.
+- Out: No new server function, no copy of workout data, no notification (the notification feature is separate).
+- Areas touched: `src/app/fuel-suggestions.ts` (new file); `src/domains/food/data/index.ts` and
+  `src/domains/strength/data/schedule.ts` (existing public reads); `tests/` (new unit test file).
+- Acceptance criteria: (1) a moved session produces a suggestion only when a rule exists; (2) no suggestion appears
+  when the owner has not supplied a rule; (3) the weekly cap is a parameter, not a constant; (4) the architecture test
+  for boundaries still passes.
+- Tests: new unit tests (S1); the architecture tests of EN-1 to EN-8 (QG-03).
+- Dependencies: PT-218, PT-221; PA-001 (composition outside the dependency table, ADR-022); stop condition 7 (the
+  owner has not selected the entry).
+- Serves: PF-038. As a client, I want a top-up suggested when a session moves, so that I eat for the training I
+  actually do.
+- Effort: 12 (basis: 1 composition file, 2 domain reads, 1 test kind, 3 unknowns)
+
+##### PT-223 Add the fuel card to the journal day
+
+- In: Adds a card on the journal-today route that shows the suggestion, with typed keys `food.fuel.*`.
+- Out: No push or email. No change to the food day totals.
+- Areas touched: `src/app/routes/JournalToday.tsx`; `src/platform/i18n/ro-food.ts`; `src/app/features.ts`; `tests/`
+  (existing find-it file for JournalToday, extended).
+- Acceptance criteria: (1) the card appears only when a suggestion exists; (2) the journal-today loading of the other
+  cards is unaffected; (3) all text is typed keys; (4) with the feature disabled the card is absent from the bundle.
+- Tests: find-it (S2) extended; T-191, T-194, T-195, T-196, T-197, T-198 (accessibility, responsive, theme), T-216
+  (ro-RO formatting); T-201.
+- Dependencies: PT-222; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-038. As a client, I want the suggestion on my day screen, so that I see it when I plan meals.
+- Effort: 12 (basis: 1 card, 1 text key group, 1 find-it change, 1 unknown)
+
+Task effort sum: 44 (entry effort in S23: 44; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-054 Grocery list from diary or plan
+
+##### PT-224 Raise the OPEN item for the unit rule and the grocery types
+
+- In: Raises one OPEN item for the rule that combines ingredient quantities across recipes (units, rounding) and
+  proposes the ADR that creates the grocery list types.
+- Out: No code. No rule invented.
+- Areas touched: `docs/flow-03/decisions.md` (new OPEN row [VERIFY place]); a proposed ADR file for the owner to
+  approve.
+- Acceptance criteria: (1) the item states the unit cases that need a rule; (2) it states that mass and volume are
+  never crossed (BR-004) unless the owner says otherwise; (3) the docs checks pass.
+- Tests: none: documentation only; `pnpm docs:check`, `pnpm check:refs`, `pnpm check:ids`.
+- Dependencies: PT-203 (recipe tables the list reads); PA-004; PA-017; PA-005; owner item: a new OPEN item; stop
+  conditions: item 4, item 1, item 7.
+- Serves: PF-054. As a client, I want quantities combined by a rule the owner confirmed, so that my list is right.
+- Effort: 8 (basis: 1 decision record, 1 ADR, 4 unknowns)
+
+##### PT-225 Add the grocery list tables and commands
+
+- In: Adds `food_grocery_lists` and `food_grocery_items` (label, quantity, unit, checked, source recipe id) and the
+  commands `food_save_grocery_list` and `food_check_grocery_item` with operation ids.
+- Out: No build function (PT-226), no screen, no delivery, no sharing.
+- Areas touched: `supabase/migrations/<timestamp>_food_grocery.sql` (new file); `supabase/tests/food_grocery.sql` (new
+  file); `docs/flow-04/contracts.md` (Grocery types).
+- Acceptance criteria: (1) lists and items are owner-only; (2) checking an item twice with the same operation id
+  changes it once; (3) a quantity must be positive or the save is refused with a typed error; (4) an item's source
+  recipe belongs to the same client; (5) saves stay online-first (checking off without connectivity is not designed).
+- Tests: SQL tests (S3) T-010, T-013, T-017, T-018, T-020 (authorization), T-203, T-204 (migrations), T-199 (index on
+  the owning client column), T-181 (log marker scan); new SQL tests; T-023 adapted.
+- Dependencies: PT-224; PA-005; PA-017; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-054. As a client, I want a saved shopping list I can tick off, so that I know what is left to buy.
+- Effort: 18 (basis: 2 tables, 2 functions, 1 policy set, 1 SQL test file)
+
+##### PT-226 Add the grocery list build function
+
+- In: Adds `food_build_grocery_list` that sums ingredient quantities of chosen recipes and of the diary entries of a
+  range into list items, using the unit rule the owner supplies.
+- Out: No plan source (PT-234). No store sections. No package counts.
+- Areas touched: `supabase/migrations/<timestamp>_food_build_grocery_list.sql` (new file);
+  `supabase/tests/food_grocery.sql` (extended).
+- Acceptance criteria: (1) the same ingredient across two recipes is summed; (2) quantities in different unit kinds
+  are not combined without the owner rule and appear as separate lines; (3) the function reads only the caller's rows;
+  (4) with no recipes or entries it returns an empty list, not an error.
+- Tests: SQL tests (S3) T-010, T-013, T-017, T-018, T-020 (authorization), T-203, T-204 (migrations), T-199 (index on
+  the owning client column), T-181 (log marker scan); new SQL cases.
+- Dependencies: PT-203, PT-225; owner rule from PT-224; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-054. As a client, I want a list built from my recipes or my diary, so that I do not write it myself.
+- Effort: 12 (basis: 1 function, 1 SQL test, 3 unknowns)
+
+##### PT-227 Add the grocery model and adapter
+
+- In: Adds `grocery.ts` in the food model and `data/grocery.ts` for build, save and check.
+- Out: No screen.
+- Areas touched: `src/domains/food/model/grocery.ts` (new file); `src/domains/food/data/grocery.ts` (new file);
+  `src/domains/food/model/index.ts`; `tests/` (new unit and adapter test files).
+- Acceptance criteria: (1) a checked state survives reload; (2) a retry reuses one operation id; (3) typed errors for
+  a missing list; (4) no other domain is imported.
+- Tests: new unit tests (S1); T-124-style retry test adapted.
+- Dependencies: PT-225, PT-226; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-054. As a client, I want my list to keep what I ticked, so that I can shop in steps.
+- Effort: 9 (basis: 1 domain-model file, 1 adapter, 2 test kinds)
+
+##### PT-228 Add the grocery list screen
+
+- In: Adds `GroceryListScreen` at `/food/grocery` with the checklist, a build action from chosen recipes or a date
+  range, and keys `food.grocery.*`.
+- Out: No grocery app sync, no delivery, no sharing.
+- Areas touched: `src/domains/food/ui/GroceryListScreen.tsx` (new file); `src/app/routes-food.ts`;
+  `src/app/screens-food.tsx`; `src/app/features.ts`; `src/platform/i18n/ro-food.ts`; `tests/` (new find-it file).
+- Acceptance criteria: (1) a client builds a list from a recipe and ticks items; (2) separate unit lines are shown as
+  separate lines; (3) works at phone and desktop width and by keyboard; (4) with the feature disabled the route is
+  absent from the bundle.
+- Tests: find-it (S2); T-191, T-194, T-195, T-196, T-197, T-198 (accessibility, responsive, theme), T-216 (ro-RO
+  formatting); T-201.
+- Dependencies: PT-227; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-054. As a client, I want a shopping checklist on my phone, so that I can use it in the shop.
+- Effort: 16 (basis: 1 screen, 1 text key group, 1 find-it file)
+
+Task effort sum: 63 (entry effort in S23: 63; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-057 User-built weekly meal plan with drafts
+
+##### PT-229 Decide where the client plan lives
+
+- In: Records the owner scope decision and the ADR for a client-owned plan in the food domain next to the coaching
+  plan, with the answer to PA-004 (which domain owns Recipe, plan and meal slot).
+- Out: No code. No change to trainer-authored plans.
+- Areas touched: a proposed ADR file for the owner to approve; `docs/flow-04/domains.md` and
+  `docs/flow-04/contracts.md` change only with it [VERIFY].
+- Acceptance criteria: (1) the ADR names the plan types and their owner domain; (2) it states how a draft is saved
+  online-first; (3) the owner accepts or rejects it before PT-230.
+- Tests: none: documentation only; `pnpm docs:check`, `pnpm check:refs`, `pnpm check:ids`.
+- Dependencies: PA-004; PA-001; PA-005; stop conditions: item 1 (model type), item 7.
+- Serves: PF-057. As a client, I want the plan model agreed first, so that my plan is not rebuilt later.
+- Effort: 6 (basis: 1 ADR, 2 unknowns)
+
+##### PT-230 Add the plan tables and save and activate functions
+
+- In: Adds `food_meal_plans` (client id, week start, status draft or active, revision) and `food_meal_plan_items`
+  (plan id, weekday, meal slot, recipe or food reference, portion), and the commands `food_save_plan` (a draft is a
+  saved row) and `food_activate_plan` with operation id and revision.
+- Out: No add-to-diary (PT-231). No swapping or locking. No generator.
+- Areas touched: `supabase/migrations/<timestamp>_food_meal_plans.sql` (new file);
+  `supabase/tests/food_meal_plans.sql` (new file); `docs/flow-04/contracts.md` (plan types).
+- Acceptance criteria: (1) status accepts only draft or active by constraint; (2) saving a draft twice with one
+  operation id writes once; (3) the same meal can be placed on several days; (4) plan rows are owner-only; (5) item
+  references point to the same client's recipes or foods.
+- Tests: SQL tests (S3) T-010, T-013, T-017, T-018, T-020 (authorization), T-203, T-204 (migrations), T-199 (index on
+  the owning client column), T-181 (log marker scan); new SQL tests; T-023, T-025 adapted.
+- Dependencies: PT-229; PT-203; PA-004; PA-005; an ADR creating the plan types (stop condition 1); stop condition 7
+  (the owner has not selected the entry).
+- Serves: PF-057. As a client, I want to save a weekly plan as a draft and activate it later, so that I can plan at my
+  own pace.
+- Effort: 15 (basis: 2 tables, 2 functions, 1 policy set, 1 SQL test file)
+
+##### PT-231 Add the add-to-diary command
+
+- In: Adds a command that writes entry rows for a plan day idempotently, one entry per planned item, using the
+  existing entry rules.
+- Out: No new entry fields, no automatic logging.
+- Areas touched: `supabase/migrations/<timestamp>_food_plan_to_diary.sql` (new file);
+  `supabase/tests/food_meal_plans.sql` (extended).
+- Acceptance criteria: (1) a repeated call with the same operation id writes the entries once; (2) the entries follow
+  the stored values of the plan item at that time; (3) an item with no usable values is refused with a typed error;
+  (4) the day total updates.
+- Tests: SQL tests (S3) T-010, T-013, T-017, T-018, T-020 (authorization), T-203, T-204 (migrations), T-199 (index on
+  the owning client column), T-181 (log marker scan); T-124 (one operation id gives one copy) adapted; T-122 adapted.
+- Dependencies: PT-230; PM-01 task(s) for PF-002; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-057. As a client, I want to add a planned day to my diary in one step, so that I log what I planned.
+- Effort: 7 (basis: 1 function, 1 SQL test, 1 unknown)
+
+##### PT-232 Add the plan model and adapter
+
+- In: Adds `plan.ts` in the food model and `data/plans.ts`.
+- Out: No screen. No generator.
+- Areas touched: `src/domains/food/model/plan.ts` (new file); `src/domains/food/data/plans.ts` (new file);
+  `src/domains/food/model/index.ts`; `tests/` (new unit and adapter test files).
+- Acceptance criteria: (1) a week is Monday to Sunday by civil dates; (2) a draft and an active plan are distinct
+  typed states; (3) typed errors for a failed save; (4) no coaching code imported.
+- Tests: new unit tests (S1); T-217-style date vectors adapted.
+- Dependencies: PT-230; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-057. As a client, I want my plan states handled correctly, so that a draft never counts as active.
+- Effort: 8 (basis: 1 domain-model file, 1 adapter, 2 test kinds)
+
+##### PT-233 Add the plan screen
+
+- In: Adds `PlanScreen` at `/food/plan` to build the Monday to Sunday plan, assign a meal to several days, save a
+  draft and activate, with keys `food.plan.*`.
+- Out: No swap or lock (PF-064), no prep (PF-065), no generator, no trainer view.
+- Areas touched: `src/domains/food/ui/PlanScreen.tsx` (new file); `src/app/routes-food.ts`;
+  `src/app/screens-food.tsx`; `src/app/features.ts`; `src/platform/i18n/ro-food.ts`; `tests/` (new find-it file).
+- Acceptance criteria: (1) a client builds a week from own recipes and foods; (2) assigns one meal to several days;
+  (3) saves a draft and reopens it; (4) works at phone and desktop width and by keyboard; (5) with the feature
+  disabled the route is absent from the bundle.
+- Tests: find-it (S2); T-191, T-194, T-195, T-196, T-197, T-198 (accessibility, responsive, theme), T-216 (ro-RO
+  formatting); T-201.
+- Dependencies: PT-232; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-057. As a client, I want to build my own week of meals, so that I know what I will eat.
+- Effort: 14 (basis: 1 screen, 1 text key group, 1 find-it file)
+
+##### PT-234 Let the grocery list build from a plan
+
+- In: Extends the build function of the grocery list with a plan id source and adds the action on the plan screen.
+- Out: No delivery, no sharing.
+- Areas touched: `supabase/migrations/<timestamp>_food_grocery_from_plan.sql` (new file);
+  `supabase/tests/food_grocery.sql` (extended); `src/domains/food/ui/PlanScreen.tsx`; `src/platform/i18n/ro-food.ts`.
+- Acceptance criteria: (1) a plan with the same recipe on two days sums its ingredients per day; (2) a draft plan can
+  be used as a source; (3) the unit rule of the owner is applied as in the diary source; (4) the action is absent when
+  the grocery feature is disabled.
+- Tests: SQL tests (S3) T-010, T-013, T-017, T-018, T-020 (authorization), T-203, T-204 (migrations), T-199 (index on
+  the owning client column), T-181 (log marker scan); find-it (S2) extended; T-201.
+- Dependencies: PT-226, PT-233; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-057. As a client, I want a shopping list from my plan, so that I buy what the week needs.
+- Effort: 6 (basis: 1 function change, 1 action, 2 test kinds)
+
+Task effort sum: 56 (entry effort in S23: 56; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-064 Plan review and meal swapping
+
+##### PT-235 Add the lock column and swap and lock functions
+
+- In: Adds a boolean `locked` on the plan items, the commands `food_swap_plan_item` and `food_lock_plan_item`
+  (idempotent, rejected with a typed locked value when the item is locked) and a read of replacement candidates over
+  the recipe set.
+- Out: No screen. No automatic locking rule beyond the explicit lock command; locking when prep or shopping starts is
+  a later piece.
+- Areas touched: `supabase/migrations/<timestamp>_food_plan_swap.sql` (new file); `supabase/tests/food_meal_plans.sql`
+  (extended).
+- Acceptance criteria: (1) a swap changes only the item's recipe reference; (2) a locked item is refused with the
+  typed locked value; (3) the same operation id swaps once; (4) candidates come only from the caller's recipes; (5)
+  the column is additive.
+- Tests: SQL tests (S3) T-010, T-013, T-017, T-018, T-020 (authorization), T-203, T-204 (migrations), T-199 (index on
+  the owning client column), T-181 (log marker scan); T-024, T-026 adapted; new SQL cases.
+- Dependencies: PT-230, PT-203; PA-005; the ADR of PT-229 (cite); stop condition 7 (the owner has not selected the
+  entry).
+- Serves: PF-064. As a client, I want to swap a dish before accepting the week, so that the plan fits me.
+- Effort: 14 (basis: 1 column, 2 functions, 1 read, 1 SQL test)
+
+##### PT-236 Add the swap and lock controls
+
+- In: Adds swap and lock buttons to the plan screen with keys `food.plan.swap` and `food.plan.lock`, a picker of
+  candidates, and the typed locked message.
+- Out: No new route.
+- Areas touched: `src/domains/food/ui/PlanScreen.tsx`; `src/domains/food/model/plan.ts`;
+  `src/domains/food/data/plans.ts`; `src/platform/i18n/ro-food.ts`; `tests/` (existing find-it file for the plan
+  screen, extended).
+- Acceptance criteria: (1) a client swaps a dish and the item updates; (2) a locked item shows the typed message and
+  no swap; (3) all text is typed keys; (4) works by keyboard and at phone and desktop width.
+- Tests: find-it (S2) extended; T-191, T-194, T-195, T-196, T-197, T-198 (accessibility, responsive, theme), T-216
+  (ro-RO formatting); T-201.
+- Dependencies: PT-235, PT-233; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-064. As a client, I want to review and swap planned meals, so that I accept a week I will follow.
+- Effort: 11 (basis: 1 screen changed, 1 text key group, 1 find-it change)
+
+Task effort sum: 25 (entry effort in S23: 25; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-065 Batch-prep plan (Prep Session)
+
+##### PT-237 Raise the OPEN item for the prep ordering rule and the RecipeStep type
+
+- In: Raises one OPEN item for the ordering of prep tasks (a domain rule the owner supplies) and proposes the ADR that
+  creates the RecipeStep type.
+- Out: No code.
+- Areas touched: `docs/flow-03/decisions.md` (new OPEN row [VERIFY place]); a proposed ADR file.
+- Acceptance criteria: (1) the item states the ordering questions; (2) the ADR names the step table; (3) the docs
+  checks pass.
+- Tests: none: documentation only; `pnpm docs:check`, `pnpm check:refs`, `pnpm check:ids`.
+- Dependencies: PT-229; PA-004; PA-017; PA-005; owner item: a new OPEN item; stop conditions: item 4, item 1, item 7.
+- Serves: PF-065. As a client, I want prep steps ordered by a confirmed rule, so that the session makes sense.
+- Effort: 6 (basis: 1 decision record, 1 ADR, 3 unknowns)
+
+##### PT-238 Add the recipe steps table and the prep session read
+
+- In: Adds `food_recipe_steps` (recipe id, position, text, minutes) and the read `food_prep_session(plan id)` that
+  merges ingredient quantities and steps for the week's recipes.
+- Out: No screen, no kitchen view.
+- Areas touched: `supabase/migrations/<timestamp>_food_recipe_steps.sql` (new file);
+  `supabase/tests/food_recipe_steps.sql` (new file); `docs/flow-04/contracts.md` (RecipeStep type).
+- Acceptance criteria: (1) steps are owner-only and belong to the owner's recipe; (2) positions are unique within a
+  recipe; (3) the read uses the recipe's cooked batch weight for the batch quantity in whole grams; (4) the read
+  returns the caller's rows only.
+- Tests: SQL tests (S3) T-010, T-013, T-017, T-018, T-020 (authorization), T-203, T-204 (migrations), T-199 (index on
+  the owning client column), T-181 (log marker scan); new SQL tests.
+- Dependencies: PT-237; PT-203; PT-230; PA-005; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-065. As a client, I want the steps of my recipes stored, so that prep can be grouped.
+- Effort: 14 (basis: 1 table, 1 function, 1 SQL test, 1 policy set)
+
+##### PT-239 Add the prep model
+
+- In: Adds `prep.ts` in the food model that groups shared steps across recipes and portions batches in whole grams.
+- Out: No screen.
+- Areas touched: `src/domains/food/model/prep.ts` (new file); `src/domains/food/data/plans.ts`;
+  `src/domains/food/model/index.ts`; `tests/` (new unit test file).
+- Acceptance criteria: (1) steps shared by two recipes are grouped once; (2) the ordering follows the owner rule and,
+  before it is supplied, the stored position; (3) batch weights are whole grams; (4) typed errors for a plan with no
+  recipes.
+- Tests: new unit tests (S1); T-056-style decimal property test adapted.
+- Dependencies: PT-238; owner rule from PT-237; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-065. As a client, I want shared prep steps grouped, so that I cook once for the week.
+- Effort: 8 (basis: 1 domain-model file, 1 test kind, 2 unknowns)
+
+##### PT-240 Add the prep session screen and the step editor
+
+- In: Adds `PrepSessionScreen` at `/food/prep` as a checklist, and a steps editor on the recipe screen so recipes can
+  hold steps; keys `food.prep.*`. [VERIFY: the entry does not name the editor; the table needs a way to be filled.]
+- Out: No kitchen view, no timers.
+- Areas touched: `src/domains/food/ui/PrepSessionScreen.tsx` (new file); `src/domains/food/ui/RecipeScreen.tsx`;
+  `src/app/routes-food.ts`; `src/app/screens-food.tsx`; `src/app/features.ts`; `src/platform/i18n/ro-food.ts`;
+  `tests/` (new find-it file).
+- Acceptance criteria: (1) a client adds steps to a recipe and sees the grouped session for a plan; (2) a plan with no
+  steps shows an empty state; (3) works at phone and desktop width and by keyboard; (4) with the feature disabled the
+  route is absent from the bundle.
+- Tests: find-it (S2); T-191, T-194, T-195, T-196, T-197, T-198 (accessibility, responsive, theme), T-216 (ro-RO
+  formatting); T-201.
+- Dependencies: PT-239, PT-205; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-065. As a client, I want one prep checklist for the week, so that I prepare in one session.
+- Effort: 14 (basis: 1 screen, 1 editor, 1 text key group, 1 find-it file)
+
+Task effort sum: 42 (entry effort in S23: 42; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-067 Recipes with calories and macros per portion
+
+##### PT-241 Add the portions column and the per-portion view
+
+- In: Adds a portions count on the recipe table, protein, fat and carbohydrate per basis on the ingredient lines, and
+  the view `food_recipe_nutrition` (invoker security) returning the per-portion values.
+- Out: No library recipes, no steps, no screen.
+- Areas touched: `supabase/migrations/<timestamp>_food_recipe_nutrition.sql` (new file);
+  `supabase/tests/food_recipe_nutrition.sql` (new file); `docs/flow-04/contracts.md` (row shape).
+- Acceptance criteria: (1) per-portion values come from the SQL view, not from device arithmetic; (2) unknown macros
+  stay unknown; (3) the view returns the owner's rows only; (4) zero portions is refused by a constraint.
+- Tests: SQL tests (S3) T-010, T-013, T-017, T-018, T-020 (authorization), T-203, T-204 (migrations), T-199 (index on
+  the owning client column), T-181 (log marker scan); T-053 (per-serving calculation) adapted; new SQL tests.
+- Dependencies: PT-203; PA-016 (recipe reference in the FoodEntry type); PA-017; PA-005; an ADR creating the row shape
+  (stop condition 1); stop condition 7 (the owner has not selected the entry). Note: the entry also proposes dividing
+  on the device with the decimal type; the derived-values rule says SQL views [VERIFY].
+- Serves: PF-067. As a client, I want calories and macros per portion of a recipe, so that I log one portion.
+- Effort: 13 (basis: 1 column set, 1 view, 1 SQL test, 1 unknown)
+
+##### PT-242 Show per-portion values and log one portion
+
+- In: Shows ingredient amounts, steps (if present) and calories and macros per portion on the recipe screen, and a log
+  action that writes one entry of the recipe for one portion; keys `food.recipe.perPortion.*`, numbers in `ro-RO`.
+- Out: No library, no photo.
+- Areas touched: `src/domains/food/ui/RecipeScreen.tsx`; `src/domains/food/data/recipes.ts`;
+  `src/domains/food/model/recipe.ts`; `src/platform/i18n/ro-food.ts`; `tests/` (existing find-it file, extended).
+- Acceptance criteria: (1) a recipe shows per-portion energy and macros in `ro-RO`; (2) logging one portion writes one
+  entry and the day total updates; (3) a retry logs once; (4) with the feature disabled nothing of it is in the
+  bundle.
+- Tests: find-it (S2) extended; T-191, T-194, T-195, T-196, T-197, T-198 (accessibility, responsive, theme), T-216
+  (ro-RO formatting); T-201; T-124 adapted.
+- Dependencies: PT-241, PT-205, PT-206; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-067. As a client, I want to see the values of one portion of my recipe, so that I can decide how much to
+  eat.
+- Effort: 16 (basis: 1 screen changed, 1 text key group, 1 log action, 1 find-it change)
+
+Task effort sum: 29 (entry effort in S23: 29; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-068 Kitchen Mode (step-by-step cooking view)
+
+##### PT-243 Add the screen wake lock helper and step timers
+
+- In: Adds a helper that keeps the display on with the Screen Wake Lock API, released on exit and with a safe fallback
+  when the request is rejected, and step timers on `setTimeout` that need no network.
+- Out: No server call, no sound design, no new dependency.
+- Areas touched: `src/domains/food/ui/use-wake-lock.ts` (new file); `src/domains/food/ui/use-step-timer.ts` (new
+  file); `tests/` (new unit test file).
+- Acceptance criteria: (1) a rejected request leaves the screen usable; (2) the lock is released on leaving; (3) a
+  timer counts down without network; (4) browser support is not assumed: the fallback is the normal screen behaviour
+  [VERIFY browser support].
+- Tests: new unit tests (S1) with a fake lock; T-181 (no values in logs or console).
+- Dependencies: PT-238 (steps); no PA needed (web platform API, no origin); stop condition 7 (the owner has not
+  selected the entry).
+- Serves: PF-068. As a client, I want the screen to stay on while I cook, so that I do not touch it with dirty hands.
+- Effort: 10 (basis: 2 helpers, 1 test kind, 2 unknowns)
+
+##### PT-244 Add the kitchen mode screen
+
+- In: Adds `KitchenModeScreen` over the recipe steps: one step at a time in large type, next and back, a timer, keys
+  `food.kitchen.*` and `ro-RO` durations.
+- Out: No offline reading of recipes (saves and reads stay online-first), no voice.
+- Areas touched: `src/domains/food/ui/KitchenModeScreen.tsx` (new file); `src/app/routes-food.ts`;
+  `src/app/screens-food.tsx`; `src/app/features.ts`; `src/platform/i18n/ro-food.ts`; `tests/` (new find-it file).
+- Acceptance criteria: (1) a client steps through a recipe one step at a time; (2) the screen shows a loading and an
+  error state from typed keys; (3) works at phone and desktop width and by keyboard; (4) with the feature disabled the
+  route is absent from the bundle.
+- Tests: find-it (S2); T-191, T-194, T-195, T-196, T-197, T-198 (accessibility, responsive, theme), T-216 (ro-RO
+  formatting); T-201.
+- Dependencies: PT-243, PT-205, PT-238; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-068. As a client, I want a cooking view with one step at a time, so that I can follow a recipe while
+  cooking.
+- Effort: 15 (basis: 1 screen, 1 text key group, 1 find-it file)
+
+Task effort sum: 25 (entry effort in S23: 25; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-073 Recipe and grocery list sharing
+
+##### PT-245 Decide the sharing authorization
+
+- In: Writes the ADR for person-to-person sharing of a recipe or a list as a second authorization path next to the
+  consent predicate, and records the owner scope decision.
+- Out: No code. No sharing of journal entries.
+- Areas touched: a proposed ADR file; `docs/flow-04/domains.md` (edge between food and consent, EN-8) [VERIFY].
+- Acceptance criteria: (1) the ADR states who may read a shared object and how revocation works; (2) it states how the
+  database decides (QG-13); (3) the owner accepts or rejects it before PT-246.
+- Tests: none: documentation only; `pnpm docs:check`, `pnpm check:refs`, `pnpm check:ids`.
+- Dependencies: PA-001 (edge between food and consent); PA-005; stop conditions: item 1 (authorization), item 7.
+- Serves: PF-073. As a client, I want the sharing rule decided first, so that my recipes are not exposed by mistake.
+- Effort: 7 (basis: 1 ADR, 1 unknown)
+
+##### PT-246 Add the shares table, policies and functions
+
+- In: Adds `food_shares` (owner, recipient, object type, object id, created at) with policies that let the recipient
+  read only the shared recipe or list, and the commands `food_share_object` and `food_revoke_share`.
+- Out: No screen. No sharing to a non-account.
+- Areas touched: `supabase/migrations/<timestamp>_food_shares.sql` (new file); `supabase/tests/food_shares.sql` (new
+  file); `docs/flow-04/contracts.md`.
+- Acceptance criteria: (1) a recipient reads only objects shared with them; (2) revoking removes access at once; (3)
+  another account gets a denial indistinguishable from not found (T-187 pattern); (4) the four access states are
+  tested; (5) anonymous requests are denied.
+- Tests: SQL tests (S3) T-010, T-013, T-017, T-018, T-020 (authorization), T-203, T-204 (migrations), T-199 (index on
+  the owning client column), T-181 (log marker scan); T-010, T-016, T-187 adapted; new SQL tests.
+- Dependencies: PT-245; PT-203, PT-225; PA-001; PA-005; stop conditions: item 1, item 7.
+- Serves: PF-073. As a client, I want to share a recipe with someone, so that they can cook it.
+- Effort: 17 (basis: 1 table, 2 functions, 1 policy set, 1 SQL test file, 1 unknown)
+
+##### PT-247 Add the share dialog
+
+- In: Adds a share dialog on the recipe screen and the grocery list screen with keys `food.share.*`, and the data
+  adapter for share and revoke.
+- Out: No notification.
+- Areas touched: `src/domains/food/ui/ShareDialog.tsx` (new file); `src/domains/food/data/shares.ts` (new file);
+  `src/domains/food/ui/RecipeScreen.tsx`; `src/domains/food/ui/GroceryListScreen.tsx`; `src/platform/i18n/ro-food.ts`;
+  `tests/` (new find-it file).
+- Acceptance criteria: (1) the owner shares and revokes; (2) the dialog works by keyboard; (3) errors use typed keys;
+  (4) with the feature disabled the dialog is absent from the bundle.
+- Tests: find-it (S2); T-191, T-194, T-195, T-196, T-197, T-198 (accessibility, responsive, theme), T-216 (ro-RO
+  formatting); T-201.
+- Dependencies: PT-246, PT-205, PT-228; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-073. As a client, I want a share action on recipes and lists, so that sharing is one tap.
+- Effort: 15 (basis: 1 dialog, 1 adapter, 1 text key group, 1 find-it file)
+
+Task effort sum: 39 (entry effort in S23: 39; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-074 Meal Prep Mode and Diet Preference
+
+##### PT-248 Record what the help text names, or close the entry
+
+- In: Raises one OPEN item that asks the owner which concrete capability the help text means (batch prep, a diet type
+  for plans or something else), and records the answer.
+- Out: No code, no diet categories.
+- Areas touched: `docs/flow-03/decisions.md` (new OPEN row [VERIFY place]).
+- Acceptance criteria: (1) the item names the question and the decision that closes it; (2) the answer is recorded or
+  the entry is closed as untraceable; (3) if it is batch prep, the work is carried by PF-065; (4) the docs checks
+  pass.
+- Tests: none: documentation only; `pnpm docs:check`, `pnpm check:refs`, `pnpm check:ids`.
+- Dependencies: none among PT ids; owner item: a new OPEN item; stop conditions: item 4, item 7.
+- Serves: PF-074. As a client, I want to know what Meal Prep Mode and Diet Preference are in this app, so that I can
+  use them.
+- Effort: 7 (basis: 2 unknowns, no build)
+
+Task effort sum: 7 (entry effort in S23: 7; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-079 Specialist plan export
+
+##### PT-249 Decide the plan entity, the file format and the new edge
+
+- In: Records the owner decision on the file format (a printed or saved PDF from the browser as the first choice, or a
+  built PDF or Word file) and writes the ADR for the plan types in coaching and the edge from transfer to coaching.
+- Out: No code. Email and in-app chat delivery are out of the first slice (email needs a sender and a secret).
+- Areas touched: a proposed ADR file; `docs/flow-04/domains.md` (edge) and `docs/flow-04/contracts.md` [VERIFY].
+- Acceptance criteria: (1) the ADR names the plan and assignment types and the edge; (2) the format decision is
+  recorded; (3) a new library, if chosen, is listed with its licence for the licence check; (4) the owner accepts or
+  rejects before PT-250.
+- Tests: none: documentation only; `pnpm docs:check`, `pnpm check:refs`, `pnpm check:ids`.
+- Dependencies: PA-001; PA-004; PA-018; PA-005; stop conditions: item 1 (types, edge, and for email a network
+  boundary), item 3 (format decision), item 7.
+- Serves: PF-079. As a trainer, I want the plan and export rules decided first, so that what I send is allowed.
+- Effort: 6 (basis: 1 ADR, 3 unknowns)
+
+##### PT-250 Add the coaching plan tables and read
+
+- In: Adds `coaching_plans` and `coaching_plan_assignments` and the read `coaching_get_plan` under row-level security
+  with the consent predicate.
+- Out: No authoring screen for plans [VERIFY: the entry assumes a plan screen; none exists in the snapshot], no
+  export, no email.
+- Areas touched: `supabase/migrations/<timestamp>_coaching_plans.sql` (new file); `supabase/tests/coaching_plans.sql`
+  (new file); `docs/flow-04/contracts.md`.
+- Acceptance criteria: (1) a trainer reads a client's plan only with an accepted relationship and the grant; (2) the
+  four access states are tested; (3) the trainer-facing read exposes no total, average or count over the client's
+  entries; (4) writes go only through functions.
+- Tests: SQL tests (S3) T-010, T-013, T-017, T-018, T-020 (authorization), T-203, T-204 (migrations), T-199 (index on
+  the owning client column), T-181 (log marker scan); T-010, T-015, T-016 adapted; new SQL tests.
+- Dependencies: PT-249; PA-018; PA-005; stop conditions: item 1, item 7.
+- Serves: PF-079. As a trainer, I want plans stored per client, so that I can send one.
+- Effort: 17 (basis: 2 tables, 1 function, 1 policy set, 1 SQL test file)
+
+##### PT-251 Add the coaching plan model and adapter
+
+- In: Adds `plan.ts` and a data adapter in the coaching domain for the plan read.
+- Out: No screen.
+- Areas touched: `src/domains/coaching/model/plan.ts` (new file); `src/domains/coaching/data/plans.ts` (new file);
+  `src/domains/coaching/model/index.ts`; `tests/` (new unit and adapter tests).
+- Acceptance criteria: (1) a denied read returns a typed denied value; (2) the model imports no food code; (3) no
+  number computed over client entries.
+- Tests: new unit tests (S1); T-187 adapted.
+- Dependencies: PT-250; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-079. As a trainer, I want to read a client's plan in the app, so that I can export it.
+- Effort: 8 (basis: 1 domain-model file, 1 adapter, 2 test kinds)
+
+##### PT-252 Add the plan file builder using print
+
+- In: Adds a plan-file builder in the transfer domain next to the workout export file and a print stylesheet so the
+  browser saves a PDF.
+- Out: No pdfmake or docx library, no email.
+- Areas touched: `src/domains/transfer/model/plan-file.ts` (new file); `src/domains/transfer/ui/transfer.css`;
+  `src/domains/transfer/index.ts`; `tests/` (new unit test file).
+- Acceptance criteria: (1) the builder takes the plan read result and nothing else; (2) the file holds only what the
+  consent allows; (3) the builder makes no network request; (4) the edge from transfer to coaching follows the ADR of
+  PT-249.
+- Tests: new unit tests (S1); the boundary tests of EN-1 to EN-8 (QG-03); T-181.
+- Dependencies: PT-249, PT-251; PA-001; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-079. As a trainer, I want a printable file of a client's plan, so that I can hand it over.
+- Effort: 10 (basis: 1 builder, 1 print stylesheet, 1 test kind, 1 unknown)
+
+##### PT-253 Add the export button and screen
+
+- In: Adds an export button on the plan view with keys `planExport.*`.
+- Out: No in-app chat, no email.
+- Areas touched: `src/domains/transfer/ui/PlanExportScreen.tsx` (new file); `src/app/routes-transfer.ts`;
+  `src/app/screens-transfer.tsx`; `src/app/features.ts`; `src/platform/i18n/ro-transfer.ts`; `tests/` (new find-it
+  file).
+- Acceptance criteria: (1) a trainer with consent sees the button and a client without consent does not; (2) the print
+  view has no app chrome; (3) works at phone and desktop width; (4) with the feature disabled the route is absent from
+  the bundle.
+- Tests: find-it (S2); T-191, T-194, T-195, T-196, T-197, T-198 (accessibility, responsive, theme), T-216 (ro-RO
+  formatting); T-201.
+- Dependencies: PT-252; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-079. As a trainer, I want an export button on the plan, so that I can send it as a file.
+- Effort: 12 (basis: 1 screen, 1 text key group, 1 find-it file, 1 route)
+
+Task effort sum: 53 (entry effort in S23: 53; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-113 Save a measured household serving for one food
+
+##### PT-254 Add the servings table and save function
+
+- In: Adds `food_personal_servings` (food id, client id, name, grams, preparation state) and `food_save_serving` with
+  an operation id.
+- Out: No density or volume conversion (an owner item if wanted). No screen.
+- Areas touched: `supabase/migrations/<timestamp>_food_personal_servings.sql` (new file);
+  `supabase/tests/food_personal_servings.sql` (new file); `docs/flow-04/contracts.md` (Serving type).
+- Acceptance criteria: (1) a serving belongs to one of the client's foods; (2) grams must be positive or the save is
+  refused with a typed error; (3) the same operation id saves once; (4) rows are owner-only.
+- Tests: SQL tests (S3) T-010, T-013, T-017, T-018, T-020 (authorization), T-203, T-204 (migrations), T-199 (index on
+  the owning client column), T-181 (log marker scan); T-023, T-057 adapted; new SQL tests.
+- Dependencies: PT-200; PA-017; PA-005; an ADR creating the Serving type (stop condition 1); stop condition 7 (the
+  owner has not selected the entry).
+- Serves: PF-113. As a client, I want to save a named serving of a food, so that I do not weigh it again.
+- Effort: 12 (basis: 1 table, 1 function, 1 SQL test, 1 policy set)
+
+##### PT-255 Add the serving model and the serving controls
+
+- In: Adds `serving.ts` in the food model (energy for a named serving via energy per 100 g) and the serving controls
+  on the personal food screen and in the log action; keys `food.serving.*`.
+- Out: No volume-to-weight conversion.
+- Areas touched: `src/domains/food/model/serving.ts` (new file); `src/domains/food/data/personal-foods.ts`;
+  `src/domains/food/ui/PersonalFoodScreen.tsx`; `src/platform/i18n/ro-food.ts`; `tests/` (new unit test and find-it
+  cases).
+- Acceptance criteria: (1) logging a named serving gives the same energy as logging its grams; (2) a serving is tied
+  to one food; (3) typed errors for invalid grams; (4) with the feature disabled nothing of it is in the bundle.
+- Tests: new unit tests (S1) from T-044 and T-053; find-it (S2); T-191, T-194, T-195, T-196, T-197, T-198
+  (accessibility, responsive, theme), T-216 (ro-RO formatting); T-201.
+- Dependencies: PT-254, PT-202; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-113. As a client, I want to log my scoop or slice by name, so that logging is one tap.
+- Effort: 15 (basis: 1 domain-model file, 1 screen changed, 1 text key group, 2 test kinds)
+
+Task effort sum: 27 (entry effort in S23: 27; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-114 Scheduled food suggestions
+
+##### PT-256 Add the routine items and suggestion states tables
+
+- In: Adds `food_routine_items` (client id, template values, weekday set, active) and `food_suggestion_states` (item,
+  date, confirmed, skipped), and the commands confirm and skip with operation ids; a confirm writes an ordinary entry.
+- Out: No screen. No notification.
+- Areas touched: `supabase/migrations/<timestamp>_food_routine_items.sql` (new file);
+  `supabase/tests/food_routine_items.sql` (new file); `docs/flow-04/contracts.md`.
+- Acceptance criteria: (1) a confirm writes one entry and a repeated confirm with one operation id writes once; (2) a
+  skip is distinct from no response; (3) unconfirmed suggestions never enter day totals; (4) rows are owner-only.
+- Tests: SQL tests (S3) T-010, T-013, T-017, T-018, T-020 (authorization), T-203, T-204 (migrations), T-199 (index on
+  the owning client column), T-181 (log marker scan); T-124 and T-058 adapted; new SQL tests.
+- Dependencies: PM-01 task(s) for PF-002; PA-017; PA-005; an ADR creating the types (stop condition 1); stop condition
+  7 (the owner has not selected the entry).
+- Serves: PF-114. As a client, I want routine meals suggested on the due day, so that I confirm instead of typing.
+- Effort: 18 (basis: 2 tables, 2 functions, 1 policy set, 1 SQL test file)
+
+##### PT-257 Add the suggestion model
+
+- In: Adds `suggestions.ts` in the food model: which items are due on a civil date by weekday set, and the status of
+  each.
+- Out: No screen.
+- Areas touched: `src/domains/food/model/suggestions.ts` (new file); `src/domains/food/data/suggestions.ts` (new
+  file); `src/domains/food/model/index.ts`; `tests/` (new unit and adapter tests).
+- Acceptance criteria: (1) due days follow the civil date rule; (2) a skipped item is not offered again that day; (3)
+  the totals read only entries.
+- Tests: new unit tests (S1); T-217 and T-061 (zone change keeps the date) adapted.
+- Dependencies: PT-256; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-114. As a client, I want the right meals due on the right day, so that suggestions are not noise.
+- Effort: 9 (basis: 1 domain-model file, 1 adapter, 2 test kinds)
+
+##### PT-258 Add the suggestions card and the routine editor
+
+- In: Adds `SuggestionsCard` on the day view to confirm, edit or dismiss, and a small editor for routine items; keys
+  `food.suggestions.*`.
+- Out: No push or email.
+- Areas touched: `src/domains/food/ui/SuggestionsCard.tsx` (new file); `src/domains/food/ui/FoodDayScreen.tsx`;
+  `src/app/features.ts`; `src/platform/i18n/ro-food.ts`; `tests/` (new find-it file).
+- Acceptance criteria: (1) the card shows only due items; (2) confirm, edit and dismiss each work and update the day;
+  (3) works at phone and desktop width and by keyboard; (4) with the feature disabled the card is absent from the
+  bundle.
+- Tests: find-it (S2); T-191, T-194, T-195, T-196, T-197, T-198 (accessibility, responsive, theme), T-216 (ro-RO
+  formatting); T-201.
+- Dependencies: PT-257; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-114. As a client, I want to confirm, edit or dismiss a suggestion, so that I stay in control.
+- Effort: 17 (basis: 1 card, 1 editor, 1 text key group, 1 find-it file)
+
+Task effort sum: 44 (entry effort in S23: 44; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-120 Undo a workout import batch
+
+##### PT-259 Add the undo import function
+
+- In: Adds `transfer_undo_import(p_batch_id, p_operation_id)` in a forward-only migration. It lists batch rows whose
+  sessions have no later revision or link, soft-deletes only those, and returns the protected rest for confirmation.
+- Out: No check of coaching notes from transfer until the owner settles the edge (transfer may not depend on
+  coaching). No screen.
+- Areas touched: `supabase/migrations/<timestamp>_transfer_undo_import.sql` (new file);
+  `supabase/tests/transfer_undo_import.sql` (new file); existing tables `transfer_import_batches` and
+  `transfer_import_rows`.
+- Acceptance criteria: (1) untouched records are removed and edited ones are returned as protected; (2) the same
+  operation id undoes once; (3) another account's batch is denied; (4) removal uses the existing soft delete.
+- Tests: SQL tests (S3) T-010, T-013, T-017, T-018, T-020 (authorization), T-203, T-204 (migrations), T-199 (index on
+  the owning client column), T-181 (log marker scan); T-115, T-118 (import idempotency) adapted; new SQL tests.
+- Dependencies: PM-01 task(s) for PF-101 (the import) and PF-034 (sessions); PA-005 (cite of ADR-006); PA-001 (edge
+  variant); stop conditions: item 1 for the edge, item 7.
+- Serves: PF-120. As a client, I want to remove an import made with the wrong mapping, so that my history is clean.
+- Effort: 6 (basis: 1 function, 1 SQL test file)
+
+##### PT-260 Add the undo action to the import result screen
+
+- In: Adds a preview and confirm action on the import result screen with keys `import.undo.*`.
+- Out: No change to the wizard steps.
+- Areas touched: `src/domains/transfer/ui/ResultScreen.tsx`; `src/domains/transfer/data/index.ts`;
+  `src/platform/i18n/ro-transfer.ts`; `src/app/features.ts`; `tests/` (existing find-it file, extended).
+- Acceptance criteria: (1) the preview lists what will be removed and what is protected; (2) a confirm removes the
+  untouched records; (3) typed errors for a failed undo; (4) with the feature disabled the action is absent from the
+  bundle.
+- Tests: find-it (S2) extended; T-191, T-194, T-195, T-196, T-197, T-198 (accessibility, responsive, theme), T-216
+  (ro-RO formatting); T-201.
+- Dependencies: PT-259; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-120. As a client, I want to preview an undo before it happens, so that I do not lose records I edited.
+- Effort: 4 (basis: 1 screen changed, 1 text key group)
+
+Task effort sum: 10 (entry effort in S23: 10; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-123 Previous set reference by routine
+
+##### PT-261 Add the routine reference to sessions and the previous set read
+
+- In: Adds a nullable `routine_id` column on sessions and the read `strength_previous_set(p_exercise_id,
+  p_routine_id)` that returns the latest matching set, otherwise the latest set of the exercise marked as from another
+  routine.
+- Out: No routine entity: the routine (F-010) is a prerequisite that none of the tasks of this file creates [VERIFY
+  who builds it]. No screen.
+- Areas touched: `supabase/migrations/<timestamp>_strength_previous_set.sql` (new file);
+  `supabase/tests/strength_previous_set.sql` (new file); `docs/flow-04/contracts.md`.
+- Acceptance criteria: (1) the read returns the owner's sets only; (2) a set from another routine is labelled as such;
+  (3) an unresolved import row is skipped; (4) the column is additive.
+- Tests: SQL tests (S3) T-010, T-013, T-017, T-018, T-020 (authorization), T-203, T-204 (migrations), T-199 (index on
+  the owning client column), T-181 (log marker scan); T-066, T-070, T-074 (prefill source rules) adapted; new SQL
+  tests.
+- Dependencies: PT-217 (schedule rows with a planned routine id); PM-01 task(s) for PF-034; the routine entity (owner
+  decision, not specified in any task here); PA-018; PA-005; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-123. As a client, I want the previous set of the same routine, so that the reference is not misleading.
+- Effort: 11 (basis: 1 column, 1 function, 1 SQL test file)
+
+##### PT-262 Show the labelled previous set on the set row
+
+- In: Adds `previous-set.ts` in the strength model and the label on the set row of the active workout screen showing
+  the routine and the date; keys `strength.previousSet.*`.
+- Out: No change to the warm-up rule.
+- Areas touched: `src/domains/strength/model/previous-set.ts` (new file);
+  `src/domains/strength/ui/ActiveWorkoutScreen.tsx`; `src/platform/i18n/ro-strength.ts`; `src/app/features.ts`;
+  `tests/` (new unit test and find-it cases).
+- Acceptance criteria: (1) the label names the routine and the date; (2) the fallback is labelled as from another
+  routine; (3) a missing reference shows nothing, not 0; (4) with the feature disabled it is absent from the bundle.
+- Tests: new unit tests (S1); T-066, T-069 adapted; find-it (S2); T-191, T-194, T-195, T-196, T-197, T-198
+  (accessibility, responsive, theme), T-216 (ro-RO formatting); T-201.
+- Dependencies: PT-261; stop condition 7 (the owner has not selected the entry).
+- Serves: PF-123. As a client, I want the reference set labelled with routine and date, so that I compare like with
+  like.
+- Effort: 13 (basis: 1 domain-model file, 1 screen changed, 1 text key group, 2 test kinds)
+
+Task effort sum: 24 (entry effort in S23: 24; sum capped at 100 for the feature score, true sum shown)
+
+### PM-04 tasks: Open items and narrow ADRs
+
+#### PF-012 Meal category reassignment and entry timestamps
+
+Status: Not built; register rows F-036 and F-038 are conditional and not selected. All three tasks are new.
+
+##### PT-400 Add meal slot and entry time columns and extend the revise command
+- In: A forward-only migration adds nullable `meal_slot` (text, check against a fixed list) and `eaten_at`
+  (timestamptz) to `food_entries`, and `food_revise_entry` accepts both fields with the base revision. The journal
+  date and zone columns stay the source of the day; a time change that crosses midnight is a date correction that
+  moves the contribution once.
+- Out: No slot list is invented (it comes from the owner). No screen, no change to the day-total views, no trainer
+  read of the new fields.
+- Areas touched: New migration under `supabase/migrations`; `food_revise_entry` replaced in that migration
+  (applied migrations stay untouched); new SQL test file under `supabase/tests` next to `food_entries.sql`.
+- Acceptance criteria: (1) Existing rows stay valid with both columns null and the previous client still works
+  (QG-10). (2) A slot outside the owner's list is refused with a typed invalid value, not clamped
+  (QG-15, ADR-012). (3) A stale base revision returns the typed stale value and stores nothing. (4) A slot-only
+  change leaves every day total unchanged (BR-010). (5) A time change across midnight moves the contribution once
+  and keeps portion and save time (BR-011), as the owner answers OPEN-302.
+- Tests: SQL: T-058, T-059, T-057 (extended); SQL T-010, T-013, T-017, T-018, T-020 (QG-13),
+  migration T-203, T-204. New tests needed: SQL for the slot check and the stale revision.
+- Dependencies: PA-004 (slot owner), PA-005, PA-016 (FoodEntry contract); owner items: OPEN-302 and the slot list
+  (KA-069); stop conditions 7.2 item 1 (contract type), item 4 (slot list unknown), item 7 (not selected).
+- Serves: `PF-012`; As a client, I want to see the time of each entry and move a logged meal between breakfast,
+  lunch, dinner and snacks, so that my day matches how I ate.
+- Effort: 12 (1 migration, 1 function change, 1 SQL test kind, 3 unknowns)
+
+##### PT-401 Add the meal slot model and carry it through the food data adapter
+- In: Adds `model/meal-slot.ts` with the typed slot values and the FoodEntry type fields, and carries `meal_slot`
+  and `eaten_at` through the food data adapter read and revise calls. Invalid values come back as typed results.
+- Out: No screen and no text keys; no slot list beyond the owner's answer; no change to day-total arithmetic.
+- Areas touched: New file `src/domains/food/model/meal-slot.ts`; `src/domains/food/model/types.ts`,
+  `model/index.ts`, `src/domains/food/data/index.ts`; tests under `tests/domains/food`.
+- Acceptance criteria: (1) The model exposes the slot list as a typed value used by validation. (2) The adapter
+  sends the base revision with every revise call and maps the typed stale value. (3) An unknown slot returns a
+  typed invalid value with its field. (4) `pnpm typecheck` and the food unit tests pass with no change to the
+  existing energy tests.
+- Tests: Unit: T-028, T-055 stay green (unchanged); new tests needed: unit for slot validation and adapter
+  mapping.
+- Dependencies: PT-400; PA-016.
+- Serves: `PF-012`; As a client, I want a logged meal to carry its meal and time, so that I can correct it without
+  re-entering it.
+- Effort: 8 (1 domain-model file, 1 adapter change, 1 test kind, 1 unknown)
+
+##### PT-402 Add the slot selector, time field and long-press move with Romanian keys
+- In: Adds a slot selector and a time field to the food entry and label-entry screens, a long-press action on a
+  day-list entry that moves it to another slot, and the typed keys `food.entry.slot.*` and `food.entry.time`. The
+  day view shows the time of each entry.
+- Out: No per-slot totals or targets (see PF-032); no trainer view of slot or time; no automatic late-entry
+  prompt.
+- Areas touched: `src/domains/food/ui/FoodEntryScreen.tsx`, `LabelEntryScreen.tsx`, `FoodDayScreen.tsx`;
+  `src/platform/i18n/ro-food.ts`; new find-it tests under `tests/find-it/food`.
+- Acceptance criteria: (1) The time of each entry is visible in the day list. (2) Long-pressing an entry offers
+  the slots and the move saves once with its operation id. (3) The day total is unchanged after a move. (4) All
+  visible text goes through `t()` with typed keys and `ro-RO` formatting (QG-07). (5) The long-press action also
+  has a visible button alternative so it can be found by role (QG-16, QG-17). (6) Backlog and matrix rows are
+  updated only with evidence.
+- Tests: Find-it: T-060, T-064; accessibility and responsive T-191, T-194, T-195, T-196; theme T-197, T-198;
+  unit T-216. New tests needed: find-it for the move and the time field.
+- Dependencies: PT-400, PT-401; owner selection of F-036 and F-038 first (not selected, 7.2 item 7).
+- Serves: `PF-012`; As a client, I want to long-press a logged meal and move it to another meal, so that my
+  journal shows what I really ate when.
+- Effort: 11 (1 screen change, 1 text key group, 1 gesture, 2 test kinds, 1 unknown)
+
+Task effort sum: 31 (entry effort in S23: 34; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-026 Personalised calorie and macro goals
+
+Status: Not built; no register row. All three tasks are new. The first version takes numbers typed by the client;
+  no formula is coded.
+
+##### PT-403 Add the goals table, set-goal command and owner read
+- In: A migration adds `food_goals` (client_id, energy_kcal, protein_g, fat_g, carbohydrate_g, effective_from
+  date, revision), append-only by effective date, with row-level security, the command `food_set_goal(goal,
+  effective_from, operation id)` and an owner read. History stays correct because a later effective date never
+  rewrites an earlier row.
+- Out: No calculator from body data (PF-027); no trainer-set goal; no per-meal or weekly target; no kJ conversion.
+- Areas touched: New migration under `supabase/migrations`; new SQL test file under `supabase/tests`;
+  `supabase/tests/data_paths.json` entry if the repo's SQL checks require one [VERIFY].
+- Acceptance criteria: (1) Only the owner reads and writes goals through the function; direct writes are refused
+  (T-018). (2) A negative or missing value returns a typed invalid value with its field, never clamped (QG-15).
+  (3) The same operation id sent twice stores one row. (4) A trainer without a grant gets no goal body (QG-13).
+  (5) The read index uses the owner column (T-199).
+- Tests: SQL: SQL T-010, T-013, T-017, T-018, T-020 (QG-13), migration T-203, T-204, T-199. New tests needed: SQL
+  for the command, idempotency and effective-date history.
+- Dependencies: PA-005, PA-017 (additive food table ADR); PA-020 (trainer read, a default of owner-only keeps it
+  out); owner items: who may set goals and the formula question (no OPEN id found); stop conditions 7.2 item 1,
+  item 4, item 7.
+- Serves: `PF-026`; As a client, I want to set my daily calorie and macro target, so that I can see how my day
+  compares with it.
+- Effort: 14 (1 table, 1 function, 1 read, 1 SQL test kind, 2 unknowns)
+
+##### PT-404 Add the goals model and data adapter with the progress comparison
+- In: Adds `model/goals.ts` and `data/goals.ts`: typed goal values, the choice of the goal in force on a date, and
+  the comparison of a day's totals, taken from the existing day-total view, against it. The device only subtracts;
+  it never recomputes totals.
+- Out: No formula from body data; no storage of profile data; no rounding rule beyond the existing display rule.
+- Areas touched: New files `src/domains/food/model/goals.ts` and `src/domains/food/data/goals.ts`;
+  `src/domains/food/model/index.ts` and `data/index.ts`; tests under `tests/domains/food`.
+- Acceptance criteria: (1) The goal in force on a date is the latest with an earlier or equal effective date. (2)
+  Progress is computed from the view totals and the goal only. (3) A day with kJ entries follows the OPEN-301
+  answer; until then progress is not shown for it [VERIFY]. (4) Typed results for every failure (QG-15).
+- Tests: Unit: new tests needed (goal selection, progress, unit rule); T-064 stays green.
+- Dependencies: PT-403; PF-002 (day totals view, PM-01); owner item OPEN-301.
+- Serves: `PF-026`; As a client, I want my day's totals measured against my target, so that I know how much I have
+  left.
+- Effort: 10 (2 domain files, 1 test kind, 2 unknowns)
+
+##### PT-405 Add the goals screen, route and progress display with Romanian keys
+- In: Adds the screen at route `/food/goals` to set a goal and see progress on the day view, with the typed keys
+  `food.goals.*`, and a feature-registry entry that keeps it out of the build until selected.
+- Out: No suggestion engine, no trainer-facing goal, no weekly or per-meal section (PF-032, PF-033 extend this
+  screen later).
+- Areas touched: New file `src/domains/food/ui/GoalsScreen.tsx`; `src/domains/food/ui/FoodDaySummary.tsx`;
+  `src/app/routes-food.ts`, `screens-food.tsx`, `features.ts`; `src/platform/i18n/ro-food.ts`; new tests under
+  `tests/find-it/food`.
+- Acceptance criteria: (1) A signed-in client reaches the screen by role and visible Romanian text at phone and
+  desktop width (QG-17). (2) Progress shows against the goal in force. (3) With the feature disabled the screen is
+  absent from the bundle (QG-18, T-201). (4) All text uses `t()` and `ro-RO` numbers (QG-07). (5) No journal
+  values reach logs (QG-05, T-181).
+- Tests: Find-it: T-194, T-191, T-195, T-196, T-197, T-198, T-216; performance T-201; security T-181. New tests
+  needed: find-it for set and progress.
+- Dependencies: PT-403, PT-404; PF-002 (PM-01); owner selection (not in register, 7.2 item 7).
+- Serves: `PF-026`; As a client, I want a screen where I enter my calorie and macro target and see my progress, so
+  that I stay on course.
+- Effort: 14 (1 screen, 1 route, 1 text key group, 1 feature entry, 2 test kinds, 1 unknown)
+
+Task effort sum: 38 (entry effort in S23: 42; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-032 Meal-level calorie and macro targets
+
+Status: Not built; no register row. Follows PF-012 (meal slot) and PF-026 (goals screen).
+
+##### PT-406 Add the meal targets table and set-target command
+- In: A migration adds `food_meal_targets` (client_id, meal_slot, energy_kcal, protein_g, fat_g, carbohydrate_g,
+  effective_from) using the `meal_slot` values of PT-400, the command `food_set_meal_target(...)` with operation
+  id, and an owner read.
+- Out: No automatic split of the daily goal over slots (an owner rule); no trainer read; no UI.
+- Areas touched: New migration under `supabase/migrations`; new SQL test file under `supabase/tests`.
+- Acceptance criteria: (1) A target for a slot outside the list is refused with a typed value. (2) Only the owner
+  writes through the function (T-018) and reads (QG-13). (3) Replay with one operation id stores one row. (4) The
+  foreign reference to the slot list follows an allowed domain edge (T-017).
+- Tests: SQL: SQL T-010, T-013, T-017, T-018, T-020 (QG-13), migration T-203, T-204. New tests needed: SQL for the
+  command and slot check.
+- Dependencies: PT-400, PT-403; PA-004, PA-005, PA-016, PA-017; owner item: slot list KA-069 and the split rule;
+  stop conditions 7.2 item 1, item 4, item 7.
+- Serves: `PF-032`; As a client, I want to set a calorie and macro target per meal, so that each meal fits my day.
+- Effort: 11 (1 table, 1 function, 1 SQL test kind, 2 unknowns)
+
+##### PT-407 Add the meal targets model and data adapter
+- In: Adds `food/model` code for the per-slot comparison and the adapter calls for the new command and read. The
+  slot total is compared against its target on the device; the total itself comes from the entries of that slot.
+- Out: No split rule; no change to goals files beyond additions; no rounding rule beyond the existing one.
+- Areas touched: `src/domains/food/model/goals.ts` and `data/goals.ts` (created by PT-404), `model/index.ts`,
+  `data/index.ts`; tests under `tests/domains/food`.
+- Acceptance criteria: (1) A slot with no target shows no comparison. (2) The slot total counts only entries of
+  that slot on their journal date (BR-010). (3) kJ days follow OPEN-301 as in PT-404. (4) Typed results for
+  failures.
+- Tests: Unit: new tests needed (slot total, comparison).
+- Dependencies: PT-404, PT-401, PT-406; owner item OPEN-301.
+- Serves: `PF-032`; As a client, I want each meal compared with its own target, so that I can adjust the rest of
+  the day.
+- Effort: 7 (2 domain files, 1 test kind, 2 unknowns)
+
+##### PT-408 Add the per-meal target section and Romanian keys to the goals screen
+- In: Adds a per-slot section to the goals screen and to the day view, with the typed keys `food.mealTargets.*`.
+- Out: No new route; no suggestion of targets; no trainer display.
+- Areas touched: `src/domains/food/ui/GoalsScreen.tsx` (PT-405), `FoodDaySummary.tsx`;
+  `src/platform/i18n/ro-food.ts`; new tests under `tests/find-it/food`.
+- Acceptance criteria: (1) Each slot shows its total against its target at phone and desktop width. (2) Setting a
+  target saves once. (3) Text through `t()` and `ro-RO` (QG-07). (4) Disabled feature absent from the bundle
+  (T-201).
+- Tests: Find-it: T-194, T-191, T-195, T-196, T-216; performance T-201. New tests needed: find-it for the section.
+- Dependencies: PT-405, PT-407; owner selection (7.2 item 7).
+- Serves: `PF-032`; As a client, I want to see per-meal targets next to what I logged, so that I know what each
+  meal still needs.
+- Effort: 11 (1 screen section, 1 text key group, 2 test kinds, 1 unknown)
+
+Task effort sum: 29 (entry effort in S23: 30; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-033 Flexible weekly calorie budget
+
+Status: Not built; no register row. Follows PF-026 (goals screen).
+
+##### PT-409 Add the weekly budget table, set command and week progress read
+- In: A migration adds `food_weekly_budgets` (client_id, week_start date, energy_kcal, effective_from), the
+  command `food_set_weekly_budget(...)` and the read `food_week_progress(week_start)` that sums the owner's day
+  totals over seven journal dates.
+- Out: No new entry data; no carry-over rule invented; no kJ conversion; no trainer read.
+- Areas touched: New migration under `supabase/migrations`; new SQL test file under `supabase/tests`.
+- Acceptance criteria: (1) The read sums seven journal dates by journal date (BR-010) and gives one subtotal per
+  energy unit (BR-003, BR-012). (2) Only the owner reads and writes (QG-13, T-018). (3) Replay with one operation
+  id stores one row. (4) A missing week start or negative amount returns a typed value (QG-15).
+- Tests: SQL: SQL T-010, T-013, T-017, T-018, T-020 (QG-13), migration T-203, T-204, T-199. New tests needed: SQL
+  for the read and the command.
+- Dependencies: PA-005, PA-017; owner items: week start and carry-over rule (no OPEN id found), OPEN-301; stop
+  conditions 7.2 item 1, item 4, item 7.
+- Serves: `PF-033`; As a client, I want a weekly calorie budget, so that I can spend it across the days as my week
+  requires.
+- Effort: 15 (1 table, 2 functions, 1 SQL test kind, 3 unknowns)
+
+##### PT-410 Add the budget model and data adapter
+- In: Adds `model/budget.ts` for remaining energy for the week and per remaining day, and the adapter calls for
+  the new command and read.
+- Out: No carry-over rule beyond the owner's answer; no rounding rule beyond the existing display rule.
+- Areas touched: New file `src/domains/food/model/budget.ts`; `src/domains/food/data/goals.ts` (PT-404),
+  `model/index.ts`; tests under `tests/domains/food`.
+- Acceptance criteria: (1) Remaining per day is computed from the read result with the owner's rule. (2) Dates use
+  the journal date, not the device zone (ADR-013). (3) Typed results for every failure.
+- Tests: Unit: new tests needed (remaining energy, week boundary).
+- Dependencies: PT-409, PT-404; owner items: week start, carry-over rule.
+- Serves: `PF-033`; As a client, I want to see what is left of my weekly budget, so that I can plan the remaining
+  days.
+- Effort: 9 (1 domain file, 1 adapter change, 1 test kind, 2 unknowns)
+
+##### PT-411 Add the weekly budget section and Romanian keys to the goals screen
+- In: Adds a weekly section to the goals screen with remaining energy for the week and per remaining day, dates in
+  `ro-RO`, and the keys `food.budget.*`.
+- Out: No new route; no chart (PF-051); no trainer display.
+- Areas touched: `src/domains/food/ui/GoalsScreen.tsx` (PT-405); `src/platform/i18n/ro-food.ts`; new tests under
+  `tests/find-it/food`.
+- Acceptance criteria: (1) The person sets a budget and sees remaining energy. (2) Dates and numbers use `ro-RO`
+  (QG-07, T-216). (3) Findable at phone and desktop width (QG-17). (4) Disabled feature absent from the bundle
+  (T-201).
+- Tests: Find-it: T-194, T-191, T-195, T-196, T-197, T-198, T-216; performance T-201. New tests needed: find-it
+  for the section.
+- Dependencies: PT-405, PT-410; owner selection (7.2 item 7).
+- Serves: `PF-033`; As a client, I want to move calories between days within a weekly budget, so that one big day
+  does not break my plan.
+- Effort: 12 (1 screen section, 1 text key group, 2 test kinds, 2 unknowns)
+
+Task effort sum: 36 (entry effort in S23: 39; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-039 Watch, tablet and other device apps
+
+Status: Not built; register row F-047 (paired-watch set logging) is conditional and not selected. Tablet needs
+  layout work only; the watch part is blocked by PA-014. The native watch app itself has no package named and is
+  not scoped here [VERIFY].
+
+##### PT-412 Check and fix tablet widths in the layout
+- In: Runs the existing responsive and accessibility checks at tablet widths and fixes the layout where a screen
+  breaks, reusing the two-pane work open in the gaps ledger (G-057).
+- Out: No native app; no new feature; no new screen.
+- Areas touched: `src/ui-kit`, `src/app/styles.css`, screen CSS under `src/domains/*/ui`; tests under
+  `tests/find-it`.
+- Acceptance criteria: (1) Every route has no horizontal scroll at the tablet widths the owner names
+  (QG-17, T-195). (2) Pointer targets and contrast stay within the gates (T-196, T-197). (3) G-057 is updated with
+  evidence, not closed without it. (4) No new dependency.
+- Tests: Responsive and accessibility: T-194, T-195, T-196, T-191; theme T-197, T-198. New tests needed: find-it
+  at the tablet width.
+- Dependencies: WP-072 (partially done); G-057; owner item: which tablet widths count (no OPEN id found).
+- Serves: `PF-039`; As a client, I want to use the app on a tablet, so that I can log on whichever device is at
+  hand.
+- Effort: 8 (1 layout pass, 2 test kinds, 1 unknown)
+
+##### PT-413 Add a device-side queue entry type for watch set payloads
+- In: Adds a record type to the device store for a set payload received from a paired watch, held until the phone
+  app sends it through the existing idempotent finish path. No watch credential reaches the backend.
+- Out: No new server function; no second sign-in path; no cross-device draft recovery; does not touch the workout
+  draft record except through the new type.
+- Areas touched: `src/platform/device-store/index.ts`, `src/platform/commands/index.ts`; tests under
+  `tests/platform`.
+- Acceptance criteria: (1) The store version change is forward-compatible: an existing draft record still opens
+  (T-080). (2) A queued payload survives a reload and is resent once with its operation id (T-244). (3) A
+  different account on the device never sees or uploads it (T-081). (4) No payload content reaches logs
+  (QG-05, T-181).
+- Tests: Persistence: T-082, T-244, T-080, T-081; security T-181. New tests needed: unit and persistence for the
+  new record type.
+- Dependencies: PA-014 (native shell scope), PA-015 (device store), PA-005; owner item: native apps in or out of
+  scope; stop conditions 7.2 item 1 (device store schema, platform, authentication), item 3, item 7. Hard needs
+  from PM-01: PF-100 and PF-109 [VERIFY whether the plan lists them for PF-039; S24 lists none].
+- Serves: `PF-039`; As a client, I want sets logged on a paired watch to reach my journal, so that I do not carry
+  my phone between sets.
+- Effort: 13 (1 device-store change, 1 platform change, 2 test kinds, 3 unknowns)
+
+##### PT-414 Add the phone-side receiver and pairing status screen with Romanian keys
+- In: Adds the phone-side code that receives a watch payload, validates it with the set rules and calls the
+  existing `strength_finish_session` path, plus a pairing and status screen with a `watch.*` key family.
+- Out: No watch app code, no watch platform choice, no new route outside the app shell mapping.
+- Areas touched: New files under `src/app` (screen and mapping, next to `screens-strength.tsx`);
+  `src/domains/strength/data`; `src/platform/i18n/ro-strength.ts`; tests under `tests/find-it/strength`.
+- Acceptance criteria: (1) A valid payload ends in one session with the original sets and units (T-021 pattern).
+  (2) An invalid payload is a typed value and stores nothing (T-035). (3) A trainer reads the result only under
+  the workout grant (T-010). (4) Text uses `t()` (QG-07).
+- Tests: Integration T-021, T-035; SQL T-010; find-it T-194. New tests needed: find-it for pairing status.
+- Dependencies: PT-413; PA-014; owner item: native apps in or out of scope; OPEN-308 (one active editor).
+- Serves: `PF-039`; As a client, I want my phone to accept sets from my watch and show their status, so that I can
+  check that nothing is lost.
+- Effort: 14 (1 screen, 1 text key group, 1 external dependency decision, 2 test kinds, 2 unknowns)
+
+Task effort sum: 35 (entry effort in S23: 42; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-051 Progress charts and history graphs
+
+Status: Not built; no register row. A client-only chart drawn without a library from existing views needs no ADR.
+
+##### PT-415 Add an SVG chart component with a text-table alternative
+- In: Adds a small chart component to the UI kit that draws a series as inline SVG with ro-RO axis text and a
+  table alternative. It imports only `src/shared`, never a domain.
+- Out: No chart library; no trainer-facing chart; no data fetching.
+- Areas touched: New files under `src/ui-kit` (next to `Button.tsx`); tests under `tests/find-it`.
+- Acceptance criteria: (1) The component renders a series and an empty state from props only. (2) Every chart has
+  a text table alternative (QG-16, T-191). (3) Axis text and numbers use `ro-RO` through keys (QG-07, T-216). (4)
+  Colours come from tokens in light and dark (T-197, T-198). (5) No new dependency (QG-08).
+- Tests: Accessibility and theme: T-191, T-197, T-198, T-216. New tests needed: component tests for the chart.
+- Dependencies: None earlier; library question only if the owner wants one (QG-08, 7.2 item 1 if a dependency is a
+  network or contract change [VERIFY]).
+- Serves: `PF-051`; As a client, I want charts of my history, so that I can see my progress over time.
+- Effort: 8 (1 component, 1 text key group, 2 test kinds, 1 unknown)
+
+##### PT-416 Compose the history screen in the app layer from food and strength series
+- In: Adds a history screen in `src/app` that reads series through the `index.ts` of food and strength and shows
+  them with a range switch, keys `charts.*` and an empty state.
+- Out: No new SQL or table; no body series; no goal overlay (PF-026 is separate); no trainer sharing.
+- Areas touched: New file under `src/app` (next to `JournalToday.tsx` pattern in `src/app/routes`);
+  `src/app/routes.ts`, `features.ts`; `src/platform/i18n`; tests under `tests/find-it/app`.
+- Acceptance criteria: (1) A signed-in client reaches the screen by role and Romanian text at phone and desktop
+  width. (2) Series come from existing day totals and sets under row-level security; the device does not recompute
+  totals. (3) A week and a month range work. (4) The screen is absent from the bundle until enabled (T-201).
+- Tests: Find-it: T-194, T-195, T-196, T-191; performance T-199, T-201. New tests needed: find-it for range switch
+  and empty state.
+- Dependencies: PT-415; PA-001 (a cross-domain composition stays in the app layer), PA-020 (any trainer
+  view); WP-045 pattern.
+- Serves: `PF-051`; As a client, I want a screen of my food and workout history over a week or month, so that I
+  can judge my progress.
+- Effort: 12 (1 screen, 1 route, 1 text key group, 2 test kinds, 1 unknown)
+
+Task effort sum: 20 (entry effort in S23: 20; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-052 Weekly summary and recall
+
+Status: Not built; register row F-025 (weekly check-in summary) is not selected. The client summary needs two
+  single-domain views composed in the app layer; the trainer-facing version is a separate, optional task.
+
+##### PT-417 Add the weekly food totals view
+- In: A migration adds the view `food_week_totals` in the food domain, read under row-level security for the
+  owner, no new table, one subtotal per energy unit.
+- Out: No cross-domain view; no trainer read; no stored aggregate.
+- Areas touched: New migration under `supabase/migrations`; new SQL test file under `supabase/tests`.
+- Acceptance criteria: (1) The view returns only the owner's rows (QG-13). (2) Totals follow journal dates
+  (BR-010). (3) Units are not converted (BR-003). (4) The query uses the owner index (T-199).
+- Tests: SQL: SQL T-010, T-013, T-017, T-018, T-020 (QG-13), migration T-203, T-204, T-199. New tests needed: SQL
+  for the view.
+- Dependencies: PA-005, PA-017, PA-020; PF-002 (PM-01, day totals); stop conditions 7.2 item 1, item 7.
+- Serves: `PF-052`; As a client, I want a weekly total of what I ate, so that I can look back on my week.
+- Effort: 12 (1 view, 1 SQL test kind, 2 unknowns)
+
+##### PT-418 Add the weekly strength summary view
+- In: A migration adds the view `strength_week_summary` in the strength domain, read under row-level security for
+  the owner.
+- Out: No food data; no cross-domain view; no trainer read.
+- Areas touched: New migration under `supabase/migrations`; new SQL test file under `supabase/tests`.
+- Acceptance criteria: (1) Only the owner's confirmed sessions count. (2) Excluded sets stay excluded as in the
+  comparison rule (BR-016). (3) The query uses the owner index (T-199).
+- Tests: SQL: SQL T-010, T-013, T-017, T-018, T-020 (QG-13), migration T-203, T-204, T-199. New tests needed: SQL
+  for the view.
+- Dependencies: PA-005, PA-018; PF-034 (PM-01); stop conditions 7.2 item 1, item 7.
+- Serves: `PF-052`; As a client, I want a summary of my week's training, so that I can see what I did.
+- Effort: 12 (1 view, 1 SQL test kind, 2 unknowns)
+
+##### PT-419 Compose the weekly summary screen in the app layer
+- In: Adds a screen in `src/app` that reads `food_week_totals` and `strength_week_summary` through the domain
+  indexes and shows the week with keys `weekly.*`.
+- Out: No picture export (see PT-421); no recall sheet; no trainer view.
+- Areas touched: New file under `src/app`; `src/app/routes.ts`, `features.ts`; `src/platform/i18n`; tests under
+  `tests/find-it/app`.
+- Acceptance criteria: (1) The screen composes two domain indexes without one domain importing the other. (2) Text
+  through `t()` and `ro-RO` (QG-07). (3) Reachable by role at phone and desktop width (QG-17). (4) A week with no
+  data shows an empty state.
+- Tests: Find-it: T-194, T-195, T-191, T-216. New tests needed: find-it for the summary and empty week.
+- Dependencies: PT-417, PT-418; owner item: summary content and scope.
+- Serves: `PF-052`; As a client, I want one screen that sums up my week of food and training, so that I can look
+  back on my habits.
+- Effort: 14 (1 screen, 1 route, 1 text key group, 2 test kinds, 2 unknowns)
+
+##### PT-420 Add the once-a-week recall sheet
+- In: Adds a recall sheet shown once a week when the app opens, with a dismiss action, using the summary data.
+- Out: No push or email reminder (PA-009 is separate); no unprompted notification.
+- Areas touched: New file under `src/app`; `src/platform/i18n`; the dismissal state follows the owner decision on
+  the device store (PA-015); tests under `tests/find-it/app`.
+- Acceptance criteria: (1) The sheet appears at most once per week and can be dismissed. (2) It has a keyboard and
+  screen-reader path (T-191). (3) The dismissal state needs no new device store field unless PA-015 allows it. (4)
+  Text through `t()`.
+- Tests: Find-it: T-191, T-194, T-196. New tests needed: find-it for first display and dismissal.
+- Dependencies: PT-419; PA-015; owner item: summary content.
+- Serves: `PF-052`; As a client, I want a short weekly look-back when I open the app, so that I notice my habits.
+- Effort: 8 (1 screen, 1 text key group, 1 device-store question, 1 test kind, 1 unknown)
+
+##### PT-421 Add saving the summary as a picture
+- In: Draws the summary on a canvas and offers it through the Web Share API with a plain download as fallback. The
+  picture stays on the device.
+- Out: No upload to the server; no posting to others (Stories rules of PF-077); no new dependency.
+- Areas touched: New file under `src/app` next to the summary screen; `src/platform/i18n`; tests under
+  `tests/find-it/app`.
+- Acceptance criteria: (1) Share works where `navigator.share` with files is available and the download works
+  elsewhere [VERIFY on target phones]. (2) No outside origin is contacted (EN-5, QG-08). (3) The image contains
+  only the owner's data. (4) The picture text is Romanian.
+- Tests: Find-it with the share function stubbed: new tests needed; T-181 for logs.
+- Dependencies: PT-419; PA-006 (device-only images); owner item: summary content.
+- Serves: `PF-052`; As a client, I want to save my weekly summary as a picture, so that I can keep or send it.
+- Effort: 9 (1 function, 1 platform API, 1 test kind, 2 unknowns)
+
+##### PT-422 Add the trainer-facing weekly check-in table and consent-gated read
+- In: Adds `coaching_weekly_checkins` (relationship_id, week_start, body, revision) and a read that passes the
+  consent predicate, with totals recomputed under the current sharing scope or suppressed.
+- Out: No cached aggregate; no client-side display of the trainer view; not built unless the owner selects F-025.
+- Areas touched: New migration under `supabase/migrations`; new SQL test file under `supabase/tests`;
+  `src/domains/coaching/data`.
+- Acceptance criteria: (1) A trainer without a grant gets no body (T-010, T-013). (2) Revocation is effective on
+  the next read (T-094). (3) No count, total or average is shown to a trainer unless computed at request time from
+  rows that pass the predicate (BR-025, T-015). (4) The trainer cannot write the client's records (BR-046, T-014).
+- Tests: SQL: SQL T-010, T-013, T-017, T-018, T-020 (QG-13), migration T-203, T-204, T-014, T-015, T-094. New
+  tests needed: SQL for the read and revocation.
+- Dependencies: PA-005, PA-018, PA-020; owner items: F-025 selection and summary content; stop conditions 7.2 item
+  1 (authorization), item 7.
+- Serves: `PF-052`; As a trainer, I want to see a client's weekly check-in only while the client shares it, so
+  that I can coach from it.
+- Effort: 16 (1 table, 1 policy set, 1 read, 1 SQL test kind, 3 unknowns)
+
+Task effort sum: 71 (entry effort in S23: 63; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-093 Home-screen widget
+
+Status: Not built; no register row. Platform support is unverified, so the first task is a check.
+
+##### PT-423 Verify widget support on the target phones and record the result
+- In: Confirms in a primary source whether an installed web app can show a home-screen widget on the target phones
+  and records the result in the plan and the gaps ledger.
+- Out: No code; no change to the service worker.
+- Areas touched: A docs note under `docs/research`; a gaps ledger row in `docs/gaps.md` only with evidence.
+- Acceptance criteria: (1) The platform claim cites a primary source read in the session or is marked unverified.
+  (2) The result names the phones tested. (3) No fact is invented (CLAUDE.md Facts).
+- Tests: No tests; evidence is the recorded source.
+- Dependencies: Owner item: which phones are targeted (no OPEN id found); stop condition 7.2 item 4 if unknown.
+- Serves: `PF-093`; As a client, I want a home-screen widget for quick access, so that I open today's journal
+  faster.
+- Effort: 5 (1 research check, 1 unknown)
+
+##### PT-424 Add a widget template and cached summary to the service worker
+- In: Adds a widget template and data file under the PWA folder and a cached summary of today's journal in the
+  service worker, if task PT-423 shows support.
+- Out: No push, no new origin, no offline reads of journal data beyond the one summary.
+- Areas touched: `src/app/pwa/sw.js`, new template and data files under `src/app/pwa`,
+  `src/platform/device-store/index.ts` if the summary is stored there; tests under `tests/platform`.
+- Acceptance criteria: (1) The cached summary is removed on sign-out. (2) A different account never sees it (T-081
+  pattern). (3) The content security policy keeps one network door (EN-5). (4) The summary contains no more than
+  today's totals (QG-05).
+- Tests: Persistence T-082, T-244; security T-181. New tests needed: persistence for the cache and sign-out purge.
+- Dependencies: PT-423; PA-015 (device store beyond ADR-010); PF-094 and WP-029 (service worker); stop conditions
+  7.2 item 1, item 7.
+- Serves: `PF-093`; As a client, I want today's totals on my home screen, so that I need not open the app to see
+  them.
+- Effort: 15 (2 device-store changes, 1 service worker change, 1 test kind, 2 unknowns)
+
+##### PT-425 Add widget text keys and tests
+- In: Adds the `widget.today.*` Romanian keys and the tests for the template and the purge.
+- Out: No design beyond the existing tokens.
+- Areas touched: `src/platform/i18n`; new tests under `tests/platform` and `tests/find-it/app`.
+- Acceptance criteria: (1) All widget text uses typed keys (QG-07, T-216). (2) The template meets contrast in
+  light and dark (T-197). (3) The feature is absent from the build until enabled (T-201).
+- Tests: Unit T-216; theme T-197; performance T-201. New tests needed: template test.
+- Dependencies: PT-424.
+- Serves: `PF-093`; As a client, I want the widget text in Romanian, so that it reads like the rest of the app.
+- Effort: 8 (1 text key group, 2 test kinds)
+
+Task effort sum: 28 (entry effort in S23: 30; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-095 Personalisation (colours, customisable meals)
+
+Status: Not built; no register row. Per-day goals are a separate item and are out of all four tasks.
+
+##### PT-426 Add an accent colour choice in the UI kit and the account screen
+- In: Adds token overrides in the UI kit for a chosen accent and a settings section under the account screen with
+  the keys `account.theme.*`, keeping contrast within the gates.
+- Out: No server data; no storage in the device store (PT-427 decides that); no per-day goals.
+- Areas touched: `src/ui-kit` tokens; `src/domains/identity/ui/AccountScreen.tsx` and a new file next to it;
+  `src/platform/i18n/ro.ts`; tests under `tests/find-it/identity`.
+- Acceptance criteria: (1) Every offered accent keeps text contrast at 4.5:1 (T-197). (2) Both themes render with
+  no hard-coded colour (T-198). (3) Pointer targets keep the minimum size (T-196). (4) Text through `t()`.
+- Tests: Theme and accessibility: T-197, T-198, T-196, T-191, T-216. New tests needed: find-it for the choice.
+- Dependencies: PA-015 for where the choice is kept; ADR-015 (personal choices only inside features) [VERIFY fit];
+  owner selection.
+- Serves: `PF-095`; As a client, I want to pick the app's colours, so that it feels like mine.
+- Effort: 13 (1 screen section, 1 text key group, 2 test kinds, 1 unknown)
+
+##### PT-427 Store the colour choice in the device store
+- In: Adds a settings record to the device store (currently version 1) holding the accent choice, with an upgrade
+  path.
+- Out: No server copy; no other settings.
+- Areas touched: `src/platform/device-store/index.ts`; tests under `tests/platform`.
+- Acceptance criteria: (1) The upgrade opens an existing draft record unchanged (T-080). (2) The choice survives
+  reload (T-082). (3) A different account does not inherit it [VERIFY whether it is per device or per account].
+  (4) No choice value in logs.
+- Tests: Persistence T-082, T-080, T-081; security T-181. New tests needed: unit for the upgrade.
+- Dependencies: PT-426; PA-015; stop condition 7.2 item 1 (device store schema).
+- Serves: `PF-095`; As a client, I want my colour choice remembered, so that I need not set it again.
+- Effort: 9 (1 device-store change, 1 test kind, 2 unknowns)
+
+##### PT-428 Add the meal labels table and save command
+- In: A migration adds `food_meal_labels` (client_id, position, label, revision) and the command
+  `food_save_meal_labels` with operation id.
+- Out: No meal groups or saved meals (PF-005); no UI.
+- Areas touched: New migration under `supabase/migrations`; new SQL test file under `supabase/tests`.
+- Acceptance criteria: (1) Only the owner writes through the function (T-018). (2) A stale revision returns the
+  typed stale value. (3) A label longer than the owner's bound is refused with a typed value. (4) Replay stores
+  one row set.
+- Tests: SQL: SQL T-010, T-013, T-017, T-018, T-020 (QG-13), migration T-203, T-204. New tests needed: SQL for the
+  command.
+- Dependencies: PA-005, PA-016 or PA-017, PA-004 (meal slot owner); stop conditions 7.2 item 1, item 7.
+- Serves: `PF-095`; As a client, I want to name my own meals, so that my journal follows how I eat.
+- Effort: 11 (1 table, 1 function, 1 SQL test kind, 1 unknown)
+
+##### PT-429 Add the meal rename screen and Romanian keys
+- In: Adds a rename section for meals with the keys `food.meals.rename` and shows the labels on the day view.
+- Out: No new meal logic; no reassignment (PF-012).
+- Areas touched: `src/domains/food/ui/FoodDayScreen.tsx`, a new file next to it; `src/platform/i18n/ro-food.ts`;
+  tests under `tests/find-it/food`.
+- Acceptance criteria: (1) A renamed meal shows its label on the day view. (2) Saving once stores once. (3) Text
+  through `t()`. (4) Reachable at phone and desktop width.
+- Tests: Find-it: T-194, T-195, T-191, T-216. New tests needed: find-it for rename.
+- Dependencies: PT-428; PA-004 (meal slot owner).
+- Serves: `PF-095`; As a client, I want to rename my meals in the journal, so that they match my routine.
+- Effort: 10 (1 screen, 1 text key group, 2 test kinds)
+
+Task effort sum: 43 (entry effort in S23: 39; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-115 Mark a food journal day as reviewed
+
+Status: Not built; register row F-039 is conditional and not selected.
+
+##### PT-430 Add the day review table, command and consent-gated read
+- In: A migration adds `food_day_reviews` (client_id, journal_date, reviewed_at, revision_seen), the command
+  `food_set_day_reviewed` and a read through `private.can_read` for the nutrition category. A day counts as
+  reviewed only while its entries' revision equals `revision_seen`.
+- Out: No trigger; no cached aggregate; no UI.
+- Areas touched: New migration under `supabase/migrations`; new SQL test file under `supabase/tests`.
+- Acceptance criteria: (1) A correction after review makes the mark disappear at read time. (2) A trainer without
+  the nutrition grant gets nothing (T-010, T-013). (3) Revocation takes effect on the next read (T-094). (4) The
+  trainer cannot set the mark (BR-046, T-014).
+- Tests: SQL: SQL T-010, T-013, T-017, T-018, T-020 (QG-13), migration T-203, T-204, T-014, T-094. New tests
+  needed: SQL for the revision rule.
+- Dependencies: PA-005, PA-017; PF-002, PF-076, PF-108 (PM-01); owner item OPEN-303; stop conditions 7.2 item 1,
+  item 7.
+- Serves: `PF-115`; As a trainer, I want to see whether a client marked a food day as reviewed, so that I can tell
+  a complete day from a partial one.
+- Effort: 14 (1 table, 2 functions, 1 SQL test kind, 1 unknown)
+
+##### PT-431 Add the day review model and data adapter
+- In: Adds `data/day-review.ts` and a model function that compares the stored revision with the current one.
+- Out: No new entry data.
+- Areas touched: New file `src/domains/food/data/day-review.ts`; `src/domains/food/model`, `data/trainer.ts`;
+  tests under `tests/domains/food`.
+- Acceptance criteria: (1) Reviewed state is derived from the revision comparison only. (2) Typed results for
+  failures. (3) The adapter exposes the mark to the trainer path only through the authorized read.
+- Tests: Unit: new tests needed.
+- Dependencies: PT-430; OPEN-303.
+- Serves: `PF-115`; As a client, I want my review mark to reflect whether the day changed, so that it stays
+  truthful.
+- Effort: 7 (1 adapter file, 1 model function, 1 test kind, 1 unknown)
+
+##### PT-432 Add the review toggle, trainer display and Romanian keys
+- In: Adds `ui/DayReviewToggle.tsx` for the client and a mark on the trainer's client food day view, with keys
+  `food.dayReview.*`.
+- Out: No count or total for the trainer (BR-025).
+- Areas touched: New file `src/domains/food/ui/DayReviewToggle.tsx`; `ClientFoodDayScreen.tsx`,
+  `FoodDayScreen.tsx`; `src/platform/i18n/ro-food.ts`; tests under `tests/find-it/food`.
+- Acceptance criteria: (1) The client marks and unmarks a day. (2) The trainer sees the mark only under the
+  nutrition grant. (3) A corrected day shows no mark. (4) Text through `t()`; findable by role (QG-17).
+- Tests: Find-it: T-194, T-191, T-195, T-216; security T-099. New tests needed: find-it for toggle and trainer
+  view.
+- Dependencies: PT-430, PT-431; owner selection.
+- Serves: `PF-115`; As a client, I want to mark a food day as reviewed, so that my trainer knows the day is
+  complete.
+- Effort: 13 (1 screen, 1 trainer view, 1 text key group, 2 test kinds)
+
+Task effort sum: 34 (entry effort in S23: 34; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-116 Superset grouping
+
+Status: Not built; register row F-046 is conditional and not selected.
+
+##### PT-433 Add the superset group column to sets
+- In: A forward-only migration adds a nullable `group_id` to the sets of a session; the set save command carries
+  it; the per-set performed order is kept as it is.
+- Out: No change to set values; no UI; no draft change.
+- Areas touched: New migration under `supabase/migrations`; the set save SQL function in that migration; new SQL
+  test file under `supabase/tests` next to `strength_revise.sql`.
+- Acceptance criteria: (1) Existing sets stay valid (QG-10). (2) Grouping does not change set values or order. (3)
+  Only the owner writes (T-018, BR-046). (4) A group id of another session is refused with a typed value.
+- Tests: SQL: SQL T-010, T-013, T-017, T-018, T-020 (QG-13), migration T-203, T-204. New tests needed: SQL for the
+  column and command.
+- Dependencies: PA-005, PA-018; PF-034 (PM-01); stop conditions 7.2 item 1, item 7.
+- Serves: `PF-116`; As a client, I want to group exercises I do alternately, so that my log keeps the order I
+  performed them in.
+- Effort: 9 (1 migration, 1 function change, 1 SQL test kind)
+
+##### PT-434 Add the superset model and carry the group through the draft
+- In: Adds `model/superset.ts` and the `group_id` field to the workout draft record and the data adapter, so a
+  draft keeps the grouping until the session is finished.
+- Out: No other draft field; no cross-device draft recovery (ADR-010).
+- Areas touched: New file `src/domains/strength/model/superset.ts`; `model/draft.ts`, `model/types.ts`,
+  `data/index.ts`; `src/platform/device-store/index.ts`; tests under `tests/domains/strength`.
+- Acceptance criteria: (1) A draft saved with a group reopens with it (T-075). (2) An older draft without the
+  field still restores (T-080). (3) Prefill ignores the group (T-066, T-074). (4) The finish command sends the
+  group once with its operation id (T-021).
+- Tests: Persistence: T-075, T-078, T-080, T-082; unit T-066, T-074. New tests needed: unit for the draft field.
+- Dependencies: PT-433; PA-015 (the draft record changes, device store schema); PF-100 (PM-01); stop condition 7.2
+  item 1.
+- Serves: `PF-116`; As a client, I want a grouped pair of lifts to survive an interrupted session, so that my log
+  keeps the order I performed them in.
+- Effort: 8 (1 domain file, 1 device-store change, 2 test kinds)
+
+##### PT-435 Add the grouping controls and grouped history with Romanian keys
+- In: Adds controls in the active workout screen to group exercises and shows grouped sets together in the session
+  view, with the keys `strength.superset.*`.
+- Out: No change to set values or the performed order; no trainer-specific view.
+- Areas touched: `src/domains/strength/ui/ActiveWorkoutScreen.tsx`, `SessionScreen.tsx`;
+  `src/platform/i18n/ro-strength.ts`; tests under `tests/find-it/strength`.
+- Acceptance criteria: (1) The person groups and ungroups exercises. (2) Grouped sets show together and keep their
+  performed order. (3) Controls are reachable by role at phone width (QG-17, T-195, T-196). (4) Text through
+  `t()`. (5) Absent from the bundle until enabled (T-201).
+- Tests: Find-it: T-194, T-191, T-195, T-196, T-216; performance T-201. New tests needed: find-it for grouping.
+- Dependencies: PT-433, PT-434; owner selection of F-046 (7.2 item 7).
+- Serves: `PF-116`; As a client, I want to see my alternating exercises grouped in my history, so that I can read
+  my session as I did it.
+- Effort: 9 (1 screen change, 1 text key group, 2 test kinds)
+
+Task effort sum: 26 (entry effort in S23: 25; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-117 Mark a set as warm-up
+
+Status: Not built; register row F-049 is conditional and not selected. The totals rule is an owner fact and must
+  become an OPEN item; no default is coded.
+
+##### PT-436 Add the warm-up flag to sets and the save command
+- In: A forward-only migration adds `is_warmup boolean not null default false` to the sets table and the set save
+  command carries it.
+- Out: No change to totals; no UI; no draft change.
+- Areas touched: New migration under `supabase/migrations`; the set save SQL function in that migration; new SQL
+  test file under `supabase/tests`.
+- Acceptance criteria: (1) Existing sets read as not warm-up (QG-10). (2) Set validation is unchanged (T-035). (3)
+  Only the owner writes (T-018). (4) The previous client still works (T-204).
+- Tests: SQL: SQL T-010, T-013, T-017, T-018, T-020 (QG-13), migration T-203, T-204, T-035. New tests needed: SQL
+  for the flag.
+- Dependencies: PA-005, PA-015, PA-018; PF-034 (PM-01); stop conditions 7.2 item 1, item 7.
+- Serves: `PF-117`; As a client, I want to label a set as a warm-up, so that it is stored apart from my working
+  sets.
+- Effort: 8 (1 migration, 1 function change, 1 SQL test kind, 1 unknown)
+
+##### PT-437 Add the warm-up parameter to volume figures and the draft
+- In: Adds a parameter to the volume figures in `model` for including warm-ups and stores the flag in the draft
+  record.
+- Out: No default is chosen until the owner records the totals rule as an OPEN item.
+- Areas touched: `src/domains/strength/model/load.ts`, `model/set.ts`, `model/draft.ts`, `model/prefill.ts`;
+  `data/index.ts`; `src/platform/device-store/index.ts`; tests under `tests/domains/strength`.
+- Acceptance criteria: (1) Volume with and without warm-ups differs only by the flagged sets. (2) Prefill and
+  comparison skip or include warm-ups as the owner's rule says (T-066, T-240). (3) An older draft restores
+  (T-080). (4) Typed results.
+- Tests: Unit T-066, T-240, T-073; persistence T-080, T-082. New tests needed: unit for the parameter.
+- Dependencies: PT-436; owner item: totals rule (no OPEN id found); PA-015; stop conditions 7.2 item 1, item 4.
+- Serves: `PF-117`; As a client, I want warm-ups left out of my comparisons, so that sessions compare fairly.
+- Effort: 8 (1 domain change, 1 device-store change, 1 test kind, 2 unknowns)
+
+##### PT-438 Add the warm-up toggle and Romanian keys
+- In: Adds a warm-up toggle on the set row of the active workout screen and a marker in history, with keys
+  `strength.warmup.*`.
+- Out: No change to totals shown to a trainer.
+- Areas touched: `src/domains/strength/ui/ActiveWorkoutScreen.tsx`, `SessionScreen.tsx`;
+  `src/platform/i18n/ro-strength.ts`; tests under `tests/find-it/strength`.
+- Acceptance criteria: (1) The toggle marks and unmarks a set. (2) The marker shows in history. (3) Text through
+  `t()`; findable by role (QG-17). (4) Absent from the bundle until enabled (T-201).
+- Tests: Find-it: T-194, T-191, T-195, T-196, T-216; performance T-201. New tests needed: find-it for the toggle.
+- Dependencies: PT-436, PT-437; owner selection of F-049.
+- Serves: `PF-117`; As a client, I want a warm-up toggle on each set, so that preparatory sets do not distort my
+  comparisons.
+- Effort: 9 (1 screen change, 1 text key group, 2 test kinds)
+
+Task effort sum: 25 (entry effort in S23: 25; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-118 Record perceived effort on a set
+
+Status: Not built; register row F-050 is conditional and not selected. The scale is an owner fact and is not
+  defaulted.
+
+##### PT-439 Add the effort column to sets and widen the set input
+- In: A forward-only migration adds a nullable `effort` smallint with a check constraint that matches the owner's
+  scale, and the set save command and the SetInput contract carry it. A set with no rating stays null.
+- Out: No automatic change of load; no UI; no scale invented.
+- Areas touched: New migration under `supabase/migrations`; set save SQL function; new SQL test file under
+  `supabase/tests`.
+- Acceptance criteria: (1) A missing rating is stored as null, not zero. (2) An out-of-range value is a typed
+  invalid value, not clamped (QG-15, T-035 pattern). (3) The previous client still works (T-204). (4) Only the
+  owner writes (T-018).
+- Tests: SQL: SQL T-010, T-013, T-017, T-018, T-020 (QG-13), migration T-203, T-204, T-035. New tests needed: SQL
+  for the constraint.
+- Dependencies: PA-005, PA-018; PF-034 (PM-01); owner item: the effort scale (no OPEN id found); stop conditions
+  7.2 item 1, item 4.
+- Serves: `PF-118`; As a client, I want to note how hard a set felt, so that my log records more than load and
+  reps.
+- Effort: 8 (1 migration, 1 contract change, 1 SQL test kind, 2 unknowns)
+
+##### PT-440 Add the effort model, draft field and trainer read
+- In: Adds the effort value to the strength model and draft record and lets the trainer's session view read it
+  under the workout grant.
+- Out: No new authorization path; no trainer write (BR-046).
+- Areas touched: `src/domains/strength/model/set.ts`, `model/draft.ts`, `model/types.ts`; `data/trainer.ts`;
+  `src/platform/device-store/index.ts`; tests under `tests/domains/strength`.
+- Acceptance criteria: (1) The trainer sees the value only under the workout grant (T-010, T-013). (2) The value
+  is validated in the model and on the server with the same vectors (T-035). (3) An older draft restores (T-080).
+  (4) The trainer cannot edit it (T-014).
+- Tests: Unit T-035; SQL T-010, T-014; persistence T-080. New tests needed: unit for the value.
+- Dependencies: PT-439; PA-015; PF-076 (PM-01, trainer session view); stop condition 7.2 item 1.
+- Serves: `PF-118`; As a trainer, I want to see a client's perceived effort on a set, so that I can read the
+  session beyond load and reps.
+- Effort: 7 (1 domain change, 1 trainer read, 1 device-store change, 2 test kinds)
+
+##### PT-441 Add the effort control and Romanian keys
+- In: Adds a per-set effort control to the active workout screen and a display in history, with keys
+  `strength.effort.*`.
+- Out: No suggestion of load; no scale beyond the owner's.
+- Areas touched: `src/domains/strength/ui/ActiveWorkoutScreen.tsx`, `SessionScreen.tsx`;
+  `src/platform/i18n/ro-strength.ts`; tests under `tests/find-it/strength`.
+- Acceptance criteria: (1) A set can be rated or left unrated. (2) An unrated set shows as unrated, not zero. (3)
+  Invalid input shows a typed message. (4) Text through `t()`.
+- Tests: Find-it: T-194, T-191, T-196, T-216. New tests needed: find-it for rating.
+- Dependencies: PT-439, PT-440; owner selection of F-050.
+- Serves: `PF-118`; As a client, I want to rate a set after doing it, so that I can look back at how it felt.
+- Effort: 8 (1 screen change, 1 text key group, 2 test kinds)
+
+Task effort sum: 23 (entry effort in S23: 22; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-121 Reassign exercise history
+
+Status: Not built; register row F-054 is conditional and not selected.
+
+##### PT-442 Add the reassign function with a preview of sessions that carry notes
+- In: A migration adds `strength_reassign_sets(p_set_ids, p_exercise_id, p_operation_id)` that updates only the
+  exercise reference, writes a revision and returns the sessions with trainer notes for a confirmation.
+- Out: No new table; no change to dates, quantities or units; no decision on notes that name the old exercise
+  (OPEN-307).
+- Areas touched: New migration under `supabase/migrations`; new SQL test file under `supabase/tests` next to
+  `strength_revise.sql`.
+- Acceptance criteria: (1) Dates, quantities and units are unchanged after a reassign. (2) The function returns
+  the sessions with notes for confirmation without exposing note text. (3) Only the owner may call it
+  (T-018, BR-046). (4) Replay with one operation id changes once. (5) A strength-to-coaching read, if needed,
+  follows an allowed edge (T-017).
+- Tests: SQL: SQL T-010, T-013, T-017, T-018, T-020 (QG-13), migration T-203, T-204, T-071. New tests needed: SQL
+  for reassign and the note flag.
+- Dependencies: PA-001 (strength reading coaching notes crosses an edge), PA-005; PF-034 (PM-01); owner
+  item OPEN-307; stop conditions 7.2 item 1, item 7.
+- Serves: `PF-121`; As a client, I want to move sets saved under the wrong exercise to the right one, so that my
+  history is correct.
+- Effort: 10 (1 function, 1 SQL test kind, 2 unknowns)
+
+##### PT-443 Add the reassign screen with preview and Romanian keys
+- In: Adds `ui/ReassignScreen.tsx` to pick sets, choose the target exercise, preview the correction with sessions
+  flagged for notes, and confirm, with keys `strength.reassign.*`.
+- Out: No bulk automation; no edit of notes.
+- Areas touched: New file `src/domains/strength/ui/ReassignScreen.tsx`; `src/app/routes-strength.ts`,
+  `screens-strength.tsx`, `features.ts`; `src/platform/i18n/ro-strength.ts`; tests under `tests/find-it/strength`.
+- Acceptance criteria: (1) The preview shows the change before anything is stored. (2) Flagged sessions are named
+  before confirm. (3) The result keeps dates, quantities and units. (4) Text through `t()`; reachable by role at
+  phone and desktop width. (5) Absent from the bundle until enabled (T-201).
+- Tests: Find-it: T-194, T-191, T-195, T-196, T-216; performance T-201. New tests needed: find-it for preview and
+  confirm.
+- Dependencies: PT-442; owner selection of F-054; OPEN-307.
+- Serves: `PF-121`; As a client, I want to preview and confirm the move of sets to another exercise, so that I do
+  not lose dates or quantities.
+- Effort: 12 (1 screen, 1 route, 1 text key group, 2 test kinds, 1 unknown)
+
+Task effort sum: 22 (entry effort in S23: 22; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-125 Finish a workout without connectivity
+
+Status: Not built; register row F-059 is conditional and not selected. It reverses an accepted decision (ADR-010)
+  and needs an owner answer first.
+
+##### PT-444 Queue the finish command in the pending store with a visible state
+- In: Lets the finish command wait in the pending queue on the device with a state, and resend it on reconnection
+  with the same operation id. The server finish function stays idempotent.
+- Out: No other offline writes; no cross-device draft recovery; no change to the server function.
+- Areas touched: `src/platform/commands/index.ts`, `src/platform/device-store/index.ts`;
+  `src/domains/strength/data/index.ts`; tests under `tests/platform`.
+- Acceptance criteria: (1) A finish with no connection is stored and resent once on return (T-244, T-021). (2) A
+  reload keeps it queued (T-244). (3) A different account on the device does not send it (T-081). (4) A trainer
+  reads the session only after sync and under the current grant (T-010, QG-13).
+- Tests: Persistence T-244, T-082, T-081; integration T-021; SQL T-010. New tests needed: persistence for the
+  queued finish.
+- Dependencies: PA-015 (reverses ADR-010 offline finishing); PF-100 and PF-109 (PM-01); owner item OPEN-309; stop
+  conditions 7.2 item 1 (device store and a reversal of an accepted ADR), item 3, item 7.
+- Serves: `PF-125`; As a client, I want to finish a workout with no signal, so that I can leave the gym and have
+  it saved later.
+- Effort: 10 (2 device-store or offline changes, 1 test kind, 1 unknown)
+
+##### PT-445 Show the pending and confirmed finish state with Romanian keys
+- In: Shows a pending state after an offline finish and the confirmation when the server has acknowledged it, with
+  keys `strength.finish.pending.*`.
+- Out: No change to the refusal text for other offline writes.
+- Areas touched: `src/domains/strength/ui/ActiveWorkoutScreen.tsx`, `WorkoutsScreen.tsx`;
+  `src/platform/i18n/ro-strength.ts`; tests under `tests/find-it/strength`.
+- Acceptance criteria: (1) The screen says the workout is not yet confirmed (D-317 states the current rule). (2)
+  After the server acknowledges, the state changes to confirmed. (3) Text through `t()`; announced to screen
+  readers (T-191). (4) Absent from the bundle until enabled (T-201).
+- Tests: Find-it: T-194, T-191, T-196, T-216; performance T-201. New tests needed: find-it for pending and
+  confirmed.
+- Dependencies: PT-444; owner item OPEN-309.
+- Serves: `PF-125`; As a client, I want to see when the server has confirmed my workout, so that I know it is
+  safe.
+- Effort: 9 (1 screen change, 1 text key group, 2 test kinds, 1 unknown)
+
+Task effort sum: 19 (entry effort in S23: 19; sum capped at 100 for the feature score, true sum shown)
+
+### PM-05 tasks: Providers, rights and spend (first part)
+
+#### PF-001 Food database and food search
+
+##### PT-500 Add the food catalog table, read function and policies
+- In: Add the migration `supabase/migrations/<timestamp>_food_catalog.sql` with the table `food_catalog_products` (id,
+  source, source_code, name, gtin, energy_kcal_per_100g, protein_per_100g, fat_per_100g, carbohydrate_per_100g,
+  fetched_at), row-level security readable by every signed-in user and no client write policy, and the read function
+  `food_search_catalog(query, limit)`. It adds the SQL tests for both.
+- Out: No data is loaded (PT-501), no model, adapter or screen, no GTIN lookup (PT-504), no verified or grade columns.
+- Areas touched: new file `supabase/migrations/<timestamp>_food_catalog.sql`; new SQL tests under `supabase/tests/`
+  (for example `food_catalog.sql`); `supabase/tests/data_paths.json` if the check lists tables.
+- Acceptance criteria: (1) a signed-in user reads rows through `food_search_catalog`; (2) an anonymous caller and any
+  client insert, update or delete are denied; (3) the function sets a fixed search path and derives the actor from the
+  session (T-186); (4) the query uses an index, not a full scan, for a name prefix [VERIFY the index kind]; (5) the
+  migration applies to an empty database and an applied file is unchanged (T-203).
+- Tests: SQL tests (stage S3) new: read allowed, write denied, anonymous denied; always-on T-010, T-013, T-017, T-018,
+  T-020, T-186, T-199, T-203, T-204. New tests needed: SQL.
+- Dependencies: PA-003 (where a read-only catalogue lives); owner item OPEN-322 (catalog
+  provider and rights); OA-01 (hosted plan and storage cost, owner action); stop conditions 7.2 items 1, 3, 4 and 7.
+- Serves: PF-001. As a client, I want to find a food by name in a built-in list, so that I do not enter the numbers by
+  hand.
+- Effort: 22 (basis: 1 table, 1 function, 1 policy set, 3 test kinds counted once for SQL, 2 unknowns).
+
+##### PT-501 Add the server-side catalog import job
+- In: Add the job that fills `food_catalog_products` from the source the owner chooses (candidates in the entry: Open
+  Food Facts bulk export or USDA FoodData Central), with the source, licence terms and secret handling recorded as OPEN
+  items first. It runs on the server runtime that the decision on server code picks, never in the client.
+- Out: No search screen, no catalog provider call from the client, no choice of source (owner), no Romanian coverage
+  claim, no secret in the repository, build or logs.
+- Areas touched: new server job files outside `src/` in the location the decision on server code names (`supabase/`
+  folder, [VERIFY exact path]); `scripts/` only for a local dry-run helper; `docs/gaps.md` row if the source is not
+  chosen.
+- Acceptance criteria: (1) an import run inserts or updates products with `source`, `source_code` and `fetched_at`; (2)
+  a rerun is idempotent and creates no duplicate per source code; (3) no key or token appears in `src/`, `dist/` or CI
+  logs (T-177, QG-12); (4) the licence and attribution text of the chosen source is shown where the source requires it
+  [VERIFY]; (5) no function is deployed while the feature is disabled (ADR-015).
+- Tests: SQL idempotency test for the upsert function; unit test for the row mapper; always-on T-177, T-181. New tests
+  needed: SQL, unit.
+- Dependencies: PT-500; PA-007 (where server code runs), PA-008 (provider origin rule), PA-003; OPEN-322; OA-01; stop
+  conditions 7.2 items 1, 3 (owner item, credential, expenditure) and 4 (licence and coverage facts unknown).
+- Serves: PF-001. As a client, I want the built-in list to contain foods sold where I live, so that my search finds my
+  food.
+- Effort: 26 (basis: 1 function, 3 external services or libraries, 2 test kinds, 4 unknowns).
+
+##### PT-502 Add the catalog domain model and data adapter
+- In: Add `src/domains/food/model/catalog.ts` (the CatalogProduct type, per-100 g values in the shared decimal type, a
+  typed not-found value) and `src/domains/food/data/catalog.ts` (the call to `food_search_catalog` through the platform
+  backend door), exported from the food `index.ts` files.
+- Out: No screen, no catalog write, no direct call to a catalogue origin, no scoring or filtering columns.
+- Areas touched: new files `src/domains/food/model/catalog.ts`, `src/domains/food/data/catalog.ts`; edits to
+  `src/domains/food/model/index.ts`, `src/domains/food/data/index.ts`, `src/domains/food/index.ts`; new unit tests under
+  `tests/`.
+- Acceptance criteria: (1) values use the shared decimal type, no float arithmetic; (2) a null column stays unknown, never
+  zero (BR-008); (3) the adapter imports the backend only through `src/platform/backend` (T-176, EN-5); (4) an empty
+  result is a typed value, not an exception (QG-15).
+- Tests: unit tests (stage S1) new for the mapper and the unknown handling; T-176, T-216. New tests needed: unit.
+- Dependencies: PT-500; PA-005 (type policy); stop condition 7.2 item 1 until the ADR is accepted.
+- Serves: PF-001. As a client, I want search results to show only the values the source gives, so that an unknown value
+  is never shown as zero.
+- Effort: 10 (basis: 1 domain-model file, 1 adapter, 1 test kind, 1 unknown).
+
+##### PT-503 Add the catalog search screen and text keys
+- In: Add `src/domains/food/ui/CatalogSearchScreen.tsx` on the route `/food/search`, with a search box, a result list,
+  a choice that opens the normal entry form with the product values, loading, empty and error states, and the key group
+  `food.catalog.search.*` in `src/platform/i18n/ro-food.ts`. Register the route in the feature registry, off until the
+  owner selects it.
+- Out: No barcode, filter, favourite or compare control (later tasks); no new save command; no English text.
+- Areas touched: new `src/domains/food/ui/CatalogSearchScreen.tsx`; edits to `src/domains/food/ui/index.ts`,
+  `src/platform/i18n/ro-food.ts`, `src/app/features.ts`, the food route and screen files in `src/app/`; new find-it
+  tests.
+- Acceptance criteria: (1) a person types a name and sees matching foods in Romanian text; (2) picking a result opens the
+  entry form with the product's values and the person confirms before saving; (3) with the feature disabled the route is
+  absent from the bundle (T-201, QG-18); (4) the route works at 320 px with 24 px targets (T-195, T-196); (5) numbers
+  use ro-RO formatting (T-216).
+- Tests: find-it tests (stage S2) new; always-on interface tests T-191, T-194 to T-198, T-201, T-216. New tests needed:
+  find-it.
+- Dependencies: PT-502; PF-002 (food diary, PM-01) for the entry form it opens; owner scope decision.
+- Serves: PF-001. As a client, I want to type a food name and pick it from the list, so that I save the numbers I would
+  otherwise type.
+- Effort: 18 (basis: 1 screen or route, 1 text key group, 1 test kind, 1 unknown).
+
+Task effort sum: 76 (entry effort in S23: 76; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-003 Barcode scanning
+
+##### PT-504 Add the GTIN lookup function and index
+- In: Add a migration with an index on `food_catalog_products.gtin` and the read function `food_lookup_gtin(gtin)`, which
+  returns a product or a typed not-found value, under row-level security.
+- Out: No camera, decoder or screen; no change to the catalog columns beyond the index; no write path.
+- Areas touched: new file `supabase/migrations/<timestamp>_food_gtin_lookup.sql`; new SQL tests in `supabase/tests/`.
+- Acceptance criteria: (1) a known code returns one product; (2) an unknown code returns the typed not-found value;
+  (3) an anonymous caller is denied; (4) the lookup uses the index (T-199 style plan check); (5) the function sets a
+  fixed search path (T-186).
+- Tests: SQL tests (S3) new; T-186, T-199, T-203, T-204, authorization set. New tests needed: SQL.
+- Dependencies: PT-500; PA-003; owner item OPEN-322; stop conditions 7.2 items 1 and 3.
+- Serves: PF-003. As a client, I want a scanned code to be found in the catalog, so that I add the food with no typing.
+- Effort: 12 (basis: 1 function, 1 index, 1 test kind, 1 unknown).
+
+##### PT-505 Add the camera and decoder platform wrapper
+- In: Add `src/platform/camera/` (new technical folder, no business rule) that opens the rear camera through
+  `getUserMedia` and decodes a barcode with `barcode-detector` 3.2.6 over `zxing-wasm` 3.1.9, with the `.wasm` file
+  served from the app's own origin through the `prepareZXingModule` override. Update the repository tree text in
+  `docs/flow-04/domains.md` only through the documentation step of the package.
+- Out: No catalog lookup, no screen, no CDN load, no new origin, no image upload.
+- Areas touched: new folder `src/platform/camera/` (index and wrapper files); `package.json` and lockfile (exact pins,
+  QG-08); `vite.config` only to copy the `.wasm` file [VERIFY]; CSP check in the build.
+- Acceptance criteria: (1) the built CSP lists no third-party origin (T-178); (2) the dependency tree passes the
+  telemetry denylist and licence check (T-180, QG-08); (3) a denied camera permission returns a typed value and a
+  Romanian message, not an exception; (4) no frame or code value is logged (QG-05, T-181); (5) network APIs stay in the
+  platform backend folder (T-176).
+- Tests: unit tests (S1) for the wrapper with a fake detector; T-176, T-178, T-180, T-181, T-201. New tests needed: unit.
+- Dependencies: PA-008 (origin rule; self-served wasm avoids a new origin); PA-014 only if a native shell were chosen
+  (not part of this task); stop conditions 7.2 item 1 (new dependency review; ADR if loaded from outside).
+- Serves: PF-003. As a client, I want the phone camera to read a product barcode, so that I do not type the code.
+- Effort: 18 (basis: 2 external services or libraries, 1 platform folder, 2 test kinds, 2 unknowns).
+
+##### PT-506 Add the barcode model and scan screen
+- In: Add `src/domains/food/model/barcode.ts` (normalise a code, typed result of a scan), the screen
+  `src/domains/food/ui/BarcodeScanScreen.tsx` on the route `/food/scan`, keys `food.scan.*`, and the fallback to manual
+  label entry when the code is not found. Add one end-to-end smoke for the scan path with a fake camera feed.
+- Out: No own-food code lookup (PF-112 tasks), no OCR, no new catalog data, no change to the save command.
+- Areas touched: new `src/domains/food/model/barcode.ts`, `src/domains/food/ui/BarcodeScanScreen.tsx`; edits to
+  `src/platform/i18n/ro-food.ts`, `src/app/features.ts`, food routes; new tests under `tests/` and `e2e/`.
+- Acceptance criteria: (1) a decoded known code opens the entry form with the product; (2) an unknown code shows a
+  Romanian message and the manual entry option; (3) the screen works with the camera permission refused; (4) the route
+  is absent while the feature is off (T-201); (5) targets and layout pass T-195 and T-196.
+- Tests: unit (S1), find-it (S2), e2e smoke (S5), all new; T-191, T-194 to T-198, T-201, T-216. New tests needed: unit,
+  find-it, e2e.
+- Dependencies: PT-504, PT-505; PF-001 tasks PT-500 and PT-503; PF-002 (manual entry form, PM-01); owner item OPEN-322.
+- Serves: PF-003. As a client, I want a scanned food to open ready to save, so that logging a packaged food takes no
+  typing.
+- Effort: 22 (basis: 1 screen or route, 1 text key group, 1 domain-model file, 3 test kinds, 2 unknowns).
+
+##### PT-507 Run the pilot device check for the decoder
+- In: Test the camera and the decoder on the pilot devices that ADR-002 names and record which decoder path (native
+  `BarcodeDetector` or the wasm ponyfill) each device uses. Record failures as gap rows.
+- Out: No new library, no change to the platform decision, no store shell.
+- Areas touched: `docs/gaps.md` (new rows only with evidence); a test record under `docs/flow-06/` per the
+  documentation skill [VERIFY file]; no source change unless the check fails.
+- Acceptance criteria: (1) each pilot device has a recorded result with date and sha; (2) a device where the scan fails
+  has a gap row and the manual fallback is confirmed; (3) the result says "unverified" for any device not tested.
+- Tests: manual device check with an e2e rerun (S5); new tests needed: e2e on a real device record.
+- Dependencies: PT-506; stop condition 7.2 item 3 if a device or account must be bought (owner expenditure).
+- Serves: PF-003. As a client, I want scanning to work on my own phone, so that I can rely on it.
+- Effort: 7 (basis: 1 test kind, 2 unknowns).
+
+Task effort sum: 59 (entry effort in S23: 59; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-006 Nutri-Score display
+
+##### PT-508 Add the grade columns to the catalog
+- In: Add a migration with the additive nullable column `nutriscore_grade` on `food_catalog_products`, plus sugars,
+  saturated fat, sodium, fibre and protein per 100 g only if the owner chooses to compute the grade in Ritm. Extend the
+  import mapper if the grade comes from the source.
+- Out: No grade formula, no screen, no value invented, no change to existing columns.
+- Areas touched: new file `supabase/migrations/<timestamp>_food_nutriscore.sql`; SQL tests in `supabase/tests/`; the
+  import job of PT-501.
+- Acceptance criteria: (1) new columns are nullable and existing rows are unchanged; (2) a check limits the grade to the
+  allowed letters; (3) an invalid grade is rejected by the database, never clamped (QG-15); (4) the migration is
+  forward-only (T-203, T-204).
+- Tests: SQL tests (S3) new; T-203, T-204, authorization set. New tests needed: SQL.
+- Dependencies: PT-500, PT-501; PA-016 or PA-017 (contract pattern); new OPEN item for the grade source and formula
+  (not yet recorded; raise it before work); OPEN-322; stop conditions 7.2 items 1 and 4.
+- Serves: PF-006. As a client, I want a food to carry a quality grade, so that I can judge it at a glance.
+- Effort: 10 (basis: 1 table change, 1 test kind, 3 unknowns).
+
+##### PT-509 Add the grade model and badge with an unavailable state
+- In: Add `src/domains/food/model/nutriscore.ts` (display logic: grade letter or unavailable) and a badge in
+  `src/domains/food/ui/FoodDaySummary.tsx` and the search result, with keys `food.nutriscore.grade` and
+  `food.nutriscore.unavailable`. The grade shows a letter and a text label, never colour alone.
+- Out: No formula unless the owner supplies it as a fact; no comparison view; no change to totals.
+- Areas touched: new `src/domains/food/model/nutriscore.ts`; edits to `src/domains/food/ui/FoodDaySummary.tsx`,
+  `CatalogSearchScreen.tsx`, `src/platform/i18n/ro-food.ts`; new unit and find-it tests.
+- Acceptance criteria: (1) a food with a grade shows letter and Romanian label; (2) a food with a missing input shows
+  unavailable, never zero (BR-008); (3) the badge passes the contrast test in both themes (T-197, T-198); (4) the badge
+  is not shown while the feature is off (T-201).
+- Tests: unit (S1) and find-it (S2) new; T-197, T-198, T-201, T-216. New tests needed: unit, find-it.
+- Dependencies: PT-508, PT-503; the OPEN item of PT-508; owner scope decision.
+- Serves: PF-006. As a client, I want a simple grade next to a food, so that I can choose between foods quickly.
+- Effort: 19 (basis: 1 domain-model file, 1 text key group, 2 test kinds, 2 unknowns).
+
+Task effort sum: 29 (entry effort in S23: 29; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-008 Favourites and favourite-food tagging
+
+##### PT-510 Add the favourites table and command
+- In: Add a migration with `food_favourites` (client_id, catalog_product_id or personal_food_id, tagged_at; unique per
+  client and food; a check that exactly one reference is set), owner-only row-level security, and the idempotent
+  command `food_set_favourite(reference, on, operation_id)` plus an owner read.
+- Out: No trainer read, no tag names beyond the favourite flag until the owner defines tagging, no screen.
+- Areas touched: new `supabase/migrations/<timestamp>_food_favourites.sql`; new SQL tests in `supabase/tests/`.
+- Acceptance criteria: (1) a client sets and unsets a favourite and a repeated operation id changes nothing more; (2) a
+  second client cannot read it and a trainer cannot read it (T-010, T-013); (3) a row with two references or none is
+  rejected; (4) the owning column is indexed (T-199).
+- Tests: SQL (S3) new; always-on authorization and migration tests. New tests needed: SQL.
+- Dependencies: PF-004 (personal foods, PM-03) and PT-500; PA-017 (row shape pattern); owner item OPEN-322; stop
+  conditions 7.2 items 1 and 7.
+- Serves: PF-008. As a client, I want to mark foods as favourites, so that I find them again easily.
+- Effort: 12 (basis: 1 table, 1 function, 1 test kind, 2 unknowns).
+
+##### PT-511 Add the favourite toggle, adapter and search filter
+- In: Add `src/domains/food/data/favourites.ts`, a star toggle with accessible names `food.favourite.add` and
+  `food.favourite.remove` on the entry and search screens, and a favourites filter on the search screen.
+- Out: No tags with names, no sharing with a trainer, no sync across devices beyond the server read.
+- Areas touched: new `src/domains/food/data/favourites.ts`; edits to `CatalogSearchScreen.tsx`,
+  `FoodEntryScreen.tsx`, `src/platform/i18n/ro-food.ts`; find-it tests.
+- Acceptance criteria: (1) toggling shows the new state and survives a reload; (2) the filter lists only favourites;
+  (3) the toggle has an accessible name in Romanian and a 24 px target (T-196); (4) a failed save shows a typed error,
+  not a silent revert (QG-15).
+- Tests: find-it (S2) new; T-196, T-244 style pending-command check; T-216. New tests needed: find-it, unit for the
+  adapter.
+- Dependencies: PT-510, PT-503.
+- Serves: PF-008. As a client, I want favourites in my search, so that I log my usual foods fast.
+- Effort: 12 (basis: 1 adapter, 1 text key group, 2 test kinds, 1 unknown).
+
+Task effort sum: 24 (entry effort in S23: 24; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-010 Food and nutrition comparison
+
+##### PT-512 Add the comparison model
+- In: Add `src/domains/food/model/compare.ts`, a pure function that takes two foods and returns per-100 g differences
+  in the shared decimal type, with unknown where either value is missing. The owner chooses which values are compared.
+- Out: No screen, no data change, no grade comparison unless PF-006 ships.
+- Areas touched: new `src/domains/food/model/compare.ts`; export in `src/domains/food/model/index.ts`; unit tests under
+  `tests/`.
+- Acceptance criteria: (1) differences are exact decimals; (2) an unknown value gives unknown, not zero (BR-008); (3) the
+  file imports nothing outside the food model (EN-4); (4) the compared fields are a typed list the owner can change.
+- Tests: unit (S1) new; T-216. New tests needed: unit.
+- Dependencies: PF-004 (personal foods, PM-03), PT-502; owner choice of compared values.
+- Serves: PF-010. As a client, I want the difference between two foods computed exactly, so that I can trust the
+  comparison.
+- Effort: 9 (basis: 1 domain-model file, 1 test kind, 2 unknowns).
+
+##### PT-513 Add the comparison screen
+- In: Add `src/domains/food/ui/CompareScreen.tsx` on the route `/food/compare`, two food pickers from search results or
+  personal foods, a side-by-side table, ro-RO numbers and keys `food.compare.*`.
+- Out: No new table, no ranking or advice, no new origin.
+- Areas touched: new `src/domains/food/ui/CompareScreen.tsx`; edits to `src/platform/i18n/ro-food.ts`,
+  `src/app/features.ts`, food routes; find-it tests.
+- Acceptance criteria: (1) two chosen foods appear side by side with Romanian labels; (2) unknown values show as
+  unknown; (3) the table works at 320 px without horizontal scroll (T-195); (4) the route is absent while off (T-201).
+- Tests: find-it (S2) new; T-191, T-194 to T-198, T-201, T-216. New tests needed: find-it.
+- Dependencies: PT-512, PT-503; owner scope decision.
+- Serves: PF-010. As a client, I want to see two foods side by side, so that I can choose between them.
+- Effort: 15 (basis: 1 screen or route, 1 text key group, 1 test kind, 1 unknown).
+
+Task effort sum: 24 (entry effort in S23: 24; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-011 Search, previous-meal and manual-entry logging
+
+Partly built: manual entry (WP-032) and copy of a previous entry (WP-034) exist; the remaining work is the catalog
+route and the tabs.
+
+##### PT-514 Add the catalog route and recent-entries read
+- In: Add a forward migration that widens the `food_entries.route` check to allow `catalog`, adds a nullable
+  `catalog_product_id`, extends `food_save_entry`, and adds the read `food_recent_entries(limit)`. The previous client
+  keeps working for one release (QG-10).
+- Out: No edit of the applied migration `20261210000100_food_entries.sql`; no meal-slot field (the slot list is
+  undefined and needs an owner answer); no screen.
+- Areas touched: new `supabase/migrations/<timestamp>_food_entry_catalog_route.sql`; SQL tests in `supabase/tests/`
+  (existing `food_entries.sql` stays unchanged, new file added).
+- Acceptance criteria: (1) an entry saved with route `catalog` stores the product reference; (2) existing `manual`,
+  `energy_only` and `copy` saves behave as before (T-204); (3) a bad route is a typed error; (4) recent entries are
+  returned only to their owner; (5) the migration leaves existing rows untouched.
+- Tests: SQL (S3) new; T-203, T-204, authorization set, T-199. New tests needed: SQL.
+- Dependencies: PT-500; PA-016 (FoodEntry change once or per entry); PA-021 (constraint migration); owner item OPEN-322;
+  stop conditions 7.2 items 1 and 2.
+- Serves: PF-011. As a client, I want to add a meal from search or a previous meal, so that I do not retype it.
+- Effort: 12 (basis: 1 table change, 2 functions, 1 test kind, 2 unknowns; partly built, discount x0.7).
+
+##### PT-515 Add the search, recent and manual tabs to the entry screen
+- In: Rework the add-entry screen into tabs with keys `food.add.search`, `food.add.recent` and `food.add.manual`,
+  reusing `LabelEntryScreen.tsx`, `model/prefill-copy.ts` and `CatalogSearchScreen.tsx`.
+- Out: No change to manual or copy behaviour, no meal-slot picker, no new save command.
+- Areas touched: `src/domains/food/ui/FoodEntryScreen.tsx`, `LabelEntryScreen.tsx`, `src/platform/i18n/ro-food.ts`;
+  existing find-it tests for WP-032 and WP-034 stay green; new find-it tests for the tabs.
+- Acceptance criteria: (1) each of the three paths ends in one saved entry; (2) the manual path passes the existing
+  portion test T-044; (3) the copy path keeps T-121; (4) tabs are keyboard operable and named in Romanian (T-196).
+- Tests: find-it (S2) new; T-044, T-121 stay passing; T-191, T-194 to T-198. New tests needed: find-it.
+- Dependencies: PT-514, PT-503; PF-002 (PM-01); owner scope decision for the search tab.
+- Serves: PF-011. As a client, I want one place to search, pick a previous meal or type values, so that logging is
+  quick.
+- Effort: 14 (basis: 1 screen or route, 1 text key group, 1 test kind, 1 unknown; partly built, discount x0.7).
+
+Task effort sum: 26 (entry effort in S23: 26; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-013 Natural-language text meal description logging
+
+##### PT-516 Add the text matching function
+- In: Add the SQL function `food_match_text(description)` that maps words to catalog products with Postgres full-text
+  search and returns proposed lines with unknown nutrients left unknown. It uses a Romanian-capable text configuration
+  [VERIFY availability].
+- Out: No outside language model, no stored draft table, no screen, no save.
+- Areas touched: new `supabase/migrations/<timestamp>_food_match_text.sql`; SQL tests in `supabase/tests/`.
+- Acceptance criteria: (1) a description returns candidate products with their per-100 g values; (2) a word with no
+  match returns an unmatched line, not a guess; (3) the function is read-only under row-level security; (4) the
+  description is not written to any log (QG-05, T-181); (5) a fixed search path is set (T-186).
+- Tests: SQL (S3) new; T-181, T-186, T-203, T-204. New tests needed: SQL.
+- Dependencies: PT-500; PA-003, PA-008 (an outside matcher is a variant needing its own ADR); owner item OPEN-322;
+  stop conditions 7.2 items 1 and 4.
+- Serves: PF-013. As a client, I want a text description turned into proposed foods, so that I log without a photo.
+- Effort: 18 (basis: 1 function, 1 test kind, 3 unknowns).
+
+##### PT-517 Add the draft model and the describe-meal screen
+- In: Add `src/domains/food/model/draft.ts` (a client-side list of proposed lines, editable, with a required confirm)
+  and `src/domains/food/ui/DescribeMealScreen.tsx` on the route `/food/describe` with keys `food.describe.*`. Confirmed
+  lines are saved through the existing idempotent `food_save_entry`.
+- Out: No persisted draft table (optional, left out), no voice input, no automatic save, no outside matcher.
+- Areas touched: new `src/domains/food/model/draft.ts`, `src/domains/food/ui/DescribeMealScreen.tsx`; edits to
+  `src/platform/i18n/ro-food.ts`, `src/app/features.ts`, food routes; tests under `tests/`.
+- Acceptance criteria: (1) a person edits or removes any proposed line before saving; (2) nothing is saved before the
+  confirm step; (3) a line with unknown nutrients shows unknown (BR-008); (4) the saved entries carry the route `catalog`
+  or `manual` as set by PT-514; (5) the route is absent while off (T-201).
+- Tests: unit (S1) and find-it (S2) new; T-201, T-244 for the pending save; T-191, T-194 to T-198. New tests needed:
+  unit, find-it.
+- Dependencies: PT-516, PT-514, PT-515; owner scope decision.
+- Serves: PF-013. As a client, I want to review and fix the proposed foods, so that I save only what is right.
+- Effort: 25 (basis: 1 screen or route, 1 text key group, 1 domain-model file, 2 test kinds, 2 unknowns).
+
+##### PT-518 Check that meal descriptions stay out of logs
+- In: Add the log-scan coverage for the description text and a review of the matching call path, so that the
+  description never reaches a log, a pilot event or an error message.
+- Out: No new logging, no analytics, no change to the log format.
+- Areas touched: `supabase/scripts/scan-log-markers.sh` marker list and the seeded marker fixtures [VERIFY file];
+  new test under `tests/`.
+- Acceptance criteria: (1) a seeded marker in a description never appears in function logs, console or CI output; (2)
+  the scan passes with the new marker; (3) the check is not weakened (operating model section 5).
+- Tests: T-181 extended; unit (S1) for the logger; new tests needed: SQL, unit.
+- Dependencies: PT-516, PT-517; stop condition 7.2 item 5 if the scan fails for a cause outside the package.
+- Serves: PF-013. As a client, I want what I type about my meals kept private, so that my journal is not leaked.
+- Effort: 10 (basis: 1 test kind extended, 2 unknowns).
+
+Task effort sum: 53 (entry effort in S23: 53; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-016 Food ratings
+
+##### PT-519 Add the ratings table and command
+- In: Add a migration with `food_ratings` (client_id, food reference, rating smallint check 1 to 5, rated_at; unique per
+  client and food), owner-only row-level security, and the idempotent command `food_set_rating(reference, rating,
+  operation_id)` plus an owner read.
+- Out: No trainer read, no average across users, no screen, no decision on what the rating means (owner).
+- Areas touched: new `supabase/migrations/<timestamp>_food_ratings.sql`; new SQL tests in `supabase/tests/`.
+- Acceptance criteria: (1) a rating of 1 to 5 is stored and a repeated operation id changes nothing more; (2) 0 and 6
+  are rejected as a typed invalid value, never clamped (QG-15, ADR-012); (3) another client and a trainer cannot read
+  the row (T-010, T-013); (4) the owning column is indexed (T-199).
+- Tests: SQL (S3) new; always-on authorization and migration tests. New tests needed: SQL.
+- Dependencies: PF-004 (personal foods, PM-03), PT-500; PA-017; owner decision on what a rating means (taste or
+  health; to be recorded as an OPEN item); stop conditions 7.2 items 1, 4 and 7.
+- Serves: PF-016. As a client, I want to rate a food I logged, so that I remember how I judged it.
+- Effort: 16 (basis: 1 table, 1 function, 1 test kind, 3 unknowns).
+
+##### PT-520 Add the rating control and adapter
+- In: Add `src/domains/food/ui/RatingControl.tsx` (five labelled radio buttons) and `src/domains/food/data/ratings.ts`,
+  with keys `food.rating.label` and `food.rating.value`, shown on a logged food.
+- Out: No rating of catalog foods by other users, no sorting by rating, no trainer view.
+- Areas touched: new `src/domains/food/ui/RatingControl.tsx`, `src/domains/food/data/ratings.ts`; edits to
+  `FoodEntryScreen.tsx`, `src/platform/i18n/ro-food.ts`; find-it tests.
+- Acceptance criteria: (1) choosing a value saves it and shows it after reload; (2) the control is operable by keyboard
+  with names in Romanian; (3) a failed save shows a typed error; (4) it is absent while the feature is off (T-201).
+- Tests: find-it (S2) and unit (S1) new; T-196, T-201. New tests needed: find-it, unit.
+- Dependencies: PT-519; owner meaning decision.
+- Serves: PF-016. As a client, I want a quick five-step rating on a food, so that I can see what I liked.
+- Effort: 18 (basis: 1 screen control, 1 adapter, 1 text key group, 2 test kinds, 2 unknowns).
+
+Task effort sum: 34 (entry effort in S23: 34; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-018 Verified-foods filter
+
+##### PT-521 Add the verification column and search argument
+- In: Add a migration with the additive column `verification` (text, check in a fixed list) on
+  `food_catalog_products`, set by the import from the source's own quality fields, and one more argument of
+  `food_search_catalog`.
+- Out: No invented quality flag: the field mapping stays an OPEN item until the owner confirms the source field; no
+  screen.
+- Areas touched: new `supabase/migrations/<timestamp>_food_catalog_verification.sql`; the import mapper of PT-501;
+  SQL tests in `supabase/tests/`.
+- Acceptance criteria: (1) rows get a value from the fixed list or null; (2) the search returns only verified rows when
+  the argument is set; (3) the default search result is unchanged; (4) a value outside the list is rejected.
+- Tests: SQL (S3) new; T-203, T-204, authorization set. New tests needed: SQL.
+- Dependencies: PT-500, PT-501; PA-016 or PA-017; OPEN-322; a new OPEN item for the quality-flag mapping; stop
+  conditions 7.2 items 1 and 4.
+- Serves: PF-018. As a client, I want to limit search to verified foods, so that my entries are more reliable.
+- Effort: 13 (basis: 1 table change, 1 function change, 1 test kind, 2 unknowns).
+
+##### PT-522 Add the verified-only toggle and badge
+- In: Add a toggle with key `food.catalog.verifiedOnly` and a badge with key `food.catalog.verified` to
+  `CatalogSearchScreen.tsx`, and pass the argument to the data adapter.
+- Out: No change to ranking, no trust claim beyond the stored value.
+- Areas touched: `src/domains/food/ui/CatalogSearchScreen.tsx`, `src/domains/food/data/catalog.ts`,
+  `src/platform/i18n/ro-food.ts`; find-it tests.
+- Acceptance criteria: (1) switching the toggle on shows only verified foods; (2) the badge has a text label, not colour
+  alone (T-197); (3) the toggle state is visible to assistive technology; (4) absent while off (T-201).
+- Tests: find-it (S2) new; T-197, T-198, T-201. New tests needed: find-it.
+- Dependencies: PT-521, PT-503.
+- Serves: PF-018. As a client, I want to see which foods are verified, so that I pick reliable entries.
+- Effort: 14 (basis: 1 text key group, 1 screen change, 1 test kind, 1 unknown).
+
+Task effort sum: 27 (entry effort in S23: 27; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-020 Micronutrient tracking
+
+##### PT-523 Add micronutrient columns and extend the save functions
+- In: Add a forward migration with additive nullable columns (for the nutrients the owner selects, with a unit column)
+  on `food_entries`, `food_catalog_products` and `food_personal_foods`, and extend `food_save_entry` and
+  `food_revise_entry` to accept the optional values.
+- Out: No change to energy columns, no silent unit conversion (BR-003), no screen, no totals view.
+- Areas touched: new `supabase/migrations/<timestamp>_food_nutrients.sql`; edits through the new migration only;
+  SQL tests in `supabase/tests/`.
+- Acceptance criteria: (1) saves without the new values still work (T-204); (2) a unit outside the allowed list is
+  rejected; (3) an unknown value stays null, never zero (BR-008); (4) existing rows are unchanged; (5) a negative value
+  is a typed invalid value.
+- Tests: SQL (S3) new; T-203, T-204, authorization set. New tests needed: SQL.
+- Dependencies: PF-019 (analysis view, PM-03), PF-004 (personal foods, PM-03), PT-500; PA-016 (FoodEntry widened once),
+  PA-021 (constraint migration over existing rows); owner item: the nutrient list (to be recorded as an OPEN item);
+  stop conditions 7.2 items 1, 2 and 4.
+- Serves: PF-020. As a client, I want vitamins and minerals stored with my entries, so that I can track more than
+  macros.
+- Effort: 16 (basis: 1 table change, 1 function change, 1 test kind, 3 unknowns).
+
+##### PT-524 Add the nutrients model with typed units
+- In: Add `src/domains/food/model/nutrients.ts` with the nutrient list as a typed constant, unit handling without
+  conversion, and totals per day computed like energy totals, with unknown propagated.
+- Out: No targets (PF-028), no net carbs (PF-021), no screen.
+- Areas touched: new `src/domains/food/model/nutrients.ts`; edits to `src/domains/food/model/types.ts` and `index.ts`;
+  unit tests under `tests/`.
+- Acceptance criteria: (1) totals are exact decimals; (2) a day with one unknown value reports unknown for that
+  nutrient (BR-008); (3) mixed units are not added silently (BR-003); (4) the file imports only the shared kernel.
+- Tests: unit (S1) new; T-216. New tests needed: unit.
+- Dependencies: PT-523; PF-019 (PM-03).
+- Serves: PF-020. As a client, I want my daily nutrient totals to be right or marked unknown, so that I can trust them.
+- Effort: 8 (basis: 1 domain-model file, 1 test kind, 2 unknowns).
+
+##### PT-525 Add the more-nutrients group to the entry form and day view
+- In: Add an expandable group `More nutrients` (keys `food.nutrient.*`) to `LabelEntryScreen.tsx` and a daily totals
+  block in the day view.
+- Out: No targets, no charts, no import of values from a catalog beyond the columns of PT-523.
+- Areas touched: `src/domains/food/ui/LabelEntryScreen.tsx`, `FoodDaySummary.tsx`, `src/platform/i18n/ro-food.ts`;
+  find-it tests; the existing WP-032 tests stay green.
+- Acceptance criteria: (1) the group is collapsed by default and existing entry steps are unchanged (T-044); (2) values
+  and units save and show with ro-RO formatting; (3) a bad value shows a typed Romanian error; (4) layout holds at
+  320 px (T-195).
+- Tests: find-it (S2) new; T-044, T-195, T-196, T-216. New tests needed: find-it.
+- Dependencies: PT-523, PT-524.
+- Serves: PF-020. As a client, I want to enter and see vitamins and minerals, so that my daily view covers them.
+- Effort: 10 (basis: 1 text key group, 1 screen change, 1 test kind, 1 unknown).
+
+Task effort sum: 34 (entry effort in S23: 34; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-036 Health and fitness app and device sync
+
+Path A only (file import of a FIT file, no new origin). Path B (native shell, cloud APIs) is not tasked: it needs the
+decision PA-014 and an ADR first.
+
+##### PT-526 Add the imported-activity tables and import function
+- In: Add a migration with `transfer_imported_activities` (client_id, id, source, started_at, duration_seconds,
+  distance_m, energy_kcal, batch_id, source_ref unique per client) and `transfer_activity_source_preferences`
+  (client_id, activity_kind, preferred_source), and the function `transfer_import_activities(p_operation_id uuid,
+  p_batch jsonb)`.
+- Out: No parsing, no screen, no Path B, no trainer read, no change to the strength denominator (cardio stays outside).
+- Areas touched: new `supabase/migrations/<timestamp>_transfer_activities.sql`; new SQL tests in `supabase/tests/`
+  next to `transfer_import.sql`.
+- Acceptance criteria: (1) a batch inserts rows and a repeated operation id inserts none; (2) a repeated source_ref is
+  skipped as a duplicate; (3) another client and a trainer cannot read the rows (T-010, T-013); (4) the function sets a
+  fixed search path (T-186); (5) owning columns are indexed (T-199).
+- Tests: SQL (S3) new; always-on authorization and migration tests. New tests needed: SQL.
+- Dependencies: PA-018 (table pattern outside food), PA-014 (stay a PWA); PA-012 (is it health data; owner decision
+  OD-5 through ADR-021); owner scope decision; stop conditions 7.2 items 1, 3 and 7.
+- Serves: PF-036. As a client, I want imported activities stored once, so that my activity arrives without typing.
+- Effort: 22 (basis: 2 tables, 1 function, 1 test kind, 3 unknowns).
+
+##### PT-527 Add the FIT file parsing model
+- In: Add the dependency `fit-file-parser` 6.2.12 (exact pin, licence and telemetry check) and a parser in
+  `src/domains/transfer/model/` that turns a FIT activity file into typed activity records on the device.
+- Out: No upload of the raw file, no storage of the file, no other formats, no network call.
+- Areas touched: new file `src/domains/transfer/model/fit.ts`; `package.json` and lockfile; edits to
+  `src/domains/transfer/model/index.ts` and `types.ts`; unit tests with sample files under `tests/`.
+- Acceptance criteria: (1) a valid file yields records with started_at, duration, distance and energy where present;
+  (2) a damaged file returns a typed error, never partial silent data (QG-15); (3) the dependency passes the denylist
+  and licence checks (T-180, QG-08); (4) no record value is logged (QG-05).
+- Tests: unit (S1) new with fixture files; T-180, T-181. New tests needed: unit.
+- Dependencies: PT-526 (record shape); stop condition 7.2 item 1 for the new dependency.
+- Serves: PF-036. As a client, I want my watch's activity file read on my phone, so that I do not type the activity.
+- Effort: 15 (basis: 1 domain-model file, 1 external library, 1 test kind, 2 unknowns).
+
+##### PT-528 Add the activity import screens
+- In: Add screens that reuse the import wizard pattern (file, preview, duplicates, result) for activity files, sending
+  the batch to `transfer_import_activities`, with keys `activitySource.*`.
+- Out: No change to the existing CSV import wizard behaviour (WP-060, WP-063, WP-064 stay as they are), no auto-sync.
+- Areas touched: new files in `src/domains/transfer/ui/` (for example `ActivityFileScreen.tsx`,
+  `ActivityPreviewScreen.tsx`); edits to `wizard.ts`, `src/platform/i18n/ro-transfer.ts`, `src/app/features.ts` and the
+  transfer routes; find-it tests.
+- Acceptance criteria: (1) a person picks a file, sees a preview with duplicates marked, and confirms; (2) a repeated
+  import adds nothing; (3) the existing CSV wizard tests still pass; (4) text is Romanian through `t()`; (5) the route
+  is absent while off (T-201).
+- Tests: find-it (S2) new; existing import tests stay green; T-191, T-194 to T-198, T-201. New tests needed: find-it.
+- Dependencies: PT-526, PT-527; owner scope decision.
+- Serves: PF-036. As a client, I want to preview an activity import before it is saved, so that I keep control of
+  what enters my journal.
+- Effort: 25 (basis: 1 screen set, 1 text key group, 2 test kinds, 3 unknowns).
+
+##### PT-529 Add the activity source and preference screen
+- In: Add an activity-source screen in `src/domains/transfer/ui` where the person sets the preferred source per
+  activity kind, stored in `transfer_activity_source_preferences`.
+- Out: No trainer sharing (PF-126), no merge of two sources into one record.
+- Areas touched: new `src/domains/transfer/ui/ActivitySourceScreen.tsx`; `src/platform/i18n/ro-transfer.ts`; find-it
+  tests.
+- Acceptance criteria: (1) a chosen source persists across reloads; (2) the preference applies to the imported list
+  order; (3) the screen has Romanian labels and passes T-196; (4) absent while off (T-201).
+- Tests: find-it (S2) new; T-196, T-201. New tests needed: find-it, unit.
+- Dependencies: PT-526, PT-528.
+- Serves: PF-036. As a client, I want to choose which source I trust for an activity, so that two sources do not
+  conflict.
+- Effort: 13 (basis: 1 screen, 1 text key group, 2 test kinds, 1 unknown).
+
+##### PT-530 Add the activity import end-to-end smoke and record Path B as out of scope
+- In: Add one end-to-end test that imports a sample file and sees it listed, and update the gaps ledger to record that
+  Path B and cloud APIs are not built.
+- Out: No native shell, no Fitbit or Garmin API, no Health Connect.
+- Areas touched: new test under `e2e/`; `docs/gaps.md` row; `docs/backlog.md` row only with evidence.
+- Acceptance criteria: (1) the smoke passes in stage S5; (2) the gap row names Path B and the decision it waits for;
+  (3) no network call leaves the app origin in the test (T-178).
+- Tests: e2e (S5) new; T-178. New tests needed: e2e.
+- Dependencies: PT-528, PT-529; PA-014 (Path B decision).
+- Serves: PF-036. As a client, I want the import to work end to end on my phone, so that I can rely on it.
+- Effort: 10 (basis: 1 test kind, 1 docs row, 2 unknowns).
+
+Task effort sum: 85 (entry effort in S23: 85; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-055 Recipe links to any URL
+
+##### PT-531 Add the source link column and validation
+- In: Add a forward migration with the additive text column `food_recipes.source_url` (check: value starts with
+  `https://`) and carry it through `food_save_recipe`, returning a typed invalid value for a malformed address.
+- Out: No fetch of the page, no import of page content (that needs its own decision), no screen.
+- Areas touched: new `supabase/migrations/<timestamp>_food_recipe_source_url.sql`; SQL tests in `supabase/tests/`.
+- Acceptance criteria: (1) a valid https address is stored with the recipe; (2) a malformed or non-https address is
+  rejected with a typed value (QG-15); (3) a recipe without a link still saves (T-204); (4) no server request is made to
+  the address.
+- Tests: SQL (S3) new; T-203, T-204, authorization set. New tests needed: SQL.
+- Dependencies: PF-004 (the Recipe entity, PM-03); PA-017; owner scope decision; stop conditions 7.2 items 1 and 7.
+- Serves: PF-055. As a client, I want to attach the source address to a recipe, so that I keep where it came from.
+- Effort: 11 (basis: 1 table change, 1 test kind, 2 unknowns).
+
+##### PT-532 Add the source link field and anchor to the recipe screen
+- In: Add the field and an anchor with `rel="noopener noreferrer"` to the recipe screen, with keys
+  `food.recipe.sourceUrl` and `food.recipe.openSource`; opening is by user navigation only.
+- Out: No preview, no thumbnail, no scraping, no change to the content security policy beyond what navigation needs
+  [VERIFY the policy of ADR-021 on navigation].
+- Areas touched: the recipe screen files of the custom-foods entry in `src/domains/food/ui/`;
+  `src/platform/i18n/ro-food.ts`; find-it tests.
+- Acceptance criteria: (1) a saved link renders as a labelled anchor that opens the address; (2) the app makes no
+  request to that site (T-178); (3) an invalid address shows a Romanian error; (4) absent while off (T-201).
+- Tests: find-it (S2) new; T-178, T-201. New tests needed: find-it.
+- Dependencies: PT-531; PF-004 (recipe screen, PM-03).
+- Serves: PF-055. As a client, I want to open the original recipe page from my recipe, so that I can read the source.
+- Effort: 11 (basis: 1 text key group, 1 screen change, 1 test kind, 1 unknown).
+
+Task effort sum: 22 (entry effort in S23: 22; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-069 In-app recipe library
+
+##### PT-533 Add the library recipe tables, policies and read function
+- In: Add a migration with `food_library_recipes` (steps and ingredient lines mirroring `food_recipes`), readable by
+  every signed-in user and writable by no client policy, and the read function `food_search_library(query)`.
+- Out: No content, no import job, no screen, no filters or cooking mode.
+- Areas touched: new `supabase/migrations/<timestamp>_food_library_recipes.sql`; SQL tests in `supabase/tests/`.
+- Acceptance criteria: (1) a signed-in user reads library recipes; (2) an anonymous caller and every client write are
+  denied; (3) the table passes the row-level security completeness test; (4) the search uses an index (T-199).
+- Tests: SQL (S3) new; T-010, T-013, T-017, T-018, T-020, T-186, T-199, T-203, T-204. New tests needed: SQL.
+- Dependencies: PF-004 (food_recipes, PM-03); PA-003 (shared read-only table class), PA-022 (content source and
+  licence); stop conditions 7.2 items 1, 3 and 4.
+- Serves: PF-069. As a client, I want a shared library of ready recipes, so that I do not write every recipe myself.
+- Effort: 18 (basis: 1 table, 1 function, 1 policy set, 1 test kind, 2 unknowns).
+
+##### PT-534 Add the library content load under an owner-approved source
+- In: Load recipe content only from a source the owner names, with rights recorded as OPEN items first, through a
+  migration or an import job as the decision on content import picks.
+- Out: No invented recipe, no copied competitor content, no count claim from competitor sources, no choice of source by
+  this task.
+- Areas touched: new migration or job files under `supabase/`; `docs/gaps.md` row until the source is named.
+- Acceptance criteria: (1) every loaded recipe has a recorded source and licence; (2) a rerun creates no duplicates; (3)
+  no secret or unlisted origin is added (QG-12, QG-08); (4) the load is forward-only (QG-10).
+- Tests: SQL (S3) new for idempotency; T-177, T-203. New tests needed: SQL.
+- Dependencies: PT-533; PA-007, PA-022; owner items: the recipe source and rights (OPEN item to be raised); OA-01 if
+  storage cost; stop conditions 7.2 items 1, 3 and 4.
+- Serves: PF-069. As a client, I want the library to hold recipes with a clear source, so that I know what I cook.
+- Effort: 13 (basis: 1 import path, 1 external source, 1 test kind, 3 unknowns).
+
+##### PT-535 Add the library screen and copy to my recipes
+- In: Add `src/domains/food/data/library.ts` and `src/domains/food/ui/RecipeLibraryScreen.tsx` on the route
+  `/food/library` with keys `food.library.*`, a search box, a recipe view, and "copy to my recipes" that writes into
+  `food_recipes`.
+- Out: No filters, tags, cooking mode or ratings beyond the entry (later entries), no edit of library rows.
+- Areas touched: new `src/domains/food/data/library.ts`, `src/domains/food/ui/RecipeLibraryScreen.tsx`;
+  `src/platform/i18n/ro-food.ts`, `src/app/features.ts`, food routes; find-it tests.
+- Acceptance criteria: (1) a person searches and opens a library recipe; (2) copying creates an own recipe and leaves
+  the library row unchanged; (3) a repeated copy with the same operation id creates one recipe; (4) absent while off
+  (T-201).
+- Tests: find-it (S2) and unit (S1) new; T-191, T-194 to T-198, T-201, T-244. New tests needed: find-it, unit.
+- Dependencies: PT-533, PT-534; PF-004 (PM-03).
+- Serves: PF-069. As a client, I want to copy a library recipe into my own, so that I can adjust it.
+- Effort: 18 (basis: 1 screen or route, 1 text key group, 1 adapter, 2 test kinds, 1 unknown).
+
+Task effort sum: 49 (entry effort in S23: 49; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-085 Ad-free experience
+
+##### PT-536 Record the ad-free position and confirm the network tests cover it
+- In: Record in the docs that Ritm shows no advertising and that no ad network can be added under the network rule, and
+  confirm that the existing origin and telemetry tests already fail on an ad origin or package. Add a statement in the
+  privacy text only through the privacy and legal package.
+- Out: No code, no tier, no entitlement, no commerce folder, no monetisation choice.
+- Areas touched: docs only (a note in the documentation ledgers per the documentation skill); no file under `src/`.
+- Acceptance criteria: (1) the note names the rule and the tests that enforce it; (2) T-178 and T-180 are confirmed
+  passing on the head sha; (3) no source file changes.
+- Tests: no new tests; existing T-178, T-180, T-176 confirmed.
+- Dependencies: owner item: any monetisation choice (owner decision, not recorded as an id here); stop condition 7.2
+  item 7 for any tier.
+- Serves: PF-085. As a client, I want the app to show no advertising, so that my journal stays free of ads.
+- Effort: 3 (basis: 1 unknown).
+
+Task effort sum: 3 (entry effort in S23: 3; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-089 Priority customer support
+
+##### PT-537 Add a support line to the account screen
+- In: Add one support line to the account screen as a `mailto:` link with keys `account.support.title` and
+  `account.support.mail`, with no journal content or personal data in the prefilled message, and record the channel,
+  response times and any paid tier as owner decisions.
+- Out: No support form, no outside support tool, no paid tier or priority logic, no ticket data.
+- Areas touched: `src/domains/identity/ui/AccountScreen.tsx` (or `AccountPanel.tsx`); `src/platform/i18n/ro.ts` or the
+  matching key file [VERIFY which file holds account keys]; find-it test.
+- Acceptance criteria: (1) the line shows on the account screen in Romanian; (2) the link prefills no personal data or
+  journal content (QG-05); (3) the app makes no request (T-178); (4) the target address comes from configuration, not an
+  invented value; (5) absent while off (T-201).
+- Tests: find-it (S2) new; T-178, T-181, T-196, T-201. New tests needed: find-it.
+- Dependencies: WP-026 (account screen, Partially done); PA-005 only if a form is later chosen; owner item: the support
+  channel and address; stop conditions 7.2 items 3 and 7.
+- Serves: PF-089. As a client, I want an easy way to contact support, so that I get help when something goes wrong.
+- Effort: 17 (basis: 1 screen change, 1 text key group, 1 test kind, 2 unknowns).
+
+Task effort sum: 17 (entry effort in S23: 17; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-110 OCR of the nutrition table
+
+##### PT-538 Choose the device-side OCR engine and add it with a dependency review
+- In: With the owner's engine choice, add the device-side OCR dependency (exact pin, purpose, licence, telemetry check),
+  served from the app's own origin, and record the cost and licence. No engine is named here because none was verified.
+- Out: No server-side engine, no image upload, no screen, no engine chosen by this task.
+- Areas touched: `package.json` and lockfile; a wrapper file under `src/platform/` (new folder or file, [VERIFY path]
+  after the camera folder of PT-505); gap row if the engine is not chosen.
+- Acceptance criteria: (1) the dependency passes licence and telemetry checks (T-180, QG-08); (2) the build references no
+  third-party origin (T-178); (3) an image never leaves the device; (4) no recognised text is logged (T-181).
+- Tests: unit (S1) new for the wrapper; T-178, T-180, T-181. New tests needed: unit.
+- Dependencies: PT-505 (camera wrapper); PA-008 (origin rule); owner item: OCR engine and cost (no OPEN id found); stop
+  conditions 7.2 items 1 and 3.
+- Serves: PF-110. As a client, I want a photo of a nutrition table read on my phone, so that no image leaves it.
+- Effort: 10 (basis: 1 external library, 1 test kind, 3 unknowns).
+
+##### PT-539 Add the label OCR model that proposes values
+- In: Add `src/domains/food/model/label-ocr.ts` that turns recognised text into proposed label values (energy, basis
+  and nutrients) with a confidence state, and marks illegible values as unknown, never guessed.
+- Out: No saving, no screen, no learning from user images.
+- Areas touched: new `src/domains/food/model/label-ocr.ts`; export in `model/index.ts`; unit tests with fixture text
+  under `tests/`.
+- Acceptance criteria: (1) clean text yields proposed values with a basis; (2) an unreadable value is unknown, not zero
+  (BR-008); (3) a value out of a valid range is a typed invalid value, not clamped (QG-15); (4) the model has no
+  imports outside the food model.
+- Tests: unit (S1) new; T-216. New tests needed: unit.
+- Dependencies: PT-538; PF-002 (manual label form, PM-01).
+- Serves: PF-110. As a client, I want the numbers read from the package, so that I save typing.
+- Effort: 14 (basis: 1 domain-model file, 1 test kind, 3 unknowns).
+
+##### PT-540 Add the label scan screen with a confirm step
+- In: Add `src/domains/food/ui/LabelScanScreen.tsx` with keys `food.labelScan.*`, filling the existing manual label form
+  with proposed values; the person must confirm energy and basis before saving through the existing idempotent command.
+- Out: No automatic save, no catalog write, no failed-scan reporting (PF-097 is later).
+- Areas touched: new `src/domains/food/ui/LabelScanScreen.tsx`; edits to `LabelEntryScreen.tsx`,
+  `src/platform/i18n/ro-food.ts`, `src/app/features.ts`; find-it tests; one e2e with a fixture image.
+- Acceptance criteria: (1) after a photo the form shows proposed values for editing; (2) saving needs an explicit
+  confirm of energy and basis; (3) a refused camera shows a Romanian message and the manual form; (4) absent while off
+  (T-201).
+- Tests: find-it (S2) and e2e (S5) new; T-044 stays passing; T-191, T-194 to T-198, T-201. New tests needed: find-it, e2e.
+- Dependencies: PT-538, PT-539, PT-505; owner scope decision.
+- Serves: PF-110. As a client, I want to confirm the read values before saving, so that a wrong read never enters my
+  journal.
+- Effort: 15 (basis: 1 screen or route, 1 text key group, 2 test kinds, 2 unknowns).
+
+Task effort sum: 39 (entry effort in S23: 39; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-112 Manual code for a personal food
+
+##### PT-541 Add the code check-digit model
+- In: Add `src/domains/food/model/gtin.ts` with format and check-digit validation returning a typed error, with the
+  accepted formats confirmed by the owner [VERIFY].
+- Out: No storage, no screen, no catalog lookup.
+- Areas touched: new `src/domains/food/model/gtin.ts`; export in `model/index.ts`; unit tests under `tests/`.
+- Acceptance criteria: (1) a valid code passes; (2) a wrong check digit or length returns a typed error (QG-15); (3)
+  digits are not coerced or truncated; (4) the file has no imports outside the food model.
+- Tests: unit (S1) new with test vectors. New tests needed: unit.
+- Dependencies: none beyond the owner confirmation of accepted formats.
+- Serves: PF-112. As a client, I want a typed code checked at once, so that I do not attach a wrong code.
+- Effort: 8 (basis: 1 domain-model file, 1 test kind, 1 unknown).
+
+##### PT-542 Add the code column and extend the personal food save
+- In: Add a migration with the additive nullable `code text` on `food_personal_foods`, unique per client when present,
+  and extend `food_save_personal_food` to validate and store it.
+- Out: No change to catalog rows, no scan path, no screen.
+- Areas touched: new `supabase/migrations/<timestamp>_food_personal_code.sql`; SQL tests in `supabase/tests/`.
+- Acceptance criteria: (1) a valid code is stored and can be corrected; (2) a second own food with the same code is
+  rejected; (3) another client's food may use the same code; (4) an invalid code is a typed error (QG-15); (5) existing
+  rows are unchanged (T-204).
+- Tests: SQL (S3) new; T-203, T-204, authorization set. New tests needed: SQL.
+- Dependencies: PF-004 (personal foods, PM-03); PT-541 for the rule; PA-017; stop condition 7.2 item 1.
+- Serves: PF-112. As a client, I want to attach a code to my own food, so that a later scan finds it.
+- Effort: 10 (basis: 1 table change, 1 function change, 1 test kind, 1 unknown).
+
+##### PT-543 Add the code field and own-foods-first lookup
+- In: Add a code field with keys `food.personalFood.code.*` on the personal food screen and make the scan path look in
+  the client's own foods before the catalog.
+- Out: No change to the decoder, no catalog write, no shared codes between clients.
+- Areas touched: personal food screen files in `src/domains/food/ui/`; `BarcodeScanScreen.tsx` and
+  `src/domains/food/data/catalog.ts`; `src/platform/i18n/ro-food.ts`; find-it tests.
+- Acceptance criteria: (1) a scanned code matches the person's own food first; (2) with no own match the catalog is
+  tried; (3) an invalid typed code shows a Romanian message; (4) absent while off (T-201).
+- Tests: find-it (S2) new; T-201. New tests needed: find-it.
+- Dependencies: PT-541, PT-542, PT-506; owner item OPEN-322 for the catalog fallback.
+- Serves: PF-112. As a client, I want my own food found when I scan, so that a product the camera misjudges still logs.
+- Effort: 9 (basis: 1 text key group, 1 screen change, 1 test kind, 1 unknown).
+
+Task effort sum: 27 (entry effort in S23: 27; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-119 Equipment profiles by training location
+
+##### PT-544 Add locations and equipment-needed columns
+- In: Add a migration with the table `strength_locations` (client_id, name), a `location_id` on the equipment rows from
+  `20261210000250_strength_equipment.sql`, and `equipment_needed text[]` on exercises; extend the equipment functions.
+- Out: No exercise-to-equipment content (an OPEN item), no seed list (OPEN-315), no screen.
+- Areas touched: new `supabase/migrations/<timestamp>_strength_locations.sql`; SQL tests in `supabase/tests/`.
+- Acceptance criteria: (1) a client creates and reads own locations; (2) another client and a trainer cannot read them
+  (T-010, T-013); (3) existing equipment rows keep working with a null location (T-204); (4) owning columns are indexed
+  (T-199).
+- Tests: SQL (S3) new; always-on authorization and migration tests. New tests needed: SQL.
+- Dependencies: PF-035 (exercise library, PM-01), PF-034 (exercise picker, PM-01); PA-018; owner items: the
+  exercise-to-equipment source (new OPEN item) and OPEN-315; stop conditions 7.2 items 1, 4 and 7.
+- Serves: PF-119. As a client, I want to save my equipment per place, so that the app knows what I have at home and at
+  the gym.
+- Effort: 20 (basis: 3 tables or columns, 1 function change, 1 test kind, 2 unknowns).
+
+##### PT-545 Add the equipment filter model
+- In: Add `src/domains/strength/model/equipment-filter.ts`, a pure function that keeps the exercises whose needed
+  equipment is a subset of the location's equipment, treating an exercise with no equipment data as shown.
+- Out: No tagging of exercises, no screen.
+- Areas touched: new `src/domains/strength/model/equipment-filter.ts`; export in `model/index.ts`; unit tests under
+  `tests/`.
+- Acceptance criteria: (1) fitting exercises are kept; (2) a missing tag never hides an exercise silently [VERIFY owner
+  choice]; (3) the file imports only the shared kernel.
+- Tests: unit (S1) new. New tests needed: unit.
+- Dependencies: PT-544.
+- Serves: PF-119. As a client, I want the exercise list to match my place, so that I do not see what I cannot do.
+- Effort: 8 (basis: 1 domain-model file, 1 test kind, 1 unknown).
+
+##### PT-546 Add the location picker and exercise picker filter
+- In: Add a location picker with keys `strength.location.*` and apply the filter in the exercise picker in
+  `src/domains/strength/ui/dialogs.tsx`, with screens to manage locations and their equipment.
+- Out: No change to existing workout editing, no sharing of locations.
+- Areas touched: `src/domains/strength/ui/dialogs.tsx`, new screen files in `src/domains/strength/ui/`;
+  `src/platform/i18n/ro-strength.ts`; `src/app/features.ts`; find-it tests; existing strength tests stay green.
+- Acceptance criteria: (1) choosing a location filters the picker; (2) clearing the location shows all exercises; (3)
+  existing workout editing is unchanged; (4) text is Romanian; (5) absent while off (T-201).
+- Tests: find-it (S2) new; T-191, T-194 to T-198, T-201. New tests needed: find-it.
+- Dependencies: PT-544, PT-545; owner scope decision.
+- Serves: PF-119. As a client, I want to switch between home and gym, so that the exercise search fits where I am.
+- Effort: 25 (basis: 2 screens, 1 text key group, 1 test kind, 2 unknowns).
+
+Task effort sum: 53 (entry effort in S23: 53; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-126 Per-activity detail visibility
+
+##### PT-547 Add the detail level and the filtered trainer read
+- In: Add a migration with the additive column `detail_level` on `transfer_imported_activities` and a trainer read
+  function that returns only the fields the level allows, filtered in SQL, with a preview mode for the owner.
+- Out: No client-side filtering, no screen, no new consent category (decision PA-020 decides whether one is needed).
+- Areas touched: new `supabase/migrations/<timestamp>_transfer_activity_visibility.sql`; SQL tests in
+  `supabase/tests/`.
+- Acceptance criteria: (1) a level that hides the start time returns no start time to the trainer; (2) a trainer
+  without consent reads nothing (T-010, T-013); (3) the owner's preview returns what the trainer would see; (4) a
+  default level is defined and existing rows get it.
+- Tests: SQL (S3) new; authorization set. New tests needed: SQL.
+- Dependencies: PT-526 (the table), PF-108 (field-level filtering, PM-01), PF-034 (PM-01); PA-020 (trainer reads a new
+  data kind), PA-010; stop conditions 7.2 items 1 and 7.
+- Serves: PF-126. As a client, I want to hide an activity's exact start time from my trainer, so that I share only what
+  I choose.
+- Effort: 13 (basis: 1 table change, 1 function, 1 test kind, 2 unknowns).
+
+##### PT-548 Add the activity visibility screen with preview
+- In: Add `src/domains/transfer/ui/ActivityVisibility.tsx` with keys `transfer.visibility.*`, a level choice per
+  activity and a preview of the trainer's view from the same function in preview mode.
+- Out: No bulk rules, no change to import, no trainer-side screen change.
+- Areas touched: new `src/domains/transfer/ui/ActivityVisibility.tsx`; `src/platform/i18n/ro-transfer.ts`;
+  `src/app/features.ts`; find-it tests.
+- Acceptance criteria: (1) the person changes a level and the preview updates; (2) the saved level applies on the next
+  trainer read; (3) names are Romanian and keyboard operable; (4) absent while off (T-201).
+- Tests: find-it (S2) new; T-196, T-201. New tests needed: find-it.
+- Dependencies: PT-547, PT-528.
+- Serves: PF-126. As a client, I want to preview what my trainer sees, so that I know what I am sharing.
+- Effort: 12 (basis: 1 screen, 1 text key group, 1 test kind).
+
+Task effort sum: 25 (entry effort in S23: 25; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-128 Scheduled coaching message
+
+##### PT-549 Add the scheduled message table and once-only dispatch function
+- In: Add a migration with `coaching_scheduled_messages` (relationship_id, body, send_at, sent_at) and a dispatch
+  function that re-checks the relationship in SQL and sets `sent_at` in the same transaction, so a retry sends nothing
+  twice.
+- Out: No scheduler wiring, no delivery channel, no screen, no journal content in the body.
+- Areas touched: new `supabase/migrations/<timestamp>_coaching_scheduled_messages.sql`; SQL tests in `supabase/tests/`.
+- Acceptance criteria: (1) a message is sent once across repeated dispatch calls; (2) a revoked relationship sends
+  nothing; (3) only the trainer of an accepted relationship can create or edit it before `sent_at`; (4) the body is not
+  logged (QG-05, T-181).
+- Tests: SQL (S3) new; T-181, authorization set, T-203, T-204. New tests needed: SQL.
+- Dependencies: PF-092 (reminders delivery, PM-01), PF-076 (PM-01); PA-009 (delivery and trigger), PA-007; stop
+  conditions 7.2 items 1, 3 and 7.
+- Serves: PF-128. As a trainer, I want to write a message and set when it goes out, so that my client gets it on time.
+- Effort: 16 (basis: 1 table, 1 function, 1 test kind, 3 unknowns).
+
+##### PT-550 Wire the scheduler and delivery channel
+- In: Connect the dispatch function to the scheduler and delivery channel that the decisions on server code and
+  delivery pick, with the provider account and secret kept on the server.
+- Out: No choice of scheduler or plan (owner), no push, no secret in client, repository or logs, no new account type.
+- Areas touched: server job or scheduled database job files under `supabase/` ([VERIFY path]); configuration
+  documentation in `docs/`; no `src/` change except the typed delivery result.
+- Acceptance criteria: (1) a due message is delivered once in the chosen channel; (2) a failed delivery is retried
+  without a second send; (3) no secret appears in `src/`, `dist/` or CI logs (T-177); (4) no function deploys while the
+  feature is off (ADR-015).
+- Tests: SQL (S3) and unit (S1) new; T-177, T-181. New tests needed: SQL, unit.
+- Dependencies: PT-549; PA-007, PA-009; owner items OA-01 (plan and spend) and OA-06 (provider account and domain);
+  stop conditions 7.2 items 1 and 3.
+- Serves: PF-128. As a trainer, I want my scheduled message delivered once, so that my client is not messaged twice.
+- Effort: 12 (basis: 1 external service, 1 scheduler, 2 test kinds, 3 unknowns).
+
+##### PT-551 Add the trainer scheduling screen
+- In: Add a screen in `src/domains/coaching/ui/` to write, schedule, edit and cancel a message before it is sent, with
+  keys `coaching.scheduled.*`.
+- Out: No recurring schedules, no client reply thread, no attachment.
+- Areas touched: new files in `src/domains/coaching/ui/`; `src/domains/coaching/data/index.ts`;
+  `src/platform/i18n/ro-coaching.ts`; `src/app/features.ts`; find-it tests.
+- Acceptance criteria: (1) a trainer schedules a message for a future time shown in the viewer's zone; (2) an unsent
+  message can be edited or cancelled; (3) a sent message is read-only; (4) absent while off (T-201).
+- Tests: find-it (S2) new; T-201, T-216. New tests needed: find-it.
+- Dependencies: PT-549, PT-550.
+- Serves: PF-128. As a trainer, I want to edit a scheduled message until it goes out, so that I can correct it.
+- Effort: 8 (basis: 1 screen, 1 text key group, 1 test kind).
+
+Task effort sum: 36 (entry effort in S23: 36; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-129 Daily coaching activity digest
+
+##### PT-552 Add the digest preference and the server-side list builder
+- In: Add a preference column to the notification preferences and a function that builds the list of clients with new
+  items, with the access check re-run when the digest is built and when the trainer opens it.
+- Out: No email, no sender, no screen, no journal content in any output.
+- Areas touched: new `supabase/migrations/<timestamp>_coaching_digest.sql`; SQL tests in `supabase/tests/`.
+- Acceptance criteria: (1) only clients whose consent allows the read are listed; (2) a revoked client disappears from
+  the list; (3) the output holds counts or a flag, never content; (4) the owning columns are indexed (T-199).
+- Tests: SQL (S3) new; T-010, T-013, T-199, T-203, T-204. New tests needed: SQL.
+- Dependencies: PF-092 (notification preferences, PM-01), PF-076 (signed-in client list, PM-01), PF-108 (PM-01); PA-009,
+  PA-020; stop conditions 7.2 items 1 and 7.
+- Serves: PF-129. As a trainer, I want one list of clients with something new, so that I do not open each journal.
+- Effort: 14 (basis: 1 table change, 1 function, 1 test kind, 2 unknowns).
+
+##### PT-553 Add the digest email template and scheduled sender
+- In: Add a generic digest template and the scheduled sender through the owner-accepted email provider with tracking
+  off, carrying only a generic reminder and a link to the signed-in list.
+- Out: No journal content or client names in the mail, no new provider, no web push.
+- Areas touched: template and server job files under `supabase/` ([VERIFY path and the template limit noted in the gaps
+  ledger]); documentation of the provider setup.
+- Acceptance criteria: (1) the mail text is generic and in Romanian; (2) no address appears in any log (QG-05); (3) no
+  secret appears in `src/` or `dist/` (T-177); (4) one mail per trainer per day at most; (5) the link opens only after
+  sign-in.
+- Tests: SQL (S3) and unit (S1) new; T-177, T-181. New tests needed: SQL, unit.
+- Dependencies: PT-552, PT-550 (shares scheduler and email path); PA-007, PA-009; owner items OA-06 (provider account
+  and domain) and OD-2 (accepted); stop conditions 7.2 items 1 and 3.
+- Serves: PF-129. As a trainer, I want a daily email that tells me something is waiting, so that I remember to look.
+- Effort: 10 (basis: 1 external service, 1 template, 2 test kinds, 2 unknowns).
+
+##### PT-554 Add the trainer opt-in and the linked list screen
+- In: Add the opt-in toggle and the signed-in client list the email links to, with keys `coaching.digest.*`.
+- Out: No change to consent, no content preview in the list, no schedule picker beyond the daily default.
+- Areas touched: new files in `src/domains/coaching/ui/`; `src/platform/i18n/ro-coaching.ts`; `src/app/features.ts`;
+  find-it tests.
+- Acceptance criteria: (1) a trainer turns the digest on and off and the state persists; (2) the list shows only
+  clients the trainer may read; (3) names are Romanian and keyboard operable; (4) absent while off (T-201).
+- Tests: find-it (S2) new; T-196, T-201. New tests needed: find-it.
+- Dependencies: PT-552, PT-553.
+- Serves: PF-129. As a trainer, I want to opt in to the digest, so that I control when I am emailed.
+- Effort: 8 (basis: 1 screen, 1 text key group, 1 test kind).
+
+Task effort sum: 32 (entry effort in S23: 32; sum capped at 100 for the feature score, true sum shown)
+
+#### Summary
+
+| PF entry | Tasks | Task effort sum | S23 effort |
+| --- | --- | --- | --- |
+| PF-001 Food database and food search | 4 | 76 | 76 |
+| PF-003 Barcode scanning | 4 | 59 | 59 |
+| PF-006 Nutri-Score display | 2 | 29 | 29 |
+| PF-008 Favourites and favourite-food tagging | 2 | 24 | 24 |
+| PF-010 Food and nutrition comparison | 2 | 24 | 24 |
+| PF-011 Search, previous-meal and manual-entry logging | 2 | 26 | 26 |
+| PF-013 Natural-language text meal description logging | 3 | 53 | 53 |
+| PF-016 Food ratings | 2 | 34 | 34 |
+| PF-018 Verified-foods filter | 2 | 27 | 27 |
+| PF-020 Micronutrient tracking | 3 | 34 | 34 |
+| PF-036 Health and fitness app and device sync | 5 | 85 | 85 |
+| PF-055 Recipe links to any URL | 2 | 22 | 22 |
+| PF-069 In-app recipe library | 3 | 49 | 49 |
+| PF-085 Ad-free experience | 1 | 3 | 3 |
+| PF-089 Priority customer support | 1 | 17 | 17 |
+| PF-110 OCR of the nutrition table | 3 | 39 | 39 |
+| PF-112 Manual code for a personal food | 3 | 27 | 27 |
+| PF-119 Equipment profiles by training location | 3 | 53 | 53 |
+| PF-126 Per-activity detail visibility | 2 | 25 | 25 |
+| PF-128 Scheduled coaching message | 3 | 36 | 36 |
+| PF-129 Daily coaching activity digest | 3 | 32 | 32 |
+| Total | 55 | 774 | 774 |
+
+#### Coverage statement
+
+Script-checked by the program below on this file: 21 of 21 PF entries of PM-05 have at least one task; 55 tasks, PT-500
+to PT-554, unique, sequential and inside PT-500 to PT-599; every task has the eight fields In, Out, Areas touched,
+Acceptance criteria (3 to 6 criteria), Tests, Dependencies, Serves (one story in the required format), Effort (1 to
+100); every task effort sum equals the S23 effort of its entry (total 774); every PT dependency refers to an earlier
+task of this file (0 cross-range PT references); no task depends on a later milestone.
+
+Cross-range references listed separately, all by PF id of earlier milestones (their PT ids are not fixed when this part
+is written, so no PT id is cited): PM-01: PF-002, PF-034, PF-035, PF-076, PF-092, PF-108; PM-03: PF-004, PF-019. Work
+packages cited: WP-026, WP-032, WP-034, WP-060, WP-063, WP-064. Owner items cited: OA-01, OA-06, OD-2 (accepted), OD-5,
+OPEN-315, OPEN-322. New OPEN items to raise before work (not yet recorded): grade formula and source (PT-508), quality
+flag mapping (PT-521), nutrient list (PT-523), exercise-to-equipment source (PT-544), recipe content source and rights
+(PT-534), meaning of a rating (PT-519). Untraceable details are marked [VERIFY].
+
+#### Check script
+
+```python
+import re,sys
+p='docs/research/work/parts/pt-pm05.md'
+s=open(p).read()
+body=s.split('\n#### Summary')[0] if '\n#### Summary' in s else s
+# entries
+ent=re.split(r'\n#### (PF-\d+) ([^\n]*)\n',body)
+entries=[(ent[i],ent[i+1],ent[i+2]) for i in range(1,len(ent),3)]
+s23={'PF-001':76,'PF-003':59,'PF-006':29,'PF-008':24,'PF-010':24,'PF-011':26,'PF-013':53,'PF-016':34,'PF-018':27,'PF-020':34,'PF-036':85,'PF-055':22,'PF-069':49,'PF-085':3,'PF-089':17,'PF-110':39,'PF-112':27,'PF-119':53,'PF-126':25,'PF-128':36,'PF-129':32}
+fields=['In','Out','Areas touched','Acceptance criteria','Tests','Dependencies','Serves','Effort']
+errs=[];ids=[];rows=[];tot=0
+assert [e[0] for e in entries]==sorted(s23),'entries order/coverage'
+for pf,name,txt in entries:
+    tasks=re.split(r'\n##### (PT-\d+) ([^\n]*)\n',txt)
+    ts=[(tasks[i],tasks[i+1],tasks[i+2]) for i in range(1,len(tasks),3)]
+    if not ts: errs.append(pf+' no tasks')
+    esum=0
+    for pt,title,t in ts:
+        ids.append(pt)
+        n=int(pt[3:])
+        if not 500<=n<=599: errs.append(pt+' range')
+        for f in fields:
+            m=re.search(r'^- '+f+r': (.+?)(?=\n- (?:'+'|'.join(fields)+r'): |\n\n|\Z)',t,re.S|re.M)
+            if not m or not m.group(1).strip(): errs.append(pt+' missing '+f)
+        m=re.search(r'^- Effort: (\d+) ',t,re.M)
+        if not m or not 1<=int(m.group(1))<=100: errs.append(pt+' effort')
+        else: esum+=int(m.group(1))
+        ac=re.search(r'- Acceptance criteria: (.+?)\n- Tests',t,re.S)
+        k=len(re.findall(r'\(\d\)',ac.group(1))) if ac else 0
+        if not 3<=k<=6: errs.append(pt+' ac count %d'%k)
+        if pf not in re.search(r'- Serves: (.+)',t).group(1): errs.append(pt+' serves')
+        if not re.search(r'- Serves: PF-\d+\. As a (client|trainer), I want .+, so that ',t,re.S): errs.append(pt+' story')
+        deps=re.search(r'- Dependencies: (.+?)\n- Serves',t,re.S).group(1)
+        for d in re.findall(r'PT-\d+',deps):
+            if int(d[3:])>=n: errs.append(pt+' dep not earlier '+d)
+    m=re.search(r'Task effort sum: (\d+) \(entry effort in S23: (\d+);',txt)
+    if not m or int(m.group(1))!=esum or int(m.group(2))!=s23[pf]: errs.append(pf+' sum line')
+    tot+=esum
+    rows.append((pf,name,len(ts),esum,s23[pf]))
+if len(ids)!=len(set(ids)): errs.append('dup ids')
+nums=sorted(int(i[3:]) for i in ids)
+if nums!=list(range(nums[0],nums[0]+len(nums))): errs.append('not sequential')
+print(len(rows),'entries',len(ids),'tasks',ids[0],ids[-1],'effort',tot)
+print('\n'.join(map(str,errs)) or 'OK')
+if '--table' in sys.argv:
+    print('| PF entry | Tasks | Task effort sum | S23 effort |\n| --- | --- | --- | --- |')
+    for r in rows: print('| %s %s | %d | %d | %d |'%r)
+    print('| Total | %d | %d | %d |'%(len(ids),tot,sum(s23.values())))
+```
+
+### PM-06 tasks: Providers, rights and spend (second part)
+
+#### PF-021 Net carbs mode
+
+Not built and not in the register. The subtraction rule is a domain fact the owner must write down; no task codes a
+guessed rule.
+
+##### PT-600 Add the food_settings table and the food_set_settings function
+
+- In: Adds a forward-only migration with the table food_settings (client_id primary key, net_carbs_mode boolean) and the
+  function food_set_settings that saves it under an operation id and a revision. Adds the SQL test file for both.
+- Out: Does not compute net carbohydrate, does not add the fibre or sugar-alcohol columns (those belong to PF-020), and
+  does not add any screen.
+- Areas touched: new file supabase/migrations/<timestamp>_food_settings.sql; new file supabase/tests/food_settings.sql;
+  supabase/tests/rls_everywhere.sql and api_surface.sql expectations updated for the new table and function
+- Acceptance criteria: (1) the migration applies in order to an empty database and the previous release contract tests
+  still pass; (2) row-level security is on, the owner reads only their own row and a client role cannot write the table
+  directly; (3) calling food_set_settings twice with the same operation id leaves one saved revision; (4) the function
+  sets a fixed search path and takes the actor from the session, so another account's id is denied like a missing one;
+  (5) an anonymous request to the table and the function is refused
+- Tests: SQL (S3): T-017, T-018, T-020, T-186, T-187; migrations T-203, T-204; T-020 for anon; new tests needed: SQL for
+  the table, the function and idempotency
+- Dependencies: PF-020 (fibre and sugar-alcohol columns, PM-05) and PF-002 (day summary, PM-01), both earlier
+  milestones; PA-016, PA-017 and PA-005 decided first (new type versus cited ADR); stop conditions 7.2 item 1 (needs an
+  ADR) and operating-model 7.2 item 7 (the entry is not selected or not in the register)
+- Serves: PF-021. As a client, I want a setting that shows carbohydrate with fibre and sugar alcohol taken off, so that
+  I can track net carbs.
+- Effort: 13 (relative scale of S23; basis: 1 table, 1 function, 1 SQL test file, 2 unknowns (ADR route, column timing))
+
+##### PT-601 Write the net-carbohydrate calculation in the food model
+
+- In: Adds a pure function in model/net-carbs.ts that takes a day's carbohydrate, fibre and sugar-alcohol values and
+  returns net carbohydrate, using the subtraction rule that the owner records as an OPEN item. A missing fibre or
+  sugar-alcohol value returns a typed unknown result.
+- Out: Does not choose or guess the subtraction rule, does not store anything, and does not change the existing energy
+  totals or the kcal and kJ handling.
+- Areas touched: new file src/domains/food/model/net-carbs.ts; export from src/domains/food/model/index.ts; new file
+  tests/domains/food/net-carbs.test.ts
+- Acceptance criteria: (1) the function follows the rule written in the owner's OPEN item and cites it in a code
+  comment; (2) an unknown fibre or sugar-alcohol value gives an unknown result, never zero (BR-008); (3) a result is
+  returned per entry and per day from decimal values with no floating-point drift; (4) no error is clamped: a result
+  that would be negative is a typed error value with a message key (QG-15)
+- Tests: unit (S1): new tests needed for each rule branch and the unknown case; T-216 for ro-RO number display of the
+  result
+- Dependencies: PT-600 for the stored setting; an owner OPEN item for the subtraction rule (to be opened, no id exists
+  yet); PF-020 (PM-05); stop conditions 7.2 item 4 (a domain fact is unknown, so an OPEN item) and operating-model 7.2
+  item 7 (the entry is not selected or not in the register)
+- Serves: PF-021. As a client, I want net carbohydrate shown as carbohydrate minus fibre and sugar alcohol, so that I
+  can follow a low-carb plan.
+- Effort: 10 (relative scale of S23; basis: 1 domain-model file, 1 test kind, 1 unknown (the rule))
+
+##### PT-602 Add the settings adapter and the net-carbs toggle to the day summary
+
+- In: Adds a data adapter that reads and saves the food setting through the platform backend, and a toggle in the day
+  summary that switches the carbohydrate line to net carbohydrate. Adds the Romanian keys and a find-it test.
+- Out: Does not show net carbohydrate to a trainer, does not add a settings screen, and does not add new nutrient fields
+  to the entry screens.
+- Areas touched: new file src/domains/food/data/settings.ts (existing folder); src/domains/food/ui/FoodDaySummary.tsx;
+  src/platform/i18n/ro-food.ts (keys food.netCarbs.toggle, food.netCarbs.label); new file
+  tests/find-it/food/net-carbs.test.tsx
+- Acceptance criteria: (1) the toggle is found by role and visible Romanian text at phone and desktop width; (2)
+  switching it saves through food_set_settings and the choice is still set after a reload; (3) with the toggle on, an
+  entry whose fibre is unknown shows unknown instead of a number; (4) every visible string goes through t() with a typed
+  key and the screen passes the accessibility scan; (5) with the feature disabled the code is absent from the production
+  bundle
+- Tests: find-it (S2): T-194, T-198; accessibility and responsive T-191, T-195, T-196, T-197; Romanian formatting T-216;
+  scope T-201; new tests needed: find-it for the toggle and the unknown case
+- Dependencies: PT-600 and PT-601; PF-002 (day summary, PM-01); stop condition operating-model 7.2 item 7 (the entry is
+  not selected or not in the register)
+- Serves: PF-021. As a client, I want to switch the day summary to net carbs, so that my daily carbohydrate figure
+  matches how I count.
+- Effort: 16 (relative scale of S23; basis: 1 screen change, 1 data adapter, 1 text key group, 2 test kinds)
+
+Task effort sum: 39 (entry effort in S23: 41; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-028 Custom nutrient targets and per-day goals
+
+Not built and not in the register. Extends the goals of PF-026. Percent of energy needs an energy factor per gram that
+the repository does not record.
+
+##### PT-603 Add the food_nutrient_targets table and its command
+
+- In: Adds a forward-only migration with the table food_nutrient_targets (client_id, nutrient, amount, unit, weekday
+  that may be empty for every day, effective_from) and the function food_set_nutrient_target with an operation id, plus
+  an owner read.
+- Out: Does not add progress calculation, any screen, or any trainer read of targets.
+- Areas touched: new file supabase/migrations/<timestamp>_food_nutrient_targets.sql; new file
+  supabase/tests/food_nutrient_targets.sql
+- Acceptance criteria: (1) the unit column accepts only the typed values grams, milligrams and percent of energy, and a
+  value outside them is refused with a typed error; (2) a target with an empty weekday applies to every day and one with
+  a weekday applies to that day only; (3) a repeated call with the same operation id saves one row; (4) a client role
+  has no direct write grant and another account's rows are denied like missing ones; (5) history stays correct because a
+  new effective date adds a row and an old row is not rewritten
+- Tests: SQL (S3): T-017, T-018, T-020, T-186, T-187; migrations T-203, T-204; T-199 for the owner-column index; new
+  tests needed: SQL for the table, unit check and weekday rule
+- Dependencies: PF-026 (goals files, PM-04) and PF-020 (nutrient columns, PM-05); PA-017 and PA-005; stop conditions 7.2
+  item 1 (needs an ADR) and operating-model 7.2 item 7 (the entry is not selected or not in the register)
+- Serves: PF-028. As a client, I want to set a target for a nutrient such as protein, sodium or fibre, so that I know
+  how much to eat.
+- Effort: 10 (relative scale of S23; basis: 1 table, 1 function, 1 SQL test file, 1 unknown (ADR route))
+
+##### PT-604 Extend the goals model with nutrient targets and weekday resolution
+
+- In: Extends model/goals.ts with a typed target value (nutrient, amount, unit) and a function that picks the target in
+  force for a date and weekday and compares a day's nutrient total to it. A percent-of-energy target returns a typed
+  rule-missing error until the owner records the energy factors.
+- Out: Does not invent energy factors, does not convert units silently, and does not change calorie goals.
+- Areas touched: src/domains/food/model/goals.ts (file created by PF-026); new file
+  tests/domains/food/nutrient-targets.test.ts
+- Acceptance criteria: (1) the target in force for a date is the latest one whose effective date is not after that date;
+  (2) a weekday-specific target wins over the every-day target for that weekday; (3) grams and milligrams compare
+  without silent conversion and a mismatch is a typed error value; (4) a percent-of-energy target without a recorded
+  rule returns a rule-missing error and no number; (5) an unknown nutrient total on a day is shown as unknown, not as
+  zero (BR-008)
+- Tests: unit (S1): new tests needed for resolution, unit handling and the unknown case
+- Dependencies: PT-603; PF-026 (PM-04); PF-020 (PM-05); owner fact: energy factors per gram, not recorded (to become an
+  OPEN item); stop conditions 7.2 item 4 (a domain fact is unknown, so an OPEN item) and operating-model 7.2 item 7 (the
+  entry is not selected or not in the register)
+- Serves: PF-028. As a client, I want different goals for different days of the week, so that my targets follow my
+  routine.
+- Effort: 7 (relative scale of S23; basis: 1 domain-model file, 1 test kind, 1 unknown (energy factors))
+
+##### PT-605 Add the nutrient targets section to the goals screen
+
+- In: Adds a section to the goals screen (route /food/goals of PF-026) where the client picks a nutrient, an amount, a
+  unit and optionally a weekday, with the adapter that saves it and the Romanian keys.
+- Out: Does not add a water goal (PT-609), a calculator, or sharing with a trainer.
+- Areas touched: src/domains/food/ui/GoalsScreen.tsx (created by PF-026); src/domains/food/data/goals.ts (created by
+  PF-026); src/platform/i18n/ro-food.ts (keys food.targets.*); new file tests/find-it/food/nutrient-targets.test.tsx
+- Acceptance criteria: (1) the section is reachable by role and visible Romanian text at phone and desktop width; (2)
+  saving a target calls food_set_nutrient_target and the saved target is listed after a reload; (3) a refused unit or
+  amount shows a Romanian message from a typed key; (4) each visible string uses t() and numbers use ro-RO formatting
+- Tests: find-it (S2): T-194, T-198; accessibility and responsive T-191, T-195, T-196, T-197; Romanian formatting T-216;
+  scope T-201; new tests needed: find-it for the section
+- Dependencies: PT-603 and PT-604; PF-026 (PM-04); stop condition operating-model 7.2 item 7 (the entry is not selected
+  or not in the register)
+- Serves: PF-028. As a client, I want to enter my nutrient targets in grams or percent, so that the app shows my
+  progress against them.
+- Effort: 10 (relative scale of S23; basis: 1 screen section, 1 data adapter change, 1 text key group, 2 test kinds)
+
+Task effort sum: 27 (entry effort in S23: 27; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-040 Water tracking
+
+Not built and not in the register. Owner-only data first; a trainer view and reminders are not tasks here (consent
+category and the reminder entry decide them).
+
+##### PT-606 Add the water entries table, day totals view and two commands
+
+- In: Adds a forward-only migration with the table food_water_entries mirroring food_entries (millilitre amount above
+  zero, journal date, entry zone, soft delete, revision, unique creating operation id), the view food_water_day_totals,
+  and the commands food_save_water and food_set_water_deleted.
+- Out: Does not add a trainer read, a goal, reminders or any screen.
+- Areas touched: new file supabase/migrations/<timestamp>_food_water.sql; new file supabase/tests/food_water.sql;
+  supabase/tests/rls_everywhere.sql, query_plans.sql and api_surface.sql expectations
+- Acceptance criteria: (1) an amount of zero or less is refused with a typed error and nothing is clamped; (2) saving
+  twice with the same operation id writes one row, and a stale revision is refused; (3) the day totals view sums only
+  undeleted entries of the owner for the journal date; (4) the owner reads only their own rows, a trainer reads none,
+  and a client role has no direct write grant; (5) the read by owner uses an index on the client column
+- Tests: SQL (S3): T-017, T-018, T-020, T-186, T-187; migrations T-203, T-204; T-199 for the index; new tests needed:
+  SQL for the table, view, both commands and idempotency
+- Dependencies: PA-017, PA-005 and PA-020 decided first (no trainer path means owner only); PF-028 only for the goal
+  task; mirrors F-006 food_entries already built; stop conditions 7.2 item 1 (needs an ADR) and operating-model 7.2 item
+  7 (the entry is not selected or not in the register)
+- Serves: PF-040. As a client, I want to log how much water I drank, so that I can see my day's total.
+- Effort: 18 (relative scale of S23; basis: 2 tables or views, 2 functions, 1 SQL test file, 1 unknown (ADR route))
+
+##### PT-607 Write the water model and data adapter
+
+- In: Adds a model file with typed water amounts and validation (millilitres, above zero) and a data adapter that saves,
+  deletes and reads water entries through the platform backend with operation ids.
+- Out: Does not add screens, a goal, or a custom unit other than millilitres.
+- Areas touched: new files src/domains/food/model/water.ts and src/domains/food/data/water.ts; export from
+  src/domains/food/model/index.ts and src/domains/food/index.ts; new file tests/domains/food/water.test.ts
+- Acceptance criteria: (1) an invalid amount is a typed error value with a message key and is never clamped (QG-15); (2)
+  a day total is read from the SQL view and not recomputed on the device; (3) the adapter generates one operation id per
+  user action and reuses it on retry; (4) a pure function formats a total in millilitres in ro-RO
+- Tests: unit (S1): new tests needed for validation, retry with the same operation id and formatting; T-216 for
+  formatting
+- Dependencies: PT-606; stop condition operating-model 7.2 item 7 (the entry is not selected or not in the register)
+- Serves: PF-040. As a client, I want to enter a custom amount of water, so that my log matches what I drank.
+- Effort: 10 (relative scale of S23; basis: 2 files, 1 test kind)
+
+##### PT-608 Add quick-add water buttons and the day total to the journal-today route
+
+- In: Adds a water screen or panel on the journal-today route with quick-add buttons, a custom amount field, undo by
+  soft delete and the day total, with the Romanian keys and a find-it test.
+- Out: Does not add reminders, a goal bar, or a chart, and does not show water to a trainer.
+- Areas touched: new file src/domains/food/ui/WaterScreen.tsx; src/domains/food/ui/FoodDaySummary.tsx;
+  src/app/routes-food.ts and src/app/screens-food.tsx; src/platform/i18n/ro-food.ts (keys food.water.add,
+  food.water.total); new file tests/find-it/food/water.test.tsx
+- Acceptance criteria: (1) a quick-add button and a custom amount both save an entry and the day total updates; (2) a
+  saved amount can be removed and the total drops by that amount; (3) the screen is found by role and visible Romanian
+  text at phone and desktop width and passes the accessibility scan; (4) millilitres are shown with ro-RO formatting
+  through t() keys; (5) with the feature disabled the route and code are absent from the production build
+- Tests: find-it (S2): T-194, T-198; accessibility and responsive T-191, T-195, T-196, T-197; Romanian formatting T-216;
+  scope T-201; new tests needed: find-it for add, custom amount, remove and total
+- Dependencies: PT-607; stop condition operating-model 7.2 item 7 (the entry is not selected or not in the register)
+- Serves: PF-040. As a client, I want quick buttons to log a glass of water, so that logging takes one tap.
+- Effort: 14 (relative scale of S23; basis: 1 screen, 1 route, 1 text key group, 2 test kinds)
+
+##### PT-609 Add a daily water goal that reuses the nutrient target table
+
+- In: Lets the client set a water goal as a target in food_nutrient_targets and shows the day total against it. Adds a
+  water nutrient value and its millilitre unit to the typed target values.
+- Out: Does not add reminders, a separate goal table, or a trainer view of the goal.
+- Areas touched: supabase/migrations/<timestamp>_food_water_goal.sql (new file, additive);
+  src/domains/food/model/goals.ts; src/domains/food/ui/WaterScreen.tsx; src/platform/i18n/ro-food.ts;
+  tests/domains/food/nutrient-targets.test.ts
+- Acceptance criteria: (1) a water goal saved through the target function is returned for the date and weekday it
+  applies to; (2) the water screen shows the total against the goal in text, not colour alone; (3) an unsupported unit
+  for water is refused with a typed error; (4) the goal is owner-only like the other targets
+- Tests: SQL (S3): T-017, T-018, T-020, T-186, T-187; migrations T-203, T-204; unit (S1) and find-it (S2): new tests
+  needed for the water goal
+- Dependencies: PT-603, PT-604, PT-606, PT-608; PF-028 task set; stop conditions 7.2 item 1 (needs an ADR) (adds a unit
+  value to a type) and operating-model 7.2 item 7 (the entry is not selected or not in the register)
+- Serves: PF-040. As a client, I want a daily water goal, so that I can see how close I am to it.
+- Effort: 9 (relative scale of S23; basis: 1 column or value, 1 model change, 1 screen change, 2 test kinds)
+
+Task effort sum: 51 (entry effort in S23: 51; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-056 Meal ideas fitting the calorie limit
+
+Not built and not in the register. The source of the meal ideas and its rights are an owner item that is not invented;
+it comes from the recipe library of PF-069.
+
+##### PT-610 Add the food_meal_ideas read function over library recipes
+
+- In: Adds a forward-only migration with the read function food_meal_ideas(max_kcal) that returns library recipes whose
+  energy per portion is at most the remaining energy of the day, taken from the SQL day totals view.
+- Out: Does not choose the content source, does not add cook-time or cost filters (PF-071), and does not change recipe
+  data.
+- Areas touched: new file supabase/migrations/<timestamp>_food_meal_ideas.sql; new file
+  supabase/tests/food_meal_ideas.sql; supabase/tests/api_surface.sql
+- Acceptance criteria: (1) the function returns only recipes whose energy per portion fits the remaining energy
+  argument; (2) remaining energy is computed in SQL from the day totals view, not on the device; (3) a signed-in client
+  reads the result and an anonymous request is refused; (4) a unit mismatch between kcal and kJ is a typed result and
+  never converted (BR-003); (5) the function sets a fixed search path
+- Tests: SQL (S3): T-017, T-018, T-020, T-186, T-187; migrations T-203, T-204; new tests needed: SQL for the function
+  with fitting, non-fitting and mixed-unit cases
+- Dependencies: PF-026 (calorie goal, PM-04), PF-067 (energy per portion, PM-03), PF-069 (library recipes, PM-05);
+  PA-003 and PA-004 decided first; owner OPEN item for the source of the ideas (to be opened; OPEN-322 covers the food
+  catalog provider, not recipe ideas [VERIFY]); stop conditions 7.2 item 1 (needs an ADR), 7.2 item 3 (owner item) and
+  operating-model 7.2 item 7 (the entry is not selected or not in the register)
+- Serves: PF-056. As a client, I want meal ideas that fit my remaining calories, so that I can choose what to eat next.
+- Effort: 12 (relative scale of S23; basis: 1 function, 1 SQL test file, 2 unknowns (content source, ADR route))
+
+##### PT-611 Write the meal ideas model and data adapter
+
+- In: Adds a model file with the typed meal idea and a data adapter that calls food_meal_ideas with the remaining energy
+  of the day.
+- Out: Does not rank or personalise ideas, and does not cache them on the device.
+- Areas touched: new files src/domains/food/model/ideas.ts and src/domains/food/data/ideas.ts;
+  tests/domains/food/ideas.test.ts
+- Acceptance criteria: (1) the adapter passes the remaining energy from the day summary and returns typed ideas; (2) an
+  empty result is a typed value shown as such, not an error; (3) a refused or failed call returns a typed error value
+  with a message key
+- Tests: unit (S1): new tests needed for the adapter mapping and the empty and error cases
+- Dependencies: PT-610; stop condition operating-model 7.2 item 7 (the entry is not selected or not in the register)
+- Serves: PF-056. As a client, I want the app to suggest meals within my calorie limit, so that planning dinner is
+  quicker.
+- Effort: 8 (relative scale of S23; basis: 2 files, 1 test kind)
+
+##### PT-612 Add the meal ideas list to the day view
+
+- In: Adds a meal ideas screen reachable from the day view that lists ideas fitting the remaining calories, with the
+  Romanian keys and a find-it test.
+- Out: Does not add filters by time or budget, saving an idea to the diary, or a plan.
+- Areas touched: new file src/domains/food/ui/MealIdeasScreen.tsx; src/domains/food/ui/FoodDaySummary.tsx;
+  src/app/routes-food.ts, src/app/screens-food.tsx; src/platform/i18n/ro-food.ts (keys food.ideas.*); new file
+  tests/find-it/food/meal-ideas.test.tsx
+- Acceptance criteria: (1) the list is reachable from the day view and found by role and visible Romanian text at phone
+  and desktop width; (2) ideas shown fit the remaining energy of the selected day; (3) an empty list shows a Romanian
+  message from a typed key; (4) the screen passes the accessibility scan and is absent from the build when the feature
+  is disabled
+- Tests: find-it (S2): T-194, T-198; accessibility and responsive T-191, T-195, T-196, T-197; Romanian formatting T-216;
+  scope T-201; new tests needed: find-it for the list and the empty state
+- Dependencies: PT-611; stop condition operating-model 7.2 item 7 (the entry is not selected or not in the register)
+- Serves: PF-056. As a client, I want to see meal ideas on my day view, so that I do not have to search for them.
+- Effort: 12 (relative scale of S23; basis: 1 screen, 1 route, 1 text key group, 2 test kinds)
+
+Task effort sum: 32 (entry effort in S23: 32; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-061 Training-aware weekly meal plan
+
+Not built and not in the register. Food may not import strength, so the join with the training schedule lives in
+src/app. The portion-scaling rule is an owner fact that is not coded until recorded.
+
+##### PT-613 Add the food_plan_settings table and its command
+
+- In: Adds a forward-only migration with the table food_plan_settings (client_id, hard_days_per_week, target source) and
+  a command to save it with an operation id.
+- Out: Does not generate a plan, does not add allergy or cooking filters (PF-063), and does not read the strength
+  tables.
+- Areas touched: new file supabase/migrations/<timestamp>_food_plan_settings.sql; new file
+  supabase/tests/food_plan_settings.sql; supabase/tests/rls_everywhere.sql
+- Acceptance criteria: (1) row-level security is on and the owner reads and writes only through the command; (2) a
+  repeated command with the same operation id saves one row; (3) no foreign key points into a strength table, so the
+  domain edge rule holds (T-017); (4) an out-of-range value for hard days is refused with a typed error and not clamped
+- Tests: SQL (S3): T-017, T-018, T-020, T-186, T-187; migrations T-203, T-204; new tests needed: SQL for the table and
+  command
+- Dependencies: PF-057 (plan tables, PM-03); PA-004 and PA-001 decided first; stop conditions 7.2 item 1 (needs an ADR)
+  and operating-model 7.2 item 7 (the entry is not selected or not in the register)
+- Serves: PF-061. As a client, I want to say how many hard training days I have, so that my meal plan fits them.
+- Effort: 7 (relative scale of S23; basis: 1 table, 1 function, 1 SQL test file)
+
+##### PT-614 Build the plan generator over typed inputs
+
+- In: Adds the generator that produces a draft week of meals from targets, a recipe set and day types (hard, easy,
+  rest), starting from today when joined mid-week. Placement follows PA-022: a pure function in model/ or the SQL
+  function food_generate_plan named in the entry.
+- Out: Does not invent the portion-scaling rule or any nutrition rule, does not import recipe content, and does not
+  write diary entries.
+- Areas touched: new file src/domains/food/model/plan-generator.ts (if PA-022 chooses a model function) or a SQL
+  function in a new migration; new file tests/domains/food/plan-generator.test.ts
+- Acceptance criteria: (1) the generator takes only typed inputs and returns a draft plan or a typed error; (2) portion
+  sizes follow the day type through the scaling rule recorded by the owner and no other rule; (3) a person joining
+  mid-week gets a plan starting today; (4) a missing target or an empty recipe set returns a typed error and not a
+  silent default; (5) the output saves through the existing plan command as a draft
+- Tests: unit (S1): new tests needed for each day type, mid-week start and error cases; SQL (S3) only if PA-022 chooses
+  a SQL function
+- Dependencies: PT-613; PF-026 (PM-04); PF-057 (PM-03); PF-069 (PM-05); PA-022 and PA-004 decided first; owner facts:
+  nutrition rule and recipe source (OPEN items to be opened); stop conditions 7.2 item 1 (needs an ADR), 7.2 item 3
+  (owner item), 7.2 item 4 (a domain fact is unknown, so an OPEN item) and operating-model 7.2 item 7 (the entry is not
+  selected or not in the register)
+- Serves: PF-061. As a client, I want a generated week of meals whose size follows my hard, easy and rest days, so that
+  I eat enough on heavy days.
+- Effort: 12 (relative scale of S23; basis: 1 function or model file, 1 test kind, 2 unknowns (rule, recipe source))
+
+##### PT-615 Compose the training schedule and the plan in the app layer and add the screen
+
+- In: Adds the app-level composition that reads the training week through the strength domain index and the plan through
+  the food domain index, passes day types to the generator, and adds a screen with the Romanian keys.
+- Out: Does not import strength from food, does not read strength tables in SQL, and does not edit the training
+  schedule.
+- Areas touched: new file src/app/training-aware-plan.ts; src/app/routes-food.ts, src/app/screens-food.tsx;
+  src/platform/i18n/ro-food.ts (keys food.plan.training.*); new file tests/find-it/food/training-plan.test.tsx;
+  architecture test under tests/architecture
+- Acceptance criteria: (1) the composition imports each domain only through its index.ts (EN-3 holds); (2) the screen
+  shows the week with each day's training type and the generated meals, found by role and visible Romanian text; (3)
+  saving the draft calls the plan command with an operation id; (4) when the training schedule is empty the screen says
+  so in Romanian and offers manual day types; (5) the route is absent from the production build when the feature is
+  disabled
+- Tests: find-it (S2): T-194, T-198; accessibility and responsive T-191, T-195, T-196, T-197; Romanian formatting T-216;
+  scope T-201; new tests needed: find-it for the screen and an architecture check for the new app file
+- Dependencies: PT-613 and PT-614; PF-037 (training schedule, PM-03); PF-057 (PM-03); stop conditions 7.2 item 1 (needs
+  an ADR) (cross-domain composition, PA-001) and operating-model 7.2 item 7 (the entry is not selected or not in the
+  register)
+- Serves: PF-061. As a client, I want my plan to follow my training week, so that I do not plan meals for the wrong
+  days.
+- Effort: 11 (relative scale of S23; basis: 1 app file, 1 screen, 1 text key group, 2 test kinds)
+
+Task effort sum: 30 (entry effort in S23: 30; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-062 Selective meal-slot planning
+
+Not built and not in the register. An option on the plan of PF-057 and the generator of PF-061; the baseline targets
+rule is an owner fact.
+
+##### PT-616 Add planned slots to the meal plan tables
+
+- In: Adds an additive migration with the column planned_slots on food_meal_plans or a child table food_meal_plan_slots,
+  and extends food_save_plan to accept the selected weekday and slot pairs.
+- Out: Does not change existing plan rows, generate anything, or add baseline targets.
+- Areas touched: new file supabase/migrations/<timestamp>_food_plan_slots.sql; supabase/tests/food_meal_plans.sql
+  (created by PF-057, extended)
+- Acceptance criteria: (1) a plan saved without slots keeps its old meaning (all slots planned); (2) a weekday and slot
+  pair missing from the plan means not planned; (3) the command with the same operation id saves one result; (4) the
+  migration is forward-only and the previous release contract tests pass
+- Tests: SQL (S3): T-017, T-018, T-020, T-186, T-187; migrations T-203, T-204; new tests needed: SQL for slot saving and
+  defaults
+- Dependencies: PF-057 (PM-03); PT-613 for the plan settings; PA-004 decided first; stop conditions 7.2 item 1 (needs an
+  ADR) and operating-model 7.2 item 7 (the entry is not selected or not in the register)
+- Serves: PF-062. As a client, I want the plan to cover only some meals, so that it does not plan meals I cook
+  elsewhere.
+- Effort: 9 (relative scale of S23; basis: 1 column or table, 1 function change, 1 SQL test change)
+
+##### PT-617 Add the meal-slot grid and make the generator respect it
+
+- In: Adds a weekday by meal-slot grid with text labels to the plan screen, lets the client enter baseline targets, and
+  makes the generator skip slots that are not selected.
+- Out: Does not decide the baseline targets rule and does not add allergy filters.
+- Areas touched: src/domains/food/ui/PlanScreen.tsx (created by PF-057); src/domains/food/model/plan-generator.ts;
+  src/platform/i18n/ro-food.ts (keys food.plan.slots.*); tests/domains/food/plan-generator.test.ts; new file
+  tests/find-it/food/plan-slots.test.tsx
+- Acceptance criteria: (1) each checkbox of the grid has a text label and is reachable by keyboard and screen reader;
+  (2) the generated plan contains meals only in the selected slots; (3) baseline targets entered by the client are used
+  and no default is invented; (4) all visible text goes through t() with typed keys
+- Tests: find-it (S2): T-194, T-198; accessibility and responsive T-191, T-195, T-196, T-197; Romanian formatting T-216;
+  scope T-201; unit (S1): new tests needed for slot filtering
+- Dependencies: PT-614 and PT-616; PF-026 (PM-04); owner rule for baseline targets (OPEN item to be opened); stop
+  conditions 7.2 item 4 (a domain fact is unknown, so an OPEN item) and operating-model 7.2 item 7 (the entry is not
+  selected or not in the register)
+- Serves: PF-062. As a client, I want to choose weekday lunches and dinners only, so that the plan fits my week.
+- Effort: 13 (relative scale of S23; basis: 1 screen change, 1 model change, 1 text key group, 2 test kinds, 1 unknown)
+
+Task effort sum: 22 (entry effort in S23: 22; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-070 Goal-based custom meal plans
+
+Not built and not selected. Automatic logging must stay a confirmed, idempotent command (ADR-010). Goal rules and recipe
+content are owner facts.
+
+##### PT-618 Drive the plan generator from a goal
+
+- In: Extends the generator with a goal input so a plan can be built from the client's goal instead of a training
+  schedule, and returns a draft.
+- Out: Does not invent goal rules, does not use the training schedule (PT-615), and does not log meals.
+- Areas touched: src/domains/food/model/plan-generator.ts; tests/domains/food/plan-generator.test.ts
+- Acceptance criteria: (1) the generator accepts a goal record and returns a draft plan or a typed error; (2) targets
+  come from the goals of PF-026 and are not recomputed with a different rule; (3) a goal with no recorded rule returns a
+  typed rule-missing error and no plan
+- Tests: unit (S1): new tests needed for goal input, missing rule and the draft shape
+- Dependencies: PT-614; PF-026 (PM-04); PF-057 (PM-03); PF-069 (PM-05); PA-022; owner facts: goal rules and recipe
+  content (OPEN items to be opened); stop conditions 7.2 item 3 (owner item), 7.2 item 4 (a domain fact is unknown, so
+  an OPEN item) and operating-model 7.2 item 7 (the entry is not selected or not in the register)
+- Serves: PF-070. As a client, I want a meal plan built for my goal, so that I do not have to plan from scratch.
+- Effort: 10 (relative scale of S23; basis: 1 model change, 1 test kind, 2 unknowns (goal rules, recipe content))
+
+##### PT-619 Add the plan wizard screen
+
+- In: Adds the route /food/plan/new with a short wizard that asks for the goal and week start, shows the generated draft
+  and saves it through the plan command.
+- Out: Does not log meals into the diary and does not add filters.
+- Areas touched: src/domains/food/ui (new file PlanWizardScreen.tsx); src/app/routes-food.ts, src/app/screens-food.tsx;
+  src/platform/i18n/ro-food.ts (keys food.plan.generate.*); new file tests/find-it/food/plan-wizard.test.tsx
+- Acceptance criteria: (1) the wizard is reachable by role and visible Romanian text at phone and desktop width; (2) the
+  generated draft is shown before it is saved and nothing is saved until the client confirms; (3) a typed error from the
+  generator shows a Romanian message; (4) the route is absent from the build when the feature is disabled
+- Tests: find-it (S2): T-194, T-198; accessibility and responsive T-191, T-195, T-196, T-197; Romanian formatting T-216;
+  scope T-201; new tests needed: find-it for the wizard path
+- Dependencies: PT-618; stop condition operating-model 7.2 item 7 (the entry is not selected or not in the register)
+- Serves: PF-070. As a client, I want a short wizard that builds my plan, so that I get a week of meals in a few steps.
+- Effort: 9 (relative scale of S23; basis: 1 screen, 1 route, 1 text key group, 2 test kinds)
+
+##### PT-620 Add the confirmed command that logs planned meals
+
+- In: Adds a SQL function that writes diary rows for the planned meals of a chosen day only after an explicit
+  confirmation, idempotent by operation id, with a confirmation step in the plan screen.
+- Out: Does not write the journal silently, does not run on a schedule, and does not alter the plan.
+- Areas touched: new file supabase/migrations/<timestamp>_food_log_planned_meals.sql; new file
+  supabase/tests/food_log_planned_meals.sql; src/domains/food/data/plans.ts (PF-057); src/domains/food/ui/PlanScreen.tsx
+- Acceptance criteria: (1) no diary row is written before the client confirms; (2) confirming twice with the same
+  operation id writes the rows once; (3) the rows written are ordinary food entries owned by the client; (4) a trainer
+  sees them only through the existing nutrition grant
+- Tests: SQL (S3): T-017, T-018, T-020, T-186, T-187; migrations T-203, T-204; find-it (S2): new tests needed for the
+  confirm step
+- Dependencies: PF-057 (PM-03); PT-618; PA-005; stop conditions 7.2 item 1 (needs an ADR) and operating-model 7.2 item 7
+  (the entry is not selected or not in the register)
+- Serves: PF-070. As a client, I want to log my planned meals with one confirmation, so that I do not type them twice.
+- Effort: 12 (relative scale of S23; basis: 1 function, 1 SQL test file, 1 screen change, 3 test kinds)
+
+Task effort sum: 31 (entry effort in S23: 29; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-071 Budget and time-friendly meal options
+
+Not built and not in the register. Ritm holds no prices; the cost scale is an owner choice that is not invented.
+
+##### PT-621 Add cook time and cost level columns to the recipe tables
+
+- In: Adds an additive migration with cook_minutes and cost_level on food_recipes and food_library_recipes and new
+  optional arguments on food_search_library.
+- Out: Does not set a cost scale, does not store prices or currencies, and does not backfill existing rows.
+- Areas touched: new file supabase/migrations/<timestamp>_food_recipe_filters.sql; supabase/tests/food_library.sql
+  (created by PF-069, extended)
+- Acceptance criteria: (1) existing recipes keep working with the new columns empty; (2) a filter by cook time returns
+  only recipes at or under the asked time; (3) a filter by cost level returns only recipes at that level or lower, using
+  the owner's scale; (4) the migration is forward-only and the previous release contract tests pass
+- Tests: SQL (S3): T-017, T-018, T-020, T-186, T-187; migrations T-203, T-204; new tests needed: SQL for the columns and
+  the filters
+- Dependencies: PF-004 (recipes, PM-03); PF-069 (library, PM-05); PA-003 and PA-004; owner item: the cost scale (OPEN
+  item to be opened); stop conditions 7.2 item 1 (needs an ADR), 7.2 item 4 (a domain fact is unknown, so an OPEN item)
+  and operating-model 7.2 item 7 (the entry is not selected or not in the register)
+- Serves: PF-071. As a client, I want to filter recipes by time to cook, so that I find meals that fit my evening.
+- Effort: 11 (relative scale of S23; basis: 1 migration, 1 function change, 1 SQL test change, 2 unknowns)
+
+##### PT-622 Add the time and budget filters to the library and plan screens
+
+- In: Adds filter controls for cook time and budget to the recipe library and plan screens with the Romanian keys, and
+  passes them to the read function.
+- Out: Does not show prices and does not add filters to meal ideas (PT-623).
+- Areas touched: src/domains/food/ui/RecipeLibraryScreen.tsx (PF-069); src/domains/food/ui/PlanScreen.tsx (PF-057);
+  src/platform/i18n/ro-food.ts (keys food.filter.time, food.filter.budget); new file
+  tests/find-it/food/recipe-filters.test.tsx
+- Acceptance criteria: (1) each filter is found by role and visible Romanian text and can be cleared; (2) applying a
+  filter changes the list and the count shown; (3) the labels of the budget levels use the owner's scale and typed keys;
+  (4) the screens pass the accessibility scan at phone and desktop width
+- Tests: find-it (S2): T-194, T-198; accessibility and responsive T-191, T-195, T-196, T-197; Romanian formatting T-216;
+  scope T-201; new tests needed: find-it for the filters
+- Dependencies: PT-621; PF-069 (PM-05); PF-057 (PM-03); stop condition operating-model 7.2 item 7 (the entry is not
+  selected or not in the register)
+- Serves: PF-071. As a client, I want to filter plan options by budget, so that I stay within what I can spend.
+- Effort: 10 (relative scale of S23; basis: 2 screen changes, 1 text key group, 2 test kinds)
+
+##### PT-623 Pass the time and budget filters to meal ideas
+
+- In: Adds optional cook time and cost arguments to food_meal_ideas and the meal ideas screen.
+- Out: Does not change how remaining energy is computed.
+- Areas touched: supabase/migrations/<timestamp>_food_meal_ideas_filters.sql (new file);
+  supabase/tests/food_meal_ideas.sql; src/domains/food/ui/MealIdeasScreen.tsx; src/domains/food/data/ideas.ts
+- Acceptance criteria: (1) the new arguments are optional and a call without them behaves as before; (2) a call with a
+  time or cost argument returns only matching ideas that also fit the remaining energy; (3) the screen offers the same
+  filters with the same keys
+- Tests: SQL (S3): T-017, T-018, T-020, T-186, T-187; migrations T-203, T-204; find-it (S2): new tests needed for the
+  filters on meal ideas
+- Dependencies: PT-610, PT-611, PT-612 and PT-621; PF-056 is the entry these tasks belong to, in this milestone; stop
+  condition operating-model 7.2 item 7 (the entry is not selected or not in the register)
+- Serves: PF-071. As a client, I want meal ideas filtered by time and budget, so that suggestions are practical.
+- Effort: 6 (relative scale of S23; basis: 1 function change, 1 screen change, 2 test kinds)
+
+Task effort sum: 27 (entry effort in S23: 27; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-072 Grocery app syncing and delivery
+
+Not built and not in the register. No provider is named in the sources and availability in Romania is [VERIFY]. Every
+task is blocked until the owner chooses a provider and the privacy basis.
+
+##### PT-624 Build the outbound grocery list payload in the food model
+
+- In: Adds a model function that turns a grocery list into the minimal payload of item names and quantities for a
+  provider, and requires an explicit client confirmation before anything is sent.
+- Out: Does not call any provider, does not send personal data other than the item list, and does not log item names.
+- Areas touched: new file src/domains/food/model/grocery-sync.ts; new file tests/domains/food/grocery-sync.test.ts
+- Acceptance criteria: (1) the payload contains only item names and quantities from the list; (2) nothing is built for
+  sending until a confirmation value is present; (3) the function never writes item names to a log (QG-05)
+- Tests: unit (S1): new tests needed for the payload and the confirmation rule; T-181 log marker scan
+- Dependencies: PF-054 (grocery list, PM-03); PA-007 and PA-008 decided first; owner items: provider choice and privacy
+  basis (OPEN items to be opened; OD-5 only if the item list counts as health data [VERIFY]); stop conditions 7.2 item 3
+  (owner item) and operating-model 7.2 item 7 (the entry is not selected or not in the register)
+- Serves: PF-072. As a client, I want my shopping list sent only after I confirm, so that I control what leaves the app.
+- Effort: 7 (relative scale of S23; basis: 1 model file, 1 test kind, 2 unknowns)
+
+##### PT-625 Add the provider server function with a server-held secret
+
+- In: Adds one server function in a new folder supabase/functions/ that receives the confirmed payload, calls the chosen
+  provider with a secret held on the server, and returns a typed result. The client never contacts the provider.
+- Out: Does not name a provider, does not ship a secret in the client or repository, and does not add a client-side
+  origin.
+- Areas touched: new folder supabase/functions/ (none exists today) with one function; supabase/config.toml; CSP and
+  origin list in src/platform/config.ts [VERIFY]; new file supabase/tests/grocery_sync.sql for the SQL side
+- Acceptance criteria: (1) the function runs only for a signed-in owner of the list; (2) the secret is read from the
+  server environment and appears in no file, build output or log (QG-12); (3) a provider error returns a typed error
+  value without the item names in logs; (4) the built CSP still allows only the app and backend origins
+- Tests: SQL (S3) for the entry point; security T-176, T-177, T-178, T-180, T-181, T-186; new tests needed: function
+  tests with a fake provider
+- Dependencies: PT-624; PA-007 and PA-008 accepted; owner items: provider, account and spending (OPEN items to be
+  opened); stop conditions 7.2 item 1 (needs an ADR) (new origin, secret, runtime), 7.2 item 3 (owner item) and
+  operating-model 7.2 item 7 (the entry is not selected or not in the register)
+- Serves: PF-072. As a client, I want to send my shopping list to a grocery app, so that the items can be delivered.
+- Effort: 13 (relative scale of S23; basis: 1 server function, 2 external services or libraries, 3 unknowns)
+
+##### PT-626 Add the sync action to the grocery list screen and an end-to-end test
+
+- In: Adds a sync action with a confirmation sheet and a result message to the grocery list screen, with the Romanian
+  keys, and an end-to-end test of the confirm and send flow against a fake provider.
+- Out: Does not add delivery tracking or an account link screen beyond what the provider needs.
+- Areas touched: src/domains/food/ui/GroceryListScreen.tsx (PF-054); src/platform/i18n/ro-food.ts (keys
+  food.grocery.sync.*); new file e2e/grocery-sync.spec.ts; new file tests/find-it/food/grocery-sync.test.tsx
+- Acceptance criteria: (1) the sync action is found by role and visible Romanian text and asks for confirmation first;
+  (2) declining the confirmation sends nothing; (3) a provider failure shows a Romanian message and the list stays
+  intact; (4) the e2e flow passes at phone width
+- Tests: find-it (S2): T-194, T-198; accessibility and responsive T-191, T-195, T-196, T-197; Romanian formatting T-216;
+  scope T-201; e2e (S5): new tests needed for the confirm and send flow
+- Dependencies: PT-624 and PT-625; PF-054 (PM-03); stop condition operating-model 7.2 item 7 (the entry is not selected
+  or not in the register)
+- Serves: PF-072. As a client, I want a clear confirm step before my list is synced, so that I know what is sent.
+- Effort: 7 (relative scale of S23; basis: 1 screen change, 1 text key group, 3 test kinds)
+
+Task effort sum: 27 (entry effort in S23: 27; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-097 Report a missing or wrong catalog product from a failed scan
+
+Not built and not selected; F-027 and F-035 are blocked in the register. The catalog provider, the reviewer and the
+correction path are owner items (OPEN-322 and the reviewer process). The largest entry of the milestone.
+
+##### PT-627 Add the catalog issue tables, the private photo bucket and its policies
+
+- In: Adds a forward-only migration with the tables food_catalog_issue_reports and food_catalog_issue_photos, a private
+  storage bucket for package photos, and policies so that only the owner inserts and reads their own reports and photos.
+- Out: Does not design the reviewer's access path, does not add any screen, and does not store photos anywhere but the
+  private bucket.
+- Areas touched: new file supabase/migrations/<timestamp>_food_catalog_issues.sql; new file
+  supabase/tests/food_catalog_issues.sql; supabase/tests/rls_everywhere.sql and data_paths.json
+- Acceptance criteria: (1) row-level security is on for both tables and for the storage policies, and a client role has
+  no direct write grant except through the command; (2) a client reads only their own reports and photos and another
+  account's report id is denied like a missing one; (3) the bucket is private and a photo is readable only through a
+  permission-checked request; (4) an anonymous request to the tables and the bucket is refused; (5) the migration
+  applies in order and the previous release contract tests pass
+- Tests: SQL (S3): T-017, T-018, T-020, T-186, T-187; migrations T-203, T-204; T-010 pattern for denied states; new
+  tests needed: SQL for both tables and the storage policies
+- Dependencies: PF-001 and PF-003 (PM-05); PA-006 (files on the server), PA-003 and PA-005 decided first; ADR-021 Files
+  clause is Proposed [VERIFY its status at start]; owner items: OPEN-322 and the reviewer and correction process; stop
+  conditions 7.2 item 1 (needs an ADR) (new storage surface), 7.2 item 3 (owner item) and operating-model 7.2 item 7
+  (the entry is not selected or not in the register)
+- Serves: PF-097. As a client, I want to report a product the scan got wrong with photos, so that the catalog can be
+  corrected.
+- Effort: 20 (relative scale of S23; basis: 2 tables, 1 bucket and policy set, 1 SQL test file, 4 unknowns)
+
+##### PT-628 Add the food_report_catalog_issue command
+
+- In: Adds the SQL function food_report_catalog_issue with an operation id that creates one report with its photo
+  references in a single call and returns a typed result.
+- Out: Does not notify a reviewer, does not change the shared catalog, and does not read reports for anyone but the
+  owner.
+- Areas touched: supabase/migrations/<timestamp>_food_catalog_issues.sql (same new file or a second migration);
+  supabase/tests/food_catalog_issues.sql; supabase/tests/api_surface.sql
+- Acceptance criteria: (1) a repeated call with the same operation id creates one report; (2) an empty description with
+  no photo is refused with a typed error; (3) the function sets a fixed search path and takes the actor from the
+  session; (4) the function logs no description or photo path
+- Tests: SQL (S3): T-017, T-018, T-020, T-186, T-187; migrations T-203, T-204; T-181 for the log marker scan; new tests
+  needed: SQL for the command and idempotency
+- Dependencies: PT-627; stop conditions 7.2 item 1 (needs an ADR) and operating-model 7.2 item 7 (the entry is not
+  selected or not in the register)
+- Serves: PF-097. As a client, I want my report saved once even if I tap twice, so that I do not send duplicates.
+- Effort: 12 (relative scale of S23; basis: 1 function, 1 SQL test change, 1 unknown)
+
+##### PT-629 Write the catalog issue model and the photo rules
+
+- In: Adds a model file with the typed report, validation of the description, a photo count and type check, and a step
+  that removes location metadata from a photo before upload as the proposed file rule requires.
+- Out: Does not upload anything and does not add screens.
+- Areas touched: new file src/domains/food/model/catalog-issue.ts; export from src/domains/food/model/index.ts; new file
+  tests/domains/food/catalog-issue.test.ts
+- Acceptance criteria: (1) a report with an invalid description or photo is a typed error value with a message key and
+  is not clamped; (2) a photo's location metadata is removed before it leaves the device; (3) the model holds no network
+  call (the one network door stays in the platform backend)
+- Tests: unit (S1): new tests needed for validation and metadata removal; T-176 for the network door
+- Dependencies: PT-627; ADR-021 Files clause [VERIFY accepted wording]; PA-006 decision; stop conditions 7.2 item 1
+  (needs an ADR) and operating-model 7.2 item 7 (the entry is not selected or not in the register)
+- Serves: PF-097. As a client, I want my package photos cleaned of location data, so that a report does not reveal where
+  I am.
+- Effort: 8 (relative scale of S23; basis: 1 model file, 1 test kind, 1 unknown (metadata library or method))
+
+##### PT-630 Write the catalog issue data adapter with photo upload
+
+- In: Adds a data adapter that uploads photos to the private bucket through the platform backend, then calls
+  food_report_catalog_issue, and lists the client's own reports.
+- Out: Does not add a second network door and does not retry an upload without the same operation id.
+- Areas touched: new file src/domains/food/data/catalog-issues.ts; src/platform/backend/index.ts (the one network door);
+  new file tests/domains/food/catalog-issues-data.test.ts
+- Acceptance criteria: (1) a network call is made only through the platform backend (T-176); (2) an upload failure
+  returns a typed error value and no report is created; (3) a retry reuses the operation id and creates one report; (4)
+  no description or photo name is written to any log
+- Tests: unit (S1): new tests needed for success, upload failure and retry; security T-176, T-181
+- Dependencies: PT-628 and PT-629; stop condition operating-model 7.2 item 7 (the entry is not selected or not in the
+  register)
+- Serves: PF-097. As a client, I want a failed upload to leave nothing half-saved, so that I can try again safely.
+- Effort: 10 (relative scale of S23; basis: 1 data adapter, 1 platform change, 1 test kind)
+
+##### PT-631 Add the scan fallback sheet with name search and label entry
+
+- In: Adds a sheet shown when a barcode scan finds nothing, returns the wrong food or cannot read the code, with two
+  ways out: search another catalog entry by name, applied to the current entry only, or type the label values.
+- Out: Does not change the shared catalog and does not send a report (PT-632).
+- Areas touched: new file src/domains/food/ui/ScanFallbackSheet.tsx; src/domains/food/ui/LabelEntryScreen.tsx;
+  src/platform/i18n/ro-food.ts (keys food.scan.fallback.*); new file tests/find-it/food/scan-fallback.test.tsx
+- Acceptance criteria: (1) the sheet opens on a not-found result, a wrong food choice and a code that cannot be read;
+  (2) searching another catalog entry by name saves the entry without leaving the logging flow; (3) choosing label entry
+  opens the manual label screen with no data lost; (4) all text is Romanian through t() and the sheet passes the
+  accessibility scan at phone and desktop width
+- Tests: find-it (S2): T-194, T-198; accessibility and responsive T-191, T-195, T-196, T-197; Romanian formatting T-216;
+  scope T-201; new tests needed: find-it for the three failure cases
+- Dependencies: PF-001, PF-003 (PM-05) and PF-002 (PM-01); stop condition operating-model 7.2 item 7 (the entry is not
+  selected or not in the register)
+- Serves: PF-097. As a client, I want a way out of a failed scan, so that I can still save what I ate.
+- Effort: 14 (relative scale of S23; basis: 1 screen, 1 text key group, 2 test kinds)
+
+##### PT-632 Add the report action with photos and an end-to-end failed-scan test
+
+- In: Adds a report action to the fallback sheet that collects a description and photos, sends them through the adapter
+  and confirms in Romanian, and adds an end-to-end test of the failed-scan path.
+- Out: Does not add a reviewer screen and does not show report status beyond sent or failed.
+- Areas touched: src/domains/food/ui/ScanFallbackSheet.tsx; src/platform/i18n/ro-food.ts (keys food.catalog.report.*);
+  new file e2e/scan-fallback.spec.ts; new file tests/find-it/food/catalog-report.test.tsx
+- Acceptance criteria: (1) a report with a description and photos is sent and a Romanian confirmation is shown; (2) a
+  failed send keeps the typed text and offers to retry; (3) the e2e flow covers a failed scan, the fallback and a sent
+  report at phone width; (4) the feature is absent from the production build when disabled
+- Tests: find-it (S2): T-194, T-198; accessibility and responsive T-191, T-195, T-196, T-197; Romanian formatting T-216;
+  scope T-201; e2e (S5): new tests needed for the failed-scan flow
+- Dependencies: PT-630 and PT-631; owner items: reviewer and correction process (to be recorded); stop condition
+  operating-model 7.2 item 7 (the entry is not selected or not in the register)
+- Serves: PF-097. As a client, I want to send a report with photos from the scan screen, so that the product gets fixed
+  for others.
+- Effort: 12 (relative scale of S23; basis: 1 screen change, 1 text key group, 3 test kinds, 1 unknown)
+
+Task effort sum: 76 (entry effort in S23: 76; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-111 Planned vs performed
+
+Not built and not selected (register row F-024 is conditional). The plan tables come from PF-079.
+
+##### PT-633 Write the plan-versus-session comparison function
+
+- In: Adds a pure function that compares a plan version with a performed session and marks each exercise as done,
+  skipped, replaced or added.
+- Out: Does not read the database and does not decide what counts as adherence.
+- Areas touched: new file src/domains/coaching/model/compare-plan.ts; export from src/domains/coaching/model/index.ts;
+  new file tests/domains/coaching/compare-plan.test.ts
+- Acceptance criteria: (1) each planned exercise is matched to the session by exercise link and marked as done, skipped
+  or replaced; (2) an exercise in the session but not in the plan is marked as added; (3) decimal loads compare without
+  floating-point drift; (4) the function imports strength only through its index.ts
+- Tests: unit (S1): new tests needed for each mark and for an empty plan or session
+- Dependencies: PF-079 (plan entities, PM-03); PF-034 (performed session, PM-01); PF-057 (PM-03); PA-004; stop
+  conditions 7.2 item 1 (needs an ADR) (inherits the ADR of the plan entities) and operating-model 7.2 item 7 (the entry
+  is not selected or not in the register)
+- Serves: PF-111. As a trainer, I want skipped and replaced exercises marked, so that I see the difference at once.
+- Effort: 9 (relative scale of S23; basis: 1 domain-model file, 1 test kind)
+
+##### PT-634 Add the coaching_get_plan_vs_session read function
+
+- In: Adds a read function under the consent predicate that returns a plan version and a performed session for one
+  client, only when the workout grant allows it.
+- Out: Does not change plans or sessions and does not expose other clients.
+- Areas touched: new file supabase/migrations/<timestamp>_coaching_plan_vs_session.sql; new file
+  supabase/tests/coaching_plan_vs_session.sql; supabase/tests/authorization_four_states.sql pattern
+- Acceptance criteria: (1) the four access states give the expected results: allowed, denied, revoked and no
+  relationship (T-010 pattern); (2) a denied or missing session id looks the same (T-187); (3) a self-registered trainer
+  reads nothing that was not shared (T-224 pattern); (4) the response contains no journal values when denied (T-013
+  pattern)
+- Tests: SQL (S3): T-017, T-018, T-020, T-186, T-187; migrations T-203, T-204; T-010, T-013, T-224 patterns; new tests
+  needed: SQL for the new function
+- Dependencies: PF-079 (plan tables, PM-03); PF-076 (trainer read, PM-01); PF-034 (PM-01); PA-004; stop conditions 7.2
+  item 1 (needs an ADR) and operating-model 7.2 item 7 (the entry is not selected or not in the register)
+- Serves: PF-111. As a trainer, I want to read only the sessions my client shared, so that the comparison respects
+  consent.
+- Effort: 8 (relative scale of S23; basis: 1 function, 1 SQL test file, 1 authorization check)
+
+##### PT-635 Add the planned versus performed screen
+
+- In: Adds a side-by-side screen on the trainer's client view with the planned and performed session, the marks from the
+  comparison, and the Romanian keys.
+- Out: Does not let the trainer edit the plan or session from this screen.
+- Areas touched: new file src/domains/coaching/ui/PlannedVsPerformed.tsx; src/app/routes-coaching.ts and
+  screens-coaching.tsx; src/platform/i18n/ro-coaching.ts (keys coaching.compare.*); new file
+  tests/find-it/coaching/planned-vs-performed.test.tsx
+- Acceptance criteria: (1) the screen shows planned and performed side by side and marks skipped or replaced exercises
+  with text, not colour alone; (2) it is found by role and visible Romanian text at phone and desktop width; (3) a
+  denied read shows the standard not-available message; (4) the route is absent from the build when the feature is
+  disabled
+- Tests: find-it (S2): T-194, T-198; accessibility and responsive T-191, T-195, T-196, T-197; Romanian formatting T-216;
+  scope T-201; new tests needed: find-it for the screen and the denied state
+- Dependencies: PT-633 and PT-634; stop condition operating-model 7.2 item 7 (the entry is not selected or not in the
+  register)
+- Serves: PF-111. As a trainer, I want planned and performed sessions side by side, so that I can talk about the
+  difference with my client.
+- Effort: 8 (relative scale of S23; basis: 1 screen, 1 route, 1 text key group, 2 test kinds)
+
+Task effort sum: 25 (entry effort in S23: 25; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-124 Keep workout changes separate from the routine
+
+Not built and not selected (register row F-058 is conditional). The routine entity comes from PF-037.
+
+##### PT-636 Add strength_update_routine_from_session with the trainer-authored refusal
+
+- In: Adds the SQL function that copies a chosen structural change from a session into a routine the client wrote, and
+  refuses a trainer-authored routine with a typed not-allowed value.
+- Out: Does not change a routine unless the client asks, and does not change the trainer's plan.
+- Areas touched: new file supabase/migrations/<timestamp>_strength_update_routine_from_session.sql; new file
+  supabase/tests/strength_routine_keep.sql
+- Acceptance criteria: (1) a session never changes its routine on its own; (2) the keep action updates only a routine
+  owned and authored by the caller; (3) a trainer-authored routine returns the typed not-allowed value; (4) a repeated
+  call with the same operation id changes the routine once
+- Tests: SQL (S3): T-017, T-018, T-020, T-186, T-187; migrations T-203, T-204; new tests needed: SQL for keep, refusal
+  and idempotency
+- Dependencies: PF-037 (routine entity, PM-03); PF-034 (PM-01); PF-057 and PF-070 (trainer-authored plans); PA-001 and
+  PA-005; how authorship is stored [VERIFY]; stop conditions 7.2 item 1 (needs an ADR) and operating-model 7.2 item 7
+  (the entry is not selected or not in the register)
+- Serves: PF-124. As a client, I want my saved routine to stay as I wrote it, so that a one-off change does not
+  overwrite it.
+- Effort: 9 (relative scale of S23; basis: 1 function, 1 SQL test file, 1 unknown (authorship column))
+
+##### PT-637 Add the routine diff model and the keep choice in the finish dialog
+
+- In: Adds a model file that lists the structural changes between a session and its routine and adds an explicit keep
+  choice per change in the finish dialog, with Romanian keys.
+- Out: Does not offer keep for a trainer-authored routine and does not auto-save changes.
+- Areas touched: new file src/domains/strength/model/routine-diff.ts; src/domains/strength/ui/ActiveWorkoutScreen.tsx
+  [VERIFY the file with the finish dialog]; src/platform/i18n/ro-strength.ts (keys strength.routineKeep.*); new files
+  tests/domains/strength/routine-diff.test.ts and tests/find-it/strength/routine-keep.test.tsx
+- Acceptance criteria: (1) the dialog lists structural changes and the default is not to keep any; (2) choosing keep
+  calls the function once with an operation id; (3) a trainer-authored routine shows no keep option and a Romanian
+  explanation; (4) the dialog is found by role and visible Romanian text at phone and desktop width
+- Tests: find-it (S2): T-194, T-198; accessibility and responsive T-191, T-195, T-196, T-197; Romanian formatting T-216;
+  scope T-201; unit (S1): new tests needed for the diff
+- Dependencies: PT-636; PF-037 (PM-03); PF-034 (PM-01); stop condition operating-model 7.2 item 7 (the entry is not
+  selected or not in the register)
+- Serves: PF-124. As a client, I want to choose whether a change goes into my routine, so that only the changes I want
+  are kept.
+- Effort: 11 (relative scale of S23; basis: 1 model file, 1 screen change, 1 text key group, 2 test kinds)
+
+Task effort sum: 20 (entry effort in S23: 20; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-131 Weekly workout adherence tags
+
+Not built and not selected (register row F-075 is conditional). Tags are set by hand by the trainer; no rule engine in
+the first version.
+
+##### PT-638 Add the coaching_week_tags table and its commands
+
+- In: Adds a forward-only migration with the table coaching_week_tags (relationship_id, week_start, tag, set_by) and the
+  commands that set and clear a tag, readable only by the trainer of that relationship under the consent predicate.
+- Out: Does not compute tags automatically and does not show tags to the client unless the owner decides.
+- Areas touched: new file supabase/migrations/<timestamp>_coaching_week_tags.sql; new file
+  supabase/tests/coaching_week_tags.sql
+- Acceptance criteria: (1) only the trainer of an accepted relationship sets or reads a tag; (2) a revoked relationship
+  stops the read at once; (3) setting the same tag twice with the same operation id saves one row; (4) denied and
+  missing look the same (T-187); (5) the read by relationship uses an index (T-199)
+- Tests: SQL (S3): T-017, T-018, T-020, T-186, T-187; migrations T-203, T-204; T-199; new tests needed: SQL for table,
+  commands and authorization
+- Dependencies: PF-079 (plan entities, PM-03); PF-076 (client list, PM-01); PF-057 (PM-03); PA-018 and PA-005 decided
+  first; stop conditions 7.2 item 1 (needs an ADR) and operating-model 7.2 item 7 (the entry is not selected or not in
+  the register)
+- Serves: PF-131. As a trainer, I want to mark a client's week with a tag, so that I remember whom to follow up.
+- Effort: 9 (relative scale of S23; basis: 1 table, 1 function pair, 1 SQL test file)
+
+##### PT-639 Add the tag filter to the trainer's client list
+
+- In: Adds a tag control and a filter by tag to the client list with the adapter and the Romanian keys.
+- Out: Does not automate tags and does not add a notification.
+- Areas touched: new file src/domains/coaching/ui/ClientsList.tsx (or the client list file of PF-076 if present);
+  src/domains/coaching/data/index.ts; src/platform/i18n/ro-coaching.ts (keys coaching.tags.*); new file
+  tests/find-it/coaching/week-tags.test.tsx
+- Acceptance criteria: (1) a trainer sets a tag for a client's week and sees it after a reload; (2) the filter lists
+  only clients with the chosen tag; (3) controls are found by role and visible Romanian text at phone and desktop width;
+  (4) the route and code are absent from the build when the feature is disabled
+- Tests: find-it (S2): T-194, T-198; accessibility and responsive T-191, T-195, T-196, T-197; Romanian formatting T-216;
+  scope T-201; new tests needed: find-it for set and filter
+- Dependencies: PT-638; PF-076 (PM-01); stop condition operating-model 7.2 item 7 (the entry is not selected or not in
+  the register)
+- Serves: PF-131. As a trainer, I want to filter my clients by weekly tag, so that I can follow up the right ones.
+- Effort: 11 (relative scale of S23; basis: 1 screen change, 1 data adapter, 1 text key group, 2 test kinds)
+
+Task effort sum: 20 (entry effort in S23: 20; sum capped at 100 for the feature score, true sum shown)
+
+### PM-07 tasks: Health data basis (first part)
+
+#### PF-009 Meal photos in the diary
+
+##### PT-700 Add the meal photo table, private bucket and storage policies
+
+- In: Adds the migration for `food_meal_photos` (id, entry id, client_id, storage_path, taken_at) and the private
+  bucket `food-meal-photos`, with row and storage policies that call `private.can_read` for the nutrition category.
+  The migration is forward-only and additive.
+- Out: No commands, no client code, no screens, no trainer-facing read beyond what the nutrition category already
+  grants.
+- Areas touched: New file `supabase/migrations/<timestamp>_food_meal_photos.sql`; table `food_meal_photos`; bucket
+  `food-meal-photos`; policies on `storage.objects`; new file `supabase/tests/food_meal_photos.sql`;
+  `supabase/tests/data_paths.json` (registers the new table).
+- Acceptance criteria: (1) Row-level security is enabled on `food_meal_photos` and client roles hold no direct write
+  grant; (2) a person reads a photo row and its object only through the nutrition-category predicate and an anonymous
+  request is denied; (3) a revoked grant stops a trainer reading the photo on the next request; (4) the migration
+  applies to an empty database and the previous release's contract tests still pass.
+- Tests: SQL (S3): new tests for the table, the policy set and the storage policies; existing T-017, T-018, T-020,
+  T-186, T-203, T-204 apply; T-199 for the client-column index; T-187 for denied-equals-not-found on another person's
+  photo.
+- Dependencies: PA-006 (files on the server, bucket layout, read and delete rule); PA-005 (own ADR or citation);
+  PA-012 and OD-5 (is a meal photo personal data under the privacy basis); stop condition 7.2 item 1 (storage surface
+  and authorization on media) and item 3 (OD-5); provider plan and payment under OD-1 stay an owner action (OA-01).
+- Serves: PF-009. As a client, I want to attach photos to my meals, so that my diary is visual.
+- Effort: 22 (1 table, 1 bucket, 1 policy set, 2 unknowns (media delivery rule, backup scope under ADR-020 [VERIFY]))
+
+##### PT-701 Add the attach and remove photo commands and the signed read
+
+- In: Adds the SQL functions `food_attach_photo` and `food_remove_photo`, each with an operation id and a revision,
+  and the short-lived signed read used for display. Each issue of a read link re-checks consent, so a revoked grant
+  cannot keep access (the register's IC-2 concern).
+- Out: No resizing, no UI, no AI use of the photo (PF-007 reuses the table later).
+- Areas touched: New file `supabase/migrations/<timestamp>_food_meal_photo_commands.sql`; functions
+  `food_attach_photo`, `food_remove_photo`; extend `supabase/tests/food_meal_photos.sql`;
+  `supabase/tests/api_surface.sql` (new functions listed).
+- Acceptance criteria: (1) Attaching with a repeated operation id returns the first result and creates one row; (2)
+  removing a photo sets it deleted and needs the base revision, a stale revision returns a typed stale-revision error;
+  (3) the signed read is refused after the owner revokes the nutrition grant; (4) no function logs a path, a value or
+  a photo identifier.
+- Tests: SQL (S3): T-017, T-018, T-020, T-186, T-203, T-204, T-181 (log marker scan), T-013 (denied bodies hold no
+  journal values); new tests for idempotency, stale revision and revoke-then-read.
+- Dependencies: PT-700; PA-006; PA-008 (the storage host is the backend origin; whether this counts as a new origin is
+  [VERIFY]); stop condition 7.2 item 1.
+- Serves: PF-009. As a client, I want to attach photos to my meals, so that my diary is visual.
+- Effort: 16 (2 functions, 1 signed-read path, 3 test kinds of SQL, 2 unknowns)
+
+##### PT-702 Add the on-device image resize and re-encode helper
+
+- In: Adds a pure helper that resizes an image file and re-encodes it with the canvas API, which also drops location
+  metadata. It adds no dependency and is shared with the progress photo task.
+- Out: No upload, no storage call, no network code (the backend door stays the only network code, EN-5).
+- Areas touched: New folder `src/platform/media/`, new file `src/platform/media/resize.ts`; new file
+  `tests/platform/media-resize.test.ts`.
+- Acceptance criteria: (1) The output image carries no location metadata, checked on a fixture that has it; (2) an
+  unsupported or oversized input returns a typed error value and is never clamped silently; (3) the helper imports no
+  network API and no backend SDK; (4) the size bounds are named constants whose values the owner approves [VERIFY].
+- Tests: unit (S1): new tests for resize, metadata removal and typed errors; T-176 (network APIs only in the backend
+  folder), T-180 (no telemetry package).
+- Dependencies: PA-006 (limits come from the storage plan); stop condition 7.2 item 4 if a size or format limit is a
+  domain fact.
+- Serves: PF-009. As a client, I want to attach photos to my meals, so that my diary is visual.
+- Effort: 10 (1 helper file, 2 test kinds, 1 unknown (limits))
+
+##### PT-703 Add the meal photo data adapter, panel and route
+
+- In: Adds the food data adapter for the photo commands and signed reads, the `MealPhotoPanel` screen and the route
+  `/food/entry/:id/photo`, with typed Romanian keys `food.photo.*`. The panel calls the helper of the resize task
+  before upload.
+- Out: No photo comparison, no calorie estimate from the photo, no sharing outside the consent categories.
+- Areas touched: New files `src/domains/food/data/meal-photos.ts`, `src/domains/food/ui/MealPhotoPanel.tsx`,
+  `src/domains/food/model/meal-photo.ts`; `src/domains/food/index.ts`; `src/app/routes-food.ts`;
+  `src/app/screens-food.tsx`; `src/platform/i18n/ro-food.ts`; new file `tests/find-it/meal-photo.test.tsx`.
+- Acceptance criteria: (1) A person adds and removes a photo on a food entry by role and visible Romanian text at
+  phone and desktop width; (2) every error kind has a message key and no string is outside `t()`; (3) the screen
+  passes the accessibility scan in both themes; (4) a failed upload shows a typed error and keeps the entry unchanged.
+- Tests: find-it (S2): new test for the panel; unit (S1): new test for the model file; T-191, T-194, T-195, T-196,
+  T-197, T-198, T-216.
+- Dependencies: PT-701; PT-702; PA-006; OD-5; stop condition 7.2 item 3.
+- Serves: PF-009. As a client, I want to attach photos to my meals, so that my diary is visual.
+- Effort: 18 (1 screen, 1 route, 1 key group, 1 model file, 1 adapter, 2 test kinds)
+
+##### PT-704 Add the end-to-end test, feature flag and ledger rows for meal photos
+
+- In: Adds the Playwright flow (attach, view, remove a photo), the feature registry entry that stays off until the
+  owner selects the feature, and the backlog and test-matrix rows. A disabled feature must be absent from the bundle.
+- Out: No change to the scope manifest or the feature register (the owner assigns the final id).
+- Areas touched: New file `e2e/meal-photo.spec.ts`; `src/app/features.ts` (entry after the owner picks a final id);
+  `docs/backlog.md`; `docs/flow-06/test-matrix.md` (rows for the new tests); `docs/gaps.md` if a limit stays open.
+- Acceptance criteria: (1) The end-to-end flow passes in stage S5 on the production build; (2) with the feature off,
+  the bundle holds no meal photo code; (3) the matrix rows name each new test and its work package; (4) no photo
+  content or path appears in any log.
+- Tests: e2e (S5): new test; T-201 (disabled feature absent from the bundle), T-181; docs: `pnpm docs:check`.
+- Dependencies: PT-703; owner selection of the entry (stop condition 7.2 item 7).
+- Serves: PF-009. As a client, I want to attach photos to my meals, so that my diary is visual.
+- Effort: 8 (1 e2e test, 1 registry entry, 3 ledger files)
+
+Task effort sum: 74 (entry effort in S23: 73; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-027 Body-stat calculators (BMR, BMI, TDEE and related)
+
+##### PT-705 Add the pure body-stat model with typed validation errors
+
+- In: Adds pure functions that compute the estimates the entry names from age, height, weight, sex and activity level,
+  and typed validation errors for each input. The formulas and activity factors are supplied by the owner as an open
+  item and are not written in this plan.
+- Out: No storage, no server call, no screen, no stored profile (a stored profile is a separate decision, PA-002).
+- Areas touched: New folder and file `src/domains/<name>/model/body-stats.ts` (home per PA-002; candidate
+  `src/domains/food/model` if the owner treats calorie arithmetic as food); new file
+  `tests/domains/<name>/body-stats.test.ts`.
+- Acceptance criteria: (1) Each function returns a typed result or a typed error and never clamps an input silently;
+  (2) results match the owner-supplied test vectors; (3) the model file imports only the kernel files (EN-4); (4) no
+  input value reaches a log.
+- Tests: unit (S1): new tests with the owner's vectors; the architecture tests EN-1 to EN-7 under
+  `tests/architecture`; T-216 for decimal formatting.
+- Dependencies: PA-002 (placement); PA-001 if a new domain is chosen; a new OPEN item for the formulas and activity
+  factors (owner, no id yet); stop conditions 7.2 item 4 (domain fact unknown) and item 7 (no register row).
+- Serves: PF-027. As a client, I want to enter my age, height, weight, sex and activity and get estimates such as
+  basal metabolic rate, body mass index and daily calorie need, so that I can set calorie and macro targets for my
+  goal.
+- Effort: 9 (1 model file, 1 test kind, 2 unknowns (formulas, placement))
+
+##### PT-706 Add the calculator screen, route and Romanian keys
+
+- In: Adds one screen with the inputs, the results and typed validation errors, a route in `src/app`, and Romanian
+  keys such as `body.calc.title`, using the existing `ro-RO` number helpers. The calculator is stateless.
+- Out: No saved profile, no weight log link, no goal setting (PF-026 and PF-030 consume results later).
+- Areas touched: New file `src/domains/<name>/ui/BodyCalculatorScreen.tsx`; `src/domains/<name>/index.ts`; new route
+  file `src/app/routes-body.ts`; `src/app/screens-body.tsx`; new file `src/platform/i18n/ro-body.ts`;
+  `src/app/features.ts`; new file `tests/find-it/body-calculator.test.tsx`.
+- Acceptance criteria: (1) A person fills the inputs by role and label in Romanian and sees the results at phone and
+  desktop width; (2) an invalid input shows its typed error message and nothing is clamped; (3) numbers use `ro-RO`
+  formatting; (4) with the feature off, the screen is absent from the bundle.
+- Tests: find-it (S2): new test; T-191, T-194, T-195, T-196, T-197, T-198, T-216, T-201.
+- Dependencies: PT-705; owner selection (stop condition 7.2 item 7).
+- Serves: PF-027. As a client, I want to enter my age, height, weight, sex and activity and get estimates such as
+  basal metabolic rate, body mass index and daily calorie need, so that I can set calorie and macro targets for my
+  goal.
+- Effort: 11 (1 screen, 1 route, 1 key group, 1 test kind)
+
+Task effort sum: 20 (entry effort in S23: 24; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-031 Weight logging and weight goal tracking
+
+##### PT-707 Create the body domain folder and its boundary rows
+
+- In: Creates the `body` domain folder skeleton, adds its row to the domain table and the V1 edges of
+  `docs/flow-04/domains.md`, and adds the matching entry to the boundary test matrix constant so documents and code
+  agree (EN-7). The name `body` is the PA-002 candidate (a); if the owner picks another option this task is rewritten.
+- Out: No tables, no screens, no consent category change.
+- Areas touched: New folder `src/domains/body/{model,data,ui}` and `src/domains/body/index.ts`;
+  `docs/flow-04/domains.md` (domain table and edges); `tests/architecture/rules.ts` (matrix constant);
+  `tests/architecture/boundaries.test.ts` if it needs a new case.
+- Acceptance criteria: (1) The boundary test passes with the new row (EN-1 to EN-7); (2) the document table and the
+  constant agree; (3) the new folder imports only allowed edges; (4) the folder exists in `src/domains` only after the
+  owner selects a body entry.
+- Tests: unit (S1): `tests/architecture/boundaries.test.ts`; docs: `pnpm docs:check`.
+- Dependencies: PA-001 and PA-002 (decided first); PA-010; stop condition 7.2 item 1 (a new domain needs an ADR).
+- Serves: PF-031. As a client, I want to record my body weight over time and set a goal, so that I can see how I am
+  doing against it.
+- Effort: 8 (1 folder skeleton, 2 document or constant edits, 2 unknowns)
+
+##### PT-708 Add the weight entry and weight goal tables
+
+- In: Adds the migration for `body_weight_entries` (value numeric, unit kg or lb stored with the value, journal date,
+  entry zone, revision, deleted_at, operation id) and `body_weight_goals` (target value, unit, set on, revision), with
+  an owner select policy and the client-column index. Units are never converted silently.
+- Out: No functions, no trainer read policy (a trainer read needs a new consent category, PA-010), no screens.
+- Areas touched: New file `supabase/migrations/<timestamp>_body_weight.sql`; tables `body_weight_entries`,
+  `body_weight_goals`; new file `supabase/tests/body_weight.sql`; `supabase/tests/data_paths.json`.
+- Acceptance criteria: (1) Row-level security is on for both tables and client roles hold no write grant; (2) a unit
+  outside the allowed list is rejected by a constraint; (3) another person's rows are not readable and denied equals
+  not found; (4) the read path uses the owning-client index.
+- Tests: SQL (S3): new tests for both tables; T-017, T-018, T-020, T-186, T-203, T-204, T-199, T-187.
+- Dependencies: PT-707; PA-002; PA-012 and OD-5 (is weight health data); PA-005; stop condition 7.2 item 1 and item 3.
+- Serves: PF-031. As a client, I want to record my body weight over time and set a goal, so that I can see how I am
+  doing against it.
+- Effort: 14 (2 tables, 1 policy set, 2 unknowns (health status, unit list))
+
+##### PT-709 Add the weight save, delete and goal functions
+
+- In: Adds `body_save_weight`, `body_set_weight_deleted` and `body_set_weight_goal`, copying the shape of
+  `food_save_entry` (operation id, revision, typed errors, no silent clamping of values).
+- Out: No trainer read, no import from another app, no weight-based calorie targets (PF-030).
+- Areas touched: New file `supabase/migrations/<timestamp>_body_weight_commands.sql`; functions `body_save_weight`,
+  `body_set_weight_deleted`, `body_set_weight_goal`; extend `supabase/tests/body_weight.sql`;
+  `supabase/tests/api_surface.sql`.
+- Acceptance criteria: (1) A repeated operation id returns the first result and writes one row; (2) a stale base
+  revision returns a typed error with the current revision; (3) an out-of-range value returns a typed error and
+  nothing is clamped; (4) no function writes a value into a log line.
+- Tests: SQL (S3): new tests for idempotency, stale revision and bounds; T-017, T-018, T-020, T-186, T-203, T-204,
+  T-181, T-013.
+- Dependencies: PT-708; PA-013 (deletion and export of body rows); stop condition 7.2 item 2 if a migration touches
+  existing rows.
+- Serves: PF-031. As a client, I want to record my body weight over time and set a goal, so that I can see how I am
+  doing against it.
+- Effort: 14 (3 functions, 3 SQL test kinds, 1 unknown (bounds))
+
+##### PT-710 Add the weight model and data adapter
+
+- In: Adds the pure model (entry, goal, progress against goal with typed errors) and the data adapter that calls the
+  three functions and reads the owner's rows. Decimal values go through the shared decimal helper.
+- Out: No UI, no chart, no unit conversion.
+- Areas touched: New files `src/domains/body/model/weight.ts`, `src/domains/body/data/weight.ts`,
+  `src/domains/body/index.ts`; `src/shared/decimal.ts` (reused, not changed); new file
+  `tests/domains/body/weight-model.test.ts`.
+- Acceptance criteria: (1) The model returns a typed error for each invalid input; (2) the adapter maps each typed
+  server error to a message key; (3) the model imports only kernel files (EN-4); (4) the adapter makes no call outside
+  the backend door.
+- Tests: unit (S1): new tests for the model and the adapter mapping; T-176; the architecture tests.
+- Dependencies: PT-709; stop condition 7.2 item 1 if a contract type is added to `contracts.md` (see PA-005).
+- Serves: PF-031. As a client, I want to record my body weight over time and set a goal, so that I can see how I am
+  doing against it.
+- Effort: 10 (1 model file, 1 adapter, 2 test kinds)
+
+##### PT-711 Add the weight list, entry and goal screens
+
+- In: Adds the weight list and entry screen and the goal screen with typed keys `body.weight.title`,
+  `body.weight.unit` and `body.goal.target`, routes in `src/app`, and `ro-RO` decimals.
+- Out: No chart library, no trainer view, no sharing.
+- Areas touched: New files `src/domains/body/ui/WeightScreen.tsx`, `src/domains/body/ui/WeightGoalScreen.tsx`;
+  `src/app/routes-body.ts`; `src/app/screens-body.tsx`; `src/platform/i18n/ro-body.ts`; `src/app/features.ts`; new
+  file `tests/find-it/body-weight.test.tsx`.
+- Acceptance criteria: (1) A person adds, edits, deletes a weight and sets a goal by role and Romanian text at phone
+  and desktop width; (2) 37.5 shows as a `ro-RO` decimal with its unit; (3) a stale-revision conflict shows the
+  conflict panel; (4) the feature is absent from the bundle when off.
+- Tests: find-it (S2): new test; T-191, T-194, T-195, T-196, T-197, T-198, T-216, T-201.
+- Dependencies: PT-710; owner selection (stop condition 7.2 item 7).
+- Serves: PF-031. As a client, I want to record my body weight over time and set a goal, so that I can see how I am
+  doing against it.
+- Effort: 16 (2 screens, 2 routes, 1 key group, 1 test kind)
+
+Task effort sum: 62 (entry effort in S23: 66; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-041 Body measurements
+
+##### PT-712 Add the body measurement table and save functions
+
+- In: Adds `body_measurement_entries` (kind, value, unit, journal date, entry zone, revision, deleted_at, operation
+  id) with a check list of kinds, and the functions `body_save_measurement` and `body_set_measurement_deleted`. The
+  list of kinds is a placeholder until the owner supplies it.
+- Out: No kind list invented in this plan, no water or sleep kinds unless the owner adds them, no trainer read, no UI.
+- Areas touched: New file `supabase/migrations/<timestamp>_body_measurements.sql`; table `body_measurement_entries`;
+  functions `body_save_measurement`, `body_set_measurement_deleted`; new file `supabase/tests/body_measurements.sql`;
+  `supabase/tests/data_paths.json`; `supabase/tests/api_surface.sql`.
+- Acceptance criteria: (1) Row-level security is on and client roles hold no write grant; (2) a kind outside the check
+  list returns a typed error; (3) a repeated operation id returns the first result; (4) another person's rows are
+  denied like not found.
+- Tests: SQL (S3): new tests for table and functions; T-017, T-018, T-020, T-186, T-203, T-204, T-199, T-187, T-181.
+- Dependencies: PT-707; PA-002; PA-012 and OD-5; a new OPEN item for the list of measurement kinds (owner, no id yet);
+  PA-005; stop conditions 7.2 item 1, item 3 and item 4.
+- Serves: PF-041. As a client, I want to write down body measurements, so that I can see how they change over time.
+- Effort: 18 (1 table, 2 functions, 1 policy set, 2 unknowns (kinds list, health status))
+
+##### PT-713 Add the measurement model and data adapter
+
+- In: Adds the pure model keyed by measurement kind (labels as typed keys, no copy in code) and the adapter for the
+  two functions and the owner's reads.
+- Out: No UI, no unit conversion, no trend maths beyond ordering by date.
+- Areas touched: New files `src/domains/body/model/measurement.ts`, `src/domains/body/data/measurement.ts`;
+  `src/domains/body/index.ts`; new file `tests/domains/body/measurement-model.test.ts`.
+- Acceptance criteria: (1) Each kind maps to a message key and no label is hard-coded; (2) invalid values give typed
+  errors, nothing is clamped; (3) the model imports only the kernel (EN-4); (4) typed server errors map to message
+  keys.
+- Tests: unit (S1): new tests; T-176; architecture tests; T-216 for decimals.
+- Dependencies: PT-712; PT-710 for the shared domain index.
+- Serves: PF-041. As a client, I want to write down body measurements, so that I can see how they change over time.
+- Effort: 10 (1 model file, 1 adapter, 2 test kinds)
+
+##### PT-714 Add the measurement list and entry screens
+
+- In: Adds a list grouped by kind and an entry screen with keys `body.measure.title`, `body.measure.kind` and
+  `body.measure.value`, routes and the find-it test.
+- Out: No chart, no body photo, no sharing.
+- Areas touched: New files `src/domains/body/ui/MeasurementListScreen.tsx`,
+  `src/domains/body/ui/MeasurementEntryScreen.tsx`; `src/app/routes-body.ts`; `src/app/screens-body.tsx`;
+  `src/platform/i18n/ro-body.ts`; new file `tests/find-it/body-measurements.test.tsx`.
+- Acceptance criteria: (1) A person adds, edits and deletes a measurement by role and Romanian text; (2) values show
+  in `ro-RO` format; (3) the screens meet the accessibility scan in both themes; (4) the feature is absent from the
+  bundle when off.
+- Tests: find-it (S2): new test; T-191, T-194, T-195, T-196, T-197, T-198, T-216, T-201.
+- Dependencies: PT-713; owner selection (stop condition 7.2 item 7).
+- Serves: PF-041. As a client, I want to write down body measurements, so that I can see how they change over time.
+- Effort: 16 (2 screens, 2 routes, 1 key group, 1 test kind)
+
+Task effort sum: 44 (entry effort in S23: 49; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-042 Intermittent fasting
+
+##### PT-715 Add the fasts table and the fasting commands
+
+- In: Adds the migration for `food_fasts` (client_id, started_at, ended_at null, target_hours, revision, operation id)
+  and the functions `food_start_fast`, `food_end_fast` and `food_revise_fast`. Start and end are stored as UTC
+  instants (ADR-013), so a running fast survives a closed app and the elapsed time is computed.
+- Out: No reminders (they need F-009 and the delivery decision PA-009), no health wording, no plan library.
+- Areas touched: New file `supabase/migrations/<timestamp>_food_fasts.sql`; table `food_fasts`; functions
+  `food_start_fast`, `food_end_fast`, `food_revise_fast`; new file `supabase/tests/food_fasts.sql`;
+  `supabase/tests/api_surface.sql`.
+- Acceptance criteria: (1) Starting while a fast is open returns a typed error; (2) ending a fast needs the base
+  revision and a stale revision returns a typed error; (3) a repeated operation id returns the first result; (4) an
+  owner read returns only the caller's rows.
+- Tests: SQL (S3): new tests for the table and three functions; T-017, T-018, T-020, T-186, T-203, T-204, T-199,
+  T-187, T-181.
+- Dependencies: PA-005 and PA-017 (new row shape: own ADR or citation; the entry says it creates a new ADR because a
+  Fast type joins `contracts.md`); PA-012 (does fasting fall under the health question, [VERIFY]); stop condition 7.2
+  item 1.
+- Serves: PF-042. As a client, I want to set a fasting plan and time my fasts, so that I can follow plans such as
+  16:8.
+- Effort: 24 (1 table, 3 functions, 1 policy set, 3 SQL test kinds, 2 unknowns)
+
+##### PT-716 Add the fasting model and data adapter
+
+- In: Adds `fasting.ts` (elapsed time from `started_at`, target reached, typed errors) and the data adapter for the
+  three commands and the owner read.
+- Out: No timer service, no offline queue (commands stay online-first, ADR-010), no notification.
+- Areas touched: New files `src/domains/food/model/fasting.ts`, `src/domains/food/data/fasts.ts`;
+  `src/domains/food/index.ts`; new file `tests/domains/food/fasting-model.test.ts`.
+- Acceptance criteria: (1) Elapsed time is computed from stored instants and not stored; (2) an end before the start
+  returns a typed error; (3) durations format in `ro-RO`; (4) the model imports only the kernel (EN-4).
+- Tests: unit (S1): new tests with fixed instants; T-216; T-176; architecture tests.
+- Dependencies: PT-715; stop condition 7.2 item 1 for the contract type.
+- Serves: PF-042. As a client, I want to set a fasting plan and time my fasts, so that I can follow plans such as
+  16:8.
+- Effort: 12 (1 model file, 1 adapter, 2 test kinds)
+
+##### PT-717 Add the fasting screen, route and Romanian keys
+
+- In: Adds `FastingScreen` at `/food/fasting` with start, end and revise actions and keys `food.fasting.*`. Any health
+  wording is held back until the owner supplies it as an open item.
+- Out: No health or medical claims, no plan templates beyond the target hours the person types.
+- Areas touched: New file `src/domains/food/ui/FastingScreen.tsx`; `src/app/routes-food.ts`;
+  `src/app/screens-food.tsx`; `src/platform/i18n/ro-food.ts`; `src/app/features.ts`; new file
+  `tests/find-it/fasting.test.tsx`.
+- Acceptance criteria: (1) A person starts and ends a fast by role and Romanian text at phone and desktop width; (2) a
+  typed error shows for an open fast; (3) the screen holds no claim text that the owner has not approved; (4) the
+  feature is absent from the bundle when off.
+- Tests: find-it (S2): new test; T-191, T-194, T-195, T-196, T-197, T-198, T-216, T-201.
+- Dependencies: PT-716; a new OPEN item for the health wording (owner, no id yet); owner selection (stop condition 7.2
+  item 7).
+- Serves: PF-042. As a client, I want to set a fasting plan and time my fasts, so that I can follow plans such as
+  16:8.
+- Effort: 14 (1 screen, 1 route, 1 key group, 1 test kind, 1 unknown (wording))
+
+Task effort sum: 50 (entry effort in S23: 53; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-043 Menstrual cycle tracking
+
+##### PT-718 Create the health domain folder and its boundary rows
+
+- In: Creates the `health` domain skeleton kept apart from food, adds its rows to `docs/flow-04/domains.md` and the
+  boundary matrix constant, and is the shared base of the cycle, digestion, medication and mood tasks. The name is the
+  PA-002 candidate (b); the task is rewritten for another option.
+- Out: No tables, no screens, no consent change.
+- Areas touched: New folder `src/domains/health/{model,data,ui}` and `src/domains/health/index.ts`;
+  `docs/flow-04/domains.md`; `tests/architecture/rules.ts`; `tests/architecture/boundaries.test.ts`.
+- Acceptance criteria: (1) The boundary test passes with the new row; (2) the document table and the constant agree
+  (EN-7); (3) the folder has no import into food or strength; (4) the table prefix `health_` is registered with its
+  owning domain (EN-8).
+- Tests: unit (S1): `tests/architecture/boundaries.test.ts`; SQL (S3): `supabase/tests/rls_everywhere.sql` (EN-8);
+  docs check.
+- Dependencies: PA-001, PA-002 and PA-012 (decided first); PA-010; stop condition 7.2 item 1.
+- Serves: PF-043. As a client, I want to log my menstrual cycle next to my nutrition, so that I can see both in one
+  place.
+- Effort: 8 (1 folder skeleton, 2 document or constant edits, 2 unknowns)
+
+##### PT-719 Add the cycle entries table with an owner-only policy
+
+- In: Adds `health_cycle_entries` (journal date, event, note, revision, deleted_at, operation id) with a select policy
+  for the owner only. No trainer read policy exists in the first design.
+- Out: No trainer path, no prediction, no legal basis text (owner and legal question, OD-5).
+- Areas touched: New file `supabase/migrations/<timestamp>_health_cycle.sql`; table `health_cycle_entries`; new file
+  `supabase/tests/health_cycle.sql`; `supabase/tests/data_paths.json`.
+- Acceptance criteria: (1) Row-level security is on and client roles hold no write grant; (2) an accepted trainer with
+  a nutrition grant reads no cycle row; (3) an anonymous request is denied; (4) the owning-client index serves the
+  read.
+- Tests: SQL (S3): new tests including trainer-denied; T-017, T-018, T-020, T-186, T-203, T-204, T-199, T-187, T-224.
+- Dependencies: PT-718; OD-5 and OPEN-314 (legal basis, deletion, retention); PA-012; PA-010 (an owner-only class,
+  option b); stop conditions 7.2 item 1 and item 3.
+- Serves: PF-043. As a client, I want to log my menstrual cycle next to my nutrition, so that I can see both in one
+  place.
+- Effort: 14 (1 table, 1 policy set, 3 SQL test kinds, 2 unknowns (legal basis, retention))
+
+##### PT-720 Add the cycle save and delete functions
+
+- In: Adds `health_save_cycle_entry` and `health_set_cycle_entry_deleted` with operation id and revision, granted to
+  the owner and never to a trainer.
+- Out: No reminders, no export format, no deletion cascade (PA-013 decides it).
+- Areas touched: New file `supabase/migrations/<timestamp>_health_cycle_commands.sql`; functions
+  `health_save_cycle_entry`, `health_set_cycle_entry_deleted`; `supabase/tests/health_cycle.sql`;
+  `supabase/tests/api_surface.sql`.
+- Acceptance criteria: (1) A repeated operation id writes one row; (2) a stale revision returns a typed error; (3) no
+  function body or log line carries a cycle value; (4) the function derives the actor from the session with a fixed
+  search path.
+- Tests: SQL (S3): new tests; T-017, T-018, T-020, T-186, T-203, T-204, T-181, T-013.
+- Dependencies: PT-719; PA-013; stop condition 7.2 item 1.
+- Serves: PF-043. As a client, I want to log my menstrual cycle next to my nutrition, so that I can see both in one
+  place.
+- Effort: 12 (2 functions, 3 SQL test kinds)
+
+##### PT-721 Add the cycle model and data adapter
+
+- In: Adds the pure model for an entry and its event values (event names as keys) and the adapter for the two
+  functions and the owner read.
+- Out: No prediction logic, no medical claim.
+- Areas touched: New files `src/domains/health/model/cycle.ts`, `src/domains/health/data/cycle.ts`;
+  `src/domains/health/index.ts`; new file `tests/domains/health/cycle-model.test.ts`.
+- Acceptance criteria: (1) Invalid events return typed errors; (2) typed server errors map to message keys; (3) the
+  model imports only the kernel (EN-4); (4) no value is logged.
+- Tests: unit (S1): new tests; T-176; architecture tests.
+- Dependencies: PT-720.
+- Serves: PF-043. As a client, I want to log my menstrual cycle next to my nutrition, so that I can see both in one
+  place.
+- Effort: 8 (1 model file, 1 adapter, 2 test kinds)
+
+##### PT-722 Add the cycle entry screen and history list
+
+- In: Adds a calendar-like entry screen and a history list with keys `health.cycle.title` and `health.cycle.event`,
+  routes and the find-it test.
+- Out: No sharing with a trainer, no cross-link to food entries.
+- Areas touched: New files `src/domains/health/ui/CycleEntryScreen.tsx`,
+  `src/domains/health/ui/CycleHistoryScreen.tsx`; `src/app/routes-health.ts`; `src/app/screens-health.tsx`;
+  `src/platform/i18n/ro-health.ts`; `src/app/features.ts`; new file `tests/find-it/health-cycle.test.tsx`.
+- Acceptance criteria: (1) A person adds, edits and deletes a cycle entry by role and Romanian text at phone and
+  desktop width; (2) the history list shows only the person's own entries; (3) the screens meet the accessibility scan
+  in both themes; (4) the feature is absent from the bundle when off.
+- Tests: find-it (S2): new test; T-191, T-194, T-195, T-196, T-197, T-198, T-216, T-201.
+- Dependencies: PT-721; owner selection (stop condition 7.2 item 7).
+- Serves: PF-043. As a client, I want to log my menstrual cycle next to my nutrition, so that I can see both in one
+  place.
+- Effort: 12 (2 screens, 2 routes, 1 key group, 1 test kind)
+
+Task effort sum: 54 (entry effort in S23: 54; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-044 Progress photos
+
+##### PT-723 Add the progress photo table, private bucket and policies
+
+- In: Adds `body_progress_photos` (journal date, storage_path, content_type, byte_size, note, revision, deleted_at,
+  operation id) and a private bucket whose `storage.objects` policies limit each person to a folder named by their id.
+  It reuses the bucket machinery of the meal photo task.
+- Out: No functions, no client code, no trainer read.
+- Areas touched: New file `supabase/migrations/<timestamp>_body_progress_photos.sql`; table `body_progress_photos`;
+  bucket and policies on `storage.objects`; new file `supabase/tests/body_progress_photos.sql`;
+  `supabase/tests/data_paths.json`.
+- Acceptance criteria: (1) Row-level security is on and client roles hold no write grant; (2) a person cannot read or
+  write another person's folder; (3) an anonymous request is denied; (4) the migration applies to an empty database.
+- Tests: SQL (S3): new tests for table and storage policies; T-017, T-018, T-020, T-186, T-203, T-204, T-199, T-187.
+- Dependencies: PT-700 (bucket machinery); PT-707; PA-006; PA-002; PA-012 and OD-5; stop condition 7.2 item 1; storage
+  plan and payment under OD-1 stay an owner action (OA-01).
+- Serves: PF-044. As a client, I want to add photos of myself over time, so that I can see visible change.
+- Effort: 20 (1 table, 1 bucket, 1 policy set, 3 SQL test kinds, 3 unknowns (limits, backup scope, legal))
+
+##### PT-724 Add the register-photo function and the time-limited signed read
+
+- In: Adds `body_register_photo`, called after upload to register the row with operation id and revision, and a signed
+  read whose issue re-checks the owner, so no long-lived link exists.
+- Out: No upload code, no trainer read, no face or content analysis.
+- Areas touched: New file `supabase/migrations/<timestamp>_body_progress_photo_commands.sql`; function
+  `body_register_photo`; `supabase/tests/body_progress_photos.sql`; `supabase/tests/api_surface.sql`.
+- Acceptance criteria: (1) Registering a path outside the caller's folder returns a typed error; (2) a repeated
+  operation id writes one row; (3) the signed read expires and is not reissued for another person; (4) no path or file
+  name reaches a log.
+- Tests: SQL (S3): new tests; T-017, T-018, T-020, T-186, T-203, T-204, T-181, T-013.
+- Dependencies: PT-723; PA-006; PA-008; stop condition 7.2 item 1.
+- Serves: PF-044. As a client, I want to add photos of myself over time, so that I can see visible change.
+- Effort: 14 (1 function, 1 signed-read path, 3 SQL test kinds)
+
+##### PT-725 Add the progress photo upload adapter and device resize reuse
+
+- In: Adds the body data adapter that resizes with the helper of the meal photo task, uploads through the one backend
+  door and then registers the row, plus the model with typed errors.
+- Out: No new image library, no new network origin, no camera API beyond the browser file input.
+- Areas touched: New files `src/domains/body/model/progress-photo.ts`, `src/domains/body/data/progress-photo.ts`;
+  `src/platform/backend/index.ts` (storage call added inside the door); `src/platform/media/resize.ts` (reused); new
+  file `tests/domains/body/progress-photo-model.test.ts`.
+- Acceptance criteria: (1) Upload code lives only under the backend door (EN-5); (2) a failed upload leaves no
+  registered row; (3) typed errors cover size, type and network failure; (4) no dependency is added.
+- Tests: unit (S1): new tests; T-176, T-178, T-180.
+- Dependencies: PT-702; PT-724; PA-008 (storage requests to a backend origin path and the content security policy);
+  stop condition 7.2 item 1 (network boundary).
+- Serves: PF-044. As a client, I want to add photos of myself over time, so that I can see visible change.
+- Effort: 14 (1 adapter, 1 model file, 1 door change, 2 test kinds, 1 unknown)
+
+##### PT-726 Add the photo timeline and capture screens
+
+- In: Adds a photo timeline screen and a capture screen using the browser file input, with keys `body.photo.title`,
+  `body.photo.add` and `body.photo.delete`, routes and the find-it test.
+- Out: No before-and-after comparison tool, no sharing.
+- Areas touched: New files `src/domains/body/ui/PhotoTimelineScreen.tsx`,
+  `src/domains/body/ui/PhotoCaptureScreen.tsx`; `src/app/routes-body.ts`; `src/app/screens-body.tsx`;
+  `src/platform/i18n/ro-body.ts`; `src/app/features.ts`; new file `tests/find-it/body-photos.test.tsx`.
+- Acceptance criteria: (1) A person adds and deletes a photo by role and Romanian text at phone and desktop width; (2)
+  the timeline shows only the person's own photos; (3) the screens meet the accessibility scan in both themes; (4) the
+  feature is absent from the bundle when off.
+- Tests: find-it (S2): new test; T-191, T-194, T-195, T-196, T-197, T-198, T-216, T-201.
+- Dependencies: PT-725; owner selection (stop condition 7.2 item 7).
+- Serves: PF-044. As a client, I want to add photos of myself over time, so that I can see visible change.
+- Effort: 15 (2 screens, 2 routes, 1 key group, 1 test kind)
+
+##### PT-727 Add the end-to-end test and ledger rows for progress photos
+
+- In: Adds the Playwright flow (capture, view, delete) and the backlog and test-matrix rows.
+- Out: No change to the scope manifest or the feature register.
+- Areas touched: New file `e2e/progress-photo.spec.ts`; `docs/backlog.md`; `docs/flow-06/test-matrix.md`;
+  `docs/gaps.md`.
+- Acceptance criteria: (1) The flow passes in stage S5 on the production build; (2) the matrix rows name each new test
+  and its package; (3) no photo path appears in a log; (4) with the feature off the bundle holds no photo code.
+- Tests: e2e (S5): new test; T-201, T-181; docs check.
+- Dependencies: PT-726.
+- Serves: PF-044. As a client, I want to add photos of myself over time, so that I can see visible change.
+- Effort: 8 (1 e2e test, 3 ledger files)
+
+Task effort sum: 71 (entry effort in S23: 73; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-045 Digestion and bowel monitoring
+
+##### PT-728 Add the digestion table with an owner-only policy
+
+- In: Adds the migration for `health_digestion_entries` (journal date, kind, severity, note, revision, deleted_at,
+  operation id) with row-level security and a select policy for the owner only. The list of kinds is not recorded in
+  the catalogue, so the check list is a placeholder until the owner supplies it. The optional link to a food entry is
+  not part of this table.
+- Out: No trainer read policy (a trainer read needs the PA-010 decision), no screens, no functions. No foreign key to
+  `food_entries`.
+- Areas touched: New file `supabase/migrations/<timestamp>_health_digestion_entries.sql`; table
+  `health_digestion_entries`; new file `supabase/tests/health_digestion_entries.sql`;
+  `supabase/tests/data_paths.json`.
+- Acceptance criteria: (1) Row-level security is on and client roles hold no write grant; (2) an accepted trainer with
+  a nutrition grant reads no row; (3) an anonymous request is denied; (4) the owning-client index serves the read.
+- Tests: SQL (S3): new tests including trainer-denied; T-017, T-018, T-020, T-186, T-203, T-204, T-199, T-187, T-224.
+- Dependencies: PT-718; a new OPEN item for the list of kinds (owner, no id yet); OD-5 (health data basis); PA-012;
+  PA-010; stop conditions 7.2 item 1 and item 3.
+- Serves: PF-045. As a client, I want to note my digestion and bowel movements, so that I can see how food affects
+  them.
+- Effort: 14 (1 table, 1 policy set, 3 SQL test kinds, 2 unknowns (kinds list, health status))
+
+##### PT-729 Add the digestion save and delete functions
+
+- In: Adds `health_save_digestion_entry` and `health_set_digestion_entry_deleted` with operation id and revision,
+  granted to the owner and never to a trainer. Each returns typed errors and no value reaches a log line.
+- Out: No reminders, no export format, no deletion cascade (PA-013 decides it). No foreign key to `food_entries`.
+- Areas touched: New file `supabase/migrations/<timestamp>_health_digestion_entries_commands.sql`; functions
+  `health_save_digestion_entry` and `health_set_digestion_entry_deleted`;
+  `supabase/tests/health_digestion_entries.sql`; `supabase/tests/api_surface.sql`.
+- Acceptance criteria: (1) A repeated operation id writes one row; (2) a stale revision returns a typed error with the
+  current revision; (3) an invalid value returns a typed error and nothing is clamped; (4) the function derives the
+  actor from the session with a fixed search path.
+- Tests: SQL (S3): new tests; T-017, T-018, T-020, T-186, T-203, T-204, T-181, T-013.
+- Dependencies: PT-728; PA-013; stop condition 7.2 item 1.
+- Serves: PF-045. As a client, I want to note my digestion and bowel movements, so that I can see how food affects
+  them.
+- Effort: 12 (2 functions, 3 SQL test kinds)
+
+##### PT-730 Add the digestion model and data adapter
+
+- In: Adds the pure model (entry, kind, severity) and the adapter for the functions and the owner read. Kind and level
+  names are typed keys so no copy is in code.
+- Out: No UI, no interpretation or advice text, no medical claim.
+- Areas touched: New files `src/domains/health/model/digestion_entries.ts`,
+  `src/domains/health/data/digestion_entries.ts`; `src/domains/health/index.ts`; new file
+  `tests/domains/health/digestion_entries-model.test.ts`.
+- Acceptance criteria: (1) Invalid input returns a typed error; (2) typed server errors map to message keys; (3) the
+  model imports only the kernel files (EN-4); (4) no value is logged.
+- Tests: unit (S1): new tests; T-176; architecture tests; T-216 for decimals.
+- Dependencies: PT-729.
+- Serves: PF-045. As a client, I want to note my digestion and bowel movements, so that I can see how food affects
+  them.
+- Effort: 9 (1 model file, 1 adapter, 2 test kinds)
+
+##### PT-731 Add the digestion screens and Romanian keys
+
+- In: Adds an entry screen and a history list with keys `health.digestion.title` and `health.digestion.kind`, routes
+  in `src/app` and the find-it test.
+- Out: No sharing with a trainer. No link to a food entry (it would need a health-to-food edge, EN-8 and a PA-001
+  decision).
+- Areas touched: New files `src/domains/health/ui/DigestionEntriesScreen.tsx` and its history list;
+  `src/app/routes-health.ts`; `src/app/screens-health.tsx`; `src/platform/i18n/ro-health.ts`; `src/app/features.ts`;
+  new file `tests/find-it/health-digestion-entries.test.tsx`.
+- Acceptance criteria: (1) A person adds, edits and deletes an entry by role and Romanian text at phone and desktop
+  width; (2) the history shows only the person's own entries; (3) the screens meet the accessibility scan in both
+  themes; (4) the feature is absent from the bundle when off.
+- Tests: find-it (S2): new test; T-191, T-194, T-195, T-196, T-197, T-198, T-216, T-201.
+- Dependencies: PT-730; owner selection (stop condition 7.2 item 7).
+- Serves: PF-045. As a client, I want to note my digestion and bowel movements, so that I can see how food affects
+  them.
+- Effort: 14 (2 screens, 2 routes, 1 key group, 1 test kind)
+
+Task effort sum: 49 (entry effort in S23: 49; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-047 GLP-1 medication logging
+
+##### PT-732 Add the medication dose and side-effect tables
+
+- In: Adds `health_medication_doses` (medication name, dose value, dose unit, taken_at, journal date, revision,
+  deleted_at, operation id) and `health_side_effects` (dose id, kind, severity) with owner-only policies.
+- Out: No trainer read, no estimated medication level (a medical calculation the plan does not specify), no reminders.
+- Areas touched: New file `supabase/migrations/<timestamp>_health_medication.sql`; tables `health_medication_doses`,
+  `health_side_effects`; new file `supabase/tests/health_medication.sql`; `supabase/tests/data_paths.json`.
+- Acceptance criteria: (1) Row-level security is on for both tables and client roles hold no write grant; (2) a
+  trainer with any grant reads no row; (3) a side effect cannot reference another person's dose; (4) the owning-client
+  index serves the read.
+- Tests: SQL (S3): new tests including trainer-denied and cross-person reference; T-017, T-018, T-020, T-186, T-203,
+  T-204, T-199, T-187, T-224.
+- Dependencies: PT-718; OD-5 and OPEN-314; PA-012; PA-010; a new OPEN item for the side-effect kinds (owner, no id
+  yet); stop conditions 7.2 item 1 and item 3.
+- Serves: PF-047. As a client, I want to log doses of my GLP-1 medication and side effects, so that I keep a record of
+  what I took and how I felt.
+- Effort: 16 (2 tables, 1 policy set, 3 SQL test kinds, 2 unknowns (legal treatment, kinds))
+
+##### PT-733 Add the dose and side-effect save and delete functions
+
+- In: Adds `health_save_dose` and `health_save_side_effect` (and their delete counterparts) with operation id and
+  revision, granted to the owner only.
+- Out: No reminders (they depend on the delivery decision PA-009 and F-009), no medical formula, no deletion cascade.
+- Areas touched: New file `supabase/migrations/<timestamp>_health_medication_commands.sql`; functions
+  `health_save_dose`, `health_save_side_effect`; `supabase/tests/health_medication.sql`;
+  `supabase/tests/api_surface.sql`.
+- Acceptance criteria: (1) A repeated operation id writes one row; (2) a stale revision returns a typed error; (3) an
+  invalid dose returns a typed error and nothing is clamped; (4) no medication name or dose reaches a log.
+- Tests: SQL (S3): new tests; T-017, T-018, T-020, T-186, T-203, T-204, T-181, T-013.
+- Dependencies: PT-732; PA-013; stop condition 7.2 item 1.
+- Serves: PF-047. As a client, I want to log doses of my GLP-1 medication and side effects, so that I keep a record of
+  what I took and how I felt.
+- Effort: 14 (2 functions, 3 SQL test kinds)
+
+##### PT-734 Add the medication model and data adapter
+
+- In: Adds the pure model (dose, side effect, typed errors) and the adapter for the functions and the owner read.
+- Out: No estimated-level calculation and no advice text.
+- Areas touched: New files `src/domains/health/model/medication.ts`, `src/domains/health/data/medication.ts`;
+  `src/domains/health/index.ts`; new file `tests/domains/health/medication-model.test.ts`.
+- Acceptance criteria: (1) Invalid doses give typed errors; (2) typed server errors map to message keys; (3) the model
+  imports only the kernel (EN-4); (4) no value is logged.
+- Tests: unit (S1): new tests; T-176; architecture tests; T-216.
+- Dependencies: PT-733.
+- Serves: PF-047. As a client, I want to log doses of my GLP-1 medication and side effects, so that I keep a record of
+  what I took and how I felt.
+- Effort: 10 (1 model file, 1 adapter, 2 test kinds)
+
+##### PT-735 Add the dose entry, side-effect and history screens
+
+- In: Adds a dose entry screen, a side-effect list and a history with keys `health.dose.title`, `health.dose.taken`
+  and `health.sideEffect.kind`, routes and the find-it test.
+- Out: No reminders, no estimated medication level, no sharing with a trainer.
+- Areas touched: New files `src/domains/health/ui/DoseEntryScreen.tsx`, `src/domains/health/ui/DoseHistoryScreen.tsx`;
+  `src/app/routes-health.ts`; `src/app/screens-health.tsx`; `src/platform/i18n/ro-health.ts`; `src/app/features.ts`;
+  new file `tests/find-it/health-medication.test.tsx`.
+- Acceptance criteria: (1) A person logs a dose and a side effect by role and Romanian text at phone and desktop
+  width; (2) the history shows only the person's own entries; (3) the screens meet the accessibility scan in both
+  themes; (4) the feature is absent from the bundle when off.
+- Tests: find-it (S2): new test; T-191, T-194, T-195, T-196, T-197, T-198, T-216, T-201.
+- Dependencies: PT-734; owner selection (stop condition 7.2 item 7).
+- Serves: PF-047. As a client, I want to log doses of my GLP-1 medication and side effects, so that I keep a record of
+  what I took and how I felt.
+- Effort: 14 (2 screens, 2 routes, 1 key group, 1 test kind)
+
+Task effort sum: 54 (entry effort in S23: 56; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-048 Mood, symptom and body metric tracking
+
+##### PT-736 Add the metric table with an owner-only policy
+
+- In: Adds the migration for `health_metric_entries` (kind, value, level, note, journal date, entry zone, revision,
+  deleted_at, operation id) with row-level security and a select policy for the owner only. The members of the kind
+  check list are not recorded in the catalogue, so they stay a placeholder until the owner supplies them. The possible
+  merge with the body domain is decided by PA-002.
+- Out: No trainer read policy (a trainer read needs the PA-010 decision), no screens, no functions. No foreign key to
+  food tables.
+- Areas touched: New file `supabase/migrations/<timestamp>_health_metric_entries.sql`; table `health_metric_entries`;
+  new file `supabase/tests/health_metric_entries.sql`; `supabase/tests/data_paths.json`.
+- Acceptance criteria: (1) Row-level security is on and client roles hold no write grant; (2) an accepted trainer with
+  a nutrition grant reads no row; (3) an anonymous request is denied; (4) the owning-client index serves the read.
+- Tests: SQL (S3): new tests including trainer-denied; T-017, T-018, T-020, T-186, T-203, T-204, T-199, T-187, T-224.
+- Dependencies: PT-718; a new OPEN item for the list of kinds (owner, no id yet); OD-5 (health data basis); PA-012;
+  PA-010; stop conditions 7.2 item 1 and item 3.
+- Serves: PF-048. As a client, I want to track values such as mood, symptoms and body metrics and link them to what I
+  eat, so that I can see patterns.
+- Effort: 14 (1 table, 1 policy set, 3 SQL test kinds, 2 unknowns (kinds list, health status))
+
+##### PT-737 Add the metric save and delete functions
+
+- In: Adds `health_save_metric` and `health_set_metric_deleted` with operation id and revision, granted to the owner
+  and never to a trainer. Each returns typed errors and no value reaches a log line.
+- Out: No reminders, no export format, no deletion cascade (PA-013 decides it). No foreign key to food tables.
+- Areas touched: New file `supabase/migrations/<timestamp>_health_metric_entries_commands.sql`; functions
+  `health_save_metric` and `health_set_metric_deleted`; `supabase/tests/health_metric_entries.sql`;
+  `supabase/tests/api_surface.sql`.
+- Acceptance criteria: (1) A repeated operation id writes one row; (2) a stale revision returns a typed error with the
+  current revision; (3) an invalid value returns a typed error and nothing is clamped; (4) the function derives the
+  actor from the session with a fixed search path.
+- Tests: SQL (S3): new tests; T-017, T-018, T-020, T-186, T-203, T-204, T-181, T-013.
+- Dependencies: PT-736; PA-013; stop condition 7.2 item 1.
+- Serves: PF-048. As a client, I want to track values such as mood, symptoms and body metrics and link them to what I
+  eat, so that I can see patterns.
+- Effort: 12 (2 functions, 3 SQL test kinds)
+
+##### PT-738 Add the metric model and data adapter
+
+- In: Adds the pure model (kind, value, level) and the adapter for the functions and the owner read. Kind and level
+  names are typed keys so no copy is in code.
+- Out: No UI, no interpretation or advice text, no medical claim.
+- Areas touched: New files `src/domains/health/model/metric_entries.ts`, `src/domains/health/data/metric_entries.ts`;
+  `src/domains/health/index.ts`; new file `tests/domains/health/metric_entries-model.test.ts`.
+- Acceptance criteria: (1) Invalid input returns a typed error; (2) typed server errors map to message keys; (3) the
+  model imports only the kernel files (EN-4); (4) no value is logged.
+- Tests: unit (S1): new tests; T-176; architecture tests; T-216 for decimals.
+- Dependencies: PT-737.
+- Serves: PF-048. As a client, I want to track values such as mood, symptoms and body metrics and link them to what I
+  eat, so that I can see patterns.
+- Effort: 9 (1 model file, 1 adapter, 2 test kinds)
+
+##### PT-739 Add the metric screens and Romanian keys
+
+- In: Adds a daily quick-entry screen and a history list with keys `health.metric.title`, `health.metric.kind` and
+  `health.metric.level`, routes in `src/app` and the find-it test.
+- Out: No sharing with a trainer. The link to what the person ate is a date join in the screen, not a foreign key.
+- Areas touched: New files `src/domains/health/ui/MetricEntriesScreen.tsx` and its history list;
+  `src/app/routes-health.ts`; `src/app/screens-health.tsx`; `src/platform/i18n/ro-health.ts`; `src/app/features.ts`;
+  new file `tests/find-it/health-metric-entries.test.tsx`.
+- Acceptance criteria: (1) A person adds, edits and deletes an entry by role and Romanian text at phone and desktop
+  width; (2) the history shows only the person's own entries; (3) the screens meet the accessibility scan in both
+  themes; (4) the feature is absent from the bundle when off.
+- Tests: find-it (S2): new test; T-191, T-194, T-195, T-196, T-197, T-198, T-216, T-201.
+- Dependencies: PT-738; owner selection (stop condition 7.2 item 7).
+- Serves: PF-048. As a client, I want to track values such as mood, symptoms and body metrics and link them to what I
+  eat, so that I can see patterns.
+- Effort: 14 (2 screens, 2 routes, 1 key group, 1 test kind)
+
+Task effort sum: 49 (entry effort in S23: 49; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-078 Friends' diary sharing
+
+##### PT-740 Add the friend relationship kind with its table and policy
+
+- In: Adds the second relationship kind next to the trainer pair, as the `kind` column on `consent_relationships` or
+  the separate table `consent_friendships`, whichever PA-010 selects, with row-level security and the forward-only
+  migration. Existing trainer rows keep their meaning.
+- Out: No read of a friend's journal yet, no screens, no change to what a trainer may read.
+- Areas touched: New file `supabase/migrations/<timestamp>_consent_friend_kind.sql`; `consent_relationships` or new
+  table `consent_friendships`; new file `supabase/tests/consent_friends.sql`; `supabase/tests/consent_core.sql`
+  (regression); `supabase/tests/data_paths.json`.
+- Acceptance criteria: (1) Every existing relationship row is still read as a trainer pair after the migration; (2) a
+  friend row cannot act as a trainer and a trainer row cannot act as a friend; (3) row-level security is on and client
+  roles hold no write grant; (4) the previous release's contract tests pass against the new schema.
+- Tests: SQL (S3): new tests; existing consent tests; T-017, T-018, T-020, T-186, T-203, T-204, T-187, T-224; T-094 to
+  T-099 (per-category sharing regression).
+- Dependencies: PA-010 (how a new relationship kind enters the predicate); PA-001; PA-005; OD-5 and a new owner item
+  on whether social sharing between athletes is in scope; stop conditions 7.2 item 1 (authorization, contract type),
+  item 2 if existing rows are touched, item 3 and item 7.
+- Serves: PF-078. As a client, I want to view a friend's diary and goals and copy a meal from it, so that I can learn
+  from people I trust.
+- Effort: 12 (1 table or column, 1 policy set, 3 SQL test kinds, 2 unknowns (kind model, scope))
+
+##### PT-741 Add the friend request and accept functions and the friend read path
+
+- In: Adds the functions that request and accept a friendship and extends the read predicate with a friend-specific
+  category set, so every read of a friend's diary is decided in the database and never in the client.
+- Out: No change to the trainer path, no food-library sharing (it needs the reusable-foods table, F-012, not built).
+- Areas touched: New file `supabase/migrations/<timestamp>_consent_friend_read.sql`; `private.can_read` (extended or a
+  sibling function, per PA-010); functions `consent_request_friend`, `consent_accept_friend`; extend
+  `supabase/tests/consent_friends.sql`; `supabase/tests/authorization_four_states.sql`.
+- Acceptance criteria: (1) A friend reads only the categories the client shared and only after acceptance; (2) the
+  four access states of the matrix hold for a friend, and denied equals not found; (3) revoking a grant stops the next
+  read; (4) every new function sets a fixed search path and takes the actor from the session.
+- Tests: SQL (S3): new tests; T-010, T-013, T-020, T-186, T-187, T-224 and the per-category tests T-094 to T-099.
+- Dependencies: PT-740; PA-010; stop condition 7.2 item 1 (authorization).
+- Serves: PF-078. As a client, I want to view a friend's diary and goals and copy a meal from it, so that I can learn
+  from people I trust.
+- Effort: 12 (2 functions, 1 changed predicate, 3 SQL test kinds, 2 unknowns)
+
+##### PT-742 Add the friends list and shared-diary view
+
+- In: Adds the friends list, the friend request screen and the read-only view of a friend's shared diary, composed in
+  `src/app` from the consent and food public contracts (the consent domain may not import food). Invitations reuse the
+  invitation screens.
+- Out: No copying of meals (next task), no library sharing, no group features (PF-084).
+- Areas touched: New files `src/domains/consent/ui/FriendsScreen.tsx`, `src/domains/consent/data/friends.ts`;
+  `src/app/screens-consent.tsx` (new file composing consent and food); `src/app/routes.ts`;
+  `src/platform/i18n/ro-security.ts`; `src/app/features.ts`; new file `tests/find-it/friends.test.tsx`.
+- Acceptance criteria: (1) A person invites, accepts and views a friend's shared diary by role and Romanian text at
+  phone and desktop width; (2) a friend sees nothing outside the shared categories; (3) no import crosses a forbidden
+  edge (EN-3); (4) the feature is absent from the bundle when off.
+- Tests: find-it (S2): new test; architecture tests; T-191, T-194, T-195, T-196, T-197, T-198, T-216, T-201.
+- Dependencies: PT-741; owner selection (stop condition 7.2 item 7).
+- Serves: PF-078. As a client, I want to view a friend's diary and goals and copy a meal from it, so that I can learn
+  from people I trust.
+- Effort: 12 (2 screens, 2 routes, 1 key group, 1 composition file, 1 test kind)
+
+##### PT-743 Add the copy-a-meal command and its action
+
+- In: Adds the food command `food_copy_from_shared`, which copies one meal the friend shared into the caller's own
+  diary, and the action in the shared-diary view that calls it.
+- Out: No sharing of the person's own food library and no reusable-foods table (that is PF-004 and F-012).
+- Areas touched: New file `supabase/migrations/<timestamp>_food_copy_from_shared.sql`; function
+  `food_copy_from_shared`; `supabase/tests/food_entries.sql`; `src/domains/food/data/index.ts`;
+  `src/domains/food/index.ts`; `src/app/screens-consent.tsx`; new file `tests/find-it/friend-copy-meal.test.tsx`.
+- Acceptance criteria: (1) Copying works only for a meal the caller may read under the friend predicate; (2) the copy
+  is a new entry owned by the caller with its own operation id and revision; (3) an unshared meal returns the same
+  response as a missing one; (4) no meal content reaches a log.
+- Tests: SQL (S3): new tests; T-181, T-187; find-it (S2): new test; T-191, T-194, T-195, T-196, T-197, T-198, T-216.
+- Dependencies: PT-741; PT-742; stop condition 7.2 item 1.
+- Serves: PF-078. As a client, I want to view a friend's diary and goals and copy a meal from it, so that I can learn
+  from people I trust.
+- Effort: 10 (1 function, 1 action, 3 test kinds, 1 unknown)
+
+Task effort sum: 46 (entry effort in S23: 42; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-080 Care Circle (child feeding and caregiver coordination)
+
+##### PT-744 Add the circle, member, permission and dependent profile tables
+
+- In: Adds `consent_circles`, `consent_circle_members`, `consent_circle_permissions` and `identity_dependent_profiles`
+  (a child profile with no account), additive and forward-only. The entry is not a fit for the current design and
+  every part waits for the owner's scope decision.
+- Out: No functions, no screens, no live countdown (it needs push or realtime, a further origin question).
+- Areas touched: New file `supabase/migrations/<timestamp>_consent_circles.sql`; tables above; new file
+  `supabase/tests/consent_circles.sql`; `supabase/tests/data_paths.json`; `supabase/tests/rls_everywhere.sql`.
+- Acceptance criteria: (1) Row-level security is on for all four tables and client roles hold no write grant; (2) a
+  member reads only the circles they belong to; (3) foreign keys between tables of different owning domains follow an
+  allowed edge (EN-8); (4) the migration applies to an empty database.
+- Tests: SQL (S3): new tests; T-017, T-018, T-020, T-186, T-203, T-204, T-187.
+- Dependencies: PA-010 (relationship kinds, option d: separate tables); PA-001; PA-012; a new owner item on whether
+  child feeding is in scope and a new OPEN item for processing a child's data (no id yet); OD-5; stop conditions 7.2
+  item 1, item 3, item 4 and item 7.
+- Serves: PF-080. As a client, I want to log my child's feeding and nappy events and invite other caregivers with
+  their own permissions, so that everyone caring for the child sees who recorded what.
+- Effort: 22 (4 tables, 1 policy set, 3 SQL test kinds, 3 unknowns (scope, child data, authorization shape))
+
+##### PT-745 Change the read predicate and add a write counterpart for circle members
+
+- In: Extends the authorization predicate so a circle member reads according to the role granted, and adds the write
+  counterpart so a member writes only where `can_write` is set. Both decisions stay in the database.
+- Out: No change to the trainer path or the friend path, no screens.
+- Areas touched: New file `supabase/migrations/<timestamp>_consent_circle_predicate.sql`; `private.can_read` and a new
+  `private.can_write`; extend `supabase/tests/consent_circles.sql`; `supabase/tests/authorization_cross_domain.sql`.
+- Acceptance criteria: (1) A member with read only cannot write and a member without a grant reads nothing; (2) the
+  existing trainer and client tests still pass unchanged; (3) denied equals not found; (4) both functions set a fixed
+  search path.
+- Tests: SQL (S3): new tests; T-010, T-013, T-020, T-186, T-187, T-224.
+- Dependencies: PT-744; PA-010; stop condition 7.2 item 1 (authorization).
+- Serves: PF-080. As a client, I want to log my child's feeding and nappy events and invite other caregivers with
+  their own permissions, so that everyone caring for the child sees who recorded what.
+- Effort: 20 (1 changed predicate, 1 new predicate, 3 SQL test kinds, 2 unknowns)
+
+##### PT-746 Add the circle, invitation and feeding event functions
+
+- In: Adds `consent_create_circle`, `consent_invite_member` and `feeding_log_event` with operation id and revision.
+  Each entry carries a `recorded_by` actor and a save inside a short window is refused as a double entry, implemented
+  as a unique-window check inside the function.
+- Out: No live countdown between devices, no reminders (PF-092), no push.
+- Areas touched: New file `supabase/migrations/<timestamp>_consent_circle_commands.sql`; functions
+  `consent_create_circle`, `consent_invite_member`, `feeding_log_event`; extend `supabase/tests/consent_circles.sql`;
+  `supabase/tests/api_surface.sql`.
+- Acceptance criteria: (1) A repeated operation id returns the first result; (2) a second event inside the
+  double-entry window returns a typed error, the window length being an owner value [VERIFY]; (3) every event shows
+  who recorded it; (4) no child data reaches a log.
+- Tests: SQL (S3): new tests; T-017, T-018, T-020, T-186, T-203, T-204, T-181, T-013.
+- Dependencies: PT-745; PA-013; stop condition 7.2 item 1.
+- Serves: PF-080. As a client, I want to log my child's feeding and nappy events and invite other caregivers with
+  their own permissions, so that everyone caring for the child sees who recorded what.
+- Effort: 20 (3 functions, 3 SQL test kinds, 2 unknowns)
+
+##### PT-747 Add the circle model and data adapters
+
+- In: Adds the pure model for circle, member role, child profile and event, and the adapters for the three functions
+  and the member reads.
+- Out: No UI, no realtime subscription.
+- Areas touched: New files `src/domains/consent/model/circle.ts`, `src/domains/consent/data/circle.ts`;
+  `src/domains/consent/index.ts`; new file `tests/domains/consent/circle-model.test.ts`.
+- Acceptance criteria: (1) Invalid input and a denied action return typed errors; (2) typed server errors map to
+  message keys; (3) the model imports only the kernel (EN-4); (4) no value is logged.
+- Tests: unit (S1): new tests; T-176; architecture tests.
+- Dependencies: PT-746.
+- Serves: PF-080. As a client, I want to log my child's feeding and nappy events and invite other caregivers with
+  their own permissions, so that everyone caring for the child sees who recorded what.
+- Effort: 12 (1 model file, 2 adapters, 2 test kinds)
+
+##### PT-748 Add the circle, child profile and event screens
+
+- In: Adds the circle screen, the child profile screen and the event screen with the `circle.*` keys, routes and the
+  find-it tests.
+- Out: No live countdown, no reminders, no sharing outside the circle.
+- Areas touched: New files `src/domains/consent/ui/CircleScreen.tsx`, `src/domains/consent/ui/FeedingEventScreen.tsx`;
+  `src/app/routes.ts`; `src/app/screens-consent.tsx`; `src/platform/i18n/ro-security.ts`; `src/app/features.ts`; new
+  file `tests/find-it/circle.test.tsx`.
+- Acceptance criteria: (1) A caregiver logs an event and sees who recorded each entry by role and Romanian text at
+  phone and desktop width; (2) an invited member sees only what the role allows; (3) the screens meet the
+  accessibility scan in both themes; (4) the feature is absent from the bundle when off.
+- Tests: find-it (S2): new tests; T-191, T-194, T-195, T-196, T-197, T-198, T-216, T-201.
+- Dependencies: PT-747; owner selection (stop condition 7.2 item 7).
+- Serves: PF-080. As a client, I want to log my child's feeding and nappy events and invite other caregivers with
+  their own permissions, so that everyone caring for the child sees who recorded what.
+- Effort: 16 (3 screens, 3 routes, 1 key group, 1 test kind)
+
+Task effort sum: 90 (entry effort in S23: 90; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-081 Community forum
+
+##### PT-749 Create the community domain folder and its boundary rows
+
+- In: Creates the `community` domain skeleton, separate from the deferred discovery domain, and adds its rows to
+  `docs/flow-04/domains.md` and the boundary matrix constant.
+- Out: No tables, no screens, no signed-out route.
+- Areas touched: New folder `src/domains/community/{model,data,ui}` and `src/domains/community/index.ts`;
+  `docs/flow-04/domains.md`; `tests/architecture/rules.ts`; `tests/architecture/boundaries.test.ts`.
+- Acceptance criteria: (1) The boundary test passes with the new row (EN-1 to EN-7); (2) a post cannot reference
+  journal data, so the domain has no edge into food or strength; (3) the document table and the constant agree; (4)
+  the table prefix `community_` is registered with its owning domain (EN-8).
+- Tests: unit (S1): `tests/architecture/boundaries.test.ts`; SQL (S3): `supabase/tests/rls_everywhere.sql`; docs
+  check.
+- Dependencies: PA-001; PA-011 (is any read allowed without a signed-in actor); stop condition 7.2 item 1.
+- Serves: PF-081. As a client, I want to read and write posts in a members' forum, so that I get peer support from
+  other people using the app.
+- Effort: 8 (1 folder skeleton, 2 document or constant edits, 2 unknowns)
+
+##### PT-750 Add the post, reply and report tables with a member-wide read policy
+
+- In: Adds `community_posts`, `community_replies` and `community_reports` with a read policy wider than owner only
+  (any signed-in member). No post may reference journal data.
+- Out: No anonymous read (PA-011 option b is a separate decision), no hosted forum, no moderation workflow.
+- Areas touched: New file `supabase/migrations/<timestamp>_community_core.sql`; tables above; new file
+  `supabase/tests/community.sql`; `supabase/tests/data_paths.json`; `supabase/tests/rls_everywhere.sql`.
+- Acceptance criteria: (1) Row-level security is on and client roles hold no write grant; (2) a signed-in member reads
+  posts and an anonymous request is denied; (3) a report row is readable only by its reporter and the operator path
+  the owner defines [VERIFY]; (4) the read uses an index.
+- Tests: SQL (S3): new tests; T-017, T-018, T-020, T-186, T-203, T-204, T-199, T-187.
+- Dependencies: PT-749; PA-010; PA-011; OD-5; a new OPEN item for moderation duty and content liability (owner, no id
+  yet); stop conditions 7.2 item 1, item 3 and item 4.
+- Serves: PF-081. As a client, I want to read and write posts in a members' forum, so that I get peer support from
+  other people using the app.
+- Effort: 20 (3 tables, 1 policy set (a new authorization shape), 3 SQL test kinds, 2 unknowns)
+
+##### PT-751 Add the post, reply and report functions
+
+- In: Adds `community_save_post`, `community_save_reply` and `community_report_post` with operation id and revision,
+  typed errors and no post text in logs.
+- Out: No notifications for replies (PF-092), no moderation tooling.
+- Areas touched: New file `supabase/migrations/<timestamp>_community_commands.sql`; the three functions; extend
+  `supabase/tests/community.sql`; `supabase/tests/api_surface.sql`.
+- Acceptance criteria: (1) A repeated operation id writes one row; (2) an author edits or deletes only their own post;
+  (3) a report records the reporter and the post; (4) no post body reaches a log.
+- Tests: SQL (S3): new tests; T-017, T-018, T-020, T-186, T-203, T-204, T-181, T-013.
+- Dependencies: PT-750; stop condition 7.2 item 1.
+- Serves: PF-081. As a client, I want to read and write posts in a members' forum, so that I get peer support from
+  other people using the app.
+- Effort: 16 (3 functions, 3 SQL test kinds)
+
+##### PT-752 Add the community model and data adapter
+
+- In: Adds the pure model (post, reply, report, length bounds as named constants) and the adapter for the three
+  functions and the member reads.
+- Out: No UI, no hosted forum client, no new origin.
+- Areas touched: New files `src/domains/community/model/post.ts`, `src/domains/community/data/posts.ts`;
+  `src/domains/community/index.ts`; new file `tests/domains/community/post-model.test.ts`.
+- Acceptance criteria: (1) An invalid or over-long post returns a typed error and nothing is clamped; (2) typed server
+  errors map to message keys; (3) the model imports only the kernel (EN-4); (4) the adapter makes no call outside the
+  backend door.
+- Tests: unit (S1): new tests; T-176; architecture tests.
+- Dependencies: PT-751; the length bounds are an owner value [VERIFY].
+- Serves: PF-081. As a client, I want to read and write posts in a members' forum, so that I get peer support from
+  other people using the app.
+- Effort: 10 (1 model file, 1 adapter, 2 test kinds)
+
+##### PT-753 Add the topic list, post and report screens
+
+- In: Adds a topic list, a post screen and a report action with keys `community.title`, `community.post.new` and
+  `community.report.send`, routes and the find-it test.
+- Out: No anonymous viewing, no push, no search.
+- Areas touched: New files `src/domains/community/ui/TopicListScreen.tsx`, `src/domains/community/ui/PostScreen.tsx`;
+  `src/app/routes-community.ts`; `src/app/screens-community.tsx`; `src/platform/i18n/ro-community.ts`;
+  `src/app/features.ts`; new file `tests/find-it/community.test.tsx`.
+- Acceptance criteria: (1) A member posts, replies and reports by role and Romanian text at phone and desktop width;
+  (2) a signed-out visitor reaches no post; (3) the screens meet the accessibility scan in both themes; (4) the
+  feature is absent from the bundle when off.
+- Tests: find-it (S2): new test; T-191, T-194, T-195, T-196, T-197, T-198, T-216, T-201.
+- Dependencies: PT-752; owner selection (stop condition 7.2 item 7).
+- Serves: PF-081. As a client, I want to read and write posts in a members' forum, so that I get peer support from
+  other people using the app.
+- Effort: 14 (3 screens, 2 routes, 1 key group, 1 test kind)
+
+Task effort sum: 68 (entry effort in S23: 73; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-082 AI nutrition coach and guidance
+
+##### PT-754 Add the AI guidance and opt-in tables
+
+- In: Adds `coaching_ai_guidance` (client_id, id, kind weekly_insight or meal_idea, body, model_id, created_at) and
+  `coaching_ai_settings` (client_id, enabled, revision) so the person opts in. Request content is not stored.
+- Out: No Edge Function, no provider call, no photo-of-fridge input.
+- Areas touched: New file `supabase/migrations/<timestamp>_coaching_ai.sql`; tables above; new file
+  `supabase/tests/coaching_ai.sql`; `supabase/tests/data_paths.json`.
+- Acceptance criteria: (1) Row-level security is on and client roles hold no write grant; (2) a person reads only
+  their own guidance and settings; (3) guidance is never written for a person who has not opted in; (4) no request
+  content column exists.
+- Tests: SQL (S3): new tests; T-017, T-018, T-020, T-186, T-203, T-204, T-199, T-187.
+- Dependencies: PA-005; PA-012 and OD-5 (journal data leaving the backend); PA-007 and PA-008 for the runtime that
+  writes the rows; stop conditions 7.2 item 1 and item 3.
+- Serves: PF-082. As a client, I want guidance from an AI coach based on my diary, so that I get weekly insights and
+  nutrition and workout advice.
+- Effort: 14 (2 tables, 1 policy set, 3 SQL test kinds, 2 unknowns)
+
+##### PT-755 Add the guidance Edge Function and its save function
+
+- In: Adds the Supabase Edge Function `ai-guidance`, which reads the person's week through row-level security, calls
+  the provider the owner chooses and writes one row through `coaching_save_ai_guidance`. The provider key is a project
+  secret and never reaches the client. The candidate package `@anthropic-ai/sdk` is used only inside the function if
+  the owner picks that provider [VERIFY licence and version].
+- Out: No client-side provider call, no request or response logging, no deployment to production without owner
+  approval, no fridge photo.
+- Areas touched: New folder `supabase/functions/ai-guidance` [VERIFY path under the repo tree]; new file
+  `supabase/migrations/<timestamp>_coaching_save_ai_guidance.sql`; function `coaching_save_ai_guidance`;
+  `supabase/config.toml`; extend `supabase/tests/coaching_ai.sql`.
+- Acceptance criteria: (1) The function refuses a person who has not opted in; (2) with a failing provider the call
+  returns a typed error and writes no row; (3) the secret appears nowhere in `src/`, `dist/` or the logs; (4) no
+  journal content is logged by the function.
+- Tests: SQL (S3): new tests; T-177, T-178, T-181, T-186; new tests needed: unit for the function body with a faked
+  provider.
+- Dependencies: PT-754; PA-007 (code that runs where SQL cannot, and its secrets); PA-008 (provider origin); OD-5;
+  owner choice of provider and spending (provider account and payment are owner actions); stop conditions 7.2 item 1
+  and item 3.
+- Serves: PF-082. As a client, I want guidance from an AI coach based on my diary, so that I get weekly insights and
+  nutrition and workout advice.
+- Effort: 24 (1 Edge Function, 1 SQL function, 1 secret, 1 external service, 3 test kinds, 3 unknowns)
+
+##### PT-756 Add the guidance model and data adapter
+
+- In: Adds the pure model (guidance kinds, opt-in state, typed errors) and the adapter that requests guidance and
+  reads the stored rows through the backend door.
+- Out: No UI, no provider code in the client.
+- Areas touched: New files `src/domains/coaching/model/ai-guidance.ts`, `src/domains/coaching/data/ai-guidance.ts`;
+  `src/domains/coaching/index.ts`; new file `tests/domains/coaching/ai-guidance-model.test.ts`.
+- Acceptance criteria: (1) A provider failure maps to a typed error with a Romanian message key; (2) the adapter calls
+  only the backend door (EN-5); (3) the model imports only the kernel (EN-4); (4) no value is logged.
+- Tests: unit (S1): new tests; T-176, T-178, T-180.
+- Dependencies: PT-755.
+- Serves: PF-082. As a client, I want guidance from an AI coach based on my diary, so that I get weekly insights and
+  nutrition and workout advice.
+- Effort: 10 (1 model file, 1 adapter, 2 test kinds)
+
+##### PT-757 Add the opt-in sheet and guidance screen
+
+- In: Adds the opt-in sheet that explains what leaves the backend, and the guidance screen, with `aiCoach.*` keys. The
+  advice text arrives in Romanian from the provider prompt and the content-safety review is an owner item.
+- Out: No chat interface, no photo input, no notification.
+- Areas touched: New files `src/domains/coaching/ui/AiCoachScreen.tsx`, `src/domains/coaching/ui/AiOptInSheet.tsx`;
+  `src/app/routes-coaching.ts`; `src/app/screens-coaching.tsx`; `src/platform/i18n/ro-coaching.ts`;
+  `src/app/features.ts`; new file `tests/find-it/ai-coach.test.tsx`.
+- Acceptance criteria: (1) The screen shows nothing until the person opts in; (2) opting out stops new guidance; (3)
+  the screens meet the accessibility scan in both themes; (4) the feature is absent from the bundle when off.
+- Tests: find-it (S2): new test; T-191, T-194, T-195, T-196, T-197, T-198, T-216, T-201.
+- Dependencies: PT-756; owner content-safety review (owner item); owner selection (stop condition 7.2 item 7).
+- Serves: PF-082. As a client, I want guidance from an AI coach based on my diary, so that I get weekly insights and
+  nutrition and workout advice.
+- Effort: 12 (2 screens, 2 routes, 1 key group, 1 test kind, 1 unknown)
+
+##### PT-758 Add the deletion and export coverage for AI guidance rows
+
+- In: Registers the guidance and settings tables in the account deletion and export path chosen by PA-013, and adds
+  the tests that prove no row survives deletion.
+- Out: No retention period invented here (a legal fact and an open item).
+- Areas touched: `supabase/tests/session_delete_coaching.sql` or a new sibling test; the deletion function chosen by
+  PA-013; `docs/gaps.md` if the retention period stays open.
+- Acceptance criteria: (1) Deleting a synthetic account removes its guidance and settings rows; (2) an export of one
+  synthetic account lists them and none of another account; (3) the tests run in CI without a skip; (4) the matrix
+  rows are updated.
+- Tests: SQL (S3): new tests; T-189, T-190 and T-227 (blocked by OD-5 in the matrix).
+- Dependencies: PT-754; PA-013; OD-5; OPEN-314; stop condition 7.2 item 2 (deletes user data).
+- Serves: PF-082. As a client, I want guidance from an AI coach based on my diary, so that I get weekly insights and
+  nutrition and workout advice.
+- Effort: 9 (2 tables added to an existing path, 2 test kinds, 2 unknowns)
+
+Task effort sum: 69 (entry effort in S23: 69; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-084 Friends and support groups
+
+##### PT-759 Create the social domain folder and its boundary rows
+
+- In: Creates the `social` domain skeleton, separate from consent because the consent relationship is a client and
+  trainer pair, and adds its rows to `docs/flow-04/domains.md` and the boundary matrix constant.
+- Out: No tables, no screens.
+- Areas touched: New folder `src/domains/social/{model,data,ui}` and `src/domains/social/index.ts`;
+  `docs/flow-04/domains.md`; `tests/architecture/rules.ts`; `tests/architecture/boundaries.test.ts`.
+- Acceptance criteria: (1) The boundary test passes with the new row; (2) the document table and the constant agree
+  (EN-7); (3) the table prefix `social_` is registered with its owning domain (EN-8); (4) the domain has no edge into
+  food or strength.
+- Tests: unit (S1): `tests/architecture/boundaries.test.ts`; SQL (S3): `supabase/tests/rls_everywhere.sql`; docs
+  check.
+- Dependencies: PA-001; PA-010; the overlap with PF-078 is settled by PA-010 so that one relationship set is built
+  once; stop condition 7.2 item 1.
+- Serves: PF-084. As a client, I want to connect with friends and join support groups, so that I stay accountable.
+- Effort: 8 (1 folder skeleton, 2 document or constant edits, 2 unknowns)
+
+##### PT-760 Add the friendship, group and member tables with a visibility choice
+
+- In: Adds `social_friendships`, `social_groups` and `social_group_members` and a per-link visibility choice that says
+  what a friend may see.
+- Out: No read of journal data (that stays on the PF-078 path if the owner keeps both), no screens.
+- Areas touched: New file `supabase/migrations/<timestamp>_social_core.sql`; tables above; new file
+  `supabase/tests/social.sql`; `supabase/tests/data_paths.json`; `supabase/tests/rls_everywhere.sql`.
+- Acceptance criteria: (1) Row-level security is on and client roles hold no write grant; (2) a member reads only
+  their own links and the groups they belong to; (3) a person cannot add themselves to another person's group; (4)
+  foreign keys follow allowed edges (EN-8).
+- Tests: SQL (S3): new tests; T-017, T-018, T-020, T-186, T-203, T-204, T-199, T-187.
+- Dependencies: PT-759; PA-010; a new owner item on what friends may see and on privacy and child-protection rules (no
+  id yet); OD-5; stop conditions 7.2 item 1, item 3 and item 4.
+- Serves: PF-084. As a client, I want to connect with friends and join support groups, so that I stay accountable.
+- Effort: 20 (3 tables, 1 policy set, 3 SQL test kinds, 2 unknowns)
+
+##### PT-761 Add the friend and group functions and the visibility predicate
+
+- In: Adds `social_request_friend`, `social_accept_friend` and `social_leave_group`, and a read predicate for friend
+  visibility in the deny-by-default style of `can_read`.
+- Out: No journal read, no moderation, no push.
+- Areas touched: New file `supabase/migrations/<timestamp>_social_commands.sql`; the three functions and the
+  predicate; extend `supabase/tests/social.sql`; `supabase/tests/api_surface.sql`.
+- Acceptance criteria: (1) A request needs acceptance before any visibility applies; (2) leaving a group removes the
+  member's access at once; (3) denied equals not found; (4) every function sets a fixed search path and takes the
+  actor from the session.
+- Tests: SQL (S3): new tests; T-017, T-018, T-020, T-186, T-203, T-204, T-010, T-013, T-187, T-224.
+- Dependencies: PT-760; PA-010; stop condition 7.2 item 1 (authorization).
+- Serves: PF-084. As a client, I want to connect with friends and join support groups, so that I stay accountable.
+- Effort: 18 (3 functions, 1 predicate, 3 SQL test kinds, 1 unknown)
+
+##### PT-762 Add the social model and data adapter
+
+- In: Adds the pure model (friendship state, group, role, visibility, typed errors) and the adapter.
+- Out: No UI.
+- Areas touched: New files `src/domains/social/model/friendship.ts`, `src/domains/social/data/social.ts`;
+  `src/domains/social/index.ts`; new file `tests/domains/social/friendship-model.test.ts`.
+- Acceptance criteria: (1) Invalid transitions return typed errors; (2) typed server errors map to message keys; (3)
+  the model imports only the kernel (EN-4); (4) no value is logged.
+- Tests: unit (S1): new tests; T-176; architecture tests.
+- Dependencies: PT-761.
+- Serves: PF-084. As a client, I want to connect with friends and join support groups, so that I stay accountable.
+- Effort: 10 (1 model file, 1 adapter, 2 test kinds)
+
+##### PT-763 Add the friends list, request and group screens
+
+- In: Adds a friends list, a request screen and a group screen with keys `social.friends.title`, `social.request.send`
+  and `social.group.join`, routes and the find-it test.
+- Out: No chat, no challenges, no public group directory.
+- Areas touched: New files `src/domains/social/ui/FriendsListScreen.tsx`, `src/domains/social/ui/GroupScreen.tsx`;
+  `src/app/routes-social.ts`; `src/app/screens-social.tsx`; `src/platform/i18n/ro-social.ts`; `src/app/features.ts`;
+  new file `tests/find-it/social.test.tsx`.
+- Acceptance criteria: (1) A person requests, accepts and removes a friend and joins and leaves a group by role and
+  Romanian text at phone and desktop width; (2) the screens meet the accessibility scan in both themes; (3) a
+  not-found group looks like a denied one; (4) the feature is absent from the bundle when off.
+- Tests: find-it (S2): new test; T-191, T-194, T-195, T-196, T-197, T-198, T-216, T-201.
+- Dependencies: PT-762; owner selection (stop condition 7.2 item 7).
+- Serves: PF-084. As a client, I want to connect with friends and join support groups, so that I stay accountable.
+- Effort: 16 (3 screens, 3 routes, 1 key group, 1 test kind)
+
+Task effort sum: 72 (entry effort in S23: 75; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-096 Instant start without signup
+
+##### PT-764 Add anonymous sign-in to the backend door and the guest button
+
+- In: Adds a method in `src/platform/backend` that calls the SDK's anonymous sign-in, and a guest button on the
+  sign-in screen with keys `signin.guest.*`. Every journal row still has an owner, so row-level security applies
+  unchanged. The docs page opened for the entry says the endpoint should be protected by a CAPTCHA.
+- Out: No CAPTCHA widget (the abuse protection task, which must ship with this one), no linking to an email, no purge
+  job.
+- Areas touched: `src/platform/backend/index.ts` (the only SDK importer); `src/domains/identity/ui/SignInScreen.tsx`;
+  `src/domains/identity/data/index.ts`; `src/platform/i18n/ro-security.ts`; new file
+  `tests/find-it/guest-start.test.tsx`.
+- Acceptance criteria: (1) A person taps the guest button and reaches the app with a real, owned session; (2) an
+  anonymous session reads and writes only its own rows; (3) the SDK is imported only under the backend door (EN-5);
+  (4) the feature is absent from the bundle when off.
+- Tests: find-it (S2): new test; T-020, T-176, T-201 and T-191, T-194, T-195, T-196, T-197, T-198, T-216.
+- Dependencies: the abuse protection task of this entry (listed last) ships in the same release; PA-011 (option c:
+  anonymous sign-ins); ADR-007 amendment through PA-010 and PA-011; OD-5 (privacy basis for data tied to no email);
+  WP-026 (accounts and sign-in, partially done); stop conditions 7.2 item 1 (authentication), item 3 and item 7.
+- Serves: PF-096. As a client, I want to start using the app before I register an account, so that I can try it
+  without giving an email first.
+- Effort: 14 (1 backend method, 1 button, 1 key group, 2 test kinds, 2 unknowns)
+
+##### PT-765 Add the anonymous flag and the abandoned-account purge
+
+- In: Adds the `is_anonymous` flag read from the auth claim and a purge job for abandoned anonymous accounts, with the
+  retention period as an owner value. The purge deletes user data.
+- Out: No purge of any permanent account, no change to the trainer pair rules.
+- Areas touched: New file `supabase/migrations/<timestamp>_identity_anonymous.sql`; a scheduled job where the plan
+  allows it (availability [VERIFY]) or a function run by the operator path; new file
+  `supabase/tests/identity_anonymous.sql`.
+- Acceptance criteria: (1) Only anonymous accounts older than the owner-set period are purged; (2) a permanent account
+  is never touched; (3) the purge leaves no orphan row in any domain table; (4) the migration is forward-only.
+- Tests: SQL (S3): new tests; T-017, T-018, T-020, T-186, T-203, T-204, T-189 and T-227 (blocked by OD-5 in the
+  matrix).
+- Dependencies: PA-011; PA-013 (one deletion rule); PA-007 for the job runtime; the retention period is an owner value
+  (OPEN-314); OD-5; stop conditions 7.2 item 2 (deletes user data), item 3 and item 4. PF-088 (account deletion) is a
+  PF-level dependency whose milestone is outside this file [VERIFY].
+- Serves: PF-096. As a client, I want to start using the app before I register an account, so that I can try it
+  without giving an email first.
+- Effort: 14 (1 flag, 1 job, 1 policy change, 3 SQL test kinds, 2 unknowns)
+
+##### PT-766 Add the guest-to-email linking step
+
+- In: Adds `identity_link_email`, which reuses the emailed-code flow so a guest becomes a permanent account without
+  losing data, and the screen step with keys `signin.link.*`.
+- Out: No new sign-in method, no password, no trainer invitation for a guest (invitations bind to an email, D-318,
+  OPEN-313).
+- Areas touched: `src/domains/identity/data/index.ts`; `src/domains/identity/ui/SignInForm.tsx`;
+  `src/domains/identity/ui/AccountPanel.tsx`; new file `supabase/migrations/<timestamp>_identity_link_email.sql`;
+  `src/platform/i18n/ro-security.ts`; extend `tests/find-it/guest-start.test.tsx`;
+  `supabase/tests/identity_anonymous.sql`.
+- Acceptance criteria: (1) A guest links an email with the one-time code and keeps all rows; (2) a wrong or expired
+  code returns the same typed error as sign-in; (3) an email already in use returns a typed error; (4) no email or
+  code reaches a log.
+- Tests: find-it (S2): new tests; SQL (S3): new tests; T-181, T-186 and T-191, T-194, T-195, T-196, T-197, T-198,
+  T-216.
+- Dependencies: PT-764; PT-765; OPEN-313 (trainer invitation bound to an email); stop condition 7.2 item 1
+  (authentication).
+- Serves: PF-096. As a client, I want to start using the app before I register an account, so that I can try it
+  without giving an email first.
+- Effort: 14 (1 function, 1 screen step, 3 test kinds, 2 unknowns)
+
+##### PT-767 Add the abuse protection for anonymous sign-in
+
+- In: Adds the abuse protection the backend provider recommends, an invisible CAPTCHA widget, once the owner approves
+  the provider and the new script origin; the exact service is an owner choice [VERIFY].
+- Out: No other analytics or tracking, no second sign-in path.
+- Areas touched: `src/platform/backend/index.ts`; `index.html` and the content security policy configuration [VERIFY
+  path]; `vite.config.ts` (origin list); new file `tests/security/captcha-origin.test.ts`.
+- Acceptance criteria: (1) The widget origin is the only added origin and appears in the built content security
+  policy; (2) sign-in as a guest without a token is refused; (3) no telemetry package is added; (4) the widget loads
+  only on the sign-in screen.
+- Tests: unit (S1) and build checks: T-176, T-178, T-180; new tests needed: unit for the origin list, e2e smoke for
+  the guest path.
+- Dependencies: PT-764; PA-008 (a provider origin needs a rule); owner choice of service and any spend (provider
+  account is an owner action); stop conditions 7.2 item 1 (new origin) and item 3.
+- Serves: PF-096. As a client, I want to start using the app before I register an account, so that I can try it
+  without giving an email first.
+- Effort: 10 (1 external script, 1 origin entry, 2 test kinds, 2 unknowns)
+
+Task effort sum: 52 (entry effort in S23: 41; sum capped at 100 for the feature score, true sum shown)
+
+### PM-08 tasks: Health data basis (second part)
+
+#### PF-007 AI calorie estimation from meal photos
+
+##### PT-800 Add the photo estimate draft route and its SQL
+- In: Adds an `estimate` route value to the food entry route check and a draft row that carries the photo reference,
+  so a photo-based proposal is only a draft until the client confirms it. Adds the named SQL commands (with operation
+  id and revision) that create, confirm and discard an estimate draft, reusing the meal-photo table and storage of
+  PF-009.
+- Out: No recogniser call, no screen, no storage bucket of its own, no change to confirmed entries.
+- Areas touched: new migration under `supabase/migrations/` (the food entry route check of
+  `20261210000100_food_entries.sql` is changed by a new forward migration, never edited); new file
+  `supabase/tests/food_estimate.sql`; reads `src/domains/food/data/index.ts` (adapter added in PT-803).
+- Acceptance criteria: (1) a draft estimate is not counted in any day total until confirmed; (2) confirm and discard are
+  idempotent for the same operation id; (3) a client reads only their own drafts and every direct write is refused; (4)
+  the migration applies in order to an empty database and the applied migrations stay byte-identical; (5) no photo
+  reference or estimate value appears in any log.
+- Tests: SQL (new `food_estimate.sql`): T-010, T-013, T-017, T-018, T-020, T-186; migrations T-203, T-204; new tests
+  needed: SQL for the draft-not-counted rule and idempotency.
+- Dependencies: PF-009 (PM-07, photo table and storage), PF-013 (PM-05, draft entry and confirmation), PF-001 (PM-05),
+  PF-011 (PM-05, route check); decisions PA-006, PA-012, PA-005; owner item OD-5; stop conditions 7.2 item 1 (data
+  model, authorization on media), item 3 (provider choice, cost, credential), item 7 (feature outside approved scope).
+- Serves: PF-007. As a client, I want to photograph a meal and get a proposed list of what is on the plate with its
+  calories, so that I log food without typing every item.
+- Effort: 20 (basis: 1 table change, 3 functions, 1 policy set, 3 test kinds, 2 unknowns)
+
+##### PT-801 Add the server function that calls the recogniser
+- In: Adds one server-side function that receives a stored photo reference, calls the chosen recognition provider with a
+  server-held secret and returns food candidates with calorie values to the draft of PT-800. The browser never contacts
+  the provider; the provider is named by the owner and is [VERIFY] today.
+- Out: No provider selection, no account creation, no spending, no client-side provider call, no accuracy claim.
+- Areas touched: new server function folder (location decided by PA-007; the repository has no function today
+  [VERIFY]); `supabase/config.toml` only if the function needs registration; new file
+  `supabase/tests/food_estimate_function.sql` for the SQL side of the hand-off.
+- Acceptance criteria: (1) the provider secret exists only server-side and in no file of `src/` or `dist/`; (2) the
+  client bundle references no provider origin; (3) a failing or unavailable provider returns a typed error and leaves
+  the draft unchanged; (4) the photo and the returned text never reach function logs; (5) the function derives the
+  actor from the session.
+- Tests: security and SQL: T-177, T-178, T-176, T-186, T-181; new tests needed: unit for the typed error mapping with a
+  fake recogniser, SQL for the hand-off.
+- Dependencies: PT-800; PA-007 (where server code runs and secret handling), PA-008 (provider origin rule); owner items
+  OD-5 and the provider choice, cost and credential (no OPEN id found [VERIFY]); stop conditions 7.2 item 1 (network
+  boundary and new origin), item 3 (credential, provider account, expenditure), item 4 (accuracy and provider facts
+  unknown).
+- Serves: PF-007. As a client, I want the app to propose what is on my plate from a photo, so that logging a meal takes
+  one photo instead of many searches.
+- Effort: 25 (basis: 1 function, 1 external service, 4 test kinds, 3 unknowns)
+
+##### PT-802 Add the platform image handling for meal photos
+- In: Adds a small platform service that prepares a chosen photo on the device (size reduction and removal of location
+  metadata) before it is stored, as the registry notes for private media require.
+- Out: No upload to a provider, no gallery, no video.
+- Areas touched: new folder `src/platform/media/` (absent from the tree in `docs/flow-04/domains.md`, so ADR-022
+  requires the tree to change in the same pull request); new test file under `tests/platform/`.
+- Acceptance criteria: (1) a photo with location metadata leaves the service without it; (2) a non-image file is refused
+  with a typed error; (3) the folder imports nothing from a domain; (4) no network API is used (EN-5 holds).
+- Tests: unit (new tests under `tests/platform/`); boundary tests T-176; new tests needed: unit for the metadata strip
+  on a synthetic image.
+- Dependencies: PA-001 (new platform folder), PA-006 (file storage rule); stop conditions 7.2 item 1 (new platform
+  folder outside the tree needs the matrix change).
+- Serves: PF-007. As a client, I want my meal photo prepared safely on my phone, so that no location data leaves the
+  device.
+- Effort: 14 (basis: 1 platform service, 1 test kind, 2 unknowns)
+
+##### PT-803 Add the estimate domain model and data adapter
+- In: Adds the pure model for an estimate draft (candidate items, label `estimate`, confirm and edit rules) and the data
+  adapter functions that call the commands of PT-800 through the one backend door.
+- Out: No screen, no provider call from the client, no change to FoodEntry confirmed values.
+- Areas touched: new file `src/domains/food/model/estimate.ts`; `src/domains/food/data/index.ts`;
+  `src/domains/food/index.ts` (export); new test `tests/domains/food/estimate.test.ts`.
+- Acceptance criteria: (1) the model returns typed values for every outcome, with no silent clamping of a calorie value
+  (QG-15); (2) an estimate stays labelled until the client confirms; (3) the adapter uses only the backend door
+  (EN-5); (4) a confirmed estimate converts to a normal entry through the existing save command.
+- Tests: unit (new test file); T-176; T-216; new tests needed: unit for confirm, edit and discard transitions.
+- Dependencies: PT-800, PT-801; PF-013 (PM-05, confirmation step); stop conditions: none beyond those of PT-800.
+- Serves: PF-007. As a client, I want a proposed estimate to count only after I confirm it, so that a wrong guess never
+  changes my totals.
+- Effort: 12 (basis: 1 domain-model file, 1 adapter, 2 test kinds)
+
+##### PT-804 Add the photo estimate screen and Romanian text keys
+- In: Adds the screen where the client takes or picks a photo, sees the proposed items with a visible `estimate` label,
+  edits or removes items, and confirms. Adds the `food.estimate.*` keys in Romanian.
+- Out: No second-angle capture, no chatbot hand-off, no estimate history screen.
+- Areas touched: new file `src/domains/food/ui/PhotoEstimateScreen.tsx`; `src/platform/i18n/ro-food.ts`;
+  `src/app/routes-food.ts` and `src/app/screens-food.tsx` (route); `src/app/features.ts` (enabled only after owner
+  selection); new tests under `tests/find-it/food/`.
+- Acceptance criteria: (1) every visible string comes from a typed key (QG-07); (2) the proposed values carry the
+  `estimate` label until confirmed; (3) the manual entry path stays reachable on the same screen; (4) the screen works
+  at 320 CSS px and in both themes.
+- Tests: find-it (new, jsdom); T-191, T-194, T-195, T-196, T-197, T-198, T-216, T-201; new tests needed: find-it for the
+  label and confirm flow.
+- Dependencies: PT-802, PT-803; owner decision to select the entry (scope); stop condition 7.2 item 7.
+- Serves: PF-007. As a client, I want to review and correct the proposed items before they are saved, so that I trust
+  what ends up in my diary.
+- Effort: 16 (basis: 1 screen, 1 text key group, 1 test kind, 1 unknown)
+
+##### PT-805 Cover the photo estimate flow end to end and update the docs
+- In: Adds one end-to-end smoke of photo, estimate, confirm with a fake recogniser, checks that no provider origin or
+  secret is in the build, and updates the ledgers for the entry.
+- Out: No test against a real provider, no accuracy measurement.
+- Areas touched: new file `e2e/food-estimate.spec.ts`; `docs/backlog.md` and `docs/gaps.md` rows (status changes need
+  evidence); `docs/flow-06/test-matrix.md` rows for the new tests.
+- Acceptance criteria: (1) the smoke passes with the fake recogniser in the CI stage S5; (2) the build check shows no
+  provider origin and no secret; (3) the new tests are mapped in the test matrix; (4) docs checks pass.
+- Tests: e2e (new, S5); T-178, T-177, T-180, T-181.
+- Dependencies: PT-800 to PT-804; PA-008.
+- Serves: PF-007. As a client, I want the photo flow to work on my phone, so that I can use it at the table.
+- Effort: 10 (basis: 1 e2e spec, 2 doc updates, 4 test kinds)
+
+Task effort sum: 97 (entry effort in S23: 86; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-015 Voice logging
+
+##### PT-806 Add the speech platform wrapper
+- In: Adds a wrapper around the browser speech recognition interface that reports whether recognition is available,
+  requires on-device recognition where the browser offers it, and otherwise returns an unsupported result. The Romanian
+  language availability is [VERIFY].
+- Out: No vendor speech service, no recording storage, no food matching.
+- Areas touched: new folder `src/platform/speech/` (absent from the tree in `docs/flow-04/domains.md`; the tree and
+  architecture rule change in the same pull request); new test under `tests/platform/`.
+- Acceptance criteria: (1) when on-device recognition is unavailable the wrapper returns `unsupported` and sends no
+  audio; (2) recognised text is returned as a value and never written to a log; (3) the folder imports no domain; (4)
+  no new npm dependency is added.
+- Tests: unit (new, with a fake recogniser); T-176, T-180, T-181; new tests needed: unit for the three results.
+- Dependencies: PA-001 (new platform folder), PA-008 (origin rule); owner item OD-5 if audio leaves the device; stop
+  conditions 7.2 item 1 (network boundary or new origin), item 4 (Romanian support unknown).
+- Serves: PF-015. As a client, I want to speak what I ate, so that I log food without typing.
+- Effort: 14 (basis: 1 platform service, 1 test kind, 3 unknowns)
+
+##### PT-807 Add the voice input control and text keys
+- In: Adds a microphone control to the food entry flow that fills the text-description draft list of PF-013 with the
+  recognised text, always leaving the manual field in place. Adds the `food.voice.start`, `food.voice.stop` and
+  `food.voice.unsupported` keys.
+- Out: No new matching function, no continuous listening, no spoken confirmation.
+- Areas touched: new file `src/domains/food/ui/VoiceInput.tsx`; `src/platform/i18n/ro-food.ts`;
+  `src/domains/food/ui/FoodEntryScreen.tsx` (mount point); new tests under `tests/find-it/food/`.
+- Acceptance criteria: (1) the control has a text alternative and works at 320 CSS px; (2) on an unsupported browser the
+  control explains it in Romanian and the manual field still works; (3) recognised text lands in the same draft list as
+  typed text and needs the client's confirmation; (4) no spoken text is logged.
+- Tests: find-it (new); T-191, T-194, T-195, T-196, T-216, T-181, T-201; new tests needed: find-it for the unsupported
+  and supported states.
+- Dependencies: PT-806; PF-013 (PM-05, draft list and matching), PF-001 (PM-05); owner decision to select the entry.
+- Serves: PF-015. As a client, I want spoken text to appear as a draft I can fix, so that a mishearing does not spoil my
+  diary.
+- Effort: 14 (basis: 1 screen part, 1 text key group, 1 test kind, 2 unknowns)
+
+##### PT-808 Check the network rule and cover voice logging on a device
+- In: Adds the check that the build carries no speech vendor origin, one end-to-end test with a faked recogniser, and
+  the ledger updates.
+- Out: No real device matrix, no audio quality measurement.
+- Areas touched: new file `e2e/voice-logging.spec.ts`; `tests/architecture/network.test.ts` (reads only, a case is
+  added if the existing rule does not cover the folder); `docs/gaps.md`, `docs/backlog.md`.
+- Acceptance criteria: (1) the CSP and the build reference no outside speech origin; (2) the e2e test reaches a
+  confirmed entry from a faked recognised phrase; (3) the new folder passes the boundary tests; (4) docs checks pass.
+- Tests: e2e (new, S5); T-176, T-178, T-180, T-181.
+- Dependencies: PT-806, PT-807; PA-008.
+- Serves: PF-015. As a client, I want voice logging to send nothing to an unknown service, so that what I say stays
+  private.
+- Effort: 10 (basis: 1 e2e spec, 2 doc updates, 3 test kinds, 1 unknown)
+
+Task effort sum: 38 (entry effort in S23: 42; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-017 Combined food, exercise and weight logging
+
+Partly built: the journal-today composition (WP-045, In progress in `docs/backlog.md`) already shows food and exercise.
+Only the weight part remains.
+
+##### PT-809 Add a weight card to the journal-today composition
+- In: Adds one card to the journal-today screen that shows the day's body weight and links to weight entry, reading only
+  through the public entry of the body-data domain that PF-031 creates.
+- Out: No weight table and no weight domain (PF-031 owns them), no trainer view of weight, no change to food or strength
+  cards.
+- Areas touched: `src/app/routes/JournalToday.tsx`; `src/app/routes/journal.css`; `src/platform/i18n/ro-journal.ts`;
+  `tests/find-it/app/scr-010.test.tsx` (existing, extended).
+- Acceptance criteria: (1) the card shows the stored weight with a `ro-RO` formatted value and unit; (2) a failing
+  weight read does not hide the food or strength sections; (3) the screen imports the weight domain only through its
+  `index.ts`; (4) the card is absent from the bundle while the entry is not selected.
+- Tests: find-it (extend `scr-010.test.tsx`); regression T-058 to T-065 (the food day) and T-066 to T-074 (strength
+  logging) stay green; T-216, T-201, T-191, T-194.
+- Dependencies: PF-031 (PM-07, weight entries and their domain index), PF-034 (PM-01, soft: activity); WP-045;
+  decisions PA-002 (where weight lives), PA-012; owner item OD-5; stop conditions 7.2 item 1 (new domain or consent
+  category), item 7 (weight is in no register row).
+- Serves: PF-017. As a client, I want my weight next to my food and exercise for the day, so that I see the whole
+  picture at once.
+- Effort: 14 (basis: 1 screen part, 1 text key group, 1 test kind, 2 unknowns; partly built)
+
+##### PT-810 Add the weight quick-entry on the combined view
+- In: Adds the entry control on the card that saves a weight through the command of PF-031 with an operation id, using
+  typed keys `body.weight.title`, `body.weight.value` and `body.weight.save` if PF-031 has not already created them.
+- Out: No new save command, no goal or trend, no unit conversion beyond the existing rule.
+- Areas touched: `src/app/routes/JournalToday.tsx`; the body-data key file created by PF-031 (new `ro-body.ts` under
+  `src/platform/i18n/` if absent); new test under `tests/find-it/app/`.
+- Acceptance criteria: (1) a saved weight appears on the card without a reload; (2) saving twice with the same operation
+  id stores one entry; (3) an invalid value returns a typed error shown in Romanian, never clamped; (4) offline saving
+  is refused with the existing online-first message (ADR-010).
+- Tests: find-it (new); T-216, T-195, T-196; new tests needed: find-it for save, repeat and invalid value.
+- Dependencies: PT-809; PF-031 (PM-07, save command); stop condition 7.2 item 7.
+- Serves: PF-017. As a client, I want to enter my weight from the same place where I log food, so that I do not switch
+  screens.
+- Effort: 12 (basis: 1 screen part, 1 text key group, 1 test kind, 1 unknown)
+
+##### PT-811 Keep weight out of the trainer view and record the decision
+- In: Adds the test and the ledger entry that the combined view shows weight to the owner only, until the owner decides
+  whether a trainer may see it (a new consent category is a separate decision).
+- Out: No new consent category, no trainer-facing weight card.
+- Areas touched: `tests/find-it/coaching/` (new case); `supabase/tests/authorization_cross_domain.sql` (existing, a case
+  is added); `docs/gaps.md`.
+- Acceptance criteria: (1) a trainer with both existing categories shared reads no weight row; (2) the trainer day view
+  contains no weight card; (3) the open decision is recorded as a gap row until the owner answers.
+- Tests: SQL (extend) T-010, T-013, T-020, T-187, T-224; find-it (new case).
+- Dependencies: PT-809; PA-020 (trainer read of a new data kind), PA-010; owner item OD-5; stop condition 7.2 item 1
+  (authorization).
+- Serves: PF-017. As a client, I want my weight to stay private unless I decide otherwise, so that my trainer sees only
+  what I share.
+- Effort: 8 (basis: 1 policy test, 2 test kinds, 1 unknown)
+
+Task effort sum: 34 (entry effort in S23: 38; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-025 Advanced macros and health metrics
+
+The finer-macro half is the macro breakdown of PF-022 (PM-01) and needs no task here.
+
+##### PT-812 Record the health metric list and its placement as an owner decision
+- In: Writes the open decision (which metrics: blood pressure, glucose, sleep or others; which domain holds them; who
+  may read them) as a gap row and a question for the owner, so no table is designed before it is answered.
+- Out: No table, no screen, no list of metrics decided here.
+- Areas touched: `docs/gaps.md` (new row); no code.
+- Acceptance criteria: (1) the metric list and placement are one recorded open item with an owner; (2) the row names the
+  health-data question OD-5; (3) `pnpm docs:check` and `pnpm check:ids` pass with the new row.
+- Tests: docs checks only (no T id applies); new tests needed: none.
+- Dependencies: PA-002, PA-012; owner item OD-5; stop conditions 7.2 item 3 (owner item), item 4 (metric list unknown).
+- Serves: PF-025. As a client, I want the app to ask which health numbers matter before tracking them, so that only the
+  right ones are stored.
+- Effort: 3 (basis: 1 doc change, 3 unknowns)
+
+##### PT-813 Add the owner-only health metric table and commands
+- In: After the owner approves the list, adds one owner-only table and the commands to save and delete a metric value
+  with operation id and revision, in the domain chosen for body data.
+- Out: No trainer read path, no device sync, no macro changes.
+- Areas touched: new migration under `supabase/migrations/`; new file `supabase/tests/body_metrics.sql`; domain folder
+  chosen by PA-002 (new, matrix row required by ADR-022).
+- Acceptance criteria: (1) only the owner reads and writes their rows and direct writes are refused; (2) values never
+  appear in logs; (3) delete is soft and undoable; (4) the migration is forward-only.
+- Tests: SQL (new): T-010, T-013, T-017, T-018, T-020, T-186, T-203, T-204, T-181; new tests needed: SQL for owner-only
+  access.
+- Dependencies: PT-812; PF-022 (PM-01, macro half), PF-041 (PM-07), PF-048 (PM-07), PF-031 (PM-07); PA-002, PA-010,
+  PA-012, PA-020; owner item OD-5; stop conditions 7.2 item 1 (data model, authorization, new domain), item 2 (user
+  data).
+- Serves: PF-025. As a client, I want blood pressure, glucose and sleep stored privately next to my food, so that I can
+  spot patterns.
+- Effort: 10 (basis: 1 table, 2 functions, 1 policy set, 2 test kinds, 3 unknowns)
+
+##### PT-814 Add the health metric screen and Romanian text keys
+- In: Adds the screen to enter and list the approved metrics for a day, with typed keys.
+- Out: No charts, no targets, no export.
+- Areas touched: new files under the domain folder of PT-813 (`ui/`, `model/`); `src/platform/i18n/` (new key file);
+  `src/app/routes.ts`; new tests under `tests/find-it/`.
+- Acceptance criteria: (1) every string comes from a typed key; (2) values use `ro-RO` formatting; (3) a value outside
+  the approved bounds returns a typed error rather than being clamped; (4) the screen works at 320 CSS px.
+- Tests: find-it (new), unit (new model); T-191, T-194 to T-198, T-216, T-201.
+- Dependencies: PT-813; stop condition 7.2 item 7.
+- Serves: PF-025. As a client, I want to enter my health numbers in one short screen, so that tracking takes little
+  time.
+- Effort: 9 (basis: 1 screen, 1 text key group, 1 domain-model file, 2 test kinds)
+
+Task effort sum: 22 (entry effort in S23: 10; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-029 Free web macro calculator with sample week
+
+##### PT-815 Add a public-route option to the route guard
+- In: Adds a way to mark one route as reachable without a session, keeping every other route deny by default, and makes
+  sure the page makes no backend call.
+- Out: No indexing, no sharing, no analytics, no link to an outside origin.
+- Areas touched: `src/app/RouteGuard.tsx`; `src/app/route-def.ts`; `src/app/routes.ts`; new test under
+  `tests/find-it/app/`; `tests/architecture/network.test.ts` (read, case added if needed).
+- Acceptance criteria: (1) only routes marked public render signed out; (2) all existing routes still redirect a signed
+  out visitor; (3) the public route triggers no network request; (4) the route is absent from the bundle while the entry
+  is not selected.
+- Tests: find-it (new); T-176, T-178, T-180, T-201, T-020; new tests needed: find-it for guard behaviour.
+- Dependencies: PA-011 (signed-out route rule); stop conditions 7.2 item 1 (authentication and authorization boundary),
+  item 7.
+- Serves: PF-029. As a client, I want to try the calculator before I sign up, so that I can judge the method first.
+- Effort: 8 (basis: 1 policy change, 1 route, 2 test kinds, 1 unknown)
+
+##### PT-816 Add the macro target and sample-week model
+- In: Adds the pure function that turns the inputs (weight, height, age, sex, activity, goal, hard training days) into
+  daily macro targets and a sample week, reusing the calculator functions of PF-027. The formulas and sample-week rules
+  are domain facts not recorded in the repository and are supplied by the owner.
+- Out: No stored data, no network call, no invented formula.
+- Areas touched: the model folder chosen for PF-027 (new file there); new unit test under `tests/domains/`.
+- Acceptance criteria: (1) with the owner's formulas, known synthetic inputs give the expected targets; (2) an invalid
+  input returns a typed error; (3) nothing is stored or logged; (4) results use `ro-RO` formatting at the screen.
+- Tests: unit (new): T-216; new tests needed: unit with synthetic vectors supplied with the formulas.
+- Dependencies: PF-027 (PM-07, calculator functions), PF-026 (PM-04, soft); owner item: the formulas and sample-week
+  rules, a new OPEN item (no id found [VERIFY]); stop conditions 7.2 item 4 (domain fact unknown), item 3.
+- Serves: PF-029. As a client, I want daily macro targets and a sample week from my own numbers, so that I know what to
+  aim for.
+- Effort: 8 (basis: 1 domain-model file, 1 test kind, 2 unknowns)
+
+##### PT-817 Add the public calculator screen and text keys
+- In: Adds the signed-out screen with the input form, the result and the sample week, and a link to sign in.
+- Out: No account creation on the page, no saved result, no outside link.
+- Areas touched: new screen file under `src/app/` (route-only page) or the domain folder chosen for PF-027;
+  `src/platform/i18n/` (keys such as `calc.public.title`); `src/app/features.ts`; new tests under `tests/find-it/app/`.
+- Acceptance criteria: (1) reachable signed out and fully in Romanian; (2) the result changes when an input changes;
+  (3) works at 320 CSS px in both themes; (4) a build check shows no new origin.
+- Tests: find-it (new); T-191, T-194 to T-198, T-216, T-178, T-201.
+- Dependencies: PT-815, PT-816; owner decision to select the entry.
+- Serves: PF-029. As a client, I want to see my macro targets on a page before I sign up, so that I can decide whether
+  to use the app.
+- Effort: 10 (basis: 1 screen, 1 text key group, 2 test kinds, 1 unknown)
+
+Task effort sum: 26 (entry effort in S23: 25; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-030 Weekly weight check-in and adaptive calorie targets
+
+##### PT-818 Add the calorie target table and propose and accept commands
+- In: Adds the table for calorie targets (effective date, value, unit, source manual or suggested, acceptance time,
+  revision) and the SQL commands to propose, accept and decline a target with operation id. A suggested target never
+  replaces an accepted one until the client accepts.
+- Out: No adjustment rule (PT-819), no screens, no trainer read path, no reminder.
+- Areas touched: new migration under `supabase/migrations/`; new file `supabase/tests/body_targets.sql`; the body-data
+  domain folder chosen by PA-002.
+- Acceptance criteria: (1) an accepted target is unchanged by a later proposal until accept is called; (2) accept and
+  decline are idempotent for the same operation id; (3) only the owner reads their targets and direct writes are
+  refused; (4) values never appear in logs; (5) the migration is forward-only.
+- Tests: SQL (new): T-010, T-013, T-017, T-018, T-020, T-186, T-203, T-204, T-181; new tests needed: SQL for the
+  propose-accept rule.
+- Dependencies: PF-031 (PM-07, weight table and domain), PF-026 (PM-04, targets); PA-002, PA-005, PA-010, PA-012,
+  PA-020; owner item OD-5; stop conditions 7.2 item 1 (new domain, authorization), item 2.
+- Serves: PF-030. As a client, I want a suggested calorie target to wait for my approval, so that my plan never changes
+  without me.
+- Effort: 18 (basis: 1 table, 3 functions, 1 policy set, 3 test kinds, 1 unknown)
+
+##### PT-819 Add the adjustment rule as a pure model
+- In: Adds the pure function that proposes a target change from the weekly weight values, within limits the owner
+  supplies. The rule and its limits are not in the repository and stay an owner item; the function takes them as typed
+  inputs and invents none. Meal tick-offs from PF-066 are a possible extra input, [VERIFY] before use.
+- Out: No stored rule values, no default limits written by this task, no database access.
+- Areas touched: new file `model/adjust.ts` in the body-data domain folder; new unit test under `tests/domains/`.
+- Acceptance criteria: (1) with the owner's limits, synthetic weight series give the expected proposal; (2) a proposal
+  outside the limits is returned as a typed error, never clamped silently; (3) fewer values than the rule needs returns
+  a typed "not enough data" result; (4) the function logs nothing.
+- Tests: unit (new): T-216; new tests needed: unit with synthetic series supplied with the rule.
+- Dependencies: PF-031 (PM-07); owner item: the adjustment rule and limits, a new OPEN item (no id found [VERIFY]), and
+  OD-5; stop conditions 7.2 item 4 (domain fact unknown), item 3.
+- Serves: PF-030. As a client, I want calorie suggestions that follow my weight trend within safe limits, so that my
+  targets stay realistic.
+- Effort: 10 (basis: 1 domain-model file, 1 test kind, 3 unknowns)
+
+##### PT-820 Add the data adapter for check-ins and targets
+- In: Adds the adapter calls for saving a weekly weight, proposing, accepting and declining a target, through the one
+  backend door.
+- Out: No screen, no scheduling.
+- Areas touched: `data/index.ts` of the body-data domain folder; its `index.ts`; new test under `tests/domains/`.
+- Acceptance criteria: (1) each call returns a typed result; (2) a repeated operation id returns the first result; (3)
+  only the backend door is used (EN-5); (4) a denied read looks like a missing one (T-187).
+- Tests: unit (new); T-176, T-187.
+- Dependencies: PT-818, PT-819.
+- Serves: PF-030. As a client, I want my weekly weight and my target saved reliably, so that nothing is lost.
+- Effort: 8 (basis: 1 adapter, 2 test kinds)
+
+##### PT-821 Add the weekly check-in and target review screens
+- In: Adds the optional weekly check-in screen (enter weight, skip) and the target review screen (accept or decline a
+  suggestion), with typed Romanian keys such as `body.checkin.title` and `body.target.accept`.
+- Out: No push reminder (ADR-002: no feature may depend on push), no trainer view, no chart.
+- Areas touched: new files under the body-data domain `ui/`; a composed entry in `src/app/` for the weekly prompt;
+  `src/platform/i18n/` (new body key file if absent); `src/app/features.ts`; new tests under `tests/find-it/`.
+- Acceptance criteria: (1) check-in can be skipped and nothing is saved on skip; (2) a suggestion shows its reason in
+  Romanian and the current accepted target beside it; (3) accept and decline are reachable by role and visible text;
+  (4) 320 CSS px, both themes.
+- Tests: find-it (new); T-191, T-194 to T-198, T-216, T-201.
+- Dependencies: PT-820; PF-031 (PM-07); owner decision to select the entry.
+- Serves: PF-030. As a client, I want to log my weight once a week and review any suggested target, so that I stay in
+  control of my plan.
+- Effort: 16 (basis: 2 screens, 1 text key group, 1 test kind, 1 unknown)
+
+##### PT-822 Check the trainer boundary and cover the weekly loop
+- In: Adds tests that a trainer cannot read weekly weights or targets and that no total or average over a client's
+  entries reaches a trainer, and one end-to-end run of the weekly loop.
+- Out: No trainer feature.
+- Areas touched: `supabase/tests/authorization_cross_domain.sql` (case added); new file `e2e/weight-checkin.spec.ts`;
+  `docs/gaps.md`.
+- Acceptance criteria: (1) a trainer with both existing categories shared reads nothing from the new tables; (2) the e2e
+  run reaches an accepted target; (3) docs checks pass.
+- Tests: SQL (extend) T-010, T-013, T-020, T-187, T-224; e2e (new, S5).
+- Dependencies: PT-818 to PT-821; PA-020; stop condition 7.2 item 1 if a trainer path is later wanted.
+- Serves: PF-030. As a client, I want my weight history to stay private from my trainer unless I decide otherwise, so
+  that I choose what is shared.
+- Effort: 8 (basis: 1 policy test, 1 e2e spec, 3 test kinds)
+
+Task effort sum: 60 (entry effort in S23: 58; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-046 GLP-1 three-meal plan mode
+
+##### PT-823 Add the plan variant and medication flag columns
+- In: Adds an additive `plan_variant` value and a nullable owner-only medication flag to the plan settings table that
+  PF-061 creates, written through the existing plan settings command.
+- Out: No separate table, no medication log (PF-047), no trainer read.
+- Areas touched: new migration under `supabase/migrations/`; `supabase/tests/` (case added to the plan settings tests of
+  PF-061, or new file `food_plan_variant.sql`).
+- Acceptance criteria: (1) the flag is readable only by its owner; (2) a trainer read returns
+  nothing for it; (3) the flag is absent from logs; (4) the migration is additive and forward-only.
+- Tests: SQL (new or extended): T-010, T-013, T-017, T-018, T-020, T-203, T-204, T-181.
+- Dependencies: PF-061 (PM-06, `food_plan_settings`), PF-057 (PM-03); PA-012, PA-010, PA-017; owner item OD-5 and
+  whether the data is permitted; stop conditions 7.2 item 1 (new data category and authorization), item 4.
+- Serves: PF-046. As a client, I want to mark that I take this type of medication, so that my plan fits it.
+- Effort: 8 (basis: 1 table change, 1 policy set, 1 test kind, 3 unknowns)
+
+##### PT-824 Add the three-meal variant to the plan model
+- In: Adds the variant to the plan generator model so a plan has three meals a day when selected. The number, timing and
+  content rules are a nutrition and medical fact the owner must supply and are [VERIFY].
+- Out: No invented medical advice, no change to the default plan.
+- Areas touched: plan model files of PF-061 in `src/domains/food/model/` (new file `plan-variant.ts`); new unit test
+  under `tests/domains/food/`.
+- Acceptance criteria: (1) with the variant off the plan is unchanged; (2) with it on, a generated plan has the meal
+  count the owner supplied; (3) missing owner input returns a typed error; (4) nothing is logged.
+- Tests: unit (new): T-216; new tests needed: unit with synthetic plans.
+- Dependencies: PT-823; PF-061 (PM-06); PA-022; owner item: meal count and timing, a new OPEN item (no id found
+  [VERIFY]); stop condition 7.2 item 4.
+- Serves: PF-046. As a client, I want my plan cut down to three meals a day, so that it suits my medication.
+- Effort: 8 (basis: 1 domain-model file, 1 test kind, 2 unknowns)
+
+##### PT-825 Add the plan option and text keys
+- In: Adds the plan option control with `food.plan.variant.*` keys and a Romanian note that the option is informational
+  and not medical advice [VERIFY wording with the owner].
+- Out: No medication logging, no reminders.
+- Areas touched: plan settings screen of PF-061 under `src/domains/food/ui/`; `src/platform/i18n/ro-food.ts`; new tests
+  under `tests/find-it/food/`.
+- Acceptance criteria: (1) the option is reachable by role and visible text; (2) the choice persists through the
+  command of PT-823; (3) strings come from typed keys; (4) the option is absent from the bundle while unselected.
+- Tests: find-it (new); T-191, T-194 to T-198, T-216, T-201.
+- Dependencies: PT-823, PT-824; owner decision to select the entry.
+- Serves: PF-046. As a client, I want to switch my plan to three meals with one choice, so that I do not rebuild it by
+  hand.
+- Effort: 8 (basis: 1 screen part, 1 text key group, 1 test kind)
+
+Task effort sum: 24 (entry effort in S23: 22; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-050 Measurement report
+
+##### PT-826 Add the SQL read function for a measurement date range
+- In: Adds a read function that returns the owner's weight and measurement values between two dates, under row-level
+  security, reading the tables of PF-031 and PF-041.
+- Out: No new table, no trainer read, no file on the server.
+- Areas touched: new migration under `supabase/migrations/`; new file `supabase/tests/body_report.sql`.
+- Acceptance criteria: (1) the function returns only the caller's rows in the range, ordered by date; (2) a range with
+  no values returns an empty result, not an error; (3) another account's rows are never returned; (4) the query uses the
+  owner index.
+- Tests: SQL (new): T-010, T-013, T-017, T-020, T-186, T-199, T-203.
+- Dependencies: PF-031 (PM-07), PF-041 (PM-07); PA-002, PA-012; owner item OD-5 and whether measurements are stored;
+  stop condition 7.2 item 1 (new domain or boundary).
+- Serves: PF-050. As a client, I want to read my measurements between two dates, so that I can review progress.
+- Effort: 8 (basis: 1 function, 1 test kind set, 1 unknown)
+
+##### PT-827 Add the report model and date-range screen
+- In: Adds the read model that groups values by date and the screen to pick a range and read the report.
+- Out: No charts (PF-051), no trainer sharing.
+- Areas touched: body-data domain folder (`model/report.ts`, `ui/ReportScreen.tsx`, `data/index.ts`);
+  `src/platform/i18n/` (keys `body.report.title`, `body.report.range`); new tests under `tests/domains/` and
+  `tests/find-it/`.
+- Acceptance criteria: (1) the range input validates start before end with a typed error; (2) values use `ro-RO`
+  formatting; (3) an empty range shows a Romanian empty state; (4) 320 CSS px, both themes.
+- Tests: unit and find-it (new); T-191, T-194 to T-198, T-216, T-201.
+- Dependencies: PT-826; owner decision to select the entry.
+- Serves: PF-050. As a client, I want a clear report of my body measurements, so that I see how I am progressing.
+- Effort: 11 (basis: 1 screen, 1 domain-model file, 1 text key group, 2 test kinds)
+
+##### PT-828 Add the print and download action
+- In: Adds the print and file download of the report built on the device with the browser print function and a Blob
+  download, with key `body.report.download`.
+- Out: No server file, no new library, no email.
+- Areas touched: `ui/ReportScreen.tsx` of the body-data domain; the shared print and download helper of PF-053 if it
+  exists, else a new helper file in the same folder; new tests.
+- Acceptance criteria: (1) the downloaded file contains exactly the rows of the range; (2) no network request is made;
+  (3) the file has no data of another account; (4) the file name carries no personal data.
+- Tests: unit (new) and find-it (new); T-176, T-181, T-216.
+- Dependencies: PT-827; PF-053 (PM-02, same action), PF-049 (PM-01, only if placed in transfer); PA-001 if placed in
+  transfer.
+- Serves: PF-050. As a client, I want to print or save my measurement report, so that I can keep or share it myself.
+- Effort: 10 (basis: 1 screen part, 1 helper, 1 text key group, 2 test kinds)
+
+Task effort sum: 29 (entry effort in S23: 29; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-058 Recipe builder and dictation
+
+##### PT-829 Add the recipe instructions column and ingredient text lines
+- In: Adds a nullable `instructions` text column to the recipe table of PF-004 and stores the client-confirmed
+  ingredient text lines, through the recipe save command with operation id and revision.
+- Out: No recipe steps table (PF-065, PF-068), no photos (PF-009), no dictation.
+- Areas touched: new migration under `supabase/migrations/`; `supabase/tests/` (case added to the recipe tests of
+  PF-004, or new file `food_recipe_instructions.sql`).
+- Acceptance criteria: (1) existing recipes are unchanged by the migration; (2) saving twice with the same operation id
+  stores one recipe; (3) only the owner reads and writes; (4) the migration is additive and forward-only.
+- Tests: SQL (new or extended): T-010, T-017, T-018, T-020, T-203, T-204, T-186.
+- Dependencies: PF-004 (PM-03, recipe table and command); PA-017; stop condition 7.2 item 1 only if PA-017 is not
+  answered (additive column cites an accepted ADR).
+- Serves: PF-058. As a client, I want my recipe to keep its ingredient lines and instructions, so that I can cook it
+  again.
+- Effort: 8 (basis: 1 table change, 1 function change, 2 test kinds)
+
+##### PT-830 Add the typed and pasted ingredient builder
+- In: Adds the parse step that turns pasted or typed itemised ingredient lines into proposed ingredient rows with
+  per-serving nutrition from the per 100 g calculation, and the builder screen where the client confirms each row.
+- Out: No dictation, no automatic acceptance of matches, no steps view.
+- Areas touched: `src/domains/food/ui/RecipeScreen.tsx` (screen of PF-004); `src/domains/food/model/energy.ts` (reads);
+  new file `src/domains/food/model/recipe-lines.ts`; `src/platform/i18n/ro-food.ts` (keys `food.recipe.*`); new tests.
+- Acceptance criteria: (1) an unrecognised line is kept as unresolved, not guessed; (2) per-serving values are computed
+  by the existing rule with no rounding beyond it; (3) the client confirms each row before saving; (4) strings come from
+  typed keys.
+- Tests: unit and find-it (new); T-216, T-064, T-191, T-194 to T-198, T-201.
+- Dependencies: PT-829; PF-004 (PM-03), PF-067 (PM-03, soft: per-portion values); owner decision to select the entry.
+- Serves: PF-058. As a client, I want to paste a list of ingredients and get nutrition per serving, so that I do not
+  enter each food by hand.
+- Effort: 12 (basis: 1 screen part, 1 domain-model file, 1 text key group, 2 test kinds, 1 unknown)
+
+##### PT-831 Add dictation of ingredient lines
+- In: Adds a dictate control on the recipe screen that fills ingredient text lines through the speech wrapper of PT-806,
+  confirmed by the client like typed lines.
+- Out: No new speech wrapper, no recording storage.
+- Areas touched: `src/domains/food/ui/RecipeScreen.tsx`; `src/platform/i18n/ro-food.ts` (key `food.recipe.dictate`); new
+  find-it test.
+- Acceptance criteria: (1) on an unsupported browser the control states it in Romanian and typing still works; (2)
+  dictated text is not logged; (3) no outside speech origin appears in the build.
+- Tests: find-it (new); T-176, T-178, T-181, T-191, T-194.
+- Dependencies: PT-806, PT-830; PF-015 tasks are PT-806 to PT-808 in this file; PA-008; stop condition 7.2 item 1
+  (inherited from the speech wrapper).
+- Serves: PF-058. As a client, I want to speak my ingredients, so that I can build a recipe with my hands busy.
+- Effort: 8 (basis: 1 screen part, 1 text key, 1 test kind, 1 unknown)
+
+Task effort sum: 28 (entry effort in S23: 29; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-063 Allergy and cooking-routine filtering
+
+##### PT-832 Add the allergen and cooking-time columns
+- In: Adds `allergens text[]` and `max_cook_minutes` to the plan settings table of PF-061 (owner-only) and `allergens`
+  and `cook_minutes` to the recipe table of PF-004, as additive columns; reuses the `cook_minutes` column if PF-071
+  already added it.
+- Out: No allergen tagging of recipes (an owner or domain source is needed), no filtering logic, no screens.
+- Areas touched: new migration under `supabase/migrations/`; new file `supabase/tests/food_allergy.sql`.
+- Acceptance criteria: (1) allergy data is readable only by its owner; (2) the migration changes no existing row; (3)
+  allergy values never appear in logs; (4) the migration is forward-only.
+- Tests: SQL (new): T-010, T-013, T-017, T-018, T-020, T-203, T-204, T-181.
+- Dependencies: PF-004 (PM-03), PF-061 (PM-06), PF-071 (PM-06, shared column); PA-012, PA-017, PA-010; owner item OD-5;
+  stop conditions 7.2 item 1 (health data category), item 4.
+- Serves: PF-063. As a client, I want my allergies stored privately, so that plans can avoid them.
+- Effort: 8 (basis: 2 table changes, 1 policy set, 1 test kind, 2 unknowns)
+
+##### PT-833 Add the plan and ideas filter
+- In: Adds the pure filter that removes recipes holding a chosen allergen or exceeding the cooking time from generated
+  plans and meal ideas. Recipes without an allergen tag are not treated as safe; the tag source is an owner or domain
+  item (new OPEN item, no id found [VERIFY]).
+- Out: No tag import, no medical advice, no claim that a plan is allergen-free.
+- Areas touched: new file `src/domains/food/model/plan-filter.ts`; the generator and ideas functions of PF-061 and
+  PF-056 (`food_generate_plan`, `food_meal_ideas`); new tests under `tests/domains/food/` and `supabase/tests/`.
+- Acceptance criteria: (1) a recipe tagged with a chosen allergen never appears; (2) an untagged recipe is flagged as
+  unchecked; (3) with no filter set, results are unchanged; (4) the filter returns typed results.
+- Tests: unit (new) and SQL (extend); T-216, T-010, T-013; new tests needed: unit and SQL with synthetic recipes.
+- Dependencies: PT-832; PF-061 (PM-06), PF-056 (PM-06); PA-022; owner item: allergen source (OPEN item to open), OD-5;
+  stop condition 7.2 item 4 (safety fact must not be invented).
+- Serves: PF-063. As a client, I want plans that avoid the allergens I chose, so that I do not have to check each meal.
+- Effort: 11 (basis: 1 domain-model file, 2 function changes, 2 test kinds, 2 unknowns)
+
+##### PT-834 Add the filter screen and text keys
+- In: Adds the allergy picker and cooking style choice (cook fresh, prep ahead, packaged) to plan settings with
+  `food.plan.filters.*` keys.
+- Out: No recipe tagging screen.
+- Areas touched: plan settings screen under `src/domains/food/ui/`; `src/platform/i18n/ro-food.ts`; new tests under
+  `tests/find-it/food/`.
+- Acceptance criteria: (1) the choices persist and apply on the next generated plan; (2) strings come from typed keys;
+  (3) the screen shows a Romanian note that untagged recipes are unchecked; (4) 320 CSS px, both themes.
+- Tests: find-it (new); T-191, T-194 to T-198, T-216, T-201.
+- Dependencies: PT-832, PT-833; owner decision to select the entry.
+- Serves: PF-063. As a client, I want to pick my allergies and cooking style once, so that every plan respects them.
+- Effort: 10 (basis: 1 screen part, 1 text key group, 1 test kind)
+
+Task effort sum: 29 (entry effort in S23: 29; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-066 Daily meal and training checklist
+
+##### PT-835 Add the plan day and item tables and the state command
+- In: Adds the tables for a day's planned items (meal or workout, label, state planned, done or skipped, position) and
+  the SQL command that sets an item state with operation id and revision. The domain that owns them is decided by
+  PA-004 and PA-001; a screen in `src/app` composes food and strength because those domains may not import each other.
+- Out: No plan generation, no trainer authoring, no macro roll-up.
+- Areas touched: new migration under `supabase/migrations/`; new file `supabase/tests/plan_day.sql`; the matrix row
+  change in `docs/flow-04/domains.md` and the architecture rule file `tests/architecture/rules.ts` if a new domain is
+  chosen.
+- Acceptance criteria: (1) only the client sets a done or skipped state; (2) the state command is idempotent for the
+  same operation id; (3) reads follow row-level security and a trainer reads nothing without a grant; (4) the
+  migration is forward-only.
+- Tests: SQL (new): T-010, T-013, T-017, T-018, T-020, T-186, T-187, T-203, T-204, T-199.
+- Dependencies: PF-057 (PM-03, planned meals), PF-037 (PM-03, planned workouts); PA-001, PA-004, PA-005, PA-020; owner
+  item: how planned meals are created (no OPEN id found [VERIFY]); stop conditions 7.2 item 1 (new domain, consent),
+  item 4.
+- Serves: PF-066. As a client, I want my planned meals and workouts in one daily list, so that I see what is left to do.
+- Effort: 16 (basis: 2 tables, 1 function, 1 policy set, 3 test kinds, 2 unknowns)
+
+##### PT-836 Add the checklist model and data adapter
+- In: Adds the model for a day's checklist (items, states, ordering) and the adapter reading planned items and saving
+  states through the backend door, composed in `src/app` from the domain index files.
+- Out: No screen, no plan creation.
+- Areas touched: model and data files of the domain chosen in PT-835 (new files); `src/app/` composition file (new); new
+  unit tests under `tests/domains/`.
+- Acceptance criteria: (1) a skipped meal does not remove the item; (2) the model returns typed results for every
+  state change; (3) food and strength domains are not imported into each other (EN-3 holds); (4) online-first save with
+  an idempotent command (ADR-010).
+- Tests: unit (new); T-176, T-216; boundary tests under `tests/architecture/`.
+- Dependencies: PT-835; PF-034 (PM-01, soft: performed workouts), PF-064 (PM-03, soft).
+- Serves: PF-066. As a client, I want a skipped meal to stay on my list, so that the plan holds when I miss one.
+- Effort: 10 (basis: 1 domain-model file, 1 adapter, 2 test kinds)
+
+##### PT-837 Add the Today checklist screen and text keys
+- In: Adds the screen that lists the day's meals and workouts with controls to mark done or skipped, with keys such as
+  `plan.today.title`, `plan.item.done`, `plan.item.skipped`.
+- Out: No food typing, no trainer view, no reminders.
+- Areas touched: new file under `src/app/routes/` next to `JournalToday.tsx`; `src/platform/i18n/` (new key file or
+  `ro-journal.ts`); `src/app/routes.ts`; `src/app/features.ts`; new tests under `tests/find-it/app/`.
+- Acceptance criteria: (1) each item is reachable by role and visible text; (2) marking an item updates its state and
+  survives a reload; (3) offline marking is refused with the existing message; (4) 320 CSS px, both themes.
+- Tests: find-it (new); T-191, T-194 to T-198, T-216, T-201, T-065 (offline label pattern).
+- Dependencies: PT-836; WP-045 (journal today composition); owner decision to select the entry.
+- Serves: PF-066. As a client, I want to tap each planned meal as done or skipped, so that I keep my day on track
+  without logging each food.
+- Effort: 14 (basis: 1 screen, 1 text key group, 1 test kind, 1 unknown)
+
+##### PT-838 Add the day macro roll-up from done meals
+- In: Adds the sum of macros from meals marked done, using the plan's stored values, shown on the checklist with the
+  existing coverage wording so a partial day is not presented as complete.
+- Out: No change to the food journal totals, no editing of plan values.
+- Areas touched: model file of PT-836; `src/app/routes/` checklist screen; new tests.
+- Acceptance criteria: (1) skipped meals add nothing; (2) kcal and kJ values are never combined (T-064 rule); (3) a day
+  with no done meals shows an empty state, not a zero total; (4) values use `ro-RO` formatting.
+- Tests: unit and find-it (new); T-060, T-062, T-064, T-216.
+- Dependencies: PT-836, PT-837; PF-022 (PM-01, macro totals).
+- Serves: PF-066. As a client, I want my day's macros to add up from the meals I ticked, so that I do not type food in.
+- Effort: 8 (basis: 1 domain-model change, 1 screen part, 2 test kinds)
+
+Task effort sum: 48 (entry effort in S23: 46; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-075 Weight-loss diet plans
+
+##### PT-839 Record the reviewed plan content source as an owner item
+- In: Records that diet-plan content is a domain and legal fact, opens the item for its source and review, and lists the
+  fields a template needs, so no content is written before the owner supplies it.
+- Out: No content, no migration, no code.
+- Areas touched: `docs/gaps.md` (new row); no code.
+- Acceptance criteria: (1) one open item names the content source, reviewer and licence; (2) it names OD-5; (3) docs
+  checks pass.
+- Tests: docs checks only; no T id applies.
+- Dependencies: PA-022, PA-012; owner item OD-5; stop conditions 7.2 item 3, item 4 (domain and legal fact unknown).
+- Serves: PF-075. As a client, I want diet plans that come from reviewed content, so that I can trust what I follow.
+- Effort: 3 (basis: 1 doc change, 2 unknowns)
+
+##### PT-840 Add the plan template table, apply function and content import
+- In: Adds the template table (name, goal, body), the SQL function that applies a template to a week as a draft plan
+  with operation id, and the forward-only migration that loads the owner-reviewed content.
+- Out: No content authored here, no change to accepted plans, no generator change.
+- Areas touched: new migration under `supabase/migrations/`; new file `supabase/tests/food_plan_templates.sql`.
+- Acceptance criteria: (1) applying a template creates a draft only and never replaces an accepted plan; (2) applying
+  twice with the same operation id creates one draft; (3) templates are readable by signed-in users and writable by no
+  client; (4) the content migration is forward-only and byte-identical once on main.
+- Tests: SQL (new): T-010, T-017, T-018, T-020, T-186, T-203, T-204; new tests needed: SQL for draft-only apply.
+- Dependencies: PT-839; PF-057 (PM-03, plan tables), PF-070 (PM-06, merge candidate); PA-003, PA-004, PA-022; owner item
+  OD-5 and the reviewed content; stop conditions 7.2 item 1 (plan concept, content import), item 3, item 4.
+- Serves: PF-075. As a client, I want to start from a structured weight-loss plan, so that I do not build one from
+  scratch.
+- Effort: 16 (basis: 1 table, 1 function, 1 import, 3 test kinds, 2 unknowns)
+
+##### PT-841 Add the template choice screen and text keys
+- In: Adds the screen where the client picks a template and a start week, sees the draft, and accepts it, with typed
+  Romanian keys.
+- Out: No template editing, no content shown before it is reviewed.
+- Areas touched: plan screens under `src/domains/food/ui/`; `src/domains/food/model/` (template apply result type);
+  `src/platform/i18n/ro-food.ts`; new tests under `tests/find-it/food/`.
+- Acceptance criteria: (1) the draft is shown before acceptance; (2) strings come from typed keys; (3) with no reviewed
+  content the screen shows an empty state; (4) 320 CSS px, both themes.
+- Tests: find-it and unit (new); T-191, T-194 to T-198, T-216, T-201.
+- Dependencies: PT-840; PF-026 (PM-04, soft), PF-031 (PM-07, soft); owner decision to select the entry.
+- Serves: PF-075. As a client, I want to review a weight-loss plan draft before I accept it, so that nothing changes
+  without my approval.
+- Effort: 16 (basis: 1 screen, 1 domain-model file, 1 text key group, 2 test kinds, 1 unknown)
+
+Task effort sum: 35 (entry effort in S23: 39; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-098 Breastfeeding calorie setting
+
+##### PT-842 Add the life stage column to goals
+- In: Adds `life_stage text not null default 'none'` with a check constraint (none or breastfeeding) to the goals
+  table of PF-026, written through the goal command of PF-026 with its operation id.
+- Out: No calorie adjustment, no trainer read path.
+- Areas touched: new migration under `supabase/migrations/`; `supabase/tests/` (case added to the goals tests of PF-026,
+  or new file `food_goal_life_stage.sql`).
+- Acceptance criteria: (1) existing goals default to none; (2) a value outside the check is refused with a typed error;
+  (3) only the owner reads it and a trainer reads nothing; (4) the value is never logged.
+- Tests: SQL (new or extended): T-010, T-013, T-017, T-018, T-020, T-203, T-204, T-181.
+- Dependencies: PF-026 (PM-04, goals table and command), PF-063 (PT-832 in this file, soft: same owner-only handling);
+  PA-012, PA-017, PA-020, PA-021; owner item OD-5; stop conditions 7.2 item 1 if a trainer may read it, item 4.
+- Serves: PF-098. As a client, I want to mark that I am breastfeeding, so that my goal reflects it.
+- Effort: 8 (basis: 1 table change, 1 policy set, 1 test kind, 3 unknowns)
+
+##### PT-843 Add the life stage toggle and note
+- In: Adds the `lifeStage` value to the goals model and the toggle on the goals screen with `food.goals.lifeStage.*`
+  keys. The first version applies no adjustment: it records the state and shows a Romanian note that the target is
+  entered by hand.
+- Out: No automatic adjustment (its rule is an owner item with no id found [VERIFY]), no new nutrition numbers.
+- Areas touched: `src/domains/food/model/goals.ts` and `src/domains/food/ui/GoalsScreen.tsx` (both created by PF-026);
+  `src/platform/i18n/ro-food.ts`; new tests under `tests/domains/food/` and `tests/find-it/food/`.
+- Acceptance criteria: (1) the toggle persists through the goal command; (2) the target value is unchanged by the
+  toggle; (3) the note appears whenever the toggle is on; (4) strings come from typed keys.
+- Tests: unit and find-it (new); T-191, T-194 to T-198, T-216, T-201.
+- Dependencies: PT-842; PF-026 (PM-04); owner decision to select the entry.
+- Serves: PF-098. As a client, I want the app to know I am breastfeeding and tell me my target is mine to set, so that I
+  do not trust a figure the app cannot source.
+- Effort: 10 (basis: 1 screen part, 1 domain-model file, 1 text key group, 2 test kinds, 1 unknown)
+
+##### PT-844 Check owner-only handling and record the adjustment rule item
+- In: Adds the tests that a trainer cannot read the life stage value and records the adjustment rule and the legal
+  basis as an open item.
+- Out: No trainer visibility.
+- Areas touched: `supabase/tests/authorization_cross_domain.sql` (case added); `docs/gaps.md`.
+- Acceptance criteria: (1) a trainer with both categories shared reads no life stage value; (2) the gap row names the
+  rule source and OD-5; (3) docs checks pass.
+- Tests: SQL (extend): T-010, T-013, T-020, T-187, T-224.
+- Dependencies: PT-842; PA-010, PA-020; owner item OD-5; stop condition 7.2 item 1 if a trainer path is wanted.
+- Serves: PF-098. As a client, I want this setting to stay private, so that only I see it.
+- Effort: 6 (basis: 1 policy test, 1 doc change, 2 test kinds)
+
+Task effort sum: 24 (entry effort in S23: 29; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-127 End a coaching connection and keep the client journal
+
+##### PT-845 Add the ended state and the end function
+- In: Adds an ended state and an `ended_at` value to the relationship, the SQL function that ends a relationship with
+  operation id, and the change that makes the read rule deny for an ended pair. Grant versions are appended, never
+  deleted. The current state check allows only `accepted`, so the change needs a new forward migration.
+- Out: No trainer-side removal screen (OPEN-325 decides it), no note deletion or retention rule (OPEN-317), no purge.
+- Areas touched: new migration under `supabase/migrations/` (the state check of `20261209000400_consent_core.sql` is not
+  edited); `private.can_read` is replaced by the new migration; new file `supabase/tests/consent_end_relationship.sql`;
+  `docs/flow-04/domains.md` unchanged.
+- Acceptance criteria: (1) after ending, every read by the trainer is denied at once, including shared categories; (2)
+  the client still reads and writes their own journal; (3) ending twice with the same operation id changes nothing; (4)
+  grant history is kept; (5) a new connection needs a new invitation and a new sharing choice.
+- Tests: SQL (new): T-010, T-013, T-017, T-018, T-020, T-186, T-187, T-224, T-203, T-204.
+- Dependencies: PF-076 (PM-01, the relationship), PF-108 (PM-01, the read rule), PF-105 (PM-01, new invitation); PA-021
+  (constraint change with existing rows), PA-020; owner items OPEN-318, OPEN-325, OPEN-317; stop conditions 7.2 item 1
+  (authorization and data model state), item 3.
+- Serves: PF-127. As a client, I want to end a coaching connection, so that my trainer's access stops at once.
+- Effort: 14 (basis: 1 table change, 1 function, 1 policy change, 2 test kinds, 1 unknown)
+
+##### PT-846 Add the close-connection action and text keys
+- In: Adds a close-connection action with a confirmation to the connections screen and the `consent.end.*` keys; the
+  screen shows the ended pair as closed.
+- Out: No trainer-side action, no deletion of the client's journal.
+- Areas touched: `src/domains/consent/ui/ConnectionsScreen.tsx`; `src/domains/consent/data/index.ts`;
+  `src/domains/consent/model/types.ts`; `src/platform/i18n/` consent key file; new tests under `tests/find-it/consent/`.
+- Acceptance criteria: (1) the action needs a confirmation and shows the result; (2) the ended pair no longer appears as
+  active; (3) the client's own journal screens are unchanged; (4) strings come from typed keys.
+- Tests: find-it (new); T-191, T-194 to T-198, T-216, T-201.
+- Dependencies: PT-845; owner decision to select the entry (scope), 7.2 item 7.
+- Serves: PF-127. As a client, I want a clear action to close my coaching connection, so that I know it has ended.
+- Effort: 8 (basis: 1 screen part, 1 text key group, 1 test kind)
+
+##### PT-847 Cover ending a connection end to end
+- In: Adds one end-to-end run: accept an invitation, share, end, check the trainer reads nothing and the client still
+  logs.
+- Out: No trainer removal case.
+- Areas touched: new file `e2e/end-connection.spec.ts` (next to `e2e/invite-accept-read.spec.ts`); `docs/backlog.md` and
+  `docs/gaps.md` rows.
+- Acceptance criteria: (1) the trainer sees a denied state after ending; (2) the client's journal is intact; (3) a new
+  invitation reconnects; (4) docs checks pass.
+- Tests: e2e (new, S5); T-187, T-224.
+- Dependencies: PT-845, PT-846.
+- Serves: PF-127. As a client, I want my journal to stay with me when a coaching arrangement ends, so that I lose no
+  history.
+- Effort: 8 (basis: 1 e2e spec, 2 doc updates)
+
+Task effort sum: 30 (entry effort in S23: 25; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-130 Schedule a recurring client questionnaire
+
+##### PT-848 Add the questionnaire tables, commands and read rule
+- In: Adds the tables for a questionnaire (relationship, questions, schedule) and its answers (due date, values,
+  answered time, null while blank) with commands that define, answer and skip. A blank answer is not read as a
+  negative answer. The read rule for answers needs a category decision first.
+- Out: No outbound message, no question content (owner item), no screens.
+- Areas touched: new migration under `supabase/migrations/`; new file `supabase/tests/coaching_questionnaire.sql`;
+  `src/domains/coaching` data adapter (added in PT-849).
+- Acceptance criteria: (1) the trainer defines questions only for an accepted pair; (2) the client answers only their
+  own questionnaire; (3) a blank answer is stored as null, not as a value; (4) after the pair ends the trainer reads
+  nothing more; (5) answers never appear in logs.
+- Tests: SQL (new): T-010, T-013, T-017, T-018, T-020, T-186, T-187, T-224, T-203, T-204, T-181.
+- Dependencies: PF-076 (PM-01, the pair), PF-108 (PM-01, read rule), PF-115 (PM-04, soft: same pattern); PA-018, PA-010,
+  PA-020; owner item: question content and author (no OPEN id found [VERIFY]); stop conditions 7.2 item 1
+  (authorization), item 4.
+- Serves: PF-130. As a trainer, I want a short questionnaire sent to my client on a schedule, so that I have their
+  answers before the weekly review.
+- Effort: 14 (basis: 2 tables, 3 functions, 1 policy set, 2 test kinds, 2 unknowns)
+
+##### PT-849 Add the questionnaire model and data adapter
+- In: Adds the model (due dates from the schedule, status unanswered, answered, skipped) and the adapter for define,
+  answer and list.
+- Out: No screen, no notification.
+- Areas touched: `src/domains/coaching/model/` (new file `questionnaire.ts`); `src/domains/coaching/data/index.ts`;
+  `src/domains/coaching/index.ts`; new tests under `tests/domains/coaching/`.
+- Acceptance criteria: (1) a due date is computed from the schedule with the entry-zone rule; (2) a blank answer
+  returns a typed "not answered" value; (3) only the backend door is used; (4) no other domain is imported.
+- Tests: unit (new); T-176, T-216.
+- Dependencies: PT-848.
+- Serves: PF-130. As a trainer, I want unanswered questions shown as unanswered, so that I do not read silence as a
+  negative answer.
+- Effort: 8 (basis: 1 domain-model file, 1 adapter, 2 test kinds)
+
+##### PT-850 Add the questionnaire screens and text keys
+- In: Adds the trainer screen to define the questionnaire and schedule, and the client due prompt in the app when it is
+  open, with `coaching.questionnaire.*` keys.
+- Out: No email or push (PA-009 is separate), no question library.
+- Areas touched: new files under `src/domains/coaching/ui/`; `src/platform/i18n/ro-coaching.ts`;
+  `src/app/screens-coaching.tsx` and `src/app/routes-coaching.ts`; `src/app/features.ts`; new tests under
+  `tests/find-it/coaching/`.
+- Acceptance criteria: (1) the trainer defines and edits the schedule; (2) the client sees a due prompt and can answer
+  or skip; (3) strings come from typed keys; (4) 320 CSS px, both themes.
+- Tests: find-it (new); T-191, T-194 to T-198, T-216, T-201.
+- Dependencies: PT-849; owner decision to select the entry (scope), 7.2 item 7.
+- Serves: PF-130. As a client, I want to see a short questionnaire when it is due, so that I answer before the review.
+- Effort: 12 (basis: 2 screens, 1 text key group, 1 test kind, 1 unknown)
+
+Task effort sum: 34 (entry effort in S23: 34; sum capped at 100 for the feature score, true sum shown)
+
+### PM-09 tasks: Deferred domains (first part)
+
+#### PF-059 Community recipe feed, social interactions and badges
+
+##### PT-1000 Add community post tables and a published-only read view
+
+- In: Creates the new discovery area in the database: tables `discovery_recipe_posts`, `discovery_post_comments`,
+  `discovery_post_saves`, `discovery_follows` and `discovery_badges_earned`, row-level security, and a view that
+  exposes only the published fields of published posts. Posts are kept apart from every journal table so client
+  journals stay private.
+- Out: No commands (next task), no screens, no moderation rules (owner items), no badge rules.
+- Areas touched: New migration under `supabase/migrations/`; new SQL tests under `supabase/tests/`;
+  `supabase/tests/data_paths.json` if the matrix lists new data paths [VERIFY].
+- Acceptance criteria: (1) Every new table has row-level security on and no client write grant. (2) The view returns
+  published posts only and no author field beyond the published ones. (3) No foreign key points from a journal table
+  to a post table or the reverse, except as the allowed domain edges permit. (4) The migration is forward-only and
+  additive. (5) An anonymous request to the post tables is denied unless the owner decision on public reads says
+  otherwise.
+- Tests: SQL tests (S3) T-017, T-018, T-020, T-186, T-203, T-204; T-010 and T-013 re-run for journal tables to show
+  posts do not widen reads; new tests needed: SQL for the view and each policy.
+- Dependencies: PA-001, PA-005, PA-010, PA-011; PF-004 (PM-03, recipes to post); owner items: whether Ritm hosts
+  public user content, who moderates, legal duties of a host (an OPEN item without an id in the entry), OD-5; stop
+  condition 1 (needs an ADR), 3, 4 and 7 of operating-model 7.2.
+- Serves: `PF-059`; As a client, I want to browse recipes posted by other users, save favourites, follow creators,
+  reply to comments and manage my own posts, so that I find and share meal ideas.
+- Effort: 20 (5 tables, 1 view, 1 policy set, 2 test kinds, 3 unknowns)
+
+##### PT-1001 Add publish, hide, delete, comment, save, follow and report commands
+
+- In: Adds named SQL functions such as `discovery_publish_post`, `discovery_hide_post`, `discovery_report_post`, plus
+  commands for comment, save and follow, each with an operation id and a revision. The author can edit, hide or delete
+  their own post; nobody else can.
+- Out: No screens, no badge awarding, no notification of replies (that is the reminder entry PF-092).
+- Areas touched: Same new migration folder `supabase/migrations/`; SQL tests under `supabase/tests/`.
+- Acceptance criteria: (1) Each function sets a fixed search path and derives the actor from the session. (2) A
+  repeated call with the same operation id returns the first result and a changed payload is a conflict. (3) Only the
+  author can edit, hide or delete a post. (4) A denied call and a not-found call look alike. (5) No post text appears
+  in any log.
+- Tests: SQL tests (S3) T-017, T-018, T-186, T-187, T-181; new tests needed: SQL for each command, idempotency and
+  author-only rules.
+- Dependencies: PT-1000; PA-005 (policy for new commands); stop condition 1 and 3 of 7.2.
+- Serves: `PF-059`; As a client, I want to browse recipes posted by other users, save favourites, follow creators,
+  reply to comments and manage my own posts, so that I find and share meal ideas.
+- Effort: 18 (5 functions, 1 policy set, 1 test kind, 2 unknowns)
+
+##### PT-1002 Create the discovery domain model and data adapter for community posts
+
+- In: Creates `src/domains/discovery` with model, data and `index.ts`: typed values for post, comment and badge, pure
+  validators, and a data adapter that calls the commands and the read view through the one network door. Errors are
+  typed values with message keys.
+- Out: No screens, no route registration, no map or image upload, no new dependency.
+- Areas touched: New folder `src/domains/discovery/{model,data}` and `src/domains/discovery/index.ts`;
+  `src/platform/i18n` for error keys; the domain matrix in `docs/flow-04/domains.md` and its architecture test move
+  with the folder (ADR-022 rule) [VERIFY].
+- Acceptance criteria: (1) The folder imports only the domains its matrix row allows. (2) Every error kind has a
+  Romanian message key. (3) No function silently clamps a value. (4) Public exports go through `index.ts` only.
+- Tests: unit tests (S1) for each model file; architecture checks EN-1, EN-2, EN-7 and EN-8 run in CI (QG-03); new
+  tests needed: unit.
+- Dependencies: PT-1000, PT-1001; PA-001 (new domain and edges); stop condition 1.
+- Serves: `PF-059`; As a client, I want to browse recipes posted by other users, save favourites, follow creators,
+  reply to comments and manage my own posts, so that I find and share meal ideas.
+- Effort: 12 (1 domain-model file, 1 adapter, 1 test kind, 1 unknown)
+
+##### PT-1003 Build feed, post and composer screens with community text keys
+
+- In: Adds a feed list, a post detail with comments, saves and follows, and a composer where a person writes, edits,
+  hides or deletes their own recipe post. All text is Romanian through typed keys `community.*`.
+- Out: No moderation queue (next task), no badge screen, no search of posts, no push or email.
+- Areas touched: New files under `src/domains/discovery/ui`; `src/app/routes` and `src/app/features.ts` entry (new
+  files for the routes, an entry that is disabled until the owner selects it); `src/platform/i18n` (new key file).
+- Acceptance criteria: (1) Each happy path is reachable by role and visible Romanian text at phone and desktop widths.
+  (2) A person can hide or delete only their own post. (3) The feature is absent from the production build while not
+  enabled. (4) Every route meets the accessibility target of QG-16. (5) Counts and dates use `ro-RO` formatting.
+- Tests: find-it tests (S2) with T-191, T-194, T-195, T-196, T-197, T-198, T-216; T-201 (disabled feature absent); new
+  tests needed: find-it for each new screen.
+- Dependencies: PT-1002; PA-001; owner scope decision (stop condition 7).
+- Serves: `PF-059`; As a client, I want to browse recipes posted by other users, save favourites, follow creators,
+  reply to comments and manage my own posts, so that I find and share meal ideas.
+- Effort: 22 (4 screens or routes, 1 text key group, 1 test kind, 1 unknown)
+
+##### PT-1004 Add the moderation, report and badge screens
+
+- In: Adds a report action on posts and comments, a moderator view that lists reports and can hide a post, and a badge
+  list on the person's profile fed by `discovery_badges_earned`. Which badges exist and who may moderate are owner
+  decisions and stay data, not code.
+- Out: No invented moderation duty or legal text; no badge rules in this task beyond showing earned rows.
+- Areas touched: New files under `src/domains/discovery/ui` and `src/domains/discovery/model`; function
+  `discovery_report_post` already added; `src/platform/i18n` keys `community.*`.
+- Acceptance criteria: (1) A report reaches the moderator list and the reporter sees a confirmation. (2) A hidden post
+  disappears from the published view for everyone but its author. (3) A badge row is shown only for the person who
+  earned it or as the owner decides [VERIFY]. (4) Romanian keys for every state. (5) The moderator action is decided
+  in the database.
+- Tests: find-it tests (S2) with T-191, T-194, T-195, T-196, T-197, T-198, T-216; SQL (S3) for moderator-only hide;
+  new tests needed: find-it and SQL.
+- Dependencies: PT-1001, PT-1003; owner items: who moderates and the host's legal duties (never invented; OPEN item);
+  stop conditions 3 and 4.
+- Serves: `PF-059`; As a client, I want to browse recipes posted by other users, save favourites, follow creators,
+  reply to comments and manage my own posts, so that I find and share meal ideas.
+- Effort: 14 (2 screens or routes, 1 policy set, 1 text key group, 2 unknowns)
+
+##### PT-1005 Prove the community surface leaves journals private
+
+- In: Adds the cross-checks that the feature does not widen any journal read: signed-in strangers and anonymous
+  callers read no journal row, denied bodies carry no values, and the log marker scan stays clean while posts are
+  written.
+- Out: No change to the authorization predicate; no new product behaviour.
+- Areas touched: `supabase/tests/` (new SQL test files); `tests/` for unit checks; log marker scan helper
+  `supabase/scripts/scan-log-markers.sh` is run, not changed.
+- Acceptance criteria: (1) Four access states still hold on journal tables with the post tables present. (2) Denied
+  responses contain no journal values. (3) The marker scan finds zero hits after post writes. (4) Anonymous calls to
+  the journal tables stay denied. (5) Cross-domain keys follow the allowed edges.
+- Tests: T-010, T-013, T-017, T-018, T-020, T-181, T-187, T-224 re-run; new tests needed: SQL for
+  posts-versus-journals.
+- Dependencies: PT-1000, PT-1001, PT-1003; PA-010, PA-011.
+- Serves: `PF-059`; As a client, I want to browse recipes posted by other users, save favourites, follow creators,
+  reply to comments and manage my own posts, so that I find and share meal ideas.
+- Effort: 14 (3 test kinds, 2 unknowns)
+
+Task effort sum: 100 (entry effort in S23: 100; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-060 Pre-subscription plan preview
+
+##### PT-1006 Add a static sample-day preview in the app shell
+
+- In: Adds a preview screen that shows one sample day and sample weekly targets from typed data compiled into
+  `src/app`, with Romanian keys `preview.*`. It reads nothing from the backend, so no anonymous access is needed.
+- Out: No real generated plan, no database table, no price or trial text, no signed-out route.
+- Areas touched: New files under `src/app` (typed sample data, screen, route entry); `src/platform/i18n` keys
+  `preview.*`; entry in `src/app/features.ts` disabled until selected.
+- Acceptance criteria: (1) The screen makes no network request. (2) All text goes through `t()` with typed Romanian
+  keys. (3) The numbers shown are labelled as a sample and come from the typed data. (4) The feature is absent from
+  the build while disabled. (5) The route passes the accessibility and responsive checks.
+- Tests: find-it tests (S2) with T-191, T-194, T-195, T-196, T-197, T-198, T-216; T-201; new tests needed: find-it,
+  unit for the sample data.
+- Dependencies: PA-001; owner items: what the paid offer is and whether Ritm sells plans (spending); the sample
+  content is a domain fact the owner supplies [VERIFY]; stop condition 7.
+- Serves: `PF-060`; As a client, I want to preview the first day's meals and the week's calorie and macro targets
+  before I pay or start a trial, so that I see the plan fits me.
+- Effort: 15 (1 screen, 1 text key group, 1 data file, 2 test kinds, 1 unknown)
+
+##### PT-1007 Add a plan-preview read for a person's own generated plan
+
+- In: Adds a function such as `commerce_get_plan_preview` and, if the owner allows a signed-out preview, a table
+  `commerce_plan_previews` (plan code, day data) readable by the anonymous role. The data comes from the generated
+  plan and macro targets of the earlier food entries.
+- Out: No plan generation itself (earlier entries), no price, no trial start.
+- Areas touched: New migration under `supabase/migrations/`; SQL tests under `supabase/tests/`; new folder
+  `src/domains/commerce` (model, data) if not yet present from an earlier task of this milestone.
+- Acceptance criteria: (1) The function returns only fields meant for preview. (2) If signed-out reads are allowed,
+  only the preview rows are readable and every other table stays denied to the anonymous role. (3) If signed-out reads
+  are not allowed, the function denies an anonymous call. (4) The commerce folder imports only discovery and identity.
+- Tests: SQL tests (S3) T-017, T-018, T-020, T-186, T-203, T-204; T-020 updated by the owner decision on public reads;
+  new tests needed: SQL, unit.
+- Dependencies: PT-1006; PF-026 (PM-04, macro targets), PF-061 and PF-070 (PM-06, generated plan), PF-086, PF-087;
+  PA-001, PA-005, PA-011; a food-plan read from commerce is a forbidden edge, so stop conditions 1 and 3.
+- Serves: `PF-060`; As a client, I want to preview the first day's meals and the week's calorie and macro targets
+  before I pay or start a trial, so that I see the plan fits me.
+- Effort: 19 (1 table, 1 function, 1 policy set, 2 test kinds, 2 unknowns)
+
+##### PT-1008 Add the end-to-end preview flow check
+
+- In: Adds a Playwright smoke that opens the preview before any purchase step and confirms the sample or real preview
+  shows the first day's meals and the week's targets, without paying.
+- Out: No checkout, no payment test (the subscription entry owns it).
+- Areas touched: `e2e/` (new spec file).
+- Acceptance criteria: (1) The preview opens without any purchase step. (2) The flow shows meals and targets. (3) No
+  console error and no request to an unlisted origin.
+- Tests: e2e smoke (S5); T-178 re-run; new tests needed: e2e.
+- Dependencies: PT-1006, PT-1007; stop condition 7.
+- Serves: `PF-060`; As a client, I want to preview the first day's meals and the week's calorie and macro targets
+  before I pay or start a trial, so that I see the plan fits me.
+- Effort: 7 (1 test kind, 1 flow)
+
+Task effort sum: 41 (entry effort in S23: 41; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-077 Share a day or meal as an image
+
+##### PT-1009 Add story settings table and save command
+
+- In: Adds one small table `discovery_story_settings` (client_id, excluded_fields, revision) and the command
+  `discovery_save_story_settings` with an operation id and revision, so a person's chosen exclusions persist. No image
+  is stored on the server.
+- Out: No image generation, no screen, no trainer read of the settings.
+- Areas touched: New migration under `supabase/migrations/`; SQL tests under `supabase/tests/`; contracts note for a
+  StorySettings type (ADR route per PA-018).
+- Acceptance criteria: (1) The table has row-level security and no client write grant. (2) A stale revision is a
+  conflict, not a silent overwrite. (3) Only the owner reads or writes the row. (4) Excluded fields are stored as
+  typed values.
+- Tests: SQL tests (S3) T-017, T-018, T-020, T-186, T-203, T-204; new tests needed: SQL.
+- Dependencies: PA-001, PA-005, PA-018; owner decision on the Stories experiment (F-026, conditional, not selected);
+  stop conditions 1 and 7.
+- Serves: `PF-077`; As a client, I want to share a day or a meal as an image, so that I can show it to others without
+  giving them access to my journal.
+- Effort: 16 (1 table, 1 function, 1 test kind, 2 unknowns)
+
+##### PT-1010 Build the story image model and canvas rendering on the device
+
+- In: Creates the discovery model that selects day values from the existing food day read and the day-totals view,
+  drops excluded fields, and draws the result on a browser canvas. A meal variant reads one food entry the same way.
+- Out: No server storage of images, no journal value in any URL, no new dependency.
+- Areas touched: New folder `src/domains/discovery/{model,data}` if not yet present, using the existing `getFoodDay`
+  read from `src/domains/food/data` through the food index; `src/shared` untouched.
+- Acceptance criteria: (1) A field the person excluded is absent from the drawn image, which the test checks. (2) Day
+  totals come from the existing view, not recomputed. (3) No journal value appears in any URL. (4) A food-only image:
+  no strength data enters. (5) Values and units are formatted for `ro-RO`.
+- Tests: unit tests (S1) for field exclusion and totals; T-216; new tests needed: unit with jsdom canvas stand-in
+  [VERIFY].
+- Dependencies: PT-1009; PF-002 (the diary day it draws, earlier milestone); PA-001 (discovery may import food only).
+- Serves: `PF-077`; As a client, I want to share a day or a meal as an image, so that I can show it to others without
+  giving them access to my journal.
+- Effort: 17 (1 domain-model file, 1 browser API, 2 test kinds, 1 unknown)
+
+##### PT-1011 Add the story preview screen with share and download fallback
+
+- In: Adds a preview screen with a field-selection list and a share button. The image is handed to `navigator.share`
+  with a file where the browser allows it, and a download link is the fallback.
+- Out: No upload, no new origin, no share to a server, no consent check (the person shares by their own act).
+- Areas touched: New files under `src/domains/discovery/ui`; route entry under `src/app/routes`; keys `story.*` in
+  `src/platform/i18n`.
+- Acceptance criteria: (1) The share sheet opens when the browser supports it, otherwise a download link is offered.
+  (2) The screen makes no request to an unlisted origin. (3) Each state has a Romanian message key. (4) The route is
+  absent from the build while the feature is disabled. (5) Accessibility and responsive checks pass.
+- Tests: find-it tests (S2) with T-191, T-194, T-195, T-196, T-197, T-198, T-216; T-201, T-178; new tests needed:
+  find-it.
+- Dependencies: PT-1009, PT-1010; stop condition 7.
+- Serves: `PF-077`; As a client, I want to share a day or a meal as an image, so that I can show it to others without
+  giving them access to my journal.
+- Effort: 14 (1 screen, 1 text key group, 1 test kind, 1 unknown)
+
+Task effort sum: 47 (entry effort in S23: 47; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-083 Nutrition coach content
+
+##### PT-1012 Add typed Romanian coach content as compiled data
+
+- In: Adds a typed list of content items (title, body, topic) compiled into `src/app` and the validators that check
+  it. Who writes the content and whether a qualified reviewer signs it off are owner items, so the task ships
+  structure and no invented content.
+- Out: No database, no entitlement, no AI, no claim of medical or legal advice.
+- Areas touched: New files under `src/app` (typed content data) and a small model file; `src/platform/i18n` for any
+  fixed labels.
+- Acceptance criteria: (1) Each item has a typed shape and a validator. (2) All visible text is Romanian through `t()`
+  where it is a fixed label. (3) No item is shipped without an owner-approved text [VERIFY]. (4) No network request.
+- Tests: unit tests (S1); T-216; new tests needed: unit.
+- Dependencies: PA-005 (no new type if compiled in); owner item: authorship and review of the content (an OPEN item
+  without an id in the entry), stop condition 4.
+- Serves: `PF-083`; As a client, I want coaching content from a nutrition coach in the app, so that I get guidance
+  while I log my food.
+- Effort: 8 (1 data file, 1 model file, 1 test kind, 2 unknowns)
+
+##### PT-1013 Build the coach content list and detail screens
+
+- In: Adds a list screen and a detail screen reading the compiled content, with keys `coach.content.*`.
+- Out: No search, no bookmarks, no push of new content.
+- Areas touched: New files under `src/app` (screens and routes); `src/platform/i18n` keys `coach.content.*`;
+  `src/app/features.ts` entry disabled until selected.
+- Acceptance criteria: (1) The list and detail are reachable by role and visible Romanian text. (2) Empty state has a
+  message key. (3) The feature is absent from the build while disabled. (4) Accessibility and responsive checks pass.
+- Tests: find-it tests (S2) with T-191, T-194, T-195, T-196, T-197, T-198, T-216; T-201; new tests needed: find-it.
+- Dependencies: PT-1012; owner scope decision (stop condition 7).
+- Serves: `PF-083`; As a client, I want coaching content from a nutrition coach in the app, so that I get guidance
+  while I log my food.
+- Effort: 12 (2 screens, 1 text key group, 1 test kind, 1 unknown)
+
+##### PT-1014 Add the content items table and entitlement-checked read (gated variant)
+
+- In: Only if the owner wants content gated: adds `commerce_content_items` (id, slug, body_ref, required_entitlement)
+  and a read that checks the entitlement in the database. This is the content-library base that the course and video
+  entries build on.
+- Out: No payment flow, no authoring tool, no change to the compiled-content tasks.
+- Areas touched: New migration under `supabase/migrations/`; new folder `src/domains/commerce` (data) if not yet
+  present; SQL tests under `supabase/tests/`.
+- Acceptance criteria: (1) A person without the entitlement reads no gated item, decided in the database. (2) The
+  table has row-level security and no client write grant. (3) The client only shows or hides what the database
+  returns. (4) Denied and not-found look alike.
+- Tests: SQL tests (S3) T-017, T-018, T-020, T-186, T-203, T-204, T-187; new tests needed: SQL.
+- Dependencies: PT-1028 (a later task of this milestone: the entitlement function; build order puts it first),
+  PT-1012; PA-001, PA-005, PA-008; owner item: whether content is gated; stop conditions 1 and 3.
+- Serves: `PF-083`; As a client, I want coaching content from a nutrition coach in the app, so that I get guidance
+  while I log my food.
+- Effort: 9 (1 table, 1 policy set, 1 test kind, 1 unknown)
+
+Task effort sum: 29 (entry effort in S23: 29; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-086 Pricing and plans (non-feature rows)
+
+##### PT-1015 Add the plans table and plan list read in a new commerce domain
+
+- In: Creates `src/domains/commerce` and an additive table `commerce_plans` (code, interval, provider price reference,
+  active) with `commerce_list_plans()` under row-level security for signed-in accounts. The table stores a reference
+  to the provider's price object, never an amount written by Ritm.
+- Out: No price text, no checkout, no provider account, no payment library, no signed-out read.
+- Areas touched: New migration under `supabase/migrations/`; new folder `src/domains/commerce/{model,data}` and
+  `index.ts`; SQL tests under `supabase/tests/`.
+- Acceptance criteria: (1) No amount or currency is stored or invented. (2) Only signed-in accounts read plans and no
+  client write grant exists. (3) The folder imports only discovery and identity. (4) The migration is forward-only and
+  additive. (5) Errors are typed with message keys.
+- Tests: SQL tests (S3) T-017, T-018, T-020, T-186, T-203, T-204; unit tests (S1); T-020; new tests needed: SQL, unit.
+- Dependencies: PA-001, PA-005, PA-008; owner items: whether Ritm charges at all, the plans, the provider account and
+  cost (OA-01 for provider accounts; OD-5 if billing data is stored); stop conditions 1, 3, 4 and 7.
+- Serves: `PF-086`; As a client, I want to see the plans I can choose, so that I know what a paid plan offers before I
+  decide.
+- Effort: 17 (1 table, 1 function, 1 domain skeleton, 2 test kinds, 1 unknown)
+
+##### PT-1016 Build the plans screen with typed keys and ro-RO currency formatting
+
+- In: Adds a plans screen in `commerce/ui` that lists the plans from `commerce_list_plans()` and formats any amount
+  the provider supplies with the existing `Intl` helpers; keys `plans.*`.
+- Out: No amount is written in the plan or the code; no purchase button.
+- Areas touched: New files under `src/domains/commerce/ui`; route entry under `src/app/routes`; `src/platform/i18n`
+  keys `plans.*`.
+- Acceptance criteria: (1) The screen shows only what the read returns. (2) Currency and numbers format for `ro-RO`.
+  (3) Empty and error states have message keys. (4) The route is absent while the feature is disabled. (5)
+  Accessibility checks pass.
+- Tests: find-it tests (S2) with T-191, T-194, T-195, T-196, T-197, T-198, T-216; T-201; new tests needed: find-it.
+- Dependencies: PT-1015; owner scope decision (stop condition 7).
+- Serves: `PF-086`; As a client, I want to see the plans I can choose, so that I know what a paid plan offers before I
+  decide.
+- Effort: 12 (1 screen, 1 text key group, 1 test kind)
+
+Task effort sum: 29 (entry effort in S23: 29; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-087 Pro trial, subscriptions and onboarding walkthrough
+
+##### PT-1017 Add the onboarding-seen flag and its command
+
+- In: Adds an additive column `onboarding_seen_at` on `identity_profiles` and the command
+  `identity_mark_onboarding_seen` with an operation id. Password recovery does not apply because sign-in is an emailed
+  code.
+- Out: No walkthrough screen (next task), no trial or plan logic.
+- Areas touched: New migration under `supabase/migrations/`; `src/domains/identity/data` (adapter); SQL tests under
+  `supabase/tests/`.
+- Acceptance criteria: (1) The column is additive and existing rows are untouched. (2) The command is idempotent by
+  operation id. (3) A person can set only their own flag. (4) The migration applies to an empty database and to the
+  previous release schema.
+- Tests: SQL tests (S3) T-017, T-018, T-020, T-186, T-203, T-204; T-001 to T-005 re-run for the account; new tests
+  needed: SQL.
+- Dependencies: WP-026 (accounts and sign-in, partly done); PA-005; stop condition 1 only if the owner reads an added
+  column as a contract change.
+- Serves: `PF-087`; As a client, I want a guided walkthrough, a trial of Pro features and a choice of plan, so that I
+  start easily and pay only when I decide to.
+- Effort: 8 (1 column, 1 function, 1 test kind)
+
+##### PT-1018 Build the first-run walkthrough sheet
+
+- In: Adds a three-step first-run sheet in the app shell with keys `onboarding.*`, shown until the flag is set and
+  then never again.
+- Out: No trial offer text, no notification permission prompt (separate task), no animation library.
+- Areas touched: New files under `src/app`; `src/domains/identity/ui` hook for the flag; `src/platform/i18n` keys
+  `onboarding.*`.
+- Acceptance criteria: (1) A new account sees the sheet once and a returning account does not. (2) The sheet can be
+  skipped and the flag is still set. (3) All text is Romanian through typed keys. (4) Accessibility and responsive
+  checks pass.
+- Tests: find-it tests (S2) with T-191, T-194, T-195, T-196, T-197, T-198, T-216; T-001; new tests needed: find-it.
+- Dependencies: PT-1017; owner scope decision (stop condition 7).
+- Serves: `PF-087`; As a client, I want a guided walkthrough, a trial of Pro features and a choice of plan, so that I
+  start easily and pay only when I decide to.
+- Effort: 9 (1 screen, 1 text key group, 1 test kind, 1 unknown)
+
+##### PT-1019 Add entitlement and provider-event tables with an idempotent apply function
+
+- In: Adds `commerce_entitlements` (account, plan code, status, trial end, period end, provider customer reference)
+  and `commerce_provider_events` (provider event id as primary key, received time) and
+  `commerce_apply_provider_event`, so a repeated provider notification grants one entitlement.
+- Out: No webhook endpoint (next task), no checkout, no feature gating (the PRO entry).
+- Areas touched: New migration under `supabase/migrations/`; `src/domains/commerce/{model,data}`; SQL tests under
+  `supabase/tests/`.
+- Acceptance criteria: (1) The same provider event id twice changes the state once. (2) A client role cannot write
+  either table. (3) An account reads only its own entitlement. (4) Trial and period dates are stored as instants and
+  shown in the person's zone (ADR-013 rule) [VERIFY]. (5) The function sets a fixed search path.
+- Tests: SQL tests (S3) T-017, T-018, T-020, T-186, T-203, T-204, T-187; new tests needed: SQL for idempotency.
+- Dependencies: PT-1015; PA-001, PA-005, PA-007, PA-008; owner items: price, trial length, provider account and
+  spending (OA-01); OD-5 if billing data is stored; stop conditions 1 and 3.
+- Serves: `PF-087`; As a client, I want a guided walkthrough, a trial of Pro features and a choice of plan, so that I
+  start easily and pay only when I decide to.
+- Effort: 21 (2 tables, 1 function, 1 policy set, 1 test kind, 3 unknowns)
+
+##### PT-1020 Add the provider webhook Edge Function with signature verification
+
+- In: Adds a server function `commerce-webhook` that verifies the provider's signature and calls
+  `commerce_apply_provider_event`. The candidate provider library is `stripe` as named in the entry; its version,
+  licence and trial mechanism are [VERIFY] before use.
+- Out: No client call to the provider, no secret in the repository, no choice of provider (an owner decision).
+- Areas touched: New folder under `supabase/` for the function (no Edge Function exists today, so the layout follows
+  the ADR from PA-007); `package.json` only if the library is used outside the function [VERIFY]; project secrets set
+  by the owner.
+- Acceptance criteria: (1) A request with a wrong signature is rejected and changes nothing. (2) The signing key is
+  held as a server secret, never in the client, the repository or logs. (3) A new dependency states purpose, licence
+  and telemetry check. (4) The function logs no personal data. (5) The inbound path is listed in the network ADR.
+- Tests: SQL and unit tests with a signed fixture; T-177, T-180, T-181, T-176; new tests needed: unit, SQL.
+- Dependencies: PT-1019; PA-007, PA-008; owner items: provider account and spending (OA-01); stop conditions 1 and 3.
+- Serves: `PF-087`; As a client, I want a guided walkthrough, a trial of Pro features and a choice of plan, so that I
+  start easily and pay only when I decide to.
+- Effort: 20 (1 server function, 1 external library, 2 test kinds, 3 unknowns)
+
+##### PT-1021 Add checkout and trial start for a chosen plan
+
+- In: Adds the server step that creates a hosted-checkout session or starts a trial when the person picks a Pro
+  feature, and the client call that opens the checkout. A two-week trial that starts on first use of a Pro feature is
+  the entry's description; the mechanism that fits Ritm is [VERIFY].
+- Out: No price invented, no card data handled in the app, no refund flow.
+- Areas touched: `src/domains/commerce/{data,model}`; the server function folder from the previous task;
+  `src/platform/backend` (the one network door); content-security-policy origins in the build config [VERIFY].
+- Acceptance criteria: (1) The checkout origin is added only through the decided boundary and appears in the built
+  content-security policy. (2) Starting a trial changes the entitlement only after the provider event arrives. (3) No
+  secret or provider key reaches `src/` or `dist/`. (4) Errors are typed values with Romanian keys.
+- Tests: T-176, T-177, T-178, T-180; unit tests (S1); new tests needed: unit, e2e with a provider test mode [VERIFY].
+- Dependencies: PT-1015, PT-1019, PT-1020; PA-007, PA-008; owner items: price, trial length, provider account,
+  spending (OA-01); stop conditions 1 and 3.
+- Serves: `PF-087`; As a client, I want a guided walkthrough, a trial of Pro features and a choice of plan, so that I
+  start easily and pay only when I decide to.
+- Effort: 15 (1 server function, 1 client call, 1 origin, 2 test kinds, 3 unknowns)
+
+##### PT-1022 Build plan, trial and membership-start screens with an end-to-end test
+
+- In: Adds the screens where the person sees the trial and plan choices and the result of checkout, keys `pro.*` and
+  `plans.*`, and a Playwright flow from choosing a Pro feature to the trial state.
+- Out: No billing-date screen (the privacy entry), no gating of features (the PRO entry).
+- Areas touched: New files under `src/domains/commerce/ui`; route entries under `src/app/routes`; `e2e/` (new spec);
+  keys in `src/platform/i18n`.
+- Acceptance criteria: (1) A person without an entitlement sees the choices and one with an entitlement sees the
+  state. (2) The trial state is read from the database, not guessed in the client. (3) The e2e flow passes with the
+  provider in test mode [VERIFY]. (4) Accessibility and responsive checks pass.
+- Tests: find-it tests (S2) with T-191, T-194, T-195, T-196, T-197, T-198, T-216; e2e smoke (S5); T-201; new tests
+  needed: find-it, e2e.
+- Dependencies: PT-1016, PT-1021; owner scope decision (stop condition 7).
+- Serves: `PF-087`; As a client, I want a guided walkthrough, a trial of Pro features and a choice of plan, so that I
+  start easily and pay only when I decide to.
+- Effort: 13 (3 screens, 1 text key group, 2 test kinds, 1 unknown)
+
+##### PT-1023 Add the two-week notification re-prompt
+
+- In: Adds a re-prompt for notifications every two weeks, built on the reminder preferences that the reminder entry
+  introduces.
+- Out: No new delivery channel, no scheduler of its own.
+- Areas touched: `src/domains/identity/ui` and `src/app` (a small prompt component); `src/platform/i18n` keys
+  `reminders.*` or `onboarding.*` [VERIFY].
+- Acceptance criteria: (1) The prompt appears no more than once per two weeks. (2) A decline is remembered. (3) It
+  uses the reminder preferences, with no journal content in a message. (4) Romanian typed keys.
+- Tests: find-it tests (S2) with T-191, T-194, T-195, T-196, T-197, T-198, T-216; new tests needed: find-it, unit for
+  the interval rule.
+- Dependencies: PF-092 tasks (PM-01, the reminder preferences); PT-1018; PA-009 (delivery); stop condition 1 if
+  delivery is new.
+- Serves: `PF-087`; As a client, I want a guided walkthrough, a trial of Pro features and a choice of plan, so that I
+  start easily and pay only when I decide to.
+- Effort: 9 (1 component, 1 rule, 2 test kinds, 1 unknown)
+
+Task effort sum: 95 (entry effort in S23: 95; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-088 Privacy controls, account deletion and membership screen
+
+##### PT-1024 Add the sharing-by-recipient view and screen
+
+- In: Adds a read view `consent_sharing_by_recipient` and a screen in `src/domains/consent/ui` that lists, per
+  recipient, what is shared now. Sharing controls themselves are built (F-001 and F-021); only this review is missing.
+- Out: No change to grants, no deletion, no analytics control (Ritm has no analytics, so there is nothing to switch
+  off).
+- Areas touched: New migration under `supabase/migrations/`; new files under `src/domains/consent/ui`; keys
+  `privacy.*` in `src/platform/i18n`; `src/app/features.ts` entry for F-064 disabled until selected.
+- Acceptance criteria: (1) The view lists only the signed-in person's own grants. (2) After a revocation the next read
+  shows no access (the T-094 and T-099 pattern). (3) The screen meets the Romanian text and accessibility checks. (4)
+  The feature is absent from the build while disabled.
+- Tests: SQL (S3) T-010, T-013, T-094; find-it (S2) T-099 pattern; new tests needed: SQL and find-it for the view and
+  screen.
+- Dependencies: WP-065 and WP-083 name the privacy work; PA-005; owner scope decision for the not-selected F-064 (stop
+  condition 7).
+- Serves: `PF-088`; As a client, I want to review who can see my data, delete my account inside the app and see my
+  membership, so that I stay in control of my data.
+- Effort: 14 (1 view, 1 screen, 1 text key group, 2 test kinds, 1 unknown)
+
+##### PT-1025 Add the delete-account function across domains
+
+- In: Adds `identity_delete_account(p_operation_id uuid)` that removes the person's rows across domains. Which rows
+  cascade by foreign key and what receipts and pilot events are kept are owner and legal questions, so the first
+  version is built against the decision, not around it.
+- Out: No auth-user removal (next task), no change to existing delete rules without the ADR, no retention rule
+  invented.
+- Areas touched: New migration under `supabase/migrations/`; SQL tests under `supabase/tests/` (the T-189 and T-227
+  families).
+- Acceptance criteria: (1) Every row of a synthetic account is removed or anonymised per the owner decision. (2)
+  Another account's rows are untouched. (3) A repeat call with the same operation id is a no-op. (4) The migration is
+  forward-only; a backup step is named before any non-additive change. (5) The function logs no personal data.
+- Tests: T-189, T-227 (blocked by OD-5 in the matrix), T-190; SQL tests (S3) T-186, T-203; new tests needed: SQL.
+- Dependencies: PA-005, PA-007, PA-013, PA-021; PF-049 (export right, earlier milestone); OPEN-314 and OD-5 (retention
+  and erasure); stop conditions 1, 2 and 3.
+- Serves: `PF-088`; As a client, I want to review who can see my data, delete my account inside the app and see my
+  membership, so that I stay in control of my data.
+- Effort: 14 (1 function, 1 test kind, 4 unknowns)
+
+##### PT-1026 Add privileged auth-user removal and the in-app deletion flow
+
+- In: Adds the step that removes the auth user after the data function succeeds (a server function with an admin key,
+  or a security-definer SQL function; which one is [VERIFY]), and the account screen flow with a confirmation.
+- Out: No admin key in the client, no hard-coded retention period.
+- Areas touched: `src/domains/identity/ui` (new component on the account screen); `src/domains/identity/data`; server
+  function folder per PA-007; keys `privacy.*`.
+- Acceptance criteria: (1) The service key never reaches the client, `src/`, `dist/` or logs. (2) The person confirms
+  before deleting. (3) After deletion the session ends and the person cannot sign in to the old data. (4) Typed errors
+  with Romanian keys.
+- Tests: T-177, T-189 (blocked by OD-5), T-227; find-it (S2); new tests needed: find-it, SQL.
+- Dependencies: PT-1025; PA-007, PA-013; OD-5 and OPEN-314; stop conditions 1, 2 and 3.
+- Serves: `PF-088`; As a client, I want to review who can see my data, delete my account inside the app and see my
+  membership, so that I stay in control of my data.
+- Effort: 8 (1 server step, 1 component, 1 secret, 2 test kinds, 2 unknowns)
+
+##### PT-1027 Add the membership screen with trial offer and billing date
+
+- In: Adds a screen that shows the person's membership: trial offer and billing date from
+  `commerce_get_my_entitlement()`.
+- Out: No payment action, no plan changes (earlier tasks), no invented billing text.
+- Areas touched: New files under `src/domains/commerce/ui`; route under `src/app/routes`; keys `membership.*`.
+- Acceptance criteria: (1) The screen shows only what the entitlement read returns. (2) Dates are formatted for
+  `ro-RO`. (3) A person with no entitlement sees a plain state with a message key. (4) The route is absent while
+  disabled.
+- Tests: find-it tests (S2) with T-191, T-194, T-195, T-196, T-197, T-198, T-216; T-201; new tests needed: find-it.
+- Dependencies: PT-1028 (entitlement read, a later task of this milestone; build order puts it first); PF-090; owner
+  scope decision (stop condition 7).
+- Serves: `PF-088`; As a client, I want to review who can see my data, delete my account inside the app and see my
+  membership, so that I stay in control of my data.
+- Effort: 4 (1 screen, 1 test kind)
+
+Task effort sum: 40 (entry effort in S23: 40; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-090 PRO subscription unlocking extras and removing ads
+
+##### PT-1028 Add feature-gate catalogue, entitlement check function and entitlement read
+
+- In: Adds `commerce_feature_gates` (feature, required plan), the database function `private.has_entitlement(p_account
+  uuid, p_feature text)`, and `commerce_get_my_entitlement()` for the client. Which features are gated is an owner
+  decision and stays data.
+- Out: No gating of any existing write yet (next task), no ad removal (Ritm has no advertisements), no checkout.
+- Areas touched: New migration under `supabase/migrations/`; `src/domains/commerce/{model,data}`; SQL tests under
+  `supabase/tests/`.
+- Acceptance criteria: (1) The check is decided in the database and the client never decides. (2) The gate table is
+  data, with no feature hard-coded in code. (3) The read returns only the caller's entitlement. (4) The function sets
+  a fixed search path and derives the actor from the session. (5) No client write grant.
+- Tests: SQL tests (S3) T-017, T-018, T-020, T-186, T-203, T-204, T-010; new tests needed: SQL.
+- Dependencies: PT-1019; PF-086, PF-087; PA-001, PA-005, PA-007, PA-008; owner items: whether a paid tier exists, what
+  it unlocks (no OD id in the entry); stop conditions 1 and 3.
+- Serves: `PF-090`; As a client, I want to subscribe to a paid plan that unlocks extra features, so that I get the
+  full app.
+- Effort: 22 (1 table, 3 functions, 1 policy set, 1 test kind, 2 unknowns)
+
+##### PT-1029 Wire the entitlement check into the functions of the gated features
+
+- In: Calls `private.has_entitlement` inside the write functions or policies of the features the owner chooses to
+  gate. Existing domains do not import commerce in TypeScript; the edge is a SQL call, whose fit with the cross-domain
+  key check EN-8 is [VERIFY].
+- Out: No gating chosen by Claude, no change to a function that the owner leaves free.
+- Areas touched: New migration under `supabase/migrations/` (forward-only; an applied migration is not edited); the
+  SQL functions of the chosen domains; tests under `supabase/tests/`.
+- Acceptance criteria: (1) Without the entitlement a gated write is denied by the database. (2) A free feature behaves
+  as before. (3) The four access states still hold. (4) Applied migrations are byte-identical and the previous
+  release's contract tests pass against the new schema.
+- Tests: T-010, T-013, T-017, T-018, T-203, T-204; new tests needed: SQL per gated function.
+- Dependencies: PT-1028; PA-001, PA-005; owner decision on what is gated; stop conditions 1, 3 and 7.
+- Serves: `PF-090`; As a client, I want to subscribe to a paid plan that unlocks extra features, so that I get the
+  full app.
+- Effort: 14 (per-function migration, 1 policy set, 1 test kind, 2 unknowns)
+
+##### PT-1030 Add upgrade prompts that read the entitlement
+
+- In: Adds upgrade prompts in the screens of gated features that read `commerce_get_my_entitlement()` and show or hide
+  the prompt, keys `pro.*`.
+- Out: No gating decision in the client; no ad slot.
+- Areas touched: `src/domains/commerce/ui`; hooks in the screens of the gated features through `src/app` composition;
+  keys `pro.*`.
+- Acceptance criteria: (1) The prompt appears only when the database says the entitlement is missing. (2) Changing the
+  entitlement removes it on the next read. (3) Romanian typed keys. (4) Accessibility and responsive checks pass.
+- Tests: find-it tests (S2) with T-191, T-194, T-195, T-196, T-197, T-198, T-216; new tests needed: find-it.
+- Dependencies: PT-1028, PT-1029; owner scope decision (stop condition 7).
+- Serves: `PF-090`; As a client, I want to subscribe to a paid plan that unlocks extra features, so that I get the
+  full app.
+- Effort: 10 (2 components, 1 text key group, 1 test kind)
+
+##### PT-1031 Prove gating cannot be bypassed from the client
+
+- In: Adds tests that a client with no entitlement cannot write a gated row by any direct path, and that anonymous and
+  other-account callers learn nothing.
+- Out: No new behaviour.
+- Areas touched: `supabase/tests/` (new files); `tests/` (new unit).
+- Acceptance criteria: (1) Direct inserts and updates on gated tables by a client role are refused. (2) A forged
+  feature name is rejected. (3) Denied and not-found look alike. (4) The marker scan stays at zero.
+- Tests: T-010, T-013, T-017, T-018, T-020, T-181, T-187; new tests needed: SQL, unit.
+- Dependencies: PT-1029.
+- Serves: `PF-090`; As a client, I want to subscribe to a paid plan that unlocks extra features, so that I get the
+  full app.
+- Effort: 10 (3 test kinds)
+
+Task effort sum: 56 (entry effort in S23: 56; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-091 Cross-platform Premium entitlement
+
+##### PT-1032 Prove one account entitlement spans devices
+
+- In: Adds tests and a small read-path check that the single `commerce_entitlements` row per account is visible from
+  any signed-in device and is checked in the database. No store-specific logic is added while Ritm stays one web app.
+- Out: No store purchase, no receipt validation, no `source` column (only if a native shell is added later).
+- Areas touched: `supabase/tests/` (new files); `tests/` (new unit); `src/domains/commerce/data`.
+- Acceptance criteria: (1) Two sessions of one account read the same entitlement. (2) A second account reads none of
+  it. (3) The check is made in the database. (4) A web purchase unlocks every device without further code.
+- Tests: SQL tests (S3) T-010, T-187; unit (S1); new tests needed: SQL, unit.
+- Dependencies: PT-1019, PT-1028; PA-001, PA-005, PA-008; owner item: that a paid tier exists; stop conditions 1 and
+  3.
+- Serves: `PF-091`; As a client, I want one subscription to work on every device I use, so that I do not pay twice.
+- Effort: 12 (1 function, 2 test kinds, 2 unknowns)
+
+##### PT-1033 Add the membership line to the account screen
+
+- In: Adds a membership line to the account screen with keys `membership.*` that shows the plan state read from the
+  entitlement. It shares the key group and read of the membership screen.
+- Out: No store management link, no purchase action.
+- Areas touched: `src/domains/identity/ui/AccountScreen.tsx` and `AccountPanel.tsx` (existing); keys `membership.*`.
+- Acceptance criteria: (1) The line shows the entitlement state from the database. (2) No new network origin. (3)
+  Romanian typed keys. (4) Existing account screen tests (T-001 to T-005) still pass.
+- Tests: find-it tests (S2) with T-191, T-194, T-195, T-196, T-197, T-198, T-216; T-001 to T-005 re-run; new tests
+  needed: find-it.
+- Dependencies: PT-1027, PT-1028; owner scope decision (stop condition 7).
+- Serves: `PF-091`; As a client, I want one subscription to work on every device I use, so that I do not pay twice.
+- Effort: 10 (1 component, 1 text key group, 1 test kind)
+
+##### PT-1034 Add the cross-device end-to-end check
+
+- In: Adds a Playwright check that an entitlement created in one browser context is visible in a second context for
+  the same account.
+- Out: No real purchase, no native shell.
+- Areas touched: `e2e/` (new spec).
+- Acceptance criteria: (1) The second context shows the same membership state. (2) A different account does not. (3)
+  No console error and no request to an unlisted origin.
+- Tests: e2e smoke (S5); T-178; new tests needed: e2e.
+- Dependencies: PT-1032, PT-1033; PA-014 (only if a native shell is chosen, then a separate task).
+- Serves: `PF-091`; As a client, I want one subscription to work on every device I use, so that I do not pay twice.
+- Effort: 7 (1 test kind, 1 flow)
+
+Task effort sum: 29 (entry effort in S23: 29; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-132 Public trainer profile and offers
+
+##### PT-1035 Add the trainer profile table, published-only view and public read policy
+
+- In: Adds `discovery_trainer_profiles` (account id, text fields, published flag) and a view that exposes only
+  published profiles and no private data. This is the first public read of the app.
+- Out: No search (a later entry), no inquiries, no booking, no map.
+- Areas touched: New migration under `supabase/migrations/`; SQL tests under `supabase/tests/`.
+- Acceptance criteria: (1) An anonymous caller reads only published rows through the view. (2) No private or journal
+  field is exposed. (3) A trainer edits only their own profile. (4) Every other table stays denied to the anonymous
+  role. (5) The migration is additive.
+- Tests: SQL tests (S3) T-017, T-018, T-020, T-186, T-203, T-204, T-010, T-013; T-020 is updated by the owner decision
+  on public reads; new tests needed: SQL.
+- Dependencies: PF-088 (hard edge, accounts); PA-001, PA-005, PA-011; owner items: marketplace scope, OD-5 (legal
+  basis for published personal data); stop conditions 1, 3 and 7.
+- Serves: `PF-132`; As a trainer, I want to publish a shareable profile with my services, conditions and availability,
+  so that people can find me while my clients' journals stay private.
+- Effort: 14 (1 table, 1 view, 1 policy set, 1 test kind, 2 unknowns)
+
+##### PT-1036 Add the profile publish command and the discovery profile model
+
+- In: Adds the command `discovery_publish_profile` (with operation id and revision) and the model and data adapter for
+  profile fields in `src/domains/discovery`.
+- Out: No image upload, no availability model.
+- Areas touched: `src/domains/discovery/{model,data}` and `index.ts` (new folder if not present); migration under
+  `supabase/migrations/`.
+- Acceptance criteria: (1) Publishing and unpublishing are idempotent by operation id. (2) A stale revision is a
+  conflict. (3) Validators return typed errors with message keys. (4) The folder imports only food, measurement and
+  identity.
+- Tests: unit (S1), SQL (S3) T-186; new tests needed: unit, SQL.
+- Dependencies: PT-1035; PA-001.
+- Serves: `PF-132`; As a trainer, I want to publish a shareable profile with my services, conditions and availability,
+  so that people can find me while my clients' journals stay private.
+- Effort: 8 (1 function, 1 domain-model file, 2 test kinds)
+
+##### PT-1037 Build the public profile route and the trainer profile editor
+
+- In: Adds a profile page outside the signed-in shell (the first route of its class) and an editor in the signed-in
+  app, keys `discovery.profile.*`.
+- Out: No search, no booking, no payments.
+- Areas touched: `src/app/routes` and `src/app/router.tsx` (a new public route class, via ADR); new files under
+  `src/domains/discovery/ui`; keys in `src/platform/i18n`.
+- Acceptance criteria: (1) The public page shows only published fields. (2) The editor works only for the signed-in
+  owner. (3) The route is absent while the feature is disabled. (4) Accessibility, responsive and Romanian text checks
+  pass.
+- Tests: find-it tests (S2) with T-191, T-194, T-195, T-196, T-197, T-198, T-216; T-201, T-020; new tests needed:
+  find-it.
+- Dependencies: PT-1035, PT-1036; PA-011; stop conditions 1 and 7.
+- Serves: `PF-132`; As a trainer, I want to publish a shareable profile with my services, conditions and availability,
+  so that people can find me while my clients' journals stay private.
+- Effort: 14 (2 screens or routes, 1 text key group, 1 test kind, 1 unknown)
+
+Task effort sum: 36 (entry effort in S23: 36; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-133 Search trainers by format and location
+
+##### PT-1038 Add the trainer search function with an index
+
+- In: Adds `discovery_search_trainers(p_format, p_area)` over published profiles only, using a coarse area chosen by
+  the trainer rather than coordinates, and an index on format and area.
+- Out: No map, no coordinates, no search engine.
+- Areas touched: New migration under `supabase/migrations/`; SQL tests under `supabase/tests/`.
+- Acceptance criteria: (1) Only published profiles are returned. (2) The area is a coarse value chosen by the trainer.
+  (3) The query uses the index (query plan check, the T-199 pattern). (4) No private field leaves the function.
+- Tests: SQL (S3) T-199 pattern, T-186, T-020; new tests needed: SQL.
+- Dependencies: PT-1035; PA-001, PA-005, PA-011; OD-5 (place data and its legal basis are open); stop conditions 1 and
+  3.
+- Serves: `PF-133`; As a visitor, I want to search trainers by format and place, so that I find a profile that fits
+  me.
+- Effort: 8 (1 function, 1 index, 1 test kind, 2 unknowns)
+
+##### PT-1039 Build the trainer search screen
+
+- In: Adds a search screen with a format and area filter and a result list linking to public profiles, keys
+  `discovery.search.*`.
+- Out: No map and no new origin.
+- Areas touched: New files under `src/domains/discovery/ui`; route entry under `src/app/routes`; keys in
+  `src/platform/i18n`.
+- Acceptance criteria: (1) The filters change the result list. (2) Empty results have a message key. (3) No request to
+  an unlisted origin. (4) Accessibility and responsive checks pass.
+- Tests: find-it tests (S2) with T-191, T-194, T-195, T-196, T-197, T-198, T-216; T-201; new tests needed: find-it.
+- Dependencies: PT-1038, PT-1037; stop condition 7.
+- Serves: `PF-133`; As a visitor, I want to search trainers by format and place, so that I find a profile that fits
+  me.
+- Effort: 9 (1 screen, 1 text key group, 1 test kind)
+
+Task effort sum: 17 (entry effort in S23: 17; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-134 Inquiries with accept or decline
+
+##### PT-1040 Add inquiry table and send and decline commands
+
+- In: Adds `discovery_inquiries` (inquirer id, trainer id, message, status, created time) and commands to send and
+  decline with operation ids. Reads are limited to the two parties.
+- Out: No acceptance (next task), no screens, no messages beyond the inquiry text.
+- Areas touched: New migration under `supabase/migrations/`; SQL tests under `supabase/tests/`.
+- Acceptance criteria: (1) Only the inquirer and the trainer read an inquiry. (2) Sending needs a signed-in account.
+  (3) A repeated send with the same operation id creates one inquiry. (4) Denied and not-found look alike. (5) Message
+  text is never logged.
+- Tests: SQL tests (S3) T-017, T-018, T-020, T-186, T-203, T-204, T-010, T-013, T-187, T-181; new tests needed: SQL.
+- Dependencies: PT-1035; PF-108 (server-side authorization, PM-01); PA-001, PA-005; stop condition 1.
+- Serves: `PF-134`; As a visitor, I want to send an inquiry to a trainer and see whether they accept it, so that I
+  know the next step.
+- Effort: 11 (1 table, 2 functions, 1 test kind)
+
+##### PT-1041 Add accept, which creates a coaching invitation through the consent function
+
+- In: Adds the accept command; accepting calls the consent function that creates the invitation of F-020, never a
+  direct write to the invitation table. Discovery importing consent is a forbidden edge, so the edge needs the
+  decision first.
+- Out: No direct table write across domains, no new relationship kind.
+- Areas touched: Migration under `supabase/migrations/`; SQL tests; the existing consent invitation function (read,
+  not changed).
+- Acceptance criteria: (1) Accepting creates one invitation through the consent function. (2) A repeat accept creates
+  no second invitation. (3) The cross-domain key check follows the allowed edges as decided. (4) Decline creates none.
+- Tests: SQL (S3) T-010, T-017, T-187; new tests needed: SQL.
+- Dependencies: PT-1040; PF-076 (PM-01, the invitation); PA-001 (edge); stop condition 1.
+- Serves: `PF-134`; As a visitor, I want to send an inquiry to a trainer and see whether they accept it, so that I
+  know the next step.
+- Effort: 8 (1 function, 1 edge decision, 1 test kind, 1 unknown)
+
+##### PT-1042 Build the inquiry send form and status screens
+
+- In: Adds a send form on the public profile, a trainer inbox with accept or decline, and a status line for the
+  inquirer, keys `discovery.inquiry.*`.
+- Out: No chat, no notifications.
+- Areas touched: New files under `src/domains/discovery/ui`; routes under `src/app/routes`; keys in
+  `src/platform/i18n`.
+- Acceptance criteria: (1) The inquirer sees pending, accepted or declined. (2) The trainer sees only their own
+  inquiries. (3) Romanian typed keys. (4) Accessibility and responsive checks pass.
+- Tests: find-it tests (S2) with T-191, T-194, T-195, T-196, T-197, T-198, T-216; T-201; new tests needed: find-it.
+- Dependencies: PT-1037, PT-1040, PT-1041; stop condition 7.
+- Serves: `PF-134`; As a visitor, I want to send an inquiry to a trainer and see whether they accept it, so that I
+  know the next step.
+- Effort: 8 (3 screens, 1 text key group, 1 test kind)
+
+Task effort sum: 27 (entry effort in S23: 27; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-139 Asynchronous coaching offer
+
+##### PT-1043 Add the async offer type and its table
+
+- In: Adds an offer table in the commerce domain with `period_days`, `channel` (a typed value) and `response_hours`.
+  The response deadline is shown, not enforced.
+- Out: No scheduler, no payment, no chat channel.
+- Areas touched: New migration under `supabase/migrations/`; SQL tests under `supabase/tests/`;
+  `src/domains/commerce/model`.
+- Acceptance criteria: (1) The offer stores the three typed fields. (2) A trainer edits only their own offers. (3)
+  Row-level security and no client write grant. (4) The migration is additive.
+- Tests: SQL tests (S3) T-017, T-018, T-020, T-186, T-203, T-204; new tests needed: SQL, unit.
+- Dependencies: PT-1035, PT-1015; PF-132; PA-001, PA-005; owner item: commercial rules and acceptable response times;
+  stop conditions 1 and 3.
+- Serves: `PF-139`; As a client, I want to buy support without a call with an agreed period, channel and response
+  time, so that I get coaching that fits my schedule.
+- Effort: 6 (1 table, 1 test kind, 1 unknown)
+
+##### PT-1044 Create the coaching invitation for the period on purchase
+
+- In: On a confirmed purchase, creates a coaching invitation for the period through the consent function. A
+  period-limited connection is a new relationship state, which needs a decision first.
+- Out: No direct write to consent tables, no refund logic.
+- Areas touched: Migration under `supabase/migrations/`; the existing consent invitation function (read, not changed).
+- Acceptance criteria: (1) A confirmed purchase creates one invitation. (2) A repeated provider event creates none
+  more. (3) The period ends as decided. (4) The consent edge follows the decision.
+- Tests: SQL (S3) T-010, T-187; new tests needed: SQL.
+- Dependencies: PT-1043, PT-1019; PF-076 (PM-01); PA-001; owner item: payment rules; stop condition 1.
+- Serves: `PF-139`; As a client, I want to buy support without a call with an agreed period, channel and response
+  time, so that I get coaching that fits my schedule.
+- Effort: 5 (1 function, 1 test kind, 2 unknowns)
+
+##### PT-1045 Build the async offer screens and the purchase flow check
+
+- In: Adds the offer page and purchase confirmation, keys `commerce.async.*`, and a Playwright flow from offer to
+  invitation.
+- Out: No call booking.
+- Areas touched: `src/domains/commerce/ui`; `e2e/` (new spec); keys in `src/platform/i18n`.
+- Acceptance criteria: (1) The offer shows period, channel and response time. (2) The e2e flow reaches an invitation.
+  (3) Romanian typed keys. (4) Accessibility checks pass.
+- Tests: find-it tests (S2) with T-191, T-194, T-195, T-196, T-197, T-198, T-216; e2e smoke (S5); new tests needed:
+  find-it, e2e.
+- Dependencies: PT-1043, PT-1044, PT-1021; stop condition 7.
+- Serves: `PF-139`; As a client, I want to buy support without a call with an agreed period, channel and response
+  time, so that I get coaching that fits my schedule.
+- Effort: 4 (1 screen, 1 text key group, 2 test kinds)
+
+Task effort sum: 15 (entry effort in S23: 15; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-140 Course with lessons
+
+##### PT-1046 Add course, lesson and purchase-terms tables with entitlement policies
+
+- In: Adds `commerce_courses`, `commerce_lessons` and a terms snapshot on the purchase row, with the entitlement
+  (F-082) deciding access. Expiry and refund terms are stored as shown at purchase.
+- Out: No media delivery (next task), no payment code, no terms text invented.
+- Areas touched: New migration under `supabase/migrations/`; SQL tests under `supabase/tests/`.
+- Acceptance criteria: (1) A person reads a lesson only with the entitlement. (2) The terms shown at purchase are kept
+  with the purchase. (3) Only the trainer edits their course. (4) Row-level security and no client write grant.
+- Tests: SQL tests (S3) T-017, T-018, T-020, T-186, T-203, T-204, T-187; new tests needed: SQL.
+- Dependencies: PT-1035, PT-1012 or PT-1014, PT-1019; PF-083, PF-087, PF-132; PA-001, PA-005; owner items: terms,
+  payments, OA-01; stop conditions 1, 3 and 4.
+- Serves: `PF-140`; As a client, I want to buy a course and open its published lessons, so that I learn from my
+  trainer.
+- Effort: 20 (3 tables, 1 policy set, 1 test kind, 2 unknowns)
+
+##### PT-1047 Add private lesson media storage with signed reads
+
+- In: Adds a private bucket and a read function that returns a short-lived signed read after the database confirms the
+  entitlement. The snapshot has no storage buckets today.
+- Out: No video host outside the backend unless the owner decides it; no transcoding.
+- Areas touched: New migration under `supabase/migrations/` for storage policies; `src/platform/backend` (the one
+  network door); CSP in the build config [VERIFY].
+- Acceptance criteria: (1) Media is readable only through a signed read after the entitlement check. (2) An unsigned
+  or expired read fails. (3) A new origin appears only through the decided boundary. (4) No private file is public.
+- Tests: SQL (S3) T-017, T-018, T-186; T-178; new tests needed: SQL for storage policies.
+- Dependencies: PT-1046; PA-006 (files), PA-008; owner items: storage plan (the plan is accepted; payment stays an
+  owner action, OA-01) and spending; stop conditions 1 and 3.
+- Serves: `PF-140`; As a client, I want to buy a course and open its published lessons, so that I learn from my
+  trainer.
+- Effort: 16 (1 bucket, 1 function, 1 policy set, 1 test kind, 2 unknowns)
+
+##### PT-1048 Build the course and lesson screens
+
+- In: Adds the course page, the lesson list and the lesson player screen, keys `commerce.course.*`.
+- Out: No lesson authoring tool, no progress tracking.
+- Areas touched: `src/domains/commerce/ui`; routes under `src/app/routes`; keys in `src/platform/i18n`.
+- Acceptance criteria: (1) A purchased course lists its published lessons. (2) A person without the entitlement sees
+  no lesson. (3) Romanian typed keys. (4) Accessibility and responsive checks pass.
+- Tests: find-it tests (S2) with T-191, T-194, T-195, T-196, T-197, T-198, T-216; T-201; new tests needed: find-it.
+- Dependencies: PT-1046, PT-1047; stop condition 7.
+- Serves: `PF-140`; As a client, I want to buy a course and open its published lessons, so that I learn from my
+  trainer.
+- Effort: 12 (3 screens, 1 text key group, 1 test kind)
+
+##### PT-1049 Grant course access from a confirmed provider event
+
+- In: Connects the provider event to the course entitlement, using the event id as the operation id so a repeat
+  changes nothing.
+- Out: No refund handling.
+- Areas touched: SQL functions in a new migration under `supabase/migrations/`; `src/domains/commerce/data`.
+- Acceptance criteria: (1) A confirmed payment grants access once. (2) A repeated event does nothing. (3) A failed
+  payment grants none. (4) The grant is decided in the database.
+- Tests: SQL (S3) T-187, T-186; new tests needed: SQL, unit.
+- Dependencies: PT-1019, PT-1020, PT-1046; stop conditions 1 and 3.
+- Serves: `PF-140`; As a client, I want to buy a course and open its published lessons, so that I learn from my
+  trainer.
+- Effort: 8 (1 function, 2 test kinds, 1 unknown)
+
+Task effort sum: 56 (entry effort in S23: 56; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-141 Standalone video purchase
+
+##### PT-1050 Add the video entitlement table and the idempotent grant function
+
+- In: Adds a video entitlement (one licence per confirmed payment) and a grant function called with the provider's
+  event id as the operation id, so repeated messages give one licence.
+- Out: No storage (shared with the course task), no payment code.
+- Areas touched: New migration under `supabase/migrations/`; SQL tests under `supabase/tests/`.
+- Acceptance criteria: (1) A confirmed payment grants exactly one licence. (2) A repeated event grants no more. (3) A
+  person reads only their own licences. (4) Row-level security and no client write grant.
+- Tests: SQL tests (S3) T-017, T-018, T-020, T-186, T-203, T-204, T-187; new tests needed: SQL.
+- Dependencies: PT-1019, PT-1020, PT-1046; PF-083, PF-087, PF-132; PA-001, PA-005; stop conditions 1 and 3.
+- Serves: `PF-141`; As a client, I want to buy one technique video and open it from my library once payment is
+  confirmed, so that I can learn the movement.
+- Effort: 14 (1 table, 1 function, 1 test kind, 1 unknown)
+
+##### PT-1051 Reuse the private storage read for video licences
+
+- In: Extends the signed read of the course task to return a video the person holds a licence for.
+- Out: No second bucket layout.
+- Areas touched: SQL function in a new migration under `supabase/migrations/`; `src/domains/commerce/data`.
+- Acceptance criteria: (1) A licence holder gets a signed read. (2) A person without a licence gets none. (3) Denied
+  and not-found look alike.
+- Tests: SQL (S3) T-017, T-187; new tests needed: SQL.
+- Dependencies: PT-1047, PT-1050; PA-006.
+- Serves: `PF-141`; As a client, I want to buy one technique video and open it from my library once payment is
+  confirmed, so that I can learn the movement.
+- Effort: 9 (1 function, 1 test kind)
+
+##### PT-1052 Build the video library and player screens
+
+- In: Adds a library of owned videos and a player screen, keys `commerce.video.*`.
+- Out: No purchase button logic beyond the plan screens.
+- Areas touched: `src/domains/commerce/ui`; routes under `src/app/routes`; keys in `src/platform/i18n`.
+- Acceptance criteria: (1) The library lists only owned videos. (2) The player opens after payment is confirmed. (3)
+  Romanian typed keys. (4) Accessibility and responsive checks pass.
+- Tests: find-it tests (S2) with T-191, T-194, T-195, T-196, T-197, T-198, T-216; T-201; new tests needed: find-it.
+- Dependencies: PT-1051; stop condition 7.
+- Serves: `PF-141`; As a client, I want to buy one technique video and open it from my library once payment is
+  confirmed, so that I can learn the movement.
+- Effort: 9 (2 screens, 1 text key group, 1 test kind)
+
+##### PT-1053 Prove a repeated payment message gives one licence
+
+- In: Adds the replay test that sends the same provider event twice, and a check that the inbound path writes no
+  personal data to logs.
+- Out: No new behaviour.
+- Areas touched: `supabase/tests/` (new files); `tests/` (new unit).
+- Acceptance criteria: (1) Two identical events give one licence. (2) The marker scan stays at zero. (3) A bad
+  signature gives none.
+- Tests: SQL and unit; T-181; new tests needed: SQL, unit.
+- Dependencies: PT-1020, PT-1050.
+- Serves: `PF-141`; As a client, I want to buy one technique video and open it from my library once payment is
+  confirmed, so that I can learn the movement.
+- Effort: 5 (2 test kinds)
+
+Task effort sum: 37 (entry effort in S23: 37; sum capped at 100 for the feature score, true sum shown)
+
+#### Summary
+
+| PF entry | Number of tasks | Task effort sum | S23 effort |
+| --- | --- | --- | --- |
+| PF-059 | 6 | 100 | 100 |
+| PF-060 | 3 | 41 | 41 |
+| PF-077 | 3 | 47 | 47 |
+| PF-083 | 3 | 29 | 29 |
+| PF-086 | 2 | 29 | 29 |
+| PF-087 | 7 | 95 | 95 |
+| PF-088 | 4 | 40 | 40 |
+| PF-090 | 4 | 56 | 56 |
+| PF-091 | 3 | 29 | 29 |
+| PF-132 | 3 | 36 | 36 |
+| PF-133 | 2 | 17 | 17 |
+| PF-134 | 3 | 27 | 27 |
+| PF-139 | 3 | 15 | 15 |
+| PF-140 | 4 | 56 | 56 |
+| PF-141 | 4 | 37 | 37 |
+| Total | 54 | 654 | 654 |
+
+### PM-10 tasks: Deferred domains (second part)
+
+#### PF-135 Availability, slot booking and rescheduling
+
+Not built and not selected; the register classes it deferred. Needs the discovery domain folder from PF-132 and
+inquiries from PF-134. A calendar provider is not named and is not a task here.
+
+##### PT-900 Add availability and bookings tables with a one-booking-per-slot constraint
+
+- In: Adds a forward-only migration with the tables discovery_availability and discovery_bookings and an exclusion
+  constraint on time ranges per trainer so the database allows one booking per slot, plus the booking function
+  discovery_book_slot that returns a typed result.
+- Out: Does not add rescheduling, a lead time rule, payment, or any calendar provider.
+- Areas touched: new file supabase/migrations/<timestamp>_discovery_booking.sql; new file
+  supabase/tests/discovery_booking.sql; supabase/tests/rls_everywhere.sql and api_surface.sql
+- Acceptance criteria: (1) two requests for the last slot produce one confirmed booking and one typed refusal; (2) a
+  client sees their own bookings and a trainer sees bookings for their own slots only; (3) a booking is stored as an
+  unambiguous instant according to the accepted time model (PA-019); (4) denied and missing ids look the same (T-187);
+  (5) the migration is forward-only and the previous release contract tests pass
+- Tests: SQL (S3): T-017, T-018, T-020, T-186, T-187; migrations T-203, T-204; T-199 for the owner-column indexes;
+  network and secrets T-176, T-177, T-178, T-180; new tests needed: SQL for the constraint under concurrent requests,
+  authorization and the time model
+- Dependencies: PF-134 (inquiries, PM-09) and PF-132 (profile and the discovery folder, PM-09); PA-019 (time model,
+  first needed here), PA-001 and PA-008 decided first; owner items: booking time-zone semantics (open, no id read) and
+  OD-5 only if a stored place counts as personal data [VERIFY]; stop conditions 7.2 item 1 (needs an ADR) and
+  operating-model 7.2 item 7 (the entry is not selected or not in the register)
+- Serves: PF-135. As a client, I want to pick a free slot and get a confirmed reservation, so that I know the session is
+  mine.
+- Effort: 11 (relative scale of S23; basis: 2 tables, 1 function, 1 exclusion constraint, 1 SQL test file, 2 unknowns)
+
+##### PT-901 Add the reschedule function that swaps bookings in one transaction
+
+- In: Adds the function discovery_reschedule_booking that inserts the new booking and cancels the old one in one
+  transaction, so the old slot is released only after the new one is confirmed.
+- Out: Does not add cancellation conditions or refunds and does not notify anyone.
+- Areas touched: supabase/migrations/<timestamp>_discovery_booking.sql (new file or second migration);
+  supabase/tests/discovery_booking.sql
+- Acceptance criteria: (1) when the new slot is taken, the old booking stays confirmed and a typed refusal is returned;
+  (2) on success the old slot is free and the new one is booked in the same transaction; (3) a repeated call with the
+  same operation id changes nothing more; (4) only the booking's client or trainer can reschedule it
+- Tests: SQL (S3): T-017, T-018, T-020, T-186, T-187; migrations T-203, T-204; T-199 for the owner-column indexes;
+  network and secrets T-176, T-177, T-178, T-180; new tests needed: SQL for success, refusal and idempotency
+- Dependencies: PT-900; PA-019; stop conditions 7.2 item 1 (needs an ADR) and operating-model 7.2 item 7 (the entry is
+  not selected or not in the register)
+- Serves: PF-135. As a client, I want to move my booking without losing my old slot until the new one is confirmed, so
+  that I never end up with none.
+- Effort: 6 (relative scale of S23; basis: 1 function, 1 SQL test change)
+
+##### PT-902 Write the booking model and data adapter
+
+- In: Adds the model with typed bookings, slots and refusal values, time rendering of the instant in the viewer's zone,
+  and the data adapter that books and reschedules with operation ids through the platform backend.
+- Out: Does not add a date library unless PA-019 chooses one, and does not add screens.
+- Areas touched: new files src/domains/discovery/model/booking.ts and src/domains/discovery/data/booking.ts (folder
+  created by PF-132); new file tests/domains/discovery/booking.test.ts
+- Acceptance criteria: (1) a refusal for a taken slot is a typed value, not an exception; (2) an instant is rendered in
+  the viewer's zone with ro-RO formatting and the trainer's zone is shown where it differs; (3) a retry reuses the
+  operation id; (4) the adapter makes no network call outside the platform backend (T-176)
+- Tests: unit (S1): new tests needed for refusals, time rendering and retry; T-216 for formatting; T-176
+- Dependencies: PT-900 and PT-901; PA-019; PF-132 (PM-09); stop condition operating-model 7.2 item 7 (the entry is not
+  selected or not in the register)
+- Serves: PF-135. As a client, I want times shown in my own time zone, so that I turn up at the right hour.
+- Effort: 5 (relative scale of S23; basis: 2 files, 1 test kind, 1 unknown (time model))
+
+##### PT-903 Add the booking screens and a double-booking end-to-end test
+
+- In: Adds the slot list, confirmation and reschedule screens for the client and the availability editor for the
+  trainer, with the Romanian keys, and an end-to-end test where two clients take the last slot.
+- Out: Does not add payment, calendar sync or a lead time rule.
+- Areas touched: new files src/domains/discovery/ui/SlotPicker.tsx, BookingScreen.tsx and AvailabilityEditor.tsx;
+  src/app/routes.ts and a new routes-discovery.ts; src/platform/i18n (new ro-discovery.ts, keys discovery.booking.*);
+  new files tests/find-it/discovery/booking.test.tsx and e2e/booking.spec.ts
+- Acceptance criteria: (1) a client finds a free slot by role and visible Romanian text and gets a confirmed
+  reservation; (2) the second of two requests for the last slot sees a Romanian refusal message; (3) a client
+  reschedules and sees the new slot confirmed first; (4) the screens pass the accessibility scan at phone and desktop
+  width; (5) the routes are absent from the production build when the feature is disabled
+- Tests: find-it (S2): T-194, T-198; accessibility and responsive T-191, T-195, T-196, T-197; Romanian formatting T-216;
+  scope T-201; e2e (S5): new tests needed for the double-booking and reschedule flows
+- Dependencies: PT-902; PF-132 (PM-09); stop condition operating-model 7.2 item 7 (the entry is not selected or not in
+  the register)
+- Serves: PF-135. As a trainer, I want to publish my free slots, so that clients can book without messaging me.
+- Effort: 8 (relative scale of S23; basis: 3 screens, 1 text key group, 3 test kinds)
+
+Task effort sum: 30 (entry effort in S23: 30; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-136 Lead time and booking horizon for self-booking
+
+Not built and not selected. A rule on the booking function of PF-135, not a separate client screen.
+
+##### PT-904 Add lead time and horizon columns and the server-side check
+
+- In: Adds an additive migration with min_lead_minutes and max_horizon_days on discovery_availability, makes the booking
+  function refuse a request outside the window with a typed value, and filters the slot read by the same rule.
+- Out: Does not add screens, notices or a trainer calendar.
+- Areas touched: new file supabase/migrations/<timestamp>_discovery_booking_window.sql;
+  supabase/tests/discovery_booking.sql
+- Acceptance criteria: (1) a booking inside the minimum lead time is refused with a typed value; (2) a booking beyond
+  the horizon is refused with a typed value; (3) the lead time is measured against the instant at confirmation, on the
+  server; (4) the slot list excludes slots that the rule would refuse
+- Tests: SQL (S3): T-017, T-018, T-020, T-186, T-187; migrations T-203, T-204; T-199 for the owner-column indexes;
+  network and secrets T-176, T-177, T-178, T-180; new tests needed: SQL for both bounds and the slot filter
+- Dependencies: PT-900 and PT-901; PF-135 tasks complete; PA-019; stop conditions 7.2 item 1 (needs an ADR) and
+  operating-model 7.2 item 7 (the entry is not selected or not in the register)
+- Serves: PF-136. As a trainer, I want a minimum notice for bookings, so that I have time to prepare.
+- Effort: 9 (relative scale of S23; basis: 2 columns, 1 function change, 1 SQL test change)
+
+##### PT-905 Add the window settings to the availability editor and a booking-window end-to-end test
+
+- In: Adds fields for notice and horizon to the trainer's availability editor and shows clients only fitting slots, with
+  the Romanian keys and an end-to-end test.
+- Out: Does not change who may book or how payments work.
+- Areas touched: src/domains/discovery/ui/AvailabilityEditor.tsx (PT-903); src/domains/discovery/model/booking.ts;
+  src/platform/i18n/ro-discovery.ts (keys discovery.window.*); new files tests/find-it/discovery/window.test.tsx and
+  e2e/booking-window.spec.ts
+- Acceptance criteria: (1) a trainer sets notice and horizon and the saved values show after a reload; (2) a client is
+  offered only slots inside the window; (3) a server refusal shows a Romanian message from a typed key; (4) the e2e flow
+  passes at phone width
+- Tests: find-it (S2): T-194, T-198; accessibility and responsive T-191, T-195, T-196, T-197; Romanian formatting T-216;
+  scope T-201; e2e (S5): new tests needed for the window
+- Dependencies: PT-903 and PT-904; stop condition operating-model 7.2 item 7 (the entry is not selected or not in the
+  register)
+- Serves: PF-136. As a trainer, I want clients to see only slots that meet my notice rules, so that I do not get
+  impossible bookings.
+- Effort: 8 (relative scale of S23; basis: 1 screen change, 1 text key group, 3 test kinds)
+
+Task effort sum: 17 (entry effort in S23: 17; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-137 Live online session offer
+
+Not built and not selected. A trainer-pasted link needs no provider; creating calls through a video service would need
+one and is not planned here. Payment comes from PF-087.
+
+##### PT-906 Add the live online offer kind and the confirmed-release link read
+
+- In: Adds a forward-only migration with an offer kind live online on a bookable slot in the commerce domain, a join_url
+  field, and a read function that returns the link only after confirmed payment and booking.
+- Out: Does not create video calls, does not integrate a video service, and does not take payments itself (PF-087).
+- Areas touched: new file supabase/migrations/<timestamp>_commerce_live_offer.sql; new file
+  supabase/tests/commerce_live_offer.sql; supabase/tests/rls_everywhere.sql
+- Acceptance criteria: (1) the join link is returned only to the client with a confirmed payment and booking for that
+  slot; (2) before confirmation and for any other account the read returns the same denied value as a missing offer
+  (T-187); (3) a trainer sets or replaces their own link only; (4) the commerce table references discovery only through
+  allowed edges (T-017); (5) the migration is forward-only and the previous release contract tests pass
+- Tests: SQL (S3): T-017, T-018, T-020, T-186, T-187; migrations T-203, T-204; T-199 for the owner-column indexes;
+  network and secrets T-176, T-177, T-178, T-180; T-010 pattern; new tests needed: SQL for the release rule
+- Dependencies: PF-135 (PT-900 and PT-901); PF-087 (payment confirmation, PM-09); PF-132 (PM-09); PA-001 and PA-008
+  decided first; owner items: payment provider account, spend and commercial rules (register, no id read), OD-5 if a
+  link is personal data [VERIFY]; stop conditions 7.2 item 1 (needs an ADR), 7.2 item 3 (owner item) and operating-model
+  7.2 item 7 (the entry is not selected or not in the register)
+- Serves: PF-137. As a client, I want the connection link to appear once my session is confirmed, so that I can join.
+- Effort: 12 (relative scale of S23; basis: 1 table, 1 function, 1 SQL test file, 2 unknowns)
+
+##### PT-907 Write the live offer model and data adapter
+
+- In: Adds the model and adapter for offers of the live online kind: create, publish and read an offer, and read the
+  join link when released.
+- Out: Does not call a video service and does not store the link on the device.
+- Areas touched: new files src/domains/commerce/model/live-offer.ts and src/domains/commerce/data/live-offer.ts (folder
+  from PF-087); new file tests/domains/commerce/live-offer.test.ts
+- Acceptance criteria: (1) a link that is not yet released is a typed value and not an empty string; (2) the adapter
+  never logs the link (QG-05); (3) a retry of a purchase reuses the operation id
+- Tests: unit (S1): new tests needed for released and unreleased states; T-181 log marker scan
+- Dependencies: PT-906; PF-087 (PM-09); stop condition operating-model 7.2 item 7 (the entry is not selected or not in
+  the register)
+- Serves: PF-137. As a trainer, I want to add my own meeting link to the offer, so that clients receive it after they
+  pay.
+- Effort: 5 (relative scale of S23; basis: 2 files, 1 test kind)
+
+##### PT-908 Add the live offer screens for the trainer and the client
+
+- In: Adds the offer form with a link field for the trainer, the offer card for the client, and the connection link
+  shown after confirmation, with the Romanian keys.
+- Out: Does not add reminders and does not add a video room.
+- Areas touched: new files src/domains/commerce/ui/LiveOfferForm.tsx and LiveOfferCard.tsx; src/app/routes.ts and a new
+  routes-commerce.ts if PF-087 has not added it; src/platform/i18n (ro-commerce.ts keys commerce.live.*); new file
+  tests/find-it/commerce/live-offer.test.tsx
+- Acceptance criteria: (1) the trainer creates an offer with a link and the client sees the card; (2) the client sees
+  the link only after confirmation, and sees a Romanian waiting message before it; (3) screens are found by role and
+  visible Romanian text at phone and desktop width and pass the accessibility scan; (4) the routes are absent from the
+  production build when the feature is disabled
+- Tests: find-it (S2): T-194, T-198; accessibility and responsive T-191, T-195, T-196, T-197; Romanian formatting T-216;
+  scope T-201; new tests needed: find-it for creation, waiting and released states
+- Dependencies: PT-907; PF-135 (PT-903 for the slot to attach); stop condition operating-model 7.2 item 7 (the entry is
+  not selected or not in the register)
+- Serves: PF-137. As a client, I want to buy a live online session, so that I can train with my trainer remotely.
+- Effort: 10 (relative scale of S23; basis: 2 screens, 1 text key group, 2 test kinds)
+
+Task effort sum: 27 (entry effort in S23: 27; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-138 In-person training offer
+
+Not built and not selected. The place is a trainer-entered text copied to the booking so later offer edits do not change
+a confirmed booking.
+
+##### PT-909 Add the in-person offer kind with a place text stored on the booking
+
+- In: Adds a forward-only migration with an offer kind in-person and place_text, and extends the booking so the place
+  text is copied at reservation.
+- Out: Does not geocode, map or validate addresses and does not add payment.
+- Areas touched: new file supabase/migrations/<timestamp>_commerce_in_person_offer.sql; new file
+  supabase/tests/commerce_in_person_offer.sql
+- Acceptance criteria: (1) a confirmed booking keeps the place text it had at reservation even after the offer changes;
+  (2) the place text is readable by the booking's two parties and by clients browsing the published offer, and by nobody
+  else; (3) a repeated reservation call with the same operation id books once; (4) the migration is forward-only and the
+  previous release contract tests pass
+- Tests: SQL (S3): T-017, T-018, T-020, T-186, T-187; migrations T-203, T-204; T-199 for the owner-column indexes;
+  network and secrets T-176, T-177, T-178, T-180; T-181 for the place text out of logs; new tests needed: SQL for the
+  copy rule and reads
+- Dependencies: PF-135 (PT-900); PF-087 (payment, PM-09); PF-132 (PM-09); PA-001; owner items: commercial rules and OD-5
+  for a home-based trainer's address [VERIFY]; stop conditions 7.2 item 1 (needs an ADR), 7.2 item 3 (owner item) and
+  operating-model 7.2 item 7 (the entry is not selected or not in the register)
+- Serves: PF-138. As a client, I want to see the place and time before I reserve, so that I know where to go.
+- Effort: 11 (relative scale of S23; basis: 1 migration, 1 function change, 1 SQL test file, 2 unknowns)
+
+##### PT-910 Add the in-person offer screens
+
+- In: Adds the offer form with a place field for the trainer and the booking view for the client that shows place and
+  time before and after reservation, with the Romanian keys.
+- Out: Does not add maps, directions or reminders.
+- Areas touched: new files src/domains/commerce/ui/InPersonOfferForm.tsx and InPersonOfferCard.tsx;
+  src/platform/i18n/ro-commerce.ts (keys commerce.inPerson.*); new file tests/find-it/commerce/in-person-offer.test.tsx
+- Acceptance criteria: (1) the client sees place and time before reserving and the same after confirmation; (2) the
+  screens are found by role and visible Romanian text at phone and desktop width; (3) the place text never appears in a
+  log (QG-05, T-181); (4) the routes are absent from the production build when the feature is disabled
+- Tests: find-it (S2): T-194, T-198; accessibility and responsive T-191, T-195, T-196, T-197; Romanian formatting T-216;
+  scope T-201; T-181; new tests needed: find-it for the offer and the booking view
+- Dependencies: PT-909; PF-135 (PT-903); stop condition operating-model 7.2 item 7 (the entry is not selected or not in
+  the register)
+- Serves: PF-138. As a client, I want to book a training session at a gym, so that I can train in person.
+- Effort: 11 (relative scale of S23; basis: 2 screens, 1 text key group, 2 test kinds)
+
+Task effort sum: 22 (entry effort in S23: 22; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-142 Bundle (service + video package)
+
+Not built and not selected. The last commerce row to become buildable: it needs booking, payment and licensing together.
+
+##### PT-911 Add the bundle offer lines table and the one-transaction purchase function
+
+- In: Adds a forward-only migration with bundle offer lines that reference a service offer and video entitlements, and a
+  purchase function that creates the booking right and the licence in one transaction.
+- Out: Does not add new payment technology, does not sell individual items (PF-140, PF-141), and does not add screens.
+- Areas touched: new file supabase/migrations/<timestamp>_commerce_bundle.sql; new file
+  supabase/tests/commerce_bundle.sql
+- Acceptance criteria: (1) one purchase creates the booking right and the licence together or neither; (2) a repeated
+  purchase call with the same operation id creates one set; (3) the one-transaction write follows the allowed domain
+  edges (T-017), or the edge question is recorded for the owner [VERIFY]; (4) a client reads only their own entitlements
+- Tests: SQL (S3): T-017, T-018, T-020, T-186, T-187; migrations T-203, T-204; T-199 for the owner-column indexes;
+  network and secrets T-176, T-177, T-178, T-180; new tests needed: SQL for atomic purchase and idempotency
+- Dependencies: PF-135, PF-137 and PF-138 (PT-900 to PT-910); PF-140 and PF-141 (PM-09); PF-087 (PM-09); PA-001 and
+  PA-008; owner items: commercial rules and spend; stop conditions 7.2 item 1 (needs an ADR), 7.2 item 3 (owner item)
+  and operating-model 7.2 item 7 (the entry is not selected or not in the register)
+- Serves: PF-142. As a client, I want one purchase that gives me both the sessions and the videos, so that I do not buy
+  twice.
+- Effort: 11 (relative scale of S23; basis: 1 table, 1 function, 1 SQL test file, 2 unknowns)
+
+##### PT-912 Add the bundle builder and purchase screens
+
+- In: Adds the trainer's bundle builder that combines a service offer with videos and the client's bundle card and
+  purchase view, with the Romanian keys.
+- Out: Does not add discounts or pricing rules beyond what the owner records.
+- Areas touched: new files src/domains/commerce/ui/BundleBuilder.tsx and BundleCard.tsx;
+  src/platform/i18n/ro-commerce.ts (keys commerce.bundle.*); new file tests/find-it/commerce/bundle.test.tsx
+- Acceptance criteria: (1) the trainer adds a service and videos to one package and publishes it; (2) the client sees
+  the package contents before buying; (3) screens are found by role and visible Romanian text at phone and desktop width
+  and pass the accessibility scan; (4) the routes are absent from the production build when the feature is disabled
+- Tests: find-it (S2): T-194, T-198; accessibility and responsive T-191, T-195, T-196, T-197; Romanian formatting T-216;
+  scope T-201; new tests needed: find-it for the builder and the card
+- Dependencies: PT-911; PF-140 and PF-141 (PM-09); stop condition operating-model 7.2 item 7 (the entry is not selected
+  or not in the register)
+- Serves: PF-142. As a trainer, I want to sell a service together with videos as one package, so that clients get
+  everything in one purchase.
+- Effort: 8 (relative scale of S23; basis: 2 screens, 1 text key group, 2 test kinds)
+
+Task effort sum: 19 (entry effort in S23: 19; sum capped at 100 for the feature score, true sum shown)
+
+#### PF-143 Direct checkout links for a specific offer
+
+Not built and not selected. A hosted checkout is an external origin and the provider is not chosen; the stripe package
+in the research is only an example. The largest entry of the milestone.
+
+##### PT-913 Add the checkout links table and the token validation function
+
+- In: Adds a forward-only migration with a table of links (offer id and version, token hash, expires_at) and a function
+  that validates a token and starts checkout under an operation id. Only the hash of a token is stored.
+- Out: Does not contact a payment provider and does not add screens.
+- Areas touched: new file supabase/migrations/<timestamp>_commerce_checkout_links.sql; new file
+  supabase/tests/commerce_checkout_links.sql
+- Acceptance criteria: (1) an expired link is refused with a typed value; (2) a link refers to one versioned offer and a
+  later offer edit does not change what an issued link opens; (3) a retry with the same operation id does not create a
+  second checkout; (4) the token is stored only as a hash and never appears in a log; (5) only the trainer who owns the
+  offer creates links for it
+- Tests: SQL (S3): T-017, T-018, T-020, T-186, T-187; migrations T-203, T-204; T-199 for the owner-column indexes;
+  network and secrets T-176, T-177, T-178, T-180; T-181; new tests needed: SQL for expiry, versioning, idempotency and
+  hash-only storage
+- Dependencies: PF-087 (payment, PM-09); PF-132 and PF-139 (PM-09); PF-137 and PF-138 (PT-906 to PT-910); PA-001 and
+  PA-008; owner items: payment provider, account and spend; stop conditions 7.2 item 1 (needs an ADR), 7.2 item 3 (owner
+  item) and operating-model 7.2 item 7 (the entry is not selected or not in the register)
+- Serves: PF-143. As a trainer, I want to create a link for one offer, so that a client who agreed can pay without
+  searching.
+- Effort: 13 (relative scale of S23; basis: 1 table, 1 function, 1 SQL test file, 1 unknown (provider))
+
+##### PT-914 Add the hosted checkout hand-off function with a server-held secret
+
+- In: Adds one server function that starts the hosted checkout of the chosen payment provider for a validated link, with
+  the provider secret held on the server, and returns a typed result.
+- Out: Does not choose the provider, does not store card data, and does not add a client-side origin.
+- Areas touched: new folder supabase/functions/ or a new function in the folder created by the earlier commerce work;
+  supabase/config.toml; CSP origin list in src/platform/config.ts [VERIFY]; new file
+  supabase/tests/commerce_checkout_handoff.sql
+- Acceptance criteria: (1) the function runs only after the token validation function accepts the link; (2) the provider
+  secret is read from the server environment and appears in no file, build output or log (QG-12); (3) a provider failure
+  returns a typed error value; (4) the built CSP allows only the app and backend origins plus the origin the accepted
+  ADR lists
+- Tests: SQL (S3) for the entry point; security T-176, T-177, T-178, T-180, T-186; new tests needed: function tests with
+  a fake provider
+- Dependencies: PT-913; PA-007 and PA-008 accepted; owner items: provider account and spend; stop conditions 7.2 item 1
+  (needs an ADR) (payments, new origin, secrets), 7.2 item 3 (owner item) and operating-model 7.2 item 7 (the entry is
+  not selected or not in the register)
+- Serves: PF-143. As a client, I want the link to take me straight to the checkout for that offer, so that I can pay
+  quickly.
+- Effort: 12 (relative scale of S23; basis: 1 server function, 2 external services or libraries, 2 unknowns)
+
+##### PT-915 Add the link creation and opening screens
+
+- In: Adds the trainer screen that creates and copies a link for an offer and the route that opens a link for a
+  signed-in client, with the Romanian keys.
+- Out: Does not add link analytics and does not allow opening a link without signing in.
+- Areas touched: new files src/domains/commerce/ui/CheckoutLinkPanel.tsx and CheckoutLinkRoute.tsx;
+  src/app/routes-commerce.ts; src/platform/i18n/ro-commerce.ts (keys commerce.link.*); new file
+  tests/find-it/commerce/checkout-link.test.tsx
+- Acceptance criteria: (1) the trainer creates a link and can copy it with a Romanian confirmation; (2) an expired link
+  shows a Romanian message and no checkout starts; (3) the token is not kept in the router path or a log (QG-05); (4)
+  screens are found by role and visible Romanian text at phone and desktop width; (5) the routes are absent from the
+  production build when the feature is disabled
+- Tests: find-it (S2): T-194, T-198; accessibility and responsive T-191, T-195, T-196, T-197; Romanian formatting T-216;
+  scope T-201; T-181; new tests needed: find-it for creation, copy and expired link
+- Dependencies: PT-913 and PT-914; stop condition operating-model 7.2 item 7 (the entry is not selected or not in the
+  register)
+- Serves: PF-143. As a trainer, I want to send my client a direct link, so that they do not have to find the offer
+  again.
+- Effort: 8 (relative scale of S23; basis: 2 screens, 1 route, 1 text key group, 2 test kinds)
+
+##### PT-916 Add the end-to-end test of the checkout link flow
+
+- In: Adds an end-to-end test that opens a valid link, an expired link and a retried link against a fake provider.
+- Out: Does not test a real provider and does not add features.
+- Areas touched: new file e2e/checkout-link.spec.ts; e2e/support (fake provider helper, new file)
+- Acceptance criteria: (1) a valid link reaches the fake provider checkout for the right offer; (2) an expired link is
+  refused; (3) a retry does not create a second checkout; (4) the test runs at phone width in CI stage S5
+- Tests: e2e (S5): new tests needed; no real network origin used (T-178)
+- Dependencies: PT-913, PT-914 and PT-915; stop condition operating-model 7.2 item 7 (the entry is not selected or not
+  in the register)
+- Serves: PF-143. As a client, I want a link that is refused cleanly when it has expired, so that I never pay for the
+  wrong thing.
+- Effort: 4 (relative scale of S23; basis: 1 e2e spec, 1 fake helper)
+
+Task effort sum: 37 (entry effort in S23: 37; sum capped at 100 for the feature score, true sum shown)
+
+### Index: entry to tasks
+
+| Entry | Milestone | Tasks | Task count | Task effort sum | S23 effort |
+| --- | --- | --- | --- | --- | --- |
+| PF-001 | PM-05 | PT-500, PT-501, PT-502, PT-503 | 4 | 76 | 76 |
+| PF-002 | PM-01 | PT-001, PT-002 | 2 | 10 | 10 |
+| PF-003 | PM-05 | PT-504, PT-505, PT-506, PT-507 | 4 | 59 | 59 |
+| PF-004 | PM-03 | PT-200, PT-201, PT-202, PT-203, PT-204, PT-205, PT-206 | 7 | 69 | 69 |
+| PF-005 | PM-03 | PT-207, PT-208, PT-209, PT-210 | 4 | 51 | 51 |
+| PF-006 | PM-05 | PT-508, PT-509 | 2 | 29 | 29 |
+| PF-007 | PM-08 | PT-800, PT-801, PT-802, PT-803, PT-804, PT-805 | 6 | 97 | 86 |
+| PF-008 | PM-05 | PT-510, PT-511 | 2 | 24 | 24 |
+| PF-009 | PM-07 | PT-700, PT-701, PT-702, PT-703, PT-704 | 5 | 74 | 73 |
+| PF-010 | PM-05 | PT-512, PT-513 | 2 | 24 | 24 |
+| PF-011 | PM-05 | PT-514, PT-515 | 2 | 26 | 26 |
+| PF-012 | PM-04 | PT-400, PT-401, PT-402 | 3 | 31 | 34 |
+| PF-013 | PM-05 | PT-516, PT-517, PT-518 | 3 | 53 | 53 |
+| PF-014 | PM-01 | PT-003, PT-004, PT-005 | 3 | 18 | 20 |
+| PF-015 | PM-08 | PT-806, PT-807, PT-808 | 3 | 38 | 42 |
+| PF-016 | PM-05 | PT-519, PT-520 | 2 | 34 | 34 |
+| PF-017 | PM-08 | PT-809, PT-810, PT-811 | 3 | 34 | 38 |
+| PF-018 | PM-05 | PT-521, PT-522 | 2 | 27 | 27 |
+| PF-019 | PM-03 | PT-211, PT-212, PT-213, PT-214, PT-215 | 5 | 46 | 46 |
+| PF-020 | PM-05 | PT-523, PT-524, PT-525 | 3 | 34 | 34 |
+| PF-021 | PM-06 | PT-600, PT-601, PT-602 | 3 | 39 | 41 |
+| PF-022 | PM-01 | PT-006, PT-007 | 2 | 11 | 13 |
+| PF-023 | PM-02 | PT-100 | 1 | 7 | 7 |
+| PF-024 | PM-02 | PT-101, PT-102, PT-103 | 3 | 36 | 36 |
+| PF-025 | PM-08 | PT-812, PT-813, PT-814 | 3 | 22 | 10 |
+| PF-026 | PM-04 | PT-403, PT-404, PT-405 | 3 | 38 | 42 |
+| PF-027 | PM-07 | PT-705, PT-706 | 2 | 20 | 24 |
+| PF-028 | PM-06 | PT-603, PT-604, PT-605 | 3 | 27 | 27 |
+| PF-029 | PM-08 | PT-815, PT-816, PT-817 | 3 | 26 | 25 |
+| PF-030 | PM-08 | PT-818, PT-819, PT-820, PT-821, PT-822 | 5 | 60 | 58 |
+| PF-031 | PM-07 | PT-707, PT-708, PT-709, PT-710, PT-711 | 5 | 62 | 66 |
+| PF-032 | PM-04 | PT-406, PT-407, PT-408 | 3 | 29 | 30 |
+| PF-033 | PM-04 | PT-409, PT-410, PT-411 | 3 | 36 | 39 |
+| PF-034 | PM-01 | PT-008, PT-009, PT-010, PT-011, PT-012, PT-013, PT-014 | 7 | 43 | 44 |
+| PF-035 | PM-01 | PT-015, PT-016, PT-017, PT-018, PT-019 | 5 | 28 | 28 |
+| PF-036 | PM-05 | PT-526, PT-527, PT-528, PT-529, PT-530 | 5 | 85 | 85 |
+| PF-037 | PM-03 | PT-216, PT-217, PT-218, PT-219 | 4 | 53 | 53 |
+| PF-038 | PM-03 | PT-220, PT-221, PT-222, PT-223 | 4 | 44 | 44 |
+| PF-039 | PM-04 | PT-412, PT-413, PT-414 | 3 | 35 | 42 |
+| PF-040 | PM-06 | PT-606, PT-607, PT-608, PT-609 | 4 | 51 | 51 |
+| PF-041 | PM-07 | PT-712, PT-713, PT-714 | 3 | 44 | 49 |
+| PF-042 | PM-07 | PT-715, PT-716, PT-717 | 3 | 50 | 53 |
+| PF-043 | PM-07 | PT-718, PT-719, PT-720, PT-721, PT-722 | 5 | 54 | 54 |
+| PF-044 | PM-07 | PT-723, PT-724, PT-725, PT-726, PT-727 | 5 | 71 | 73 |
+| PF-045 | PM-07 | PT-728, PT-729, PT-730, PT-731 | 4 | 49 | 49 |
+| PF-046 | PM-08 | PT-823, PT-824, PT-825 | 3 | 24 | 22 |
+| PF-047 | PM-07 | PT-732, PT-733, PT-734, PT-735 | 4 | 54 | 56 |
+| PF-048 | PM-07 | PT-736, PT-737, PT-738, PT-739 | 4 | 49 | 49 |
+| PF-049 | PM-01 | PT-020, PT-021, PT-022, PT-023 | 4 | 17 | 17 |
+| PF-050 | PM-08 | PT-826, PT-827, PT-828 | 3 | 29 | 29 |
+| PF-051 | PM-04 | PT-415, PT-416 | 2 | 20 | 20 |
+| PF-052 | PM-04 | PT-417, PT-418, PT-419, PT-420, PT-421, PT-422 | 6 | 71 | 63 |
+| PF-053 | PM-02 | PT-104, PT-105 | 2 | 24 | 24 |
+| PF-054 | PM-03 | PT-224, PT-225, PT-226, PT-227, PT-228 | 5 | 63 | 63 |
+| PF-055 | PM-05 | PT-531, PT-532 | 2 | 22 | 22 |
+| PF-056 | PM-06 | PT-610, PT-611, PT-612 | 3 | 32 | 32 |
+| PF-057 | PM-03 | PT-229, PT-230, PT-231, PT-232, PT-233, PT-234 | 6 | 56 | 56 |
+| PF-058 | PM-08 | PT-829, PT-830, PT-831 | 3 | 28 | 29 |
+| PF-059 | PM-09 | PT-1000, PT-1001, PT-1002, PT-1003, PT-1004, PT-1005 | 6 | 100 | 100 |
+| PF-060 | PM-09 | PT-1006, PT-1007, PT-1008 | 3 | 41 | 41 |
+| PF-061 | PM-06 | PT-613, PT-614, PT-615 | 3 | 30 | 30 |
+| PF-062 | PM-06 | PT-616, PT-617 | 2 | 22 | 22 |
+| PF-063 | PM-08 | PT-832, PT-833, PT-834 | 3 | 29 | 29 |
+| PF-064 | PM-03 | PT-235, PT-236 | 2 | 25 | 25 |
+| PF-065 | PM-03 | PT-237, PT-238, PT-239, PT-240 | 4 | 42 | 42 |
+| PF-066 | PM-08 | PT-835, PT-836, PT-837, PT-838 | 4 | 48 | 46 |
+| PF-067 | PM-03 | PT-241, PT-242 | 2 | 29 | 29 |
+| PF-068 | PM-03 | PT-243, PT-244 | 2 | 25 | 25 |
+| PF-069 | PM-05 | PT-533, PT-534, PT-535 | 3 | 49 | 49 |
+| PF-070 | PM-06 | PT-618, PT-619, PT-620 | 3 | 31 | 29 |
+| PF-071 | PM-06 | PT-621, PT-622, PT-623 | 3 | 27 | 27 |
+| PF-072 | PM-06 | PT-624, PT-625, PT-626 | 3 | 27 | 27 |
+| PF-073 | PM-03 | PT-245, PT-246, PT-247 | 3 | 39 | 39 |
+| PF-074 | PM-03 | PT-248 | 1 | 7 | 7 |
+| PF-075 | PM-08 | PT-839, PT-840, PT-841 | 3 | 35 | 39 |
+| PF-076 | PM-01 | PT-024, PT-025, PT-026, PT-027, PT-028, PT-029, PT-030, PT-031 | 8 | 37 | 37 |
+| PF-077 | PM-09 | PT-1009, PT-1010, PT-1011 | 3 | 47 | 47 |
+| PF-078 | PM-07 | PT-740, PT-741, PT-742, PT-743 | 4 | 46 | 42 |
+| PF-079 | PM-03 | PT-249, PT-250, PT-251, PT-252, PT-253 | 5 | 53 | 53 |
+| PF-080 | PM-07 | PT-744, PT-745, PT-746, PT-747, PT-748 | 5 | 90 | 90 |
+| PF-081 | PM-07 | PT-749, PT-750, PT-751, PT-752, PT-753 | 5 | 68 | 73 |
+| PF-082 | PM-07 | PT-754, PT-755, PT-756, PT-757, PT-758 | 5 | 69 | 69 |
+| PF-083 | PM-09 | PT-1012, PT-1013, PT-1014 | 3 | 29 | 29 |
+| PF-084 | PM-07 | PT-759, PT-760, PT-761, PT-762, PT-763 | 5 | 72 | 75 |
+| PF-085 | PM-05 | PT-536 | 1 | 3 | 3 |
+| PF-086 | PM-09 | PT-1015, PT-1016 | 2 | 29 | 29 |
+| PF-087 | PM-09 | PT-1017, PT-1018, PT-1019, PT-1020, PT-1021, PT-1022, PT-1023 | 7 | 95 | 95 |
+| PF-088 | PM-09 | PT-1024, PT-1025, PT-1026, PT-1027 | 4 | 40 | 40 |
+| PF-089 | PM-05 | PT-537 | 1 | 17 | 17 |
+| PF-090 | PM-09 | PT-1028, PT-1029, PT-1030, PT-1031 | 4 | 56 | 56 |
+| PF-091 | PM-09 | PT-1032, PT-1033, PT-1034 | 3 | 29 | 29 |
+| PF-092 | PM-01 | PT-032, PT-033, PT-034, PT-035, PT-036, PT-037, PT-038 | 7 | 52 | 52 |
+| PF-093 | PM-04 | PT-423, PT-424, PT-425 | 3 | 28 | 30 |
+| PF-094 | PM-02 | PT-106 | 1 | 1 | 1 |
+| PF-095 | PM-04 | PT-426, PT-427, PT-428, PT-429 | 4 | 43 | 39 |
+| PF-096 | PM-07 | PT-764, PT-765, PT-766, PT-767 | 4 | 52 | 41 |
+| PF-097 | PM-06 | PT-627, PT-628, PT-629, PT-630, PT-631, PT-632 | 6 | 76 | 76 |
+| PF-098 | PM-08 | PT-842, PT-843, PT-844 | 3 | 24 | 29 |
+| PF-099 | PM-01 | PT-039, PT-040, PT-041, PT-042 | 4 | 11 | 11 |
+| PF-100 | PM-01 | PT-043 | 1 | 5 | 5 |
+| PF-101 | PM-01 | PT-044, PT-045 | 2 | 6 | 6 |
+| PF-102 | PM-01 | PT-046 | 1 | 5 | 5 |
+| PF-103 | PM-01 | PT-047, PT-048, PT-049 | 3 | 11 | 11 |
+| PF-104 | PM-01 | PT-050 | 1 | 5 | 5 |
+| PF-105 | PM-01 | PT-051, PT-052 | 2 | 5 | 5 |
+| PF-106 | PM-01 | PT-053, PT-054 | 2 | 5 | 5 |
+| PF-107 | PM-01 | PT-055, PT-056 | 2 | 5 | 5 |
+| PF-108 | PM-01 | PT-057 | 1 | 5 | 5 |
+| PF-109 | PM-01 | PT-058 | 1 | 4 | 4 |
+| PF-110 | PM-05 | PT-538, PT-539, PT-540 | 3 | 39 | 39 |
+| PF-111 | PM-06 | PT-633, PT-634, PT-635 | 3 | 25 | 25 |
+| PF-112 | PM-05 | PT-541, PT-542, PT-543 | 3 | 27 | 27 |
+| PF-113 | PM-03 | PT-254, PT-255 | 2 | 27 | 27 |
+| PF-114 | PM-03 | PT-256, PT-257, PT-258 | 3 | 44 | 44 |
+| PF-115 | PM-04 | PT-430, PT-431, PT-432 | 3 | 34 | 34 |
+| PF-116 | PM-04 | PT-433, PT-434, PT-435 | 3 | 26 | 25 |
+| PF-117 | PM-04 | PT-436, PT-437, PT-438 | 3 | 25 | 25 |
+| PF-118 | PM-04 | PT-439, PT-440, PT-441 | 3 | 23 | 22 |
+| PF-119 | PM-05 | PT-544, PT-545, PT-546 | 3 | 53 | 53 |
+| PF-120 | PM-03 | PT-259, PT-260 | 2 | 10 | 10 |
+| PF-121 | PM-04 | PT-442, PT-443 | 2 | 22 | 22 |
+| PF-122 | PM-02 | PT-107, PT-108 | 2 | 19 | 19 |
+| PF-123 | PM-03 | PT-261, PT-262 | 2 | 24 | 24 |
+| PF-124 | PM-06 | PT-636, PT-637 | 2 | 20 | 20 |
+| PF-125 | PM-04 | PT-444, PT-445 | 2 | 19 | 19 |
+| PF-126 | PM-05 | PT-547, PT-548 | 2 | 25 | 25 |
+| PF-127 | PM-08 | PT-845, PT-846, PT-847 | 3 | 30 | 25 |
+| PF-128 | PM-05 | PT-549, PT-550, PT-551 | 3 | 36 | 36 |
+| PF-129 | PM-05 | PT-552, PT-553, PT-554 | 3 | 32 | 32 |
+| PF-130 | PM-08 | PT-848, PT-849, PT-850 | 3 | 34 | 34 |
+| PF-131 | PM-06 | PT-638, PT-639 | 2 | 20 | 20 |
+| PF-132 | PM-09 | PT-1035, PT-1036, PT-1037 | 3 | 36 | 36 |
+| PF-133 | PM-09 | PT-1038, PT-1039 | 2 | 17 | 17 |
+| PF-134 | PM-09 | PT-1040, PT-1041, PT-1042 | 3 | 27 | 27 |
+| PF-135 | PM-10 | PT-900, PT-901, PT-902, PT-903 | 4 | 30 | 30 |
+| PF-136 | PM-10 | PT-904, PT-905 | 2 | 17 | 17 |
+| PF-137 | PM-10 | PT-906, PT-907, PT-908 | 3 | 27 | 27 |
+| PF-138 | PM-10 | PT-909, PT-910 | 2 | 22 | 22 |
+| PF-139 | PM-09 | PT-1043, PT-1044, PT-1045 | 3 | 15 | 15 |
+| PF-140 | PM-09 | PT-1046, PT-1047, PT-1048, PT-1049 | 4 | 56 | 56 |
+| PF-141 | PM-09 | PT-1050, PT-1051, PT-1052, PT-1053 | 4 | 37 | 37 |
+| PF-142 | PM-10 | PT-911, PT-912 | 2 | 19 | 19 |
+| PF-143 | PM-10 | PT-913, PT-914, PT-915, PT-916 | 4 | 37 | 37 |
+
+Totals: 461 tasks, 461 distinct ids, task effort 5046, S23 effort 5052. Entries without a task: 0. Tasks with a missing field or an effort outside 1-100: 0.
+
+### Task merge script
+
+```python
+import re,collections
+R='/home/user/RitM/'
+P=open(R+'docs/research/ritm-implementation-plan.md').read()
+ms=P.index('## Milestones (S27)'); msec=P[ms:]
+# milestone names and PF lists
+pm_names={}; pm_pf={}
+for x in re.split(r'\n(?=### PM-\d+)',msec)[1:]:
+    m=re.match(r'### (PM-\d+) (.+)',x); pm_names[m.group(1)]=m.group(2).strip()
+    pm_pf[m.group(1)]=re.findall(r'^\| (PF-\d+) \|',x,re.M)
+pf_pm={p:k for k,v in pm_pf.items() for p in v}
+files=['pt-pm01','pt-pm02-03','pt-pm04','pt-pm05','pt-pm06-10','pt-pm07','pt-pm08','pt-pm09']
+pfblocks={}
+for f in files:
+    L=open(R+f'docs/research/work/parts/{f}.md').read().split('\n')
+    fence=False; cur=None; buf=[]
+    def flush():
+        if cur: pfblocks[cur]='\n'.join(buf).rstrip('\n')
+    for l in L:
+        if l.startswith('```'): fence=not fence
+        if not fence and re.match(r'#### PF-\d+ ',l):
+            flush(); cur=re.match(r'#### (PF-\d+)',l).group(1); buf=[l]; continue
+        if not fence and cur and re.match(r'#{1,3} ',l):   # section end (summary etc.)
+            flush(); cur=None; buf=[]; continue
+        if cur: buf.append(l)
+    flush()
+tasks={}
+bad=[]
+for pf,b in pfblocks.items():
+    for m in re.finditer(r'^##### (PT-\d+) (.+)\n((?:(?!##### |#### ).*\n?)*)',b+'\n',re.M):
+        pid=m.group(1); body=m.group(3)
+        need=['- In:','- Out:','- Areas touched:','- Acceptance criteria:','- Tests:','- Dependencies:','- Serves:','- Effort:']
+        miss=[n for n in need if n not in body]
+        eff=re.search(r'- Effort:\s*(\d+)',body)
+        if miss or not eff or not 1<=int(eff.group(1))<=100: bad.append((pid,miss))
+        if pid in tasks: bad.append((pid,'duplicate'))
+        tasks[pid]=(pf,int(eff.group(1)) if eff else 0)
+missing_pf=[p for p in pf_pm if p not in pfblocks or not any(v[0]==p for v in tasks.values())]
+out=[];w=out.append
+w('## Tasks (S28)');w('')
+w('Proposed tasks (PT ids) per milestone, written by eight workers (one per milestone or pair of milestones) and merged by script. A task is')
+w('something one pull request can deliver. Each task lists what is in and out, the areas touched, acceptance criteria, tests, dependencies,')
+w('the feature and user story it serves, and an effort of 1 to 100 on the relative scale of S23. PT ids are provisional and sit in a range per')
+w('milestone: PM-01 001-099, PM-02 100-199, PM-03 200-299, PM-04 400-499, PM-05 500-599, PM-06 600-699, PM-07 700-799, PM-08 800-899, PM-10')
+w('900-999, PM-09 1000-1099 (four digits, to avoid the clash with PM-10). A dependency on an earlier milestone is written as the PF entry or as')
+w('"PM-nn task(s) for PF-nnn"; the index at the end of this section resolves each PF entry to its PT ids. Tasks that only record an owner')
+w('decision, open an OPEN item or propose an ADR are proposals, not approvals. Task effort sums can differ from the S23 effort of the entry; the')
+w('per-entry line shows both, and a feature score is the sum capped at 100 with the true sum shown.');w('')
+for k in sorted(pm_pf):
+    w(f'### {k} tasks: {pm_names[k]}');w('')
+    for pf in pm_pf[k]:
+        if pf in pfblocks: w(pfblocks[pf]);w('')
+w('### Index: entry to tasks');w('')
+w('| Entry | Milestone | Tasks | Task count | Task effort sum | S23 effort |');w('| --- | --- | --- | --- | --- | --- |')
+s23={m.group(1):int(m.group(2)) for m in re.finditer(r'^- Effort: (\d+)',open(R+'docs/research/ritm-feature-proposals.md').read(),re.M) for _ in [0]} if False else {}
+prop=open(R+'docs/research/ritm-feature-proposals.md').read()
+for blk in re.split(r'\n(?=#### PF-)',prop[prop.index('\n## Entries\n'):prop.index('\n## Dependencies, conflicts and ADR marks')])[1:]:
+    pid=re.match(r'#### (PF-\d+)',blk).group(1); e=re.search(r'^- Effort: (\d+)',blk,re.M); s23[pid]=int(e.group(1))
+tot=0
+for pf in sorted(pf_pm):
+    ts=sorted([t for t,v in tasks.items() if v[0]==pf],key=lambda t:int(t[3:]))
+    sm=sum(tasks[t][1] for t in ts); tot+=sm
+    w(f'| {pf} | {pf_pm[pf]} | '+(', '.join(ts) or '—')+f' | {len(ts)} | {sm} | {s23[pf]} |')
+w('')
+ids=sorted(tasks,key=lambda t:int(t[3:]))
+w(f'Totals: {len(ids)} tasks, {len(set(ids))} distinct ids, task effort {tot}, S23 effort {sum(s23.values())}. Entries without a task: {len(missing_pf)}. Tasks with a missing field or an effort outside 1-100: {len(bad)}.')
+w('')
+w('### Task merge script');w('');w('```python');w(open('/tmp/claude-0/s/748617228305/scratchpad/s28_merge.py').read().rstrip());w('```')
+open(R+'docs/research/work/s28-section.md','w').write('\n'.join(out)+'\n')
+print(len(ids),len(set(ids)),tot,sum(s23.values()),'missing_pf',missing_pf,'bad',bad[:5],len(bad))
+cnt=collections.Counter(pf_pm[v[0]] for v in tasks.values()); print(sorted(cnt.items()))
+```

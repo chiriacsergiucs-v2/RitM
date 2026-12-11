@@ -818,10 +818,10 @@
         "S27"
       ],
       "output": "docs/research/ritm-implementation-plan.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-11",
+      "notes": "461 tasks PT-001..PT-1053 across PM-01..PM-10 written by eight parallel workers and merged by script; orchestrator recount: ids unique, all 143 entries have at least one task, every task has all eight fields and effort 1-100, no PT reference unknown, no task depends on a later milestone (2 forward references inside PM-09 noted); task effort 5046 vs S23 5052 (per-entry differences shown in the index); cross-milestone dependencies written as PF ids and resolved by the PF-to-PT index; several tasks only record owner decisions, open OPEN items or propose ADRs; C1-C3 pass",
       "substeps": [
         {
           "id": "S28.PM-01",
@@ -830,10 +830,10 @@
             "S27"
           ],
           "output": "docs/research/ritm-implementation-plan.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "461 tasks PT-001..PT-1053 across PM-01..PM-10 written by eight parallel workers and merged by script; orchestrator recount: ids unique, all 143 entries have at least one task, every task has all eight fields and effort 1-100, no PT reference unknown, no task depends on a later milestone (2 forward references inside PM-09 noted); task effort 5046 vs S23 5052 (per-entry differences shown in the index); cross-milestone dependencies written as PF ids and resolved by the PF-to-PT index; several tasks only record owner decisions, open OPEN items or propose ADRs; C1-C3 pass"
         },
         {
           "id": "S28.PM-02",
@@ -842,10 +842,10 @@
             "S27"
           ],
           "output": "docs/research/ritm-implementation-plan.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "461 tasks PT-001..PT-1053 across PM-01..PM-10 written by eight parallel workers and merged by script; orchestrator recount: ids unique, all 143 entries have at least one task, every task has all eight fields and effort 1-100, no PT reference unknown, no task depends on a later milestone (2 forward references inside PM-09 noted); task effort 5046 vs S23 5052 (per-entry differences shown in the index); cross-milestone dependencies written as PF ids and resolved by the PF-to-PT index; several tasks only record owner decisions, open OPEN items or propose ADRs; C1-C3 pass"
         },
         {
           "id": "S28.PM-03",
@@ -854,10 +854,10 @@
             "S27"
           ],
           "output": "docs/research/ritm-implementation-plan.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "461 tasks PT-001..PT-1053 across PM-01..PM-10 written by eight parallel workers and merged by script; orchestrator recount: ids unique, all 143 entries have at least one task, every task has all eight fields and effort 1-100, no PT reference unknown, no task depends on a later milestone (2 forward references inside PM-09 noted); task effort 5046 vs S23 5052 (per-entry differences shown in the index); cross-milestone dependencies written as PF ids and resolved by the PF-to-PT index; several tasks only record owner decisions, open OPEN items or propose ADRs; C1-C3 pass"
         },
         {
           "id": "S28.PM-04",
@@ -866,10 +866,10 @@
             "S27"
           ],
           "output": "docs/research/ritm-implementation-plan.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "461 tasks PT-001..PT-1053 across PM-01..PM-10 written by eight parallel workers and merged by script; orchestrator recount: ids unique, all 143 entries have at least one task, every task has all eight fields and effort 1-100, no PT reference unknown, no task depends on a later milestone (2 forward references inside PM-09 noted); task effort 5046 vs S23 5052 (per-entry differences shown in the index); cross-milestone dependencies written as PF ids and resolved by the PF-to-PT index; several tasks only record owner decisions, open OPEN items or propose ADRs; C1-C3 pass"
         },
         {
           "id": "S28.PM-05",
@@ -878,10 +878,10 @@
             "S27"
           ],
           "output": "docs/research/ritm-implementation-plan.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "461 tasks PT-001..PT-1053 across PM-01..PM-10 written by eight parallel workers and merged by script; orchestrator recount: ids unique, all 143 entries have at least one task, every task has all eight fields and effort 1-100, no PT reference unknown, no task depends on a later milestone (2 forward references inside PM-09 noted); task effort 5046 vs S23 5052 (per-entry differences shown in the index); cross-milestone dependencies written as PF ids and resolved by the PF-to-PT index; several tasks only record owner decisions, open OPEN items or propose ADRs; C1-C3 pass"
         },
         {
           "id": "S28.PM-06",
@@ -890,10 +890,10 @@
             "S27"
           ],
           "output": "docs/research/ritm-implementation-plan.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "461 tasks PT-001..PT-1053 across PM-01..PM-10 written by eight parallel workers and merged by script; orchestrator recount: ids unique, all 143 entries have at least one task, every task has all eight fields and effort 1-100, no PT reference unknown, no task depends on a later milestone (2 forward references inside PM-09 noted); task effort 5046 vs S23 5052 (per-entry differences shown in the index); cross-milestone dependencies written as PF ids and resolved by the PF-to-PT index; several tasks only record owner decisions, open OPEN items or propose ADRs; C1-C3 pass"
         },
         {
           "id": "S28.PM-07",
@@ -902,10 +902,10 @@
             "S27"
           ],
           "output": "docs/research/ritm-implementation-plan.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "461 tasks PT-001..PT-1053 across PM-01..PM-10 written by eight parallel workers and merged by script; orchestrator recount: ids unique, all 143 entries have at least one task, every task has all eight fields and effort 1-100, no PT reference unknown, no task depends on a later milestone (2 forward references inside PM-09 noted); task effort 5046 vs S23 5052 (per-entry differences shown in the index); cross-milestone dependencies written as PF ids and resolved by the PF-to-PT index; several tasks only record owner decisions, open OPEN items or propose ADRs; C1-C3 pass"
         },
         {
           "id": "S28.PM-08",
@@ -914,10 +914,10 @@
             "S27"
           ],
           "output": "docs/research/ritm-implementation-plan.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "461 tasks PT-001..PT-1053 across PM-01..PM-10 written by eight parallel workers and merged by script; orchestrator recount: ids unique, all 143 entries have at least one task, every task has all eight fields and effort 1-100, no PT reference unknown, no task depends on a later milestone (2 forward references inside PM-09 noted); task effort 5046 vs S23 5052 (per-entry differences shown in the index); cross-milestone dependencies written as PF ids and resolved by the PF-to-PT index; several tasks only record owner decisions, open OPEN items or propose ADRs; C1-C3 pass"
         },
         {
           "id": "S28.PM-09",
@@ -926,10 +926,10 @@
             "S27"
           ],
           "output": "docs/research/ritm-implementation-plan.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "461 tasks PT-001..PT-1053 across PM-01..PM-10 written by eight parallel workers and merged by script; orchestrator recount: ids unique, all 143 entries have at least one task, every task has all eight fields and effort 1-100, no PT reference unknown, no task depends on a later milestone (2 forward references inside PM-09 noted); task effort 5046 vs S23 5052 (per-entry differences shown in the index); cross-milestone dependencies written as PF ids and resolved by the PF-to-PT index; several tasks only record owner decisions, open OPEN items or propose ADRs; C1-C3 pass"
         },
         {
           "id": "S28.PM-10",
@@ -938,10 +938,10 @@
             "S27"
           ],
           "output": "docs/research/ritm-implementation-plan.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "461 tasks PT-001..PT-1053 across PM-01..PM-10 written by eight parallel workers and merged by script; orchestrator recount: ids unique, all 143 entries have at least one task, every task has all eight fields and effort 1-100, no PT reference unknown, no task depends on a later milestone (2 forward references inside PM-09 noted); task effort 5046 vs S23 5052 (per-entry differences shown in the index); cross-milestone dependencies written as PF ids and resolved by the PF-to-PT index; several tasks only record owner decisions, open OPEN items or propose ADRs; C1-C3 pass"
         }
       ]
     },
