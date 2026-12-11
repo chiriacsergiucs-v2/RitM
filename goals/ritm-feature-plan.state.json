@@ -720,10 +720,10 @@
         "S20"
       ],
       "output": "docs/research/ritm-feature-proposals.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-11",
+      "notes": "47 new PF entries PF-097..PF-143 (13 evidence-based beyond the competition, 34 register-only features); every register feature (90 of 90) now cited by a PF row; orchestrator recount: 143 rows and entries, ids continuous, new entries have four bullets incl. Evidence; PF-099 candidate removed (evidence was a question, not a complaint) and recorded in considered-not-added (12 rows); first pass wrongly excluded 34 register features, corrected on orchestrator instruction; C1-C3 pass; PF-135 (offline finish) conflicts with ADR-010, marked for S22",
       "substeps": []
     },
     {

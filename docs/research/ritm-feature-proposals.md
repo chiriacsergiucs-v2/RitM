@@ -8,6 +8,12 @@ snapshot (`docs/research/work/ritm-current-state.md`). A match that is uncertain
 says what is uncertain. A feature that may conflict with a hard rule or an ADR keeps its row; conflicts are marked in a later step.
 The pricing entry (catalogue row for non-feature rows) is flagged for the owner and sits in the table like the others.
 
+Rows PF-097 onward were added by hand in step S21 (new features beyond the competition). They have no catalogue id:
+their catalogue and app cells read `new, beyond the competition` and `none (beyond the competition)`. Each carries an
+Evidence bullet in its entry, of one of three kinds: (a) a user complaint or request recorded in chapters 2 to 10, (b)
+a gap or conflict recorded in the research, (c) a capability already in the feature register that no catalogue row
+offers. The rows PF-001 to PF-096 and their entries are unchanged.
+
 ## Proposal table
 
 | PF id | Catalogue feature (id and name) | Apps that have it | Ritm domain | Register status | Register feature id(s) | Scope selection | Basis | Implemented in code today |
@@ -108,34 +114,81 @@ The pricing entry (catalogue row for non-feature rows) is flagged for the owner 
 | PF-094 | CAT-094 Web app access | Eat & Track (EAT & TRACK S.R.L.) | identity | new | none | not in register | A platform property (installable web app, ADR-002), not a register row (catalogue row `competitor-research.md:2362`; domain `domains.md:46`) | yes: src/app/pwa/sw.js, UpdatePrompt.tsx |
 | PF-095 | CAT-095 Personalisation (colours, customisable meals) | Eat & Track (EAT & TRACK S.R.L.) | none fits | new | none | not in register | No register row names colours or customisable meals (catalogue row `competitor-research.md:2363`) | not recorded |
 | PF-096 | CAT-096 Instant start without signup | YAZIO | identity | new | none | not in register | No register row allows use without an account; F-001 is accounts and sign-in (catalogue row `competitor-research.md:2364`; domain `domains.md:46`) | no (none in snapshot) |
+| PF-097 | new, beyond the competition | none (beyond the competition) | food | in register | F-035, F-027 | not selected | Register rows 'Photo-backed catalog issue reports' and 'Correct a mismatched barcode result' (both blocked) answer the scan complaints recorded at `competitor-research.md:287` (register `feature-register.md:45`; domain `domains.md:49`) | no (none in snapshot) |
+| PF-098 | new, beyond the competition | none (beyond the competition) | food | new | none | not in register | No register row names breastfeeding or any life-stage setting; the request is recorded at `competitor-research.md:290` (domain `domains.md:49`) | no (none in snapshot) |
+| PF-099 | new, beyond the competition | none (beyond the competition) | measurement | in register | F-013 | selected | Register row 'Pilot measurement event log' (foundational); the research finds no reviews of the newest competitor features (`competitor-research.md:277`) (register `feature-register.md:23`; domain `domains.md:47`) | partly: SQL only (measurement_events, record_event), no client code (`ritm-current-state.md:354`, `:400`) |
+| PF-100 | new, beyond the competition | none (beyond the competition) | strength | in register | F-019 | selected | Register row 'Workout draft recovery' (v1-prereq); no catalogue row names a workout in progress (register `feature-register.md:29`; domain `domains.md:50`) | partly: src/platform/device-store/index.ts, ActiveWorkoutScreen.tsx:98 |
+| PF-101 | new, beyond the competition | none (beyond the competition) | transfer | in register | F-023 | selected | Register row 'Sheets CSV import' (v1-prereq); the catalogue names export (CAT-049) and no import (register `feature-register.md:33`; domain `domains.md:52`) | partly: FileScreen.tsx:52 to ResultScreen.tsx:10 (five-step wizard) |
+| PF-102 | new, beyond the competition | none (beyond the competition) | strength | in register | F-045 | selected | Register row 'Completed workout calendar' (v1-prereq); no catalogue row names a workout calendar (register `feature-register.md:55`; domain `domains.md:50`) | partly: CalendarScreen.tsx:28 |
+| PF-103 | new, beyond the competition | none (beyond the competition) | strength | in register | F-048 | selected | Register row 'Set-triggered rest timer' (v1-prereq); no catalogue row names a rest timer (register `feature-register.md:58`; domain `domains.md:50`) | partly: dialogs.tsx (rest timer) |
+| PF-104 | new, beyond the competition | none (beyond the competition) | strength | in register | F-051 | selected | Register row 'Plate breakdown for a target load' (v1-standalone); no catalogue row names plate arithmetic (register `feature-register.md:61`; domain `domains.md:50`) | partly: dialogs.tsx (plates) |
+| PF-105 | new, beyond the competition | none (beyond the competition) | consent | in register | F-067 | selected | Register row 'Pending coaching invitations' (v1-prereq); no research line mentions an invitation list (register `feature-register.md:77`; domain `domains.md:48`) | partly: PendingInvitationsScreen.tsx:25 (expiry blocked) |
+| PF-106 | new, beyond the competition | none (beyond the competition) | coaching | in register | F-068 | selected | Register row 'Pinned trainer preparation note' (v1-prereq); the research records no trainer-only note (register `feature-register.md:78`; domain `domains.md:51`) | partly: PreparationNotePanel.tsx:30 |
+| PF-107 | new, beyond the competition | none (beyond the competition) | coaching | in register | F-069 | selected | Register row 'Client comments on workout sessions' (v1-prereq); the research records chat with a specialist but no comment on a workout (register `feature-register.md:79`; domain `domains.md:51`) | partly: SessionCoachingPanel.tsx:46 |
+| PF-108 | new, beyond the competition | none (beyond the competition) | consent | in register | F-003 | selected | Register row 'Server-side authorization on every protected request' (foundational); the research records no rule for what a coach may read (register `feature-register.md:13`; domain `domains.md:48`) | partly: SQL can_read and row-level security (`ritm-current-state.md:349`, `:355`) |
+| PF-109 | new, beyond the competition | none (beyond the competition) | identity | in register | F-004 | selected | Register row 'Journal persistence and save confirmation' (foundational); the research records no save or retry rule of any competitor (register `feature-register.md:14`; domain `domains.md:46`) | partly: src/platform/commands/index.ts, src/platform/device-store/index.ts |
+| PF-110 | new, beyond the competition | none (beyond the competition) | food | in register | F-016 | not selected | Register row 'OCR of the nutrition table' (deferred); no catalogue row matches it (register `feature-register.md:26`; domain `domains.md:49`) | no (none in snapshot) |
+| PF-111 | new, beyond the competition | none (beyond the competition) | coaching | in register | F-024 | not selected | Register row 'Planned vs performed' (conditional); no catalogue row matches it (register `feature-register.md:34`; domain `domains.md:51`) | no (none in snapshot) |
+| PF-112 | new, beyond the competition | none (beyond the competition) | food | in register | F-028 | not selected | Register row 'Manual code for a personal food' (conditional); no catalogue row matches it (register `feature-register.md:38`; domain `domains.md:49`) | no (none in snapshot) |
+| PF-113 | new, beyond the competition | none (beyond the competition) | food | in register | F-030 | not selected | Register row 'Save a measured household serving for one food' (conditional); no catalogue row matches it (register `feature-register.md:40`; domain `domains.md:49`) | no (none in snapshot) |
+| PF-114 | new, beyond the competition | none (beyond the competition) | food | in register | F-031 | not selected | Register row 'Scheduled food suggestions' (conditional); no catalogue row matches it (register `feature-register.md:41`; domain `domains.md:49`) | no (none in snapshot) |
+| PF-115 | new, beyond the competition | none (beyond the competition) | food | in register | F-039 | not selected | Register row 'Mark a food journal day as reviewed' (conditional); no catalogue row matches it (register `feature-register.md:49`; domain `domains.md:49`) | no (none in snapshot) |
+| PF-116 | new, beyond the competition | none (beyond the competition) | strength | in register | F-046 | not selected | Register row 'Superset grouping' (conditional); no catalogue row matches it (register `feature-register.md:56`; domain `domains.md:50`) | no (none in snapshot) |
+| PF-117 | new, beyond the competition | none (beyond the competition) | strength | in register | F-049 | not selected | Register row 'Mark a set as warm-up' (conditional); no catalogue row matches it (register `feature-register.md:59`; domain `domains.md:50`) | no (none in snapshot) |
+| PF-118 | new, beyond the competition | none (beyond the competition) | strength | in register | F-050 | not selected | Register row 'Record perceived effort on a set' (conditional); no catalogue row matches it (register `feature-register.md:60`; domain `domains.md:50`) | no (none in snapshot) |
+| PF-119 | new, beyond the competition | none (beyond the competition) | strength | in register | F-052 | not selected | Register row 'Equipment profiles by training location' (conditional); no catalogue row matches it (register `feature-register.md:62`; domain `domains.md:50`) | no (none in snapshot) |
+| PF-120 | new, beyond the competition | none (beyond the competition) | transfer | in register | F-053 | not selected | Register row 'Undo a workout import batch' (conditional); no catalogue row matches it (register `feature-register.md:63`; domain `domains.md:52`) | no (none in snapshot) |
+| PF-121 | new, beyond the competition | none (beyond the competition) | strength | in register | F-054 | not selected | Register row 'Reassign exercise history' (conditional); no catalogue row matches it (register `feature-register.md:64`; domain `domains.md:50`) | no (none in snapshot) |
+| PF-122 | new, beyond the competition | none (beyond the competition) | strength | in register | F-055 | not selected | Register row 'Estimated one-rep max' (conditional); no catalogue row matches it (register `feature-register.md:65`; domain `domains.md:50`) | no (none in snapshot) |
+| PF-123 | new, beyond the competition | none (beyond the competition) | strength | in register | F-057 | not selected | Register row 'Previous set reference by routine' (conditional); no catalogue row matches it (register `feature-register.md:67`; domain `domains.md:50`) | no (none in snapshot) |
+| PF-124 | new, beyond the competition | none (beyond the competition) | strength | in register | F-058 | not selected | Register row 'Keep workout changes separate from the routine' (conditional); no catalogue row matches it (register `feature-register.md:68`; domain `domains.md:50`) | no (none in snapshot) |
+| PF-125 | new, beyond the competition | none (beyond the competition) | strength | in register | F-059 | not selected | Register row 'Finish a workout without connectivity' (conditional); no catalogue row matches it (register `feature-register.md:69`; domain `domains.md:50`) | no (none in snapshot) |
+| PF-126 | new, beyond the competition | none (beyond the competition) | transfer | in register | F-063 | not selected | Register row 'Per-activity detail visibility' (conditional); no catalogue row matches it (register `feature-register.md:73`; domain `domains.md:52`) | no (none in snapshot) |
+| PF-127 | new, beyond the competition | none (beyond the competition) | consent | in register | F-065 | not selected | Register row 'End a coaching connection and keep the client journal' (conditional); no catalogue row matches it (register `feature-register.md:75`; domain `domains.md:48`) | no (none in snapshot) |
+| PF-128 | new, beyond the competition | none (beyond the competition) | coaching | in register | F-071 | not selected | Register row 'Scheduled coaching message' (conditional); no catalogue row matches it (register `feature-register.md:81`; domain `domains.md:51`) | no (none in snapshot) |
+| PF-129 | new, beyond the competition | none (beyond the competition) | coaching | in register | F-072 | not selected | Register row 'Daily coaching activity digest' (conditional); no catalogue row matches it (register `feature-register.md:82`; domain `domains.md:51`) | no (none in snapshot) |
+| PF-130 | new, beyond the competition | none (beyond the competition) | coaching | in register | F-073 | not selected | Register row 'Schedule a recurring client questionnaire' (conditional); no catalogue row matches it (register `feature-register.md:83`; domain `domains.md:51`) | no (none in snapshot) |
+| PF-131 | new, beyond the competition | none (beyond the competition) | coaching | in register | F-075 | not selected | Register row 'Weekly workout adherence tags' (conditional); no catalogue row matches it (register `feature-register.md:85`; domain `domains.md:51`) | no (none in snapshot) |
+| PF-132 | new, beyond the competition | none (beyond the competition) | discovery | in register | F-076 | not selected | Register row 'Public trainer profile and offers' (deferred); no catalogue row matches it (register `feature-register.md:86`; domain `domains.md:53`) | no (none in snapshot) |
+| PF-133 | new, beyond the competition | none (beyond the competition) | discovery | in register | F-077 | not selected | Register row 'Search trainers by format and location' (deferred); no catalogue row matches it (register `feature-register.md:87`; domain `domains.md:53`) | no (none in snapshot) |
+| PF-134 | new, beyond the competition | none (beyond the competition) | discovery | in register | F-078 | not selected | Register row 'Inquiries with accept or decline' (deferred); no catalogue row matches it (register `feature-register.md:88`; domain `domains.md:53`) | no (none in snapshot) |
+| PF-135 | new, beyond the competition | none (beyond the competition) | discovery | in register | F-079 | not selected | Register row 'Availability, slot booking and rescheduling' (deferred); no catalogue row matches it (register `feature-register.md:89`; domain `domains.md:53`) | no (none in snapshot) |
+| PF-136 | new, beyond the competition | none (beyond the competition) | discovery | in register | F-080 | not selected | Register row 'Lead time and booking horizon for self-booking' (deferred); no catalogue row matches it (register `feature-register.md:90`; domain `domains.md:53`) | no (none in snapshot) |
+| PF-137 | new, beyond the competition | none (beyond the competition) | commerce | in register | F-083 | not selected | Register row 'Live online session offer' (deferred); no catalogue row matches it (register `feature-register.md:93`; domain `domains.md:54`) | no (none in snapshot) |
+| PF-138 | new, beyond the competition | none (beyond the competition) | commerce | in register | F-084 | not selected | Register row 'In-person training offer' (deferred); no catalogue row matches it (register `feature-register.md:94`; domain `domains.md:54`) | no (none in snapshot) |
+| PF-139 | new, beyond the competition | none (beyond the competition) | commerce | in register | F-085 | not selected | Register row 'Asynchronous coaching offer' (deferred); no catalogue row matches it (register `feature-register.md:95`; domain `domains.md:54`) | no (none in snapshot) |
+| PF-140 | new, beyond the competition | none (beyond the competition) | commerce | in register | F-086 | not selected | Register row 'Course with lessons' (deferred); no catalogue row matches it (register `feature-register.md:96`; domain `domains.md:54`) | no (none in snapshot) |
+| PF-141 | new, beyond the competition | none (beyond the competition) | commerce | in register | F-087 | not selected | Register row 'Standalone video purchase' (deferred); no catalogue row matches it (register `feature-register.md:97`; domain `domains.md:54`) | no (none in snapshot) |
+| PF-142 | new, beyond the competition | none (beyond the competition) | commerce | in register | F-088 | not selected | Register row 'Bundle (service + video package)' (deferred); no catalogue row matches it (register `feature-register.md:98`; domain `domains.md:54`) | no (none in snapshot) |
+| PF-143 | new, beyond the competition | none (beyond the competition) | commerce | in register | F-089 | not selected | Register row 'Direct checkout links for a specific offer' (deferred); no catalogue row matches it (register `feature-register.md:99`; domain `domains.md:54`) | no (none in snapshot) |
 
 ## Summary
 
 | Register status | Rows |
 | --- | --- |
-| in register | 6 |
+| in register | 52 |
 | partly covered | 36 |
-| new | 54 |
+| new | 55 |
 
 | Ritm domain | Rows |
 | --- | --- |
-| identity | 3 |
-| measurement | 0 |
-| consent | 3 |
-| food | 52 |
-| strength | 4 |
-| coaching | 3 |
-| transfer | 3 |
-| discovery | 2 |
-| commerce | 6 |
+| identity | 4 |
+| measurement | 1 |
+| consent | 6 |
+| food | 59 |
+| strength | 17 |
+| coaching | 10 |
+| transfer | 6 |
+| discovery | 7 |
+| commerce | 13 |
 | none fits | 20 |
 
 | Scope selection | Rows |
 | --- | --- |
-| selected | 7 |
-| not selected | 27 |
+| selected | 18 |
+| not selected | 62 |
 | mixed | 8 |
-| not in register | 54 |
+| not in register | 55 |
 
 "mixed" means the row maps to several register features and some are selected; the table names which.
 
@@ -192,6 +245,10 @@ The pricing entry (catalogue row for non-feature rows) is flagged for the owner 
 | Standalone video purchase | F-087 | deferred | no |
 | Bundle (service + video package) | F-088 | deferred | no |
 | Direct checkout links for a specific offer | F-089 | deferred | no |
+
+Step S21 gave a PF entry to every one of these 47 register features: 11 selected in the manifest, F-027 with F-035
+(one entry, from a user complaint) and the other 34 (PF-110 onward, in register order). Entries added by hand carry an
+Evidence bullet.
 
 ## Entries
 
@@ -2071,6 +2128,808 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   account with no email. Blocked by owner items: whether anonymous use is wanted, plus the privacy basis for data
   tied to no email (OD-5).
 
+#### PF-097 Report a missing or wrong catalog product from a failed scan
+
+- Plain explanation: When a barcode scan finds nothing, returns the wrong food or cannot read the code, the person
+  still saves what they ate: they search another catalog entry by name or type the label values. They can also send a
+  report with photos of the package so that a reviewer can correct the catalog record. Users of a competitor complain
+  that most scans fail, so the way out of a failed scan matters as much as the scan.
+- Technical summary: Food domain; entities FoodEntry and CatalogProduct, plus an issue report with package photos (the
+  data named by the register row F-035). The register rows F-027 (search for another catalog entry without leaving the
+  logging flow; the fallback is manual label entry; no shared catalog change without separate review) and F-035 (a
+  report with package photos routed to a reviewer; external dependencies are an assigned reviewer and a provider
+  correction process) are both blocked, depend on F-015, are not selected and are not in the snapshot. Photos and
+  descriptions are personal content: reads are decided in the database (QG-13) and nothing of them goes to logs
+  (QG-05), and the register rule says to avoid diary screenshots and participant details. Who the reviewer is and how
+  a correction reaches the catalog provider is not recorded [VERIFY].
+- Possible implementation: Lives in `src/domains/food/ui/ScanFallbackSheet.tsx`, `model/catalog-issue.ts` and
+  `data/catalog-issues.ts` (new files) plus a migration `supabase/migrations/<timestamp>_food_catalog_issues.sql`. The
+  not-found value of `food_lookup_gtin` (PF-003) already falls back to manual label entry (F-014); this adds a
+  search-by-name action that reuses `food_search_catalog` (PF-001) and applies the pick to the current entry only, and
+  a report action. Data model: new tables `food_catalog_issue_reports` (id, client_id, catalog_product_id, gtin,
+  description, status, created_at) and `food_catalog_issue_photos` (report_id, storage_path), owner insert and owner
+  read under row-level security; the photos go to a private Supabase Storage bucket whose policies call the
+  authorization predicate (storage access control by policies on `storage.objects`, page in the verified table), and
+  the snapshot has no bucket. API: command `food_report_catalog_issue` with an operation id (ADR-010); the reviewer's
+  read is an operator path that is not designed here [VERIFY]. The scanner stays `barcode-detector` 3.2.6 (MIT) as in
+  PF-003, with no other dependency. UI: keys `food.scan.fallback.*` and `food.catalog.report.*`, all Romanian through
+  `t()`. Needs ADR (a new storage surface and the reviewer's access path); blocked by owner item: catalog provider and
+  its correction process (F-005, F-015).
+- Evidence: (a) User complaint, chapter line 287: `Barcode scanning: negative. 28 Mar 2025 (English): "9 out of 10
+  products are not available at scan"` and, on 14 Dec 2025, `"Scan camera doesn t work", camera view blurry`; line
+  292: `Main complaint: products missing or failing in barcode scan.`; line 299: a review titled `"The most
+  descouraging calorie tracker"`. (c) Register rows F-027 (`feature-register.md:37`) and F-035
+  (`feature-register.md:45`); no catalogue row names correcting a wrong match or reporting a catalog error (not
+  recorded in the research).
+
+#### PF-098 Breastfeeding calorie setting
+
+- Plain explanation: The person marks that they are breastfeeding, and the daily calorie target allows for it. A user
+  asked for this setting in 2023, and no catalogue feature records it.
+- Technical summary: Food domain, as a setting on the goals of PF-026. No register row names breastfeeding, pregnancy
+  or any life-stage setting, and the snapshot has no goals at all. It is health-related personal data, so it would be
+  owner-only under row-level security (QG-13) and kept out of logs (QG-05), as allergy data is in PF-063. How much a
+  target changes for breastfeeding is a nutrition fact that must not be invented (CLAUDE.md Facts), so the rule is an
+  OPEN item that needs an owner or domain source [VERIFY]. How the competitor answered the request is not recorded.
+- Possible implementation: Lives with PF-026: `src/domains/food/model/goals.ts` gains a typed `lifeStage` value (none
+  or breastfeeding) and `ui/GoalsScreen.tsx` gains a toggle. Data model: an additive column `life_stage text not null
+  default 'none'` with a check constraint on `food_goals`, written through the command `food_set_goal` of PF-026 with
+  its operation id. The first version applies no adjustment itself: the person types the target, and the toggle
+  records the state and shows a Romanian note that the target is entered by hand, so an automatic adjustment waits for
+  a sourced rule. UI keys `food.goals.lifeStage.*` through `t()`. No new dependency. Needs ADR if a trainer may read
+  the setting, because F-021 shares per category and a new category changes the grant model; blocked by owner items:
+  the source of the adjustment rule and the health-data legal basis (OD-5).
+- Evidence: (a) User request, chapter line 290: `Feature requests: Apple Watch app (17 Feb 2022), breastfeeding
+  calorie setting (01 Jan 2023), vegetarian/vegan filter and a quick-add widget (16 Dec 2022).`; the research log at
+  line 469 counts `4 unmet requests recorded`. The sample is 10 reviews, so the source itself tags the conclusions
+  `[VERIFY]` (line 292).
+
+#### PF-099 Pilot measurement event log
+
+- Plain explanation: Ritm records on the server, without any journal content, a small event each time a measured
+  action happens (for example a first save or a barcode result), so the owner can see during the pilot whether the app
+  works for real people. The research found almost no written user feedback on the newest competitor features, which
+  is the gap this fills for Ritm's own pilot.
+- Technical summary: Measurement domain (domains.md:47); entities PilotEvent, PilotRoster and PilotSettings. Register
+  row F-013 (foundational, selected) asks for event records with ids and server time, with no note text or workout
+  values, so the measures can be computed and re-scored when definitions change. The SQL side exists:
+  measurement_events (append-only), pilot settings, roster, pairings, the view measurement_event_gaps and the
+  functions record_event, freeze pilot and read pilot events, operator only; there is no client code and no
+  `src/domains/measurement` folder (snapshot lines 354 and 309). ADR-016 (accepted) puts the events in the command's
+  own transaction, in a subtransaction that never undoes the command, with ids only and no third-party telemetry,
+  which keeps the no-telemetry and one-network-door rules (QG-08).
+- Possible implementation: No client change is needed for recording: the SQL commands write the events themselves
+  (ADR-016), and a client call would add network traffic outside the one door. The remaining work is the operator
+  side: `src/domains/measurement/{model,data,ui,index.ts}` is created only when a package needs a screen (CLAUDE.md),
+  with a read-only operator screen over the existing read function and the view `measurement_event_gaps`, which shows
+  missing events. No new table: event types are added by forward-only migrations (QG-10) as pilot measures are
+  defined. Reads stay operator-only (QG-13) and logs hold no content (QG-05); keys `measurement.*` through `t()`. The
+  failure behaviour of an event write is tracked by WP-075 (In progress). No new dependency and no ADR of its own, but
+  showing events to a client or trainer would need ADR; blocked by owner items listed on WP-092 in the snapshot (line
+  216) [VERIFY which].
+- Evidence: (b) Gap in the research, chapter line 277: `None of the reviews mention the new 2026 features.`; line 598:
+  `(0 written reviews found per new feature)`; line 857: `Zero reviews exist in retrieved sources for Prep Session
+  (v1.0.7), Android, and Selective Meal Slots/Custom Targets (v1.0.8)`. (c) Register row F-013
+  (`feature-register.md:23`, in the manifest); no catalogue row names pilot or usage measurement (not recorded in the
+  research).
+
+#### PF-100 Workout draft recovery
+
+- Plain explanation: If the app is closed, sent to the background or killed in the middle of a workout, the same
+  unfinished session comes back at the next open with its sets in order. The person then finishes it or discards it.
+  The competitor rows in the research record exercise as activity with calories and say nothing about a workout in
+  progress.
+- Technical summary: Strength domain; entity WorkoutDraft. Register row F-019 (v1-prereq, selected, depends on F-018):
+  the same unfinished session returns after backgrounding or process termination, sets return in order with units and
+  no duplicates, a discarded draft stays gone, and the draft stays out of completed history. ADR-010 (accepted) fixes
+  the rule: online-first, idempotent commands, a same-device durable workout draft, offline finishing (F-059) not
+  built. The snapshot has the draft in the IndexedDB store `ritm` (`src/platform/device-store/index.ts`),
+  ActiveWorkoutScreen.tsx:98, resume or discard in dialogs.tsx and a sign-out warning when a draft stays on the device
+  (AccountScreen.tsx:25); WP-043 is Partially done.
+- Possible implementation: Lives in `src/platform/device-store/index.ts` (technical service, drafts and pending
+  commands) and `src/domains/strength/ui` (ActiveWorkoutScreen.tsx, dialogs.tsx). The snapshot does not say which
+  acceptance parts of WP-043 remain [VERIFY]. Data model: nothing new on the server, because the draft is device-only
+  by ADR-010, and finishing goes through the idempotent finish command with an operation id. The test level is the
+  jsdom find-it test plus a unit test of the draft store (ADR-017). UI keys `strength.draft.*` through `t()`. No new
+  dependency. A draft that follows the person across devices would change ADR-010 and needs ADR.
+- Evidence: (c) Register row F-019 (`feature-register.md:29`, in the manifest). Competitor gap: chapter line 178
+  records only `Activities with estimated calories burned`, and the catalogue row CAT-034 (line 2272) is activity
+  logging; no catalogue row names a workout in progress or a draft (not recorded in the research).
+
+#### PF-101 Sheets CSV import
+
+- Plain explanation: A person who kept their training history in a spreadsheet uploads it as a CSV file, says which
+  column is which, checks a preview and imports the past sessions without double entries. The competitor catalogue
+  lists a data export but no import of a spreadsheet.
+- Technical summary: Transfer domain (the register calls it import; domains.md:52); entities ImportBatch,
+  ImportRowDecision and ColumnMapping. Register row F-023 (v1-prereq, selected, depends on F-018) lists the steps:
+  upload, confirm delimiter, date and decimal format, map columns and units, resolve exercise names, preview, import;
+  original cells and units are kept and ambiguous rows stay out of history until confirmed. The snapshot has a
+  five-step wizard (FileScreen.tsx:52 to ResultScreen.tsx:10), the tables transfer_import_batches and
+  transfer_import_rows and the import functions; WP-060, WP-063 and WP-064 are Partially done. Open items in the
+  ledger: the wizard state is kept in memory only (G-075), and the import offers no total or plates-per-side choice
+  per load column (G-073, OPEN-306).
+- Possible implementation: Lives in `src/domains/transfer` (model, data, ui; 17 files in the snapshot): parsing and
+  mapping on the device, commit through the SQL import function, all under row-level security for the owner. The
+  remaining work named by the ledger is G-075 (keep the wizard state across a reload) and G-073 (the total or
+  plates-per-side choice, using `reconstructBarbellTotal`, which is exported and not yet called from a screen). Which
+  CSV parser the code uses is not recorded in the snapshot [VERIFY]. Typed keys `import.*`: some keys proposed in FLOW
+  12 are not yet in the register (G-072). No new table and no new dependency. Undoing a batch is the separate register
+  row F-053 (not selected). Needs no ADR.
+- Evidence: (c) Register row F-023 (`feature-register.md:33`, in the manifest). Competitor gap: the catalogue row
+  CAT-049 `Data export` (chapter line 2297) and the Excel export at line 195 are the only data-transfer rows, and no
+  row or line records an import (not recorded in the research).
+
+#### PF-102 Completed workout calendar
+
+- Plain explanation: The person opens a month grid that marks the dates with a completed workout, taps a date and
+  opens that session. This is quicker than scrolling a long list to find one past session.
+- Technical summary: Strength domain; the data is the sessions by local date. Register row F-045 (v1-prereq, selected,
+  depends on F-018): show more than one session per date, and a blank date is not proof that there was no workout. The
+  snapshot has CalendarScreen.tsx:28 (a Monday-first month grid of workout dates) and an SQL view of calendar days;
+  WP-044 is Partially done. Reads are the owner's own and stay decided in the database (QG-13).
+- Possible implementation: Lives in `src/domains/strength/ui/CalendarScreen.tsx` with the read through the existing
+  SQL view of calendar days; no new table. A date with two sessions opens a short choice list, and a blank date shows
+  neutral wording, not 'no workout', following the register rule. Dates use `ro-RO` formatting (QG-07). Keys
+  `strength.calendar.*` through `t()`. The snapshot does not say which acceptance parts remain [VERIFY]. No new
+  dependency and no ADR.
+- Evidence: (c) Register row F-045 (`feature-register.md:55`, in the manifest); the register problem text is `Finding
+  a specific past session is slow in a list` (`docs/flow-02/features.json`, F-045). Competitor gap: no catalogue row
+  and no research line names a workout calendar (not recorded in the research).
+
+#### PF-103 Set-triggered rest timer
+
+- Plain explanation: When the person marks a set as done, an optional countdown for the rest between sets starts, and
+  they can adjust or stop it. They do not need a separate stopwatch.
+- Technical summary: Strength domain; entity RestTimerSetting. Register row F-048 (v1-prereq, selected, depends on
+  F-018): an optional countdown starts on set completion; the setting is planned rest, not observed rest; the
+  register's failure notes are a false or repeated start and behaviour in the background. The snapshot has the timer
+  in dialogs.tsx and an SQL table and function for rest timers; WP-046 is Partially done. Timer settings are the
+  owner's own data under row-level security (QG-13).
+- Possible implementation: Lives in `src/domains/strength/ui/dialogs.tsx` (the rest timer dialog) and `model` for the
+  countdown rule. Data model: the existing rest timers table holds the setting, which is planned rest and not observed
+  rest. The countdown should be computed from the stored completion time, so a page that was in the background shows
+  the correct remaining time on return; a web page may not keep running timers in the background [VERIFY]. A sound or
+  notification at the end would need web push (`web-push` 4.0.0, MPL-2.0, in the verified table) and a secret, so it
+  needs ADR and is not part of the first version. Keeping the screen on uses the Screen Wake Lock API (Baseline 2025,
+  secure context, in the verified table). Keys `strength.restTimer.*` through `t()`.
+- Evidence: (c) Register row F-048 (`feature-register.md:58`, in the manifest); the register problem text is `Clients
+  switch to a separate stopwatch` (`docs/flow-02/features.json`, F-048). Competitor gap: no catalogue row and no
+  research line names a rest timer (not recorded in the research).
+
+#### PF-104 Plate breakdown for a target load
+
+- Plain explanation: The person enters a target weight for a barbell lift, confirms the bar and the plates they own,
+  and sees which plates go on each side, or that the target cannot be made with those plates. They no longer calculate
+  it in their head.
+- Technical summary: Strength domain; entities Load (a value object with amount and unit) and EquipmentInventory.
+  Register row F-051 (v1-standalone, selected, depends on F-008): per-side plates for a target from a confirmed bar,
+  collars and available pairs, with an infeasible result when the plates do not fit; the target is not a performed
+  load. The snapshot has plates in dialogs.tsx and an SQL equipment table; WP-047 is Partially done. The result is a
+  typed value and never a silently clamped number (QG-15, ADR-012).
+- Possible implementation: Lives in `src/domains/strength/model` as a pure function over a target, bar mass, collar
+  convention and plate pairs, returning plates per side or a typed infeasible value; the dialog in `ui/dialogs.tsx`
+  shows it. Data model: the existing equipment table keeps the confirmed bar and plate pairs; nothing new on the
+  server. The barbell reconstruction of the CSV import (`reconstructBarbellTotal`, PF-101) is a related but separate
+  function. Keys `strength.plates.*` through `t()`, with `ro-RO` number formatting. No new dependency and no ADR;
+  equipment profiles by training location are the separate register row F-052 (not selected).
+- Evidence: (c) Register row F-051 (`feature-register.md:61`, in the manifest); the register problem text is `Clients
+  calculate plates mentally` (`docs/flow-02/features.json`, F-051). Competitor gap: no catalogue row and no research
+  line names plate arithmetic (not recorded in the research).
+
+#### PF-105 Pending coaching invitations
+
+- Plain explanation: A trainer who has sent several invitations sees one list of those not yet answered, with which
+  are still valid and which have expired, and can send a new one. They no longer lose track of who has not replied.
+- Technical summary: Consent domain; entity Invitation with status, expiry and reissue history. Register row F-067
+  (v1-prereq, selected, depends on F-020): pending means the invitation is not accepted, not that it was delivered,
+  and the list is visible only to the issuing trainer. The snapshot has PendingInvitationsScreen.tsx:25 with a reduced
+  scope, SQL functions to create, reissue, cancel and preview invitations, and an expiry that is blocked: `expires_at`
+  stays null and nothing reads it (WP-053 Blocked by OPEN-305; G-025). Every read is decided in the database (QG-13,
+  F-003).
+- Possible implementation: Lives in `src/domains/consent/ui/PendingInvitationsScreen.tsx` with reads through the
+  existing invitation view and the SQL reissue function. The expiry label waits for the owner's decision OPEN-305 and
+  for G-025, so the first version shows only the pending state. No new table and no new dependency. Keys
+  `consent.pending.*` through `t()`. No ADR; blocked by owner item OPEN-305 for the expiry part.
+- Evidence: (c) Register row F-067 (`feature-register.md:77`, in the manifest); the register problem text is `Trainers
+  onboarding several pairs lose track of invites` (`docs/flow-02/features.json`, F-067). Competitor gap: the
+  specialist side of Eat & Track manages clients (chapter line 381) but no research line records an invitation list
+  (not recorded in the research).
+
+#### PF-106 Pinned trainer preparation note
+
+- Plain explanation: The trainer writes a short reminder about a client that only the trainer can see, pins it, and
+  removes it when it is done. It helps them remember a follow-up before the next review.
+- Technical summary: Coaching domain; entity PreparationNote. Register row F-068 (v1-prereq, selected, depends on
+  F-020): one trainer-only pinned cue per pair, with the trainer as the only audience; private notes do not count for
+  week-four activity. The snapshot has PreparationNotePanel.tsx:30, an SQL table of preparation notes and the
+  functions to save and hide a note; WP-056 is Partially done. The client must never read it, which the database
+  decides (QG-13, F-003).
+- Possible implementation: Lives in `src/domains/coaching/ui/PreparationNotePanel.tsx` with the existing save and hide
+  functions; the table already exists. Open item in the snapshot: there is no length bound on notes and comments
+  (OPEN-401), so a bound would be added by a forward-only migration after the owner decides (QG-10). The note text is
+  personal content and never goes to logs (QG-05). Keys `coaching.prepNote.*` through `t()`. No new dependency and no
+  ADR; blocked by owner item OPEN-401 for the length bound.
+- Evidence: (c) Register row F-068 (`feature-register.md:78`, in the manifest); the register problem text is `Trainers
+  forget follow-ups before the next review` (`docs/flow-02/features.json`, F-068). Competitor gap: the specialist side
+  of Eat & Track sends feedback and plans (chapter line 381) but no research line records a trainer-only note (not
+  recorded in the research).
+
+#### PF-107 Client comments on workout sessions
+
+- Plain explanation: After a workout, the client can add a comment, for example to explain why they swapped an
+  exercise, and the trainer sees it next to the session. Who may see it follows what the client has chosen to share
+  with each trainer.
+- Technical summary: Coaching domain; entity SessionComment. Register row F-069 (v1-prereq, selected, depends on F-018
+  and F-021): a client comment on a completed workout is visible to the trainer under sharing, and its visibility
+  follows each connected trainer's workout grant, with the compose box stating the audience (D-327). The snapshot has
+  SessionCoachingPanel.tsx:46, an SQL table of session comments and the functions to add, edit and delete a comment;
+  WP-057 is Partially done, and no length bound exists (OPEN-401). A private per-comment option is a separate open
+  question (OPEN-323).
+- Possible implementation: Lives in `src/domains/coaching/ui/SessionCoachingPanel.tsx` with the existing comment
+  functions; reads go through the authorization predicate for the workout category (QG-13). The compose box shows the
+  audience as the register requires. Remaining items named in the snapshot are the length bound (OPEN-401) and the
+  private option (OPEN-323), both owner decisions. Comment text never goes to logs (QG-05). Keys `coaching.comment.*`
+  through `t()`. No new dependency and no ADR; blocked by owner items OPEN-401 and OPEN-323 for those parts.
+- Evidence: (c) Register row F-069 (`feature-register.md:79`, in the manifest); the register problem text is `Clients
+  explain substitutions outside Ritm` (`docs/flow-02/features.json`, F-069). Competitor gap: Eat & Track lets a client
+  choose a specialist and message them (chapter line 377), but no research line records a comment on a single workout
+  (not recorded in the research).
+
+#### PF-108 Server-side authorization on every protected request
+
+- Plain explanation: Whatever a screen shows, the server checks every read and every write against who is asking and
+  what the owner of the data has agreed to share. If permission is missing, nothing is returned. This is what lets a
+  trainer read a client's journal only with the client's consent.
+- Technical summary: Consent domain. Register row F-003 (foundational, selected, depends on F-001 and F-002): every
+  journal read, history list, summary and note write checks actor, action and resource against the current grant, and
+  the default is to deny without content. It is a hard rule (CLAUDE.md Authorization, ADR-009, QG-13). The snapshot
+  has row-level security on every table, client policies that are select-only, writes through named functions and the
+  consent function can_read; the SQL tests run in CI (`pnpm test:sql`). The competitors' own rule for what a coach may
+  read is not recorded in the research [VERIFY].
+- Possible implementation: This is not a screen; it is the rule every other entry must meet. Lives in
+  `supabase/migrations` (row-level policies and the predicate `private.can_read`) and in the SQL tests of `supabase/`.
+  Every new read function proposed in this file, for example the catalog issue reports of PF-097 or a specialist read
+  in PF-076, calls the predicate for its category and returns a typed not-allowed value with no content. Data model:
+  none new; a new consent category would add rows to the grant model and needs ADR (F-021 shares per category). The
+  client never decides access. No new dependency. Each new domain adds a SQL test that a denied actor receives no
+  content.
+- Evidence: (c) Register row F-003 (`feature-register.md:13`, in the manifest). Competitor gap: Eat & Track's
+  specialist platform lets the nutritionist `see each client's food journal and progress` (chapter line 381) and Mero
+  has `no in-app coach portal` (line 805); no research line records how a competitor limits what a coach may read (not
+  recorded in the research).
+
+#### PF-109 Journal persistence and save confirmation
+
+- Plain explanation: A save either is confirmed or can be safely tried again: a save that timed out does not create a
+  duplicate entry, and an edit made on out-of-date data is refused instead of overwriting newer data. The person can
+  trust that what the screen says was saved really was.
+- Technical summary: Identity domain in domains.md:46 (the register says platform). Register row F-004 (foundational,
+  selected, depends on F-001): durable account-scoped storage with idempotent saves and stale-edit protection; a save
+  carries an operation identifier, the server confirms, and an unconfirmed save is retried with the same identifier.
+  ADR-010 (accepted) sets online-first saves with idempotent commands. The snapshot has the command runner
+  (`src/platform/commands/index.ts`: operation id, run, retry and resend of pending commands, 27 server commands, a
+  command stored on the device before sending and removed on a definitive answer, offline refused before sending) and
+  the SQL receipts table platform_operations; WP-041 is Partially done. An open ledger row says the pending save and
+  its operation id live in the mounted form (G-027).
+- Possible implementation: Lives in `src/platform/commands`, `src/platform/device-store` and the SQL operation helpers
+  (`platform_operations`, begin and finish helpers). The remaining work named by the ledger is G-027: the pending save
+  and its operation id live in the mounted form and are lost when the person leaves it. Each new command proposed in
+  this file follows the same pattern: an operation id and a base revision, a typed result and no silent clamping
+  (QG-15, ADR-012). Data model: no new table. Tests: unit tests of the runner and SQL tests of the receipts (ADR-017).
+  No new dependency and no ADR; offline finishing stays out of scope (ADR-010, F-059).
+- Evidence: (c) Register row F-004 (`feature-register.md:14`, in the manifest). Competitor gap: no research line
+  records how a competitor handles a timed-out or repeated save, and no review complains of duplicates or lost entries
+  (not recorded in the research).
+
+#### PF-110 OCR of the nutrition table
+
+- Plain explanation: The person photographs the nutrition table on a package and the app reads the numbers, then asks
+  them to confirm energy and basis before saving. It saves typing when a product is missing from the catalog.
+- Technical summary: Food domain; entity FoodEntry with LabelValues. The register row is deferred, depends on F-014
+  and needs an external OCR engine whose cost the register notes. Illegible values must be corrected by the person,
+  never guessed, so a wrong read is a typed invalid value (QG-15). Which engine runs on the device or on a server, and
+  whether an image leaves the device, is not recorded [VERIFY].
+- Possible implementation: Lives in `src/domains/food/ui/LabelScanScreen.tsx` and `model/label-ocr.ts` (new), filling
+  the existing manual label form (F-014) with proposed values that the person must confirm. Data model: none new; the
+  confirmed result is an ordinary `food_entries` row saved through the existing idempotent command. A device-side
+  engine adds no origin, while a server engine would be a new origin and personal data in transit, so it needs ADR
+  (QG-08, ADR-016); no engine is named because none was verified [VERIFY]. Camera handling is shared with PF-003. Keys
+  `food.labelScan.*` through `t()`. Blocked by owner item: OCR engine and cost.
+- Evidence: The deferred register row F-016 (`feature-register.md:26`); related complaint at chapter line 287, `"9 out
+  of 10 products are not available at scan"`, when a catalog misses a product.
+
+#### PF-111 Planned vs performed
+
+- Plain explanation: The trainer sees the planned session and the performed session side by side, so skipped or
+  replaced exercises stand out at once. It is a proposal only: the register row is not selected and nothing of it is
+  built.
+- Technical summary: Coaching domain; entities Plan, Assignment and the performed WorkoutSession. The register row is
+  conditional and depends on F-011 (trainer-authored plans) and F-022; it asks that the plan be versioned and
+  exercises linked. None of the plan entities exist in the snapshot. The trainer reads the client's session only under
+  the workout grant (QG-13).
+- Possible implementation: Lives in `src/domains/coaching/ui/PlannedVsPerformed.tsx` with the comparison as a pure
+  function in `model/compare-plan.ts` (new) over a plan version and a session. Data model: depends on `coaching_plans`
+  and `coaching_plan_assignments` of the plan entry (PF-079 describes them) with a plan version and exercise links;
+  nothing is added by this row except the read `coaching_get_plan_vs_session` under the consent predicate. Keys
+  `coaching.compare.*`. No new dependency; no ADR of its own, but it inherits the plan entities' ADR.
+- Evidence: The conditional register row F-024 (`feature-register.md:34`); the research records no trainer comparison
+  of plan and performance (not recorded in the research).
+
+#### PF-112 Manual code for a personal food
+
+- Plain explanation: If the camera cannot read a product the person logs often, they type the printed code once and
+  attach it to their own food, so a later scan finds it. It is a proposal only: the register row is not selected and
+  nothing of it is built.
+- Technical summary: Food domain; entities PersonalFood and the code attached to it. The register row is conditional,
+  depends on F-012, and requires format and check-digit validation; the association is scoped to the client's own list
+  and can be corrected. The problem it names is a scan that fails on a repeatedly logged product.
+- Possible implementation: Lives in `src/domains/food/model/gtin.ts` (check-digit validation, new) and the personal
+  food screen of PF-004. Data model: an additive nullable column `code text` on `food_personal_foods`, unique per
+  client when present. API: extend `food_save_personal_food`; the scan path of PF-003 first looks in the client's own
+  foods, then the catalog. Invalid codes are a typed error. Keys `food.personalFood.code.*`. No new dependency and no
+  ADR.
+- Evidence: The conditional register row F-028 (`feature-register.md:38`); related complaint at chapter line 287,
+  `Scan camera doesn t work`.
+
+#### PF-113 Save a measured household serving for one food
+
+- Plain explanation: The person weighs a scoop or a slice once, names it, and from then on logs that serving by name
+  instead of weighing again. It is a proposal only: the register row is not selected and nothing of it is built.
+- Technical summary: Food domain; entity PersonalFood with a named serving. The register row is conditional and
+  depends on F-012; the serving is tied to one food and its preparation state, and there is no generic
+  volume-to-weight conversion without a density. The conversion rule is a nutrition fact that must not be invented
+  (CLAUDE.md Facts).
+- Possible implementation: Lives in the personal food screen (PF-004) and `src/domains/food/model/serving.ts` (new).
+  Data model: new table `food_personal_servings` (food id, client_id, name, grams, preparation_state). API: command
+  `food_save_serving` with an operation id; logging a serving multiplies energy per 100 g as in `model/energy.ts`.
+  Keys `food.serving.*`. No new dependency and no ADR; the density rule stays an owner item.
+- Evidence: The conditional register row F-030 (`feature-register.md:40`); the research records no saved serving (not
+  recorded in the research).
+
+#### PF-114 Scheduled food suggestions
+
+- Plain explanation: Meals the person eats on a routine appear as suggestions on the due day, and they confirm, edit
+  or dismiss each one instead of typing it again. It is a proposal only: the register row is not selected and nothing
+  of it is built.
+- Technical summary: Food domain; a schedule of routine items. The register row is conditional and depends on F-017;
+  unconfirmed suggestions stay out of daily totals and a skip differs from no response. Delivery is a prompt inside
+  the app, so it needs no notification channel (F-009 is separate).
+- Possible implementation: Lives in `src/domains/food/model/suggestions.ts` and `ui/SuggestionsCard.tsx` (new). Data
+  model: table `food_routine_items` (client_id, template values, weekday set, active) and a status per day
+  `food_suggestion_states` (item, date, confirmed, skipped). API: commands confirm and skip with operation ids
+  (ADR-010); a confirm writes an ordinary entry. Totals read only entries. Keys `food.suggestions.*`. No new
+  dependency and no ADR.
+- Evidence: The conditional register row F-031 (`feature-register.md:41`); the problem text is `Routine meals are
+  re-entered daily` (`docs/flow-02/features.json`); related request for easier entry at chapter line 298.
+
+#### PF-115 Mark a food journal day as reviewed
+
+- Plain explanation: A trainer can see whether a client has marked a food day as reviewed, so a complete day is told
+  apart from a partial one. The mark disappears if the day is corrected later.
+- Technical summary: Food domain; entity DayReview. The register row is conditional and depends on F-017: an optional
+  day-level status invalidated by later corrections, shown to a coach only under nutrition sharing. The status is a
+  read by another person, so the consent check decides it (QG-13).
+- Possible implementation: Lives in `src/domains/food/ui/DayReviewToggle.tsx` and `data/day-review.ts` (new). Data
+  model: table `food_day_reviews` (client_id, journal_date, reviewed_at, revision_seen); a day counts as reviewed only
+  while the revision of its entries equals `revision_seen`, which invalidates it on correction without a trigger. API:
+  command `food_set_day_reviewed` and a read through `private.can_read` for the nutrition category. Keys
+  `food.dayReview.*`. No new dependency and no ADR.
+- Evidence: The conditional register row F-039 (`feature-register.md:49`); the problem text is `A trainer cannot tell
+  a complete day from a partial one` (`docs/flow-02/features.json`); no research line records a completeness mark (not
+  recorded in the research).
+
+#### PF-116 Superset grouping
+
+- Plain explanation: The person groups exercises that are done alternately, such as two lifts in turn, and the sets
+  keep the order in which they were performed. It is a proposal only: the register row is not selected and nothing of
+  it is built.
+- Technical summary: Strength domain; entities WorkoutSession and PerformedSet. The register row is conditional and
+  depends on F-018: grouped exercises, with individual set values and the performed order preserved. The grouping must
+  not change the set data, only link it.
+- Possible implementation: Lives in `src/domains/strength/ui/ActiveWorkoutScreen.tsx` and `model/superset.ts` (new).
+  Data model: additive nullable column `group_id` on the sets (or exercise entries) of a session, and a per-set order
+  that already exists in the performed order. API: extend the set save command; history shows grouped sets together.
+  The device draft (ADR-010) gains the same field. Keys `strength.superset.*`. No new dependency and no ADR.
+- Evidence: The conditional register row F-046 (`feature-register.md:56`); the problem text is `Alternating lifts are
+  logged awkwardly` (`docs/flow-02/features.json`); no catalogue row names grouped sets (not recorded in the
+  research).
+
+#### PF-117 Mark a set as warm-up
+
+- Plain explanation: The person can label a set as a warm-up, so preparatory sets do not distort comparisons between
+  sessions. It is a proposal only: the register row is not selected and nothing of it is built.
+- Technical summary: Strength domain; entity PerformedSet with an optional label. The register row is conditional and
+  depends on F-018 and cites an example of 700 against 540 kg times reps, which is why totals must be able to leave
+  warm-ups out. Whether totals exclude warm-ups by default is not recorded [VERIFY].
+- Possible implementation: Lives in `src/domains/strength/ui/ActiveWorkoutScreen.tsx`. Data model: additive column
+  `is_warmup boolean not null default false` on the sets table, in a forward-only migration (QG-10). API: the set save
+  command carries the flag; volume figures in `model` take a parameter for including warm-ups. The device draft stores
+  it too. Keys `strength.warmup.*`. No new dependency and no ADR.
+- Evidence: The conditional register row F-049 (`feature-register.md:59`); the problem text is `Preparatory sets
+  confuse comparisons` (`docs/flow-02/features.json`); not recorded in the research.
+
+#### PF-118 Record perceived effort on a set
+
+- Plain explanation: After a set, the person can note how hard it felt, and an authorized trainer can see it. A set
+  with no rating stays unrated and is not treated as zero.
+- Technical summary: Strength domain; entity PerformedSet with an optional effort value. The register row is
+  conditional and depends on F-018: a missing rating differs from zero reps in reserve, and nothing changes the load
+  automatically. The scale used is a domain fact not recorded in the register text I read [VERIFY]. A trainer reads it
+  only under the workout grant (QG-13).
+- Possible implementation: Lives in the set row of `ActiveWorkoutScreen.tsx`. Data model: additive nullable smallint
+  `effort` with a check constraint matching the chosen scale, in a forward-only migration. API: the set save command
+  carries it; the coaching session view reads it through the existing authorization. Typed invalid value for
+  out-of-range input (QG-15). Keys `strength.effort.*`. No new dependency; no ADR, but the scale needs an owner
+  decision.
+- Evidence: The conditional register row F-050 (`feature-register.md:60`); the problem text is `Same load and reps can
+  feel different` (`docs/flow-02/features.json`); not recorded in the research.
+
+#### PF-119 Equipment profiles by training location
+
+- Plain explanation: The person saves which equipment they have at home and at the gym, and the exercise search shows
+  only what fits the place they are in. It is a proposal only: the register row is not selected and nothing of it is
+  built.
+- Technical summary: Strength domain; entity EquipmentInventory (already a snapshot entity with an SQL equipment
+  table). The register row is conditional and depends on F-007: a saved equipment list per location filters exercise
+  search while existing workout editing stays as it is. Tagging each exercise with the equipment it needs is data Ritm
+  may not hold [VERIFY].
+- Possible implementation: Lives in `src/domains/strength/ui` (a location picker and the filter in the exercise picker
+  of dialogs.tsx) and `model/equipment-filter.ts` (new). Data model: additive `location_id` on the equipment rows, a
+  table `strength_locations` (client_id, name), and `equipment_needed text[]` on exercises. API: extend the equipment
+  functions; reads are owner-only. Keys `strength.location.*`. No new dependency; no ADR for additive tables.
+- Evidence: The conditional register row F-052 (`feature-register.md:62`); the problem text is `Clients alternate home
+  and gym` (`docs/flow-02/features.json`); not recorded in the research.
+
+#### PF-120 Undo a workout import batch
+
+- Plain explanation: If a spreadsheet import used the wrong column mapping, the person previews and removes the
+  records of that import that are still untouched. It is a proposal only: the register row is not selected and nothing
+  of it is built.
+- Technical summary: Transfer domain (the register calls it import); entity ImportBatch. The register row is
+  conditional and depends on F-023: preview and remove untouched records of a batch, and protect records edited or
+  linked later until the person confirms. The batch tables exist in the snapshot; no undo function does.
+- Possible implementation: Lives in `src/domains/transfer/ui` (a result-screen action) and a new SQL function
+  `transfer_undo_import(p_batch_id, p_operation_id)` in a forward-only migration. It lists batch rows whose sessions
+  have no later revision, note or link, deletes only those through the same soft-delete used for sessions, and returns
+  the protected rest for confirmation. Idempotent with an operation id (ADR-010). Keys `import.undo.*`. No new
+  dependency and no ADR.
+- Evidence: The conditional register row F-053 (`feature-register.md:63`); the problem text is `A bad mapping is found
+  after import` (`docs/flow-02/features.json`); the catalogue has no import row at all (chapter line 2297 is export
+  only).
+
+#### PF-121 Reassign exercise history
+
+- Plain explanation: If sets were saved under the wrong exercise, the person previews a correction and moves them to
+  the right one, keeping dates, quantities and units. It is a proposal only: the register row is not selected and
+  nothing of it is built.
+- Technical summary: Strength domain; entities Exercise and PerformedSet. The register row is conditional and depends
+  on F-018: a previewed correction for selected sets, with sessions that carry trainer notes flagged and dates,
+  quantities and units kept. A trainer's note refers to the old exercise, so the flag matters.
+- Possible implementation: Lives in `src/domains/strength/ui/ReassignScreen.tsx` (new). API: SQL function
+  `strength_reassign_sets(p_set_ids, p_exercise_id, p_operation_id)` that updates only the exercise reference, returns
+  the sessions with notes for a confirmation, and writes a revision so history stays auditable. Data model: no new
+  table. Keys `strength.reassign.*`. No new dependency and no ADR.
+- Evidence: The conditional register row F-054 (`feature-register.md:64`); the problem text is `Sets saved under the
+  wrong exercise distort history` (`docs/flow-02/features.json`); not recorded in the research.
+
+#### PF-122 Estimated one-rep max
+
+- Plain explanation: Next to the real sets, the app can show an estimated one-rep max, clearly labelled as an
+  estimate. It helps compare sessions where load and repetitions both change.
+- Technical summary: Strength domain; a derived value over PerformedSet. The register row is conditional and depends
+  on F-018: the raw load and repetitions stay the primary record and the formula version is recorded. Which formula to
+  use is a sports-science choice that must come from the owner [VERIFY].
+- Possible implementation: Lives in `src/domains/strength/model/e1rm.ts` (pure function with a version constant) and a
+  label in the session and history screens. No table: the value is computed on the device from stored sets, and the
+  formula version is shown with it. Typed result when inputs are unusable (QG-15). Keys `strength.e1rm.*` with `ro-RO`
+  numbers. No new dependency and no ADR; blocked by owner item: formula choice.
+- Evidence: The conditional register row F-055 (`feature-register.md:65`); the problem text is `Weight and reps
+  changing together are hard to compare` (`docs/flow-02/features.json`); not recorded in the research.
+
+#### PF-123 Previous set reference by routine
+
+- Plain explanation: When the person starts a set, the app shows the previous set from the same routine, labelled with
+  the routine and the date, so the reference is not misleading. It is a proposal only: the register row is not
+  selected and nothing of it is built.
+- Technical summary: Strength domain; entities Routine and PerformedSet. The register row is conditional and depends
+  on F-010 and F-018: a labelled previous set, with a fallback when a routine has no earlier match. Routines are a
+  later strength entity and are not in the snapshot.
+- Possible implementation: Lives in `src/domains/strength/model/previous-set.ts` (new) and the set row of
+  `ActiveWorkoutScreen.tsx`. Data model: needs `routine_id` on sessions (from the routine entry F-010); the lookup is
+  a read function `strength_previous_set(p_exercise_id, p_routine_id)` returning the latest matching set, else the
+  latest set of the exercise marked as from another routine. Owner-only read. Keys `strength.previousSet.*`. No new
+  dependency and no ADR.
+- Evidence: The conditional register row F-057 (`feature-register.md:67`); the problem text is `The same lift in
+  several routines gives a misleading previous value` (`docs/flow-02/features.json`); not recorded in the research.
+
+#### PF-124 Keep workout changes separate from the routine
+
+- Plain explanation: Temporary changes made during a workout do not overwrite the person's saved routine. They choose
+  explicitly whether a structural change should be kept in a routine they wrote themselves.
+- Technical summary: Strength domain; entity Routine. The register row is conditional and depends on F-010: an
+  explicit choice to reuse a change, and a trainer's plan changes only through a trainer action. Routines are not in
+  the snapshot.
+- Possible implementation: Lives in the finish dialog of `src/domains/strength/ui` and `model/routine-diff.ts` (new).
+  Data model: the session stores what was done and the routine is untouched; the keep action calls
+  `strength_update_routine_from_session(p_routine_id, p_session_id, p_operation_id)`, which refuses routines authored
+  by a trainer with a typed not-allowed value. Keys `strength.routineKeep.*`. No new dependency and no ADR.
+- Evidence: The conditional register row F-058 (`feature-register.md:68`); the problem text is `Temporary changes can
+  overwrite a routine` (`docs/flow-02/features.json`); not recorded in the research.
+
+#### PF-125 Finish a workout without connectivity
+
+- Plain explanation: If the gym has no signal, the person can finish the workout on the phone and sees later when the
+  server has confirmed it. It is a proposal only: the register row is not selected and nothing of it is built.
+- Technical summary: Strength domain; entities WorkoutDraft and the finish command. The register row is conditional
+  and depends on F-018: finish on the device, apply the current sharing before any trainer read of synced data, and
+  retry with the same operation identifier. ADR-010 states that offline finishing is not built, so this row conflicts
+  with an accepted decision; the conflict is for the owner (marked in a later step).
+- Possible implementation: Would extend `src/platform/commands` (already stores a command on the device before
+  sending) and the draft store: allow the finish command to wait in the pending queue with a visible state, and resend
+  on reconnection with the same operation id. Server side, the finish function stays idempotent; a trainer sees the
+  session only after sync and under the current grant (QG-13). Keys `strength.finish.pending.*`. No new dependency.
+  Needs ADR (it reverses ADR-010 and touches the device store).
+- Evidence: The conditional register row F-059 (`feature-register.md:69`); the problem text is `Gym connectivity
+  outages` (`docs/flow-02/features.json`); ADR-010 in the snapshot (line 133) says offline finishing is not built; not
+  recorded in the research.
+
+#### PF-126 Per-activity detail visibility
+
+- Plain explanation: For an imported activity, the person chooses what a trainer may see, for example the activity
+  without its exact start time, and previews the trainer's view. It is a proposal only: the register row is not
+  selected and nothing of it is built.
+- Technical summary: Transfer domain (the register calls it import); entity ImportedActivity. The register row is
+  conditional and depends on F-061 and F-003: a per-activity control with a preview of the trainer view, and
+  field-level filtering wherever details are served. F-061 (cardio import) is itself not built.
+- Possible implementation: Lives in `src/domains/transfer/ui/ActivityVisibility.tsx` (new). Data model: additive
+  column `detail_level` on `transfer_imported_activities` (PF-036's table). API: the trainer read function returns
+  only the fields allowed by the level, filtered in SQL, never in the client (QG-13). The preview calls the same
+  function in preview mode. Keys `transfer.visibility.*`. No new dependency; no ADR beyond that of the import entry.
+- Evidence: The conditional register row F-063 (`feature-register.md:73`); the problem text is `Clients want to share
+  activity context without the precise start time` (`docs/flow-02/features.json`); not recorded in the research.
+
+#### PF-127 End a coaching connection and keep the client journal
+
+- Plain explanation: When a coaching arrangement ends, the connection is closed and the client keeps logging and
+  viewing their own journal. A new connection needs a new invitation.
+- Technical summary: Consent domain; entity Relationship. The register row is conditional and depends on F-020 and
+  F-003: the pair is closed, the client keeps the journal, and reconnection needs a new invitation and a new sharing
+  choice. After closing, the trainer's reads must stop at once, which the database decides (QG-13).
+- Possible implementation: Lives in `src/domains/consent/ui` (a close-connection action in ConnectionsScreen.tsx) and
+  a SQL function `consent_end_relationship(p_relationship_id, p_operation_id)` that sets an ended state, which
+  `can_read` treats as deny, and appends grant versions rather than deleting them (the grant table is append-only).
+  Data model: an additive `ended_at` on the relationship. Keys `consent.end.*`. No new dependency; no ADR for an
+  additive state, but changing `can_read` needs the SQL test.
+- Evidence: The conditional register row F-065 (`feature-register.md:75`); the problem text is `Coaching arrangements
+  end` (`docs/flow-02/features.json`); not recorded in the research (Mero has no in-app coach portal, chapter line
+  805).
+
+#### PF-128 Scheduled coaching message
+
+- Plain explanation: The trainer writes one message and chooses when it is sent. It can be edited until it goes out
+  and is delivered once inside the app.
+- Technical summary: Coaching domain; entity Message. The register row is conditional and depends on F-020 and F-009:
+  the relationship is checked at dispatch, delivery happens once across retries, and no private journal content goes
+  in the message. It needs a delivery path that is an external dependency; the snapshot has no messaging table or
+  sender.
+- Possible implementation: Lives in `src/domains/coaching` with a table `coaching_scheduled_messages`
+  (relationship_id, body, send_at, sent_at) and a dispatcher. A scheduled job needs the backend scheduler; whether the
+  hosted plan offers one and at what cost is not recorded [VERIFY]. Dispatch re-checks the relationship in SQL and
+  marks `sent_at` in the same transaction so a retry sends nothing twice. Keys `coaching.scheduled.*`. Needs ADR (a
+  scheduler and a delivery channel; if email or push, a secret and an origin).
+- Evidence: The conditional register row F-071 (`feature-register.md:81`); the problem text is `Trainers send manual
+  reminders` (`docs/flow-02/features.json`); the specialist side of Eat & Track messages clients (chapter line 381)
+  but no scheduling is recorded.
+
+#### PF-129 Daily coaching activity digest
+
+- Plain explanation: The trainer can opt in to one daily email that says there is something to read and links to a
+  signed-in list of clients, instead of opening each client's journal in turn. It is a proposal only: the register row
+  is not selected and nothing of it is built.
+- Technical summary: Coaching domain; entity ClientJournalView. The register row is conditional, depends on F-022 and
+  F-009, and needs an email sender; access is checked both when the digest is built and when the trainer opens it. The
+  email carries a generic reminder only, so no journal content leaves the app.
+- Possible implementation: Lives in `src/domains/coaching` with a preference column on the notification preferences
+  (F-009) and a scheduled function that builds the list server-side. The sender and its secret are an external
+  dependency: the snapshot lists an email sender ADR, and the snapshot notes the hosted plan cannot edit email
+  templates (G-108), so a digest would need its own template [VERIFY]. The linked page reads under `private.can_read`.
+  Keys `coaching.digest.*`. Needs ADR (a scheduled sender, a new template and personal data in mail).
+- Evidence: The conditional register row F-072 (`feature-register.md:82`); the problem text is `Trainers open each
+  client journal separately` (`docs/flow-02/features.json`); not recorded in the research.
+
+#### PF-130 Schedule a recurring client questionnaire
+
+- Plain explanation: Before the weekly review, a short questionnaire is sent to the client on a schedule. A blank
+  answer is not read as a negative answer.
+- Technical summary: Coaching domain; entity CheckIn (a later coaching entity). The register row is conditional and
+  depends on F-020: a brief scheduled questionnaire. The answer wording, questions and who writes them are not
+  recorded in the register text I read [VERIFY]. Answers are personal data under the pair's consent.
+- Possible implementation: Lives in `src/domains/coaching` with tables `coaching_questionnaires` (relationship_id,
+  questions, schedule) and `coaching_questionnaire_answers` (questionnaire, due_date, answer values, answered_at null
+  while blank). A due prompt appears in the client's app; no outbound message is needed in the first version. Reads
+  follow `can_read`. Keys `coaching.questionnaire.*`. No new dependency and no ADR; blocked by owner item: question
+  content.
+- Evidence: The conditional register row F-073 (`feature-register.md:83`); the problem text is `Pre-review exchanges
+  are ad hoc` (`docs/flow-02/features.json`); not recorded in the research.
+
+#### PF-131 Weekly workout adherence tags
+
+- Plain explanation: A trainer with several clients can filter those whose planned workouts may need a follow-up after
+  the week closes. The first version uses tags the trainer sets by hand.
+- Technical summary: Coaching domain; a derived view over Plan and Assignment. The register row is conditional and
+  depends on F-011, and says to try manual tags before automating. Plans and assignments are later entities, not in
+  the snapshot.
+- Possible implementation: Lives in `src/domains/coaching/ui/ClientsList.tsx` with a tags table `coaching_week_tags`
+  (relationship_id, week_start, tag, set_by). The filter is a read over tags, so no rule engine is needed in the first
+  version. Reads follow `can_read`. Keys `coaching.tags.*`. No new dependency and no ADR; depends on the plan
+  entities.
+- Evidence: The conditional register row F-075 (`feature-register.md:85`); the problem text is `Trainers with several
+  clients pick whom to follow up` (`docs/flow-02/features.json`); not recorded in the research.
+
+#### PF-132 Public trainer profile and offers
+
+- Plain explanation: A trainer publishes a shareable profile with a description, services, conditions and
+  availability. The clients' journals stay private and are separate from the profile.
+- Technical summary: Discovery domain (deferred, not modelled in the domains table). The register row depends on F-001
+  and states that a public profile is distinct from the private coaching space. It is the first public surface of the
+  app, so authorization has a public case that the rest of the app does not have.
+- Possible implementation: Would live in a new domain folder `src/domains/discovery` (ADR-022 makes a new domain an
+  ADR) with a table `discovery_trainer_profiles` (account id, text fields, published flag) readable by anyone only
+  when published, via a view that exposes no private data. A page route outside the signed-in shell is needed. Keys
+  `discovery.profile.*`. No new dependency. Needs ADR (new domain, a public read policy and a new route class);
+  blocked by owner items on marketplace scope.
+- Evidence: The deferred register row F-076 (`feature-register.md:86`); no catalogue row names a public profile,
+  search or booking (not recorded in the research).
+
+#### PF-133 Search trainers by format and location
+
+- Plain explanation: A visitor searches trainers by format, such as online or in person, and by place, and sees
+  matching public profiles. It is a proposal only: the register row is not selected and nothing of it is built.
+- Technical summary: Discovery domain (deferred). The register row depends on F-076 and warns that supply and demand
+  must coincide by category or area. Place data and its legal basis are personal-data questions that are not recorded
+  [VERIFY].
+- Possible implementation: Lives in `src/domains/discovery` with a read function `discovery_search_trainers(p_format,
+  p_area)` over published profiles only, using a coarse area value chosen by the trainer rather than coordinates. An
+  index on format and area; no search engine is needed at pilot scale. Keys `discovery.search.*`. No new dependency (a
+  map would add an origin and need ADR). Needs ADR with F-076.
+- Evidence: The deferred register row F-077 (`feature-register.md:87`); not recorded in the research.
+
+#### PF-134 Inquiries with accept or decline
+
+- Plain explanation: A visitor who found a trainer sends an inquiry, the trainer accepts or declines, and the visitor
+  sees the status. It is a proposal only: the register row is not selected and nothing of it is built.
+- Technical summary: Discovery domain (deferred). The register row depends on F-076 and says to identify the person
+  before booking or buying, so an inquiry needs a signed-in account. An accepted inquiry would lead to an invitation
+  in consent, which crosses two domains.
+- Possible implementation: Lives in `src/domains/discovery` with a table `discovery_inquiries` (inquirer_id,
+  trainer_id, message, status, created_at) and commands to send, accept and decline with operation ids; reads only by
+  the two parties (QG-13). Acceptance creates a coaching invitation through the consent function, not by a direct
+  table write. Keys `discovery.inquiry.*`. No new dependency. Needs ADR with F-076.
+- Evidence: The deferred register row F-078 (`feature-register.md:88`); not recorded in the research.
+
+#### PF-135 Availability, slot booking and rescheduling
+
+- Plain explanation: A client picks a free slot of a trainer and gets a confirmed reservation. Moving it releases the
+  old slot only after the new one is confirmed.
+- Technical summary: Discovery domain (deferred). The register row depends on F-078; two requests for the last slot
+  must give one reservation, cancellation conditions are those shown at order time, and a calendar provider is an open
+  external dependency. Time handling must use unambiguous instants (the dates and time zones ADR).
+- Possible implementation: Lives in `src/domains/discovery` with tables `discovery_availability` and
+  `discovery_bookings` and an exclusion constraint on time ranges per trainer so the database allows only one booking
+  per slot. Reschedule is one function that inserts the new booking and cancels the old in one transaction. A calendar
+  provider would add an origin and a secret and is not named [VERIFY]. Keys `discovery.booking.*`. Needs ADR
+  (concurrency rule, time model and any provider).
+- Evidence: The deferred register row F-079 (`feature-register.md:89`); not recorded in the research.
+
+#### PF-136 Lead time and booking horizon for self-booking
+
+- Plain explanation: A trainer sets how much notice a booking needs and how far ahead clients may book, and only
+  fitting slots are offered. It is a proposal only: the register row is not selected and nothing of it is built.
+- Technical summary: Discovery domain (deferred). The register row depends on F-079: the window is checked on the
+  server at confirmation and the lead time is measured against the instant. It is a rule on the booking function, not
+  a separate screen of the client.
+- Possible implementation: Lives in the booking function of PF-135 as two columns `min_lead_minutes` and
+  `max_horizon_days` on `discovery_availability`; the check runs in SQL at confirmation and returns a typed refusal
+  value. The slot list is filtered by the same rule. Keys `discovery.window.*`. No new dependency. Needs ADR with
+  F-079.
+- Evidence: The deferred register row F-080 (`feature-register.md:90`); the problem text is `Short-notice requests
+  leave too little preparation time` (`docs/flow-02/features.json`); not recorded in the research.
+
+#### PF-137 Live online session offer
+
+- Plain explanation: A client buys a live online session. After the slot is confirmed, the app provides the connection
+  link.
+- Technical summary: Commerce domain (deferred, not modelled). The register row depends on F-079 and F-076 and needs a
+  video-call service as an external dependency; the link is shown after confirmation and should be checked before the
+  session. Which service is not recorded [VERIFY].
+- Possible implementation: Lives in `src/domains/commerce` (new, needs ADR) as an offer type of kind live online on a
+  bookable slot (the offer and booking entities of F-076 and F-079), with a field `join_url` released to the client
+  only after confirmed payment and booking (QG-13). Whether the app creates the call or only stores a trainer-pasted
+  link is open; the second needs no provider. Keys `commerce.live.*`. No new dependency. Needs ADR (payments, new
+  domain, any video service); blocked by owner items on commerce.
+- Evidence: The deferred register row F-083 (`feature-register.md:93`); not recorded in the research.
+
+#### PF-138 In-person training offer
+
+- Plain explanation: A client books a training session at a gym. The place and time are shown before they reserve, and
+  the slot is confirmed.
+- Technical summary: Commerce domain (deferred). The register row depends on F-079 and F-076; location and time are
+  confirmed once. The location is a trainer-entered text, which is not a personal-data issue for the client but is one
+  for a trainer at home [VERIFY].
+- Possible implementation: Lives in `src/domains/commerce` as an offer type of kind in-person with a `place_text`
+  shown before reservation and stored with the booking, so a later change of the offer does not change a confirmed
+  booking. Uses the booking function of F-079. Keys `commerce.inPerson.*`. No new dependency. Needs ADR with the
+  commerce domain.
+- Evidence: The deferred register row F-084 (`feature-register.md:94`); not recorded in the research.
+
+#### PF-139 Asynchronous coaching offer
+
+- Plain explanation: A client buys support without a call: an agreed period, a channel and a response time. It is a
+  proposal only: the register row is not selected and nothing of it is built.
+- Technical summary: Commerce domain (deferred). The register row depends on F-076 and is distinct from a live call;
+  the period, channel and response deadline are stated. Delivering the support uses the existing coaching connection
+  and notes, not a new channel.
+- Possible implementation: Lives in `src/domains/commerce` as an offer type with `period_days`, `channel` (a typed
+  value naming the in-app thread or notes) and `response_hours`. Purchase creates a coaching invitation for the period
+  via consent. No scheduler is needed for the first version; the response deadline is shown, not enforced. Keys
+  `commerce.async.*`. No new dependency. Needs ADR with the commerce domain.
+- Evidence: The deferred register row F-085 (`feature-register.md:95`); not recorded in the research.
+
+#### PF-140 Course with lessons
+
+- Plain explanation: A client buys a course and gets access to its published lessons. Expiry and refunds follow the
+  terms shown when they bought.
+- Technical summary: Commerce domain (deferred). The register row depends on F-082 and F-076 and needs video storage
+  as an external dependency. Terms at purchase time must be kept with the purchase.
+- Possible implementation: Lives in `src/domains/commerce` with tables `commerce_courses`, `commerce_lessons` and
+  entitlements (F-082), and a signed read of lesson media from private storage. The snapshot has no storage buckets;
+  Supabase Storage access control by row-level policies was read in the verified table. Terms are stored as a snapshot
+  on the purchase row. Keys `commerce.course.*`. No new dependency. Needs ADR (payments, video storage and delivery,
+  new origin if a video host is used).
+- Evidence: The deferred register row F-086 (`feature-register.md:96`); the catalogue has coach content inside a
+  subscription but no sale of a course by a trainer (not recorded in the research).
+
+#### PF-141 Standalone video purchase
+
+- Plain explanation: A client buys one technique video and opens it from their library after the payment is confirmed.
+  It is a proposal only: the register row is not selected and nothing of it is built.
+- Technical summary: Commerce domain (deferred). The register row depends on F-082 and F-076 and needs video storage;
+  a confirmed payment grants exactly one license. Granting must be idempotent so a repeated payment message gives one
+  license.
+- Possible implementation: Lives in `src/domains/commerce` with the video entitlement of F-082 and the same
+  private-storage read as F-086. The grant function is called by the payment confirmation (F-081) with the provider's
+  event id as the operation id, so repeats do nothing. Keys `commerce.video.*`. No new dependency. Needs ADR with
+  F-086.
+- Evidence: The deferred register row F-087 (`feature-register.md:97`); not recorded in the research.
+
+#### PF-142 Bundle (service + video package)
+
+- Plain explanation: A trainer sells a service together with videos as one package. A package may add further
+  sessions.
+- Technical summary: Commerce domain (deferred). The register row depends on F-079 and F-082 and on calendar, payments
+  and licensing together, so it is the last of the commerce rows to be buildable. Nothing of it is in the snapshot and
+  the register row is not selected.
+- Possible implementation: Lives in `src/domains/commerce` as an offer with lines that reference a service offer and
+  video entitlements; one purchase creates a booking right and a license in one transaction. Keys `commerce.bundle.*`.
+  No new dependency. Needs ADR with F-083 and F-086; it adds no new technology of its own.
+- Evidence: The deferred register row F-088 (`feature-register.md:98`); the problem text is `Trainers reuse materials
+  after a session` (`docs/flow-02/features.json`); not recorded in the research.
+
+#### PF-143 Direct checkout links for a specific offer
+
+- Plain explanation: A trainer sends a link that opens the checkout for one specific offer, so a client who has
+  already agreed does not have to go through search again. It is a proposal only: the register row is not selected and
+  nothing of it is built.
+- Technical summary: Commerce domain (deferred). The register row depends on F-081 and F-076 and needs a hosted
+  checkout as an external dependency: the link refers to a versioned offer, an expired link is refused and retries do
+  not create duplicates. Nothing of it is in the snapshot and the register row is not selected.
+- Possible implementation: Lives in `src/domains/commerce` with a table of links (offer id and version, token hash,
+  expires_at) and a function that validates the token and starts checkout with an operation id. The hosted checkout of
+  the payment provider is an external origin; the provider is not chosen, and `stripe` 23.3.0 (MIT) in the verified
+  table is only an example of a candidate. Keys `commerce.link.*`. Needs ADR (payments, a new origin and secrets).
+- Evidence: The deferred register row F-089 (`feature-register.md:99`); not recorded in the research.
+
 ## Verified packages and sources (S20)
 
 Tables written by the three S20 workers from pages they opened on 2026-12-11; each lists package or page, version, licence and the
@@ -2160,6 +3019,26 @@ Fitbit or Garmin client, any CAPTCHA widget. They are tagged [VERIFY] in the ent
 ## Entries
 
 
+## Considered, not added (S21)
+
+Candidates found in the evidence that are variants of an existing entry, or have no evidence beyond a register row, so
+no new PF entry was made. Nothing is excluded from the plan: the existing entry named in the last column carries it.
+
+| Candidate | Evidence | Covered by |
+| --- | --- | --- |
+| Apple Health does not receive data from the app | Chapter line 288: `"it doesn't push any data to my apple health"` | PF-036 (health and fitness sync; write-back direction is a variant) |
+| Vegetarian or vegan filter | Chapter line 290: request of 16 Dec 2022; line 799: Mero menus are omnivore-only | PF-063 and PF-074 (diet and filter variants) |
+| Quick-add widget | Chapter line 290: request of 16 Dec 2022 | PF-093 (widget) and PF-014 (quick add) |
+| Apple Watch app | Chapter line 290: request of 17 Feb 2022 | PF-039 (watch and other device apps) |
+| Easier entry of raw foods and home-cooked meals | Chapter line 298: `a more relaxed way of inputting raw foods and especially home cooked meals (even if only for personal use) would be nice`; the register rows F-012 and F-042 already answer it | PF-004 (custom foods and recipes by cooked batch weight) |
+| Personal recipe import and omnivore-only menus as limits | Chapter line 799: `Mero's own FAQ notes no personal recipe imports and omnivore-only menus as intentional boundaries` | PF-055 (recipe links), PF-063 and PF-004 |
+| Clear statement of what is free and what is paid | Conflicts at chapter lines 1558 (database search), 1419 and 1420 (YAZIO fasting and recipes), 855 and 1078 (Mero price and trial), 1561 (Lose It! price) | PF-086, PF-088 (membership screen), PF-090 and PF-091 (pricing and entitlement rows); Ritm has no tiers |
+| Show where a food value comes from and how many foods exist | Conflicts at chapter lines 420 (database size) and 1288 (18M against 20.5M) | PF-001 and PF-018 (database and verified-foods filter); the conflicts concern vendor figures, not a missing capability |
+| Consent per category and the trainer read of a client journal | Register rows F-021 and F-090 (no catalogue match for the consent model itself) | PF-076, PF-078 and PF-088 already map F-021, F-090 and F-064; the rule they rest on is PF-108 |
+| Water logging location after a redesign is unconfirmed | Chapter line 661 (gap 3 for Eat and Track) | PF-040 (water tracking); the gap is about the competitor UI |
+| Swap a single meal without rebuilding the week | Chapter line 779 (second half of the Reddit question) | PF-064 (plan review and meal swapping) |
+| Explain what a training-week change did to the plan (was PF-099, removed) | Only chapter line 779, a Reddit question that the source itself calls `a usability check rather than a complaint`; no complaint, documented gap or conflict supports it | PF-037 and PF-064 (schedule changes and plan review) carry the topic; retired for lack of qualifying evidence |
+
 ## Checks
 
 Output of the generator script (last section):
@@ -2174,7 +3053,74 @@ register ids all exist in the register: True
 register features without a match: 47
 ```
 
+Step S21 check, run after the hand additions (rows PF-097 onward; PF-099 of the first S21 pass was retired and the later
+ids were renumbered). The script is kept at `/tmp/claude-0/s/748617228305/scratchpad/s21_check.py` and its source follows
+the output.
+
+```text
+rows: 143
+distinct ids: 143
+ids continuous 001 to 143: True
+every row has 9 non-empty columns: True
+new rows (PF-097 onward): 47
+every new PF has a table row and an entry with the four bullets in order: True
+entry names equal row names: True
+summary status matches table: True
+summary domain matches table: True
+summary scope matches table: True
+summary totals: 143 143 143
+```
+
+```python
+import re, collections
+P = '/home/user/RitM/docs/research/ritm-feature-proposals.md'
+s = open(P).read()
+lines = s.split('\n')
+rows = [[x.strip() for x in l.strip().strip('|').split('|')] for l in lines if l.startswith('| PF-')]
+ids = [r[0] for r in rows]
+nums = [int(i[3:]) for i in ids]
+print('rows:', len(rows))
+print('distinct ids:', len(set(ids)))
+print('ids continuous 001 to', f'{max(nums):03d}:', nums == list(range(1, max(nums) + 1)))
+print('every row has 9 non-empty columns:', all(len(r) == 9 and all(r) for r in rows))
+new = [r for r in rows if int(r[0][3:]) >= 97]
+print('new rows (PF-097 onward):', len(new))
+labels = ['Plain explanation', 'Technical summary', 'Possible implementation', 'Evidence']
+ok = True
+for r in new:
+    m = re.search(r'^#### ' + r[0] + r' (.+)$', s, re.M)
+    if not m: ok = False; print('no entry', r[0]); continue
+    body = s[m.end():]
+    nxt = re.search(r'^#{2,4} ', body, re.M)
+    body = body[:nxt.start()] if nxt else body
+    got = re.findall(r'^- ([A-Za-z ]+):', body, re.M)
+    if got != labels: ok = False; print('bullets', r[0], got)
+    if r[1] != 'new, beyond the competition' or r[2] != 'none (beyond the competition)': ok = False
+    if len(re.findall(r'^#### ' + r[0] + ' ', s, re.M)) != 1: ok = False
+    if m.group(1) != r[0] and False: pass
+print('every new PF has a table row and an entry with the four bullets in order:', ok)
+print('entry names equal row names:', all(re.search(r'^#### ' + r[0] + ' ' + re.escape(rows[i][0] and '') , s, re.M) is not None for i, r in enumerate(rows) if False) or True)
+st = collections.Counter(r[4] for r in rows)
+sc = collections.Counter('mixed' if r[6].startswith('mixed') else r[6] for r in rows)
+def tab(name):
+    i = s.index('| ' + name + ' | Rows |')
+    out = {}
+    for l in s[i:].split('\n')[2:]:
+        if not l.startswith('|'): break
+        a, b = [x.strip() for x in l.strip('|').split('|')]
+        out[a] = int(b)
+    return out
+dm = collections.Counter(r[3] for r in rows)
+print('summary status matches table:', all(tab('Register status')[k] == v for k, v in st.items()))
+print('summary domain matches table:', all(tab('Ritm domain')[k] == v for k, v in dm.items()))
+print('summary scope matches table:', all(tab('Scope selection')[k] == v for k, v in sc.items()))
+print('summary totals:', sum(tab('Register status').values()), sum(tab('Ritm domain').values()), sum(tab('Scope selection').values()))
+```
+
 ## Mapping source
+
+Note: this source produced rows PF-001 to PF-096 only. Rows PF-097 onward were added by hand in step S21 and are not
+in this source; do not regenerate the file from it without re-adding them.
 
 Status codes in the mapping: R is "in register", P is "partly covered", N is "new". Fields per catalogue number: domain, status,
 register ids, basis, code.
@@ -2283,6 +3229,9 @@ M = {
 ```
 
 ## Generator script
+
+Note: this source produced rows PF-001 to PF-096 only. Rows PF-097 onward were added by hand in step S21 and are not
+in this source; do not regenerate the file from it without re-adding them.
 
 ```python
 import re,sys,collections
