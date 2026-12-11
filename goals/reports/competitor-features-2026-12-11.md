@@ -19,3 +19,13 @@
 - Google Play listing returned only its title: Android versions, tier and reviews are `[VERIFY]`.
 - 2026 years in the App Store history are inferred and tagged.
 - Reviews: 10 English App Store reviews; none mention a 2026 feature; no Reddit or forum hits.
+
+## Extension: top 3 similar apps (owner request, same day)
+
+- Output: `docs/research/top-apps-feature-trees.md`. Feature tree only (no timelines or review appraisal), owner's choice.
+- Apps: MyFitnessPal, YAZIO, Lose It!. No readable source ranks food and exercise trackers by worldwide downloads on
+  all platforms; only MyFitnessPal is firm (AppTweak, both stores). YAZIO and Lose It! are the owner's pick from
+  low-confidence evidence.
+- Independent review ran; findings applied (commit `574e89f`). The reviewer read only 3 to 8 pages per app, below the
+  10-URL minimum, because pricing and help pages returned 403 and Google Play pages returned titles only. The fixes were
+  not re-reviewed. Android and web tiers remain largely `[VERIFY]`.
