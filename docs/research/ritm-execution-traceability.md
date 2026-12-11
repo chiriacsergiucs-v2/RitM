@@ -1974,3 +1974,406 @@ OPEN series (highest number per hundred): 3xx 326, 4xx 404
 D series (highest number per hundred): 0xx 13, 3xx 353, 4xx 441, 6xx 611, 7xx 716, 8xx 803
 C-FO (food contracts): 12 rows, highest 12, next number 13
 ```
+
+## Running the plan (S33)
+
+Proposals only. Nothing here approves a scope, a package, an ADR or an open item; the owner decides. Short names:
+OM = `docs/flow-07/operating-model.md`, CM = `docs/flow-07/change-management.md`, QGS = `docs/flow-06/quality-gates.md`,
+SK = `.claude/skills/<name>/SKILL.md`, TM = `docs/flow-06/test-matrix.md`, S32 = the approval sheet above (section 4
+procedures 4.0 to 4.10 and owner questions Q1 to Q15), PLAN = `docs/research/ritm-implementation-plan.md`. Counts come from
+the script at the end of this section. A step the repository does not document is tagged `[VERIFY]`.
+
+### Recommended way to run the plan
+
+#### Which unit is the package
+
+The repository's unit is the work package: one short-lived branch named `wp/<WP-id>-<slug>` (or the session branch when
+the environment fixes one), one pull request per package, dependents stacked and never bundled, a package that needs an ADR
+builds the ADR in the same pull request, squash merge (`CLAUDE.md` Git and merge; OM:110, OM:119-120, OM:130, D-708). The
+pull request title is `WP-0NN: <summary>` (OM:99, SK build:41).
+
+Recommendation: one task (PT) is one package, one branch and one pull request. An entry (PF) and a milestone (PM) are
+the owner's units of decision, not of delivery. Reasons:
+
+- PLAN:3380-3381 defines a task as "something one pull request can deliver", and the repository wants one package per
+  pull request (OM:119). The scored size fits: a task is 1 to 26 on the relative scale, median 10 (script), against 5052
+  for the whole plan.
+- An entry averages 3.2 tasks (461 tasks over 143 entries, script) and mixes a migration, SQL tests, an adapter, screens and
+  docs (see the PT-001 and PT-002 pair under PF-002). One pull request per entry would hide what a merge contains, which
+  is the reason D-708 gives for ending branch reuse (OM:303). A milestone holds 9 to 68 tasks (script): far beyond one
+  review.
+- A task already names its acceptance criteria, tests, dependencies, serves-entry and effort (S32 4.3 mapping table), so
+  it can be briefed to one implementer with the `build` skill.
+
+What this does not settle, and the repository leaves open (S32 4.3, 4.10 Q7, Q8, Q9):
+
+- A PT is not a WP: the 19 keys of `work-packages.json`, the next free WP number, phases 0 to 6 against PM-01 to PM-10,
+  and no way to record a package's wait for an ADR (`blockedBy` takes only OD, OPEN, GAP-004 and OA ids) all need an owner
+  or orchestrator answer. Changing the package list is class C1 (orchestrator with the reviewer, CM:38), and the new
+  acceptance criteria are class C3 (owner, CM:40).
+- Until Q7 to Q9 are answered, start only a task that an existing package already covers. The four tasks that name no
+  decision map to existing packages: PT-046 to WP-044, PT-047 and PT-048 to WP-046, PT-050 to WP-047 (their Dependencies
+  and the backlog rows at `docs/backlog.md:41`, `:43`, `:44`).
+- The 21 tasks whose title decides, records, raises, settles or proposes (7 in PM-01, script) are not packages: each is a
+  decision for the owner, recorded through the change class it carries (CM:33-44), or an ADR that arrives with the first
+  package that needs it (CM:63, OM:119, S32 4.4 step 6). An ADR-only pull request is not described in the repository
+  `[VERIFY]`.
+
+#### Mode, and which tasks hit a stop condition
+
+- Normal is the default; `auto` only when the owner writes it for that request. In `auto` there are no questions: a stop
+  condition ends the run instead (OM:204-207, D-706).
+- The stop conditions apply in every mode (OM:213-226). Counting the stop-condition items that the tasks' Dependencies
+  name (script; one task can name several): item 1 (ADR) 166 of 461 tasks, 22 of 58 in PM-01; item 3 (owner item) 65, 11 in
+  PM-01; item 4 (unknown domain fact) 56, 4 in PM-01; item 7 (outside approved scope) 143, 9 in PM-01. 246 tasks name a PA
+  (ADR candidate), 52 name OD-5, 12 name OPEN-322.
+- So `auto` would stop on most of the plan. Recommended use: `auto` only for a request whose tasks the script shows name
+  no decision (the four below), and for a documentation-only pull request; every other task runs in normal mode, one batch
+  of questions only when confidence is low (OM:206, OM:89). In `auto`, confidence on what to build being low is itself a
+  stop (item 6).
+
+#### Size L plan (OM:228-246)
+
+- The plan is size L by the repository's own defaults: 3 or more independent parts, about 10 or more files, several
+  rounds (OM:243). Before each size L request the orchestrator lists independent and dependent parts, estimates tokens
+  and cost of parallel, batched and both against sequential, and asks the owner A, B or C; in `auto` it picks the cheapest
+  and records it in the pull request (OM:232-246, D-716). No token or cost estimate exists in the repository or was made
+  here `[VERIFY]`: the facts below are the input to that comparison, not the comparison.
+- Independent: entries in the same S24 layer of a milestone have no hard edge between them (layer n needs layer n-1 at
+  the deepest, PLAN:20-22); PM-01 has 10 entries in layer 0 and 9 in layer 1 (script; the other milestones' layer counts
+  are in the output). No dependency points to a later milestone (script-asserted in PLAN:1127), so the milestone order is a
+  valid order, and a later milestone may start on an entry whose own prerequisites are done.
+- PM-01 first layer: 42 tasks belong to the 10 layer-0 entries and 16 to the 9 layer-1 entries (script). By task
+  dependencies, 21 of the 58 tasks name no other PM-01 task (depth 0) and 37 sit deeper (depths 1 to 5: 10, 11, 9, 5, 2). Of
+  the 21 first-layer tasks, 17 wait for an ADR candidate, an owner item or a scope decision; only 4 name no decision.
+- Strictly sequential: the steps of one slice (owner decision, ADR, migration, SQL tests, adapter, screens, docs;
+  SK feature:34-41); a task and the tasks it depends on (depth up to 5 in PM-01); a PA decision and every task that
+  names it (97 tasks name PA-005); the ADR before the first migration it governs (stop condition 1).
+- Parallel agents save little at the start: the four startable tasks total 17 effort points, and three of them name
+  `src/platform/i18n/ro-strength.ts` and three name `docs/backlog.md` in their Areas touched, with PT-047 and PT-048 both
+  on `rest-countdown.ts` (script). Parallel pull requests would meet merge conflicts on those files. Where the plan has
+  many independent entries and small tasks, parallel and batched plans may pay; that is for the OM:238 comparison.
+
+#### Merge and review
+
+- Independent review (QG-25): every package gets a self-review; changes under `supabase/` and `src/platform/backend` get a
+  second pass by a separate reviewer, disclosed in the pull request (QGS:58; SK review:14; OM:96, OM:134). The review is
+  never by the author (SK review:18). In the plan, 153 of 461 tasks name a migration (script), so most of the plan has a
+  mandatory second pass.
+- Owner or human-reviewer approval at merge only for a package that needs an ADR, changes authentication or
+  authorization, or adds a non-additive migration; other backend packages need the QG-25 review only (OM:137, D-710).
+  An ADR the owner has not decided stays Proposed and is a recommendation (S32 4.4 step 4).
+- A documentation-only pull request auto-merges on green `verify` (OM:132); application code merges on green `verify` only
+  inside the approved scope and without a stop condition (OM:133-134). Where `main` has no branch protection or ruleset
+  (owner actions OA-10 and OA-11), the orchestrator checks `verify` on the head sha before each merge and auto-merge is
+  not used (OM:136, D-712). Whether protection exists is not read here `[VERIFY]`.
+
+#### CI stages and what green means
+
+- S0 static, S1 unit, S2 ui, S3 sql, S4 build and S5 e2e run on every pull request and push to `main` and feed one
+  aggregate check, `verify` (TM:53-58, OM:144, `.github/workflows/ci.yml:254-277`). Green means `verify` succeeded on the
+  head sha of the pull request, not on an earlier commit (QGS:34, OM:131). For a documentation-only change `ui`, `sql`,
+  `build` and `e2e` may be skipped through the tested matcher and `verify` is still the required result
+  (`scripts/ci/verify-needs.mjs:8`, QGS:34). A skip by commit message is not allowed.
+- Locally the pre-pull-request set is the `CLAUDE.md` Commands table rows that run Local. SQL tests need Docker, which is
+  not reachable in this environment, so they run in CI only (D-714, OM:92); the permission list in `.claude/settings.json`
+  does not include `pnpm test:sql` or `pnpm test:e2e`.
+- A failing check is fixed at its cause and never weakened (OM:145); after two failed attempts at the same cause the build
+  skill stops and reports (SK build:42).
+
+#### Observed CI problems
+
+Only the entry PRK-015 of the plan's risk list applies (PLAN:12170). It records, for this goal's own pull request and not
+as a rate: an S5 job failing at the Playwright browser install because the runner's apt source answered 403; one S5 test
+failing once and passing on a rerun; and cancelled runs caused by the concurrency rule. What to do, from that entry and
+the rules it cites: rerun a failed job once and, if a test passed without a code change, record it under QG-20 (an issue
+naming the test id, owner and cause; authorization tests are never quarantined, QGS:53); treat an environment fault such
+as the apt 403 as stop condition 5 (a check fails for a cause outside the package) and report it, do not merge on a red
+head and do not change the check. Do not generalise from the two observations.
+
+#### Task kind, skill, checks and stop conditions
+
+Checks are `CLAUDE.md` Commands rows. "Local" runs before the pull request; the rest runs in CI. Counts are plan-wide or
+PM-01 (script: by the paths in Areas touched, so a task can fall in more than one row).
+
+| Task kind | Skill (route) | Checks | Stop conditions that apply | Citations |
+| --- | --- | --- | --- | --- |
+| Migration and SQL (table, view, function, policy): 153 tasks, 13 in PM-01 | `feature` when it adds a capability, else `build`; `test` first with authorization tests; `architecture-validation` always; `review` second pass always | `pnpm test:sql` (CI where no Docker), `pnpm check:coverage`, `pnpm docs:check`; forward-only, applied migration never edited | 1 (data model, non-additive migration, authorization), 2 (rewrites user data or edits an applied migration), 3 and 4 where the task names an owner item or a fact | SK feature:34-35; SK architecture-validation:13-14; SK review:14; QGS:43, QGS:46; OM:218-220 |
+| Domain model (pure logic under `src/domains/<d>/model`) | `build`; `test` for unit tests | `pnpm lint`, `pnpm typecheck`, `pnpm test:unit`, related tests | 4 (formulas, factors, conventions are facts: an open item, never a default), 1 if a type in `contracts.md` changes | SK feature:36; OM:221-223; CLAUDE.md Hard rules |
+| Data adapter (`src/domains/<d>/data`, `src/platform`) | `feature` step 4 or `build`; `architecture-validation`; `review` for `src/platform/backend` | `pnpm lint` (boundaries), `pnpm test:unit`, `pnpm build` | 1 (network boundary, new origin, authentication), 5 | SK feature:37; QGS:58; OM:218-219 |
+| Screens (components, typed text keys, find-it) | `feature` | `pnpm test:ui`, `pnpm lint`, `pnpm typecheck`, `pnpm build` | 7 (not in scope), 4; a screen or contract gap is a change request, not an improvised UI | SK feature:19, :38-41; OM:226 |
+| Audit or close an existing package (PT-046, PT-048, PT-050) | `build` on the existing package; `test` for a failing test first if a gap is found | Local set; related tests; docs checks | 5 if a cause lies outside the package; 4 if a fact is unknown | SK build:30-43; OM:224 |
+| Documentation-only (rows in matrix, domains, backlog, gaps) | `build`, then `documentation` | `pnpm docs:check`, `pnpm check:ids`, `pnpm format:check` | 7 if it adds a feature; the change class decides who approves | SK documentation:31-37; CM:33-44; OM:132 |
+| ADR (written with the first package that needs it) | `documentation` and `architecture-validation`; never self-approved | `pnpm docs:check`, `pnpm check:refs`, `pnpm check:ids` | 1 until the owner or a human reviewer approves; 3 if it costs money or names a provider | OM:134, OM:137; CM:63; S32 4.4 |
+| Owner decision only (decide, record, raise): 21 tasks, 7 in PM-01 | No code skill: the orchestrator prepares the question; `documentation` records the answer | `pnpm docs:check`, `pnpm check:refs`, `pnpm check:ids` | 3, 4; 7 for a scope decision | CLAUDE.md Hard rules (Facts); CM:58; S32 4.5 |
+
+### The first three next steps
+
+In sequence. Each says what is done, by whom, with which files and commands, the evidence, what it does not do, and which
+stop condition applies. Nothing here approves anything.
+
+#### Step 1: the owner decides what must precede any build (owner)
+
+What. Answer, in the owner's own words with the date, the three decisions of section 1 of the approval sheet that come
+first, in this order:
+
+1. Order 0, scope: which of the 143 entries (and which milestones) enter the approved scope. A first, small answer is
+   enough: the 7 entries of PM-01 that are not wholly selected (PF-014, PF-022, PF-035 and PF-076 are not selected with a
+   selected nearest register row; PF-034, PF-049 and PF-092 are mixed), plus the pass on the rest that PO-010 asks for.
+2. Order 1, reading of stop condition 7.2 item 1 (PO-001, deciding PA-005): does a new table, view or command over a new row
+   shape need its own ADR, and does "contract type" mean a TypeScript type or any contract entry (S22 questions Q1 and Q2;
+   PLAN:926).
+3. Order 2, domain edges (PO-002, deciding PA-001): is a domain edge that is not in the V1 TypeScript matrix an ADR trigger
+   on its own (S22 question Q3; PLAN:927).
+
+OD-5 and ADR-021 are on the list as a timing question only: ADR-021 is still Proposed (`docs/flow-04/adr/ADR-000-index.md:38`),
+OD-5 is open (`:111`) and `docs/backlog.md:11` shows WP-001 Blocked by OD-5. The owner recorded that OD-5 gates the pilot,
+not Gate E (`docs/flow-10/owner-decisions.md:15`), so it does not precede PM-01: 5 of the 58 PM-01 tasks name it, against 52
+tasks in the plan (script), and PM-07 and PM-08 are the milestones it governs (PRK-006).
+
+Who and files. The owner writes approve, reject or defer in the Decision column of section 2 of this file, which is a proposal
+sheet (see "How progress is recorded"). After the owner's words an agent edits `docs/flow-10/selection.json` and runs
+`node scripts/build-scope.mjs`, then `pnpm docs:check` (S32 4.1 steps 4 and 6; who edits and what counts as the approval text
+are Q1 and Q3).
+
+Evidence. Of 143 entries, 12 are selected, 5 mixed, 71 not selected and 55 not in the register (script). No milestone is
+fully inside the approved scope; the scope manifest selects 27 of 90 register features (the S27 scope reading from
+PLAN:1168; PRK-001).
+Order rows 0 to 2 of section 1 (lines 765-767 of this file) put these three first: they gate 143, 121 and 48 entries. By
+task, 97 tasks name PA-005 and 54 name PA-001; 143 tasks name stop condition 7 (script).
+
+Does not do. It does not select a feature, edit the scope manifest, create an ADR or decide any other PA or PO, and the
+agent does not fill the Decision column. Stop conditions: 7 until the scope is recorded, 1 for the PA-005 and PA-001
+readings, 3 for any owner item.
+
+#### Step 2: the first agent work that needs no decision (agent): PT-046, PT-048, PT-047, PT-050
+
+What. Run four small tasks in normal mode through the `build` skill on existing packages, one pull request each, with
+review by a separate agent and the documentation skill:
+
+- PT-046, calendar: close the remaining acceptance of WP-044 (inventory first: what remains "is not named" in the task).
+- PT-048, then PT-047, rest timer on WP-046: audit the countdown against its acceptance (effort 2), then request the Screen
+  Wake Lock with a fallback to the stored completion time (effort 5). PT-048 goes first, and PT-047 is stacked on it,
+  because both name `rest-countdown.ts`.
+- PT-050, plates on WP-047: close the remaining acceptance (inventory first; effort 5).
+
+Files and commands. Areas touched in the task text: `src/domains/strength/ui/CalendarScreen.tsx`, `rest-countdown.ts`,
+`RestTimerDialog.tsx`, `plates.ts`, `PlatesDialog.tsx`, `src/platform/i18n/ro-strength.ts`, `docs/backlog.md`; no migration
+(script). Existing tests named: the T ids of WP-044, WP-046 and WP-047 in the tasks' Tests lines. Local commands: `pnpm lint`,
+`pnpm typecheck`, `pnpm exec vitest related --run <changed files>`, `pnpm test:unit`, `pnpm test:ui`, `pnpm build`,
+`pnpm docs:check`; SQL tests in CI only. A found gap starts with a failing test (SK test; QG-09); anything unbuilt goes to
+`docs/gaps.md`. Pull request titles `WP-044: ...`, `WP-046: ...`, `WP-047: ...` (OM:99).
+
+Evidence. Script over the 58 PM-01 tasks: exactly PT-046, PT-047, PT-048 and PT-050 name no PA, OD, OPEN, OA or PO id,
+no other PT and no owner or stop-condition wording in Dependencies. This verifies the S27 list (PLAN:1326-1327) and PRK-001.
+PT-015 also names no id, but its Dependencies say "owner item", so it is not startable. Their entries PF-102, PF-103 and PF-104
+serve the selected features F-045, F-048 and F-051 (`docs/flow-10/scope-manifest.md:50-52`), so stop condition 7 does not
+apply. The packages are Partially done (`docs/backlog.md:41`, `:43`, `:44`), and the rows name no open G id for what is
+missing, which the backlog rule asks (`docs/backlog.md:4-6`); that is why the first step of three tasks is an inventory.
+Sequencing: three tasks name `ro-strength.ts` and three name `docs/backlog.md` (script), so stack the pull requests or
+run them one after another.
+
+Does not do. It does not build PT-049 (push notice at rest end: names PA-008 and PA-009, PO-018 for a provider and
+credential, and needs PT-038),
+no new package, no ADR, no scope change, no change to `work-packages.json`. Stop conditions: 5 if a check fails for a cause
+outside the package (for example the CI browser install); 4 if the Wake Lock behaviour turns out to matter beyond the
+fallback the task states (PO-019 only decides what happens where the platform refuses; `[VERIFY]` in the task). Size L
+(OM:243): the orchestrator runs the OM:232-241 comparison before starting, because the work has three independent parts;
+the shared files favour sequential.
+
+#### Step 3: prepare the first ADR proposals for the owner (agent prepares, owner decides)
+
+What. Prepare, as owner-question sheets and not as ADR files, the candidates with the most tasks waiting on them: first
+PA-005, then PA-001, then PA-008; with PA-017 and PA-018 following PA-005 because S26 says they wait for it (PLAN:926). Each
+sheet takes the S26 question, its options and trade-offs from the candidate table (PLAN:820-857), the entries and tasks
+that name it, and a recommendation marked as a recommendation. The ADR file is written later, with the first package that
+needs it (CM:63, S32 4.4 step 6): for PA-005 and PA-017 that is PT-001 (the macro totals view of PF-002), which names both,
+followed by PT-002 once the owner confirms that macro rows extend the selected F-017 (PRK-001).
+
+Who and files. An agent prepares the sheets (in `docs/research/work/` or the pull request description, not in
+`docs/flow-04/adr/`). The owner decides each PA; a human reviewer or the owner approves any ADR before merge (OM:134, OM:137).
+The next ADR number is read from the index and `scripts/refs-allow.json:10` at the time (S32 next-free-id output).
+
+Evidence (script). Tasks naming each candidate, and tasks that would no longer wait for a PA once it is decided (a task
+counts when it names no OD, OPEN, OA or PO id; it can still wait for the scope decision): PA-005 97 tasks (14 in PM-01) and
+17 tasks that need only it; then PA-001 54 tasks, 20 more tasks freed after PA-005; PA-008 35 tasks, 10 more; PA-015, 9 more;
+PA-018, 10 more. In PM-01, PA-005 is named by 14 tasks, PA-010 by 6 and PA-008 by 5. PA-010 is left out of the first three because
+S26 says no schema for body or health entries waits before OD-5 (PLAN:913-926 owner questions table), and the
+greedy order in the script output breaks ties by first found. PRK-004 recommends PO-001 first (PA-005).
+
+Does not do. It writes no ADR, edits no index, approves nothing and never marks an ADR Accepted. Stop conditions: 1 (an ADR
+is a stop condition and is never self-approved, SK architecture-validation:33-34), 3 for a candidate that names a provider,
+a cost or a legal item.
+
+### How progress is recorded
+
+Status lives in the artifact the change touches; an agent updates it in the same pull request as the evidence, and the
+owner's decisions stay in the owner's own words with the date (OM:29; CM:5-6). Where each lives:
+
+| Place | What it records | Who edits, and when it may change | Citations |
+| --- | --- | --- | --- |
+| `docs/backlog.md` | One row per package and one `BL-###` row per later change (none exists yet) | The implementer through the `documentation` skill, in the package's pull request. A status changes only with evidence: Done needs a merged commit sha, a pull request number or a CI run id; Blocked names its blocker; Partially done names the gap ids of what is missing | `docs/backlog.md:3-7`; SK documentation:31; QGS:52; CM:67-68 |
+| Evidence ladder | Pushed, merged, deployed and live-verified are reported separately, each with its sha or run id; unfinished work opens with `PARTIAL: X of Y, blocked by Z`; a claim comes from a tool result or says "unverified" | The orchestrator in each reply and pull request | OM:196-198; CLAUDE.md Evidence; QGS:52 |
+| `docs/gaps.md` | Every unbuilt, skipped or deferred item with its blocker, "unblocked by", cost S, M or L; paid items move to the archive | The `documentation` skill, new number after the highest (ids never reused) | `docs/gaps.md:3-7`; SK documentation:35-36 |
+| Test-matrix status column | Status of each T id touched | The `test` and `documentation` skills; `pnpm check:coverage` keeps every AC, BR and TV mapped | `docs/flow-07/skills.md` section 2.3 (step 4); SK documentation:32; QGS:57 |
+| `docs/flow-07/work-packages.json` and its rendering | The package list; a change is class C1 (orchestrator with the reviewer); a new package also needs new ACs (C3, owner) | In a pull request, with `work-packages.md`, the roadmap and the backlog row. No generator script exists, so the rendering is edited by hand `[VERIFY]` | CM:16, CM:38; S32 4.0 note 5, 4.3 |
+| `docs/flow-10/scope-manifest.md` | The approved scope, generated from `docs/flow-10/selection.json` | Never by hand; the owner's words go into `selection.json`, then `node scripts/build-scope.mjs`; a scope change is class C5 | manifest header lines 3-4; CM:42, CM:106; S32 4.1 |
+| Approval sheet (the Decision column of sections 2 and 3 above) | The owner's approve, reject or defer per entry and task | The owner only; an agent never fills it. It is a proposal sheet: no repository check, the manifest or any script reads `docs/research/`, so an "approve" here changes nothing until the procedure of S32 section 4 writes it into the artifact it affects | S32 4.6, 4.7 (first row) |
+| `goals/ritm-feature-plan.state.json` | Progress of this planning goal only: step status, commit, date, notes (32 of 34 steps done when this section was written; S33 and S34 pending) | The orchestrator, one step at a time; `run goals` reads it and never reruns a done step. It does not hold product progress, which is the backlog | `goals/README.md:3-16`, `:20-24` |
+| `goals/reports/ritm-feature-plan-YYYY-MM-DD.md` | The goal report: steps run, commits, each check's result with evidence, what is left open | The orchestrator at the end of S33 (not by this section) | `goals/ritm-feature-plan.md:184-187` |
+
+A rejected or deferred item. A proposal that is not approved changes no repository file (S32 4.6). The repository does not
+say where a rejected or deferred proposal that was never a package is recorded (S32 Q11); the proposed handling, for the
+owner to accept or change: the decision and its date stay in the Decision column; a deferred item that has an
+owner-answerable blocker gets one gaps-ledger row with its blocker, "unblocked by" and cost (the gaps ledger holds every
+deferred item, `docs/gaps.md:3`); a rejected item gets no row; rejecting an entry that others name as a prerequisite goes
+through the impact analysis of CM:46-59. After the freeze the assessment record lists accept now, defer to the next release
+and reject, and the default is the next release (CM:102-103, CM:106). Where that record lives is S32 Q2.
+
+Checklist for each pull request, in the same pull request (SK documentation:31-37, SK build:54-60, CM:61-74):
+
+- [ ] The package's backlog row: status with evidence (run id or pull request number; the merge sha exists only after
+  the squash, so a Done row may be a follow-up commit `[VERIFY]`). Check: `pnpm check:ledgers` (part of `pnpm docs:check`).
+- [ ] Test-matrix status for the T ids touched; every changed behaviour has a test, a bug fix a test that failed before.
+  Check: `pnpm check:coverage`.
+- [ ] The change class (CM:33-44): for C2 and above an impact list built from ids; for C4 the ADR in this pull request,
+  the index row and a dated revision line; for C1 `work-packages.json`, its rendering and the roadmap. Check:
+  `pnpm check:work-packages` and `pnpm check:refs`.
+- [ ] If features, specs, decisions, the matrix, packages or ADRs changed: regenerate with `node scripts/build-scope.mjs`,
+  `node scripts/build-dashboard.mjs` and `node scripts/build-integrated.mjs`, then run `pnpm docs:check` (S32 4.0 note 4).
+- [ ] Every unbuilt, skipped or deferred item has a new number in `docs/gaps.md`, cited in the reply; no id renumbered; no
+  implemented ADR edited (write a new one that links it).
+- [ ] Ids: `pnpm check:ids` (needs `origin/main`), `pnpm check:refs`, `pnpm format:check`; `node
+      .claude/scripts/check-agent-files.mjs`
+  only when `CLAUDE.md`, `AGENTS.md` or `.claude/` changed.
+- [ ] The pull request body from the template: package id, scope, acceptance criteria with proving tests, QG checklist,
+  exceptions, new dependencies, evidence ladder (`.github/pull_request_template.md`), and whether the review was independent.
+- [ ] `verify` green on the head sha with its run id, then a merge under OM:130-137; the backlog row and the reply report
+  pushed, merged, deployed and live-verified separately.
+
+Documentation gaps met while writing this section (also listed in S32 section 4.10): who edits `selection.json` and the
+approval text (Q1, Q3); where the C3 and C5 assessment is written (Q2); how many tasks make a package and the phase of a new
+one (Q7, Q8); how a wait for an ADR is recorded (Q9); where a rejected or deferred proposal is recorded (Q11); and, new here,
+that WP-044, WP-046 and WP-047 are Partially done without an open G id naming what is missing.
+
+### S33 script and output
+
+Run from the repository root: `python3 -I <file>`. It reads the plan, the proposal table and the backlog only.
+
+```python
+# S33 counts. Run from the repository root: python3 -I <this file>. Reads the plan, the proposals and the backlog only.
+import re, collections, statistics
+R = '/home/user/RitM/'
+P = open(R + 'docs/research/ritm-implementation-plan.md').read()
+prop = open(R + 'docs/research/ritm-feature-proposals.md').read()
+back = open(R + 'docs/backlog.md').read()
+T = P[P.index('## Tasks (S28)'):P.index('### Index: entry to tasks')]
+tasks, pm = {}, None
+for blk in re.split(r'\n(?=#{3,5} )', T):
+    m = re.match(r'### (PM-\d+) tasks', blk)
+    if m: pm = m.group(1); continue
+    m = re.match(r'##### (PT-\d+) (.*)', blk)
+    if not m: continue
+    def fld(n):
+        x = re.search(r'^- ' + n + r': (.*?)(?=\n- [A-Z][A-Za-z ]+: |\Z)', blk, re.M | re.S)
+        return re.sub(r'\s+', ' ', x.group(1)) if x else ''
+    sv = re.match(r'(PF-\d+)', fld('Serves'))
+    tasks[m.group(1)] = dict(pm=pm, title=m.group(2).strip(), dep=fld('Dependencies'), areas=fld('Areas touched'),
+                             pf=sv.group(1) if sv else None, eff=int(re.match(r'\d+', fld('Effort')).group()))
+fam = lambda d, p: sorted(set(re.findall(p + r'-\d+', d)))
+pm1 = {k: t for k, t in tasks.items() if t['pm'] == 'PM-01'}
+print('tasks', len(tasks), '| PM-01 tasks', len(pm1), '| effort per task min/median/max',
+      min(t['eff'] for t in tasks.values()), statistics.median(t['eff'] for t in tasks.values()), max(t['eff'] for t in tasks.values()))
+# scope column of the proposal table
+rows = [r for r in (l.split('|') for l in prop.splitlines() if re.match(r'\| PF-\d+ ', l)) if len(r) >= 10]
+sc = collections.Counter(re.sub(r' \(.*', '', r[7].strip()).split(':')[0] for r in rows)
+print('entries', len(rows), dict(sc))
+# layers and PM-01 entries
+S24 = P[P.index('### Layers'):P.index('### Edge table')]
+lay = {p: int(r[0]) for r in re.findall(r'^\| (\d) \| \d+ \| (PF-.*) \|$', S24, re.M) for p in re.findall(r'PF-\d+', r[1])}
+pm_pf = {}
+for x in re.split(r'\n(?=### PM-\d+)', P[P.index('## Milestones (S27)'):P.index('## Tasks (S28)')])[1:]:
+    pm_pf[re.match(r'### (PM-\d+)', x).group(1)] = re.findall(r'^\| (PF-\d+) \|', x, re.M)
+e1 = pm_pf['PM-01']
+l0 = [p for p in e1 if lay[p] == 0]; l1 = [p for p in e1 if lay[p] == 1]
+print('PM-01 entries', len(e1), '| layer 0:', len(l0), '| layer 1:', len(l1),
+      '| tasks of layer-0 entries', sum(t['pf'] in l0 for t in pm1.values()), '| tasks of layer-1 entries', sum(t['pf'] in l1 for t in pm1.values()))
+print('PM-01 entries per milestone layers:', {k: sorted(collections.Counter(lay[p] for p in v).items()) for k, v in pm_pf.items()})
+# task layers inside PM-01 by PT edges
+deps = lambda k: [d for d in fam(pm1[k]['dep'], 'PT') if d in pm1 and d != k]
+memo = {}
+def L(k):
+    if k not in memo: memo[k] = 0; d = deps(k); memo[k] = 1 + max(L(x) for x in d) if d else 0
+    return memo[k]
+print('PM-01 task layers (count per depth):', sorted(collections.Counter(L(k) for k in pm1).items()))
+# tasks that start with no open decision
+dec = lambda t: bool(re.search(r'\b(PA|OD|OPEN|OA|PO|PT)-\d+|owner|stop condition', t['dep']))
+first = [k for k in pm1 if L(k) == 0]
+print('PM-01 first-layer tasks (no PT dependency in PM-01):', len(first), '| of them naming no decision:', [k for k in first if not dec(pm1[k])])
+print('PM-01 tasks naming no decision and no PT:', [k for k, t in pm1.items() if not dec(t)])
+# ADR candidates by task
+pa_all = collections.Counter(p for t in tasks.values() for p in fam(t['dep'], 'PA'))
+pa_1 = collections.Counter(p for t in pm1.values() for p in fam(t['dep'], 'PA'))
+print('tasks naming a PA:', sum(bool(fam(t['dep'], 'PA')) for t in tasks.values()), '| top PA (all tasks):', pa_all.most_common(6), '| top PA (PM-01):', pa_1.most_common(6))
+ownerless = lambda t: not re.search(r'\b(OD|OPEN|OA|PO)-\d+', t['dep'])  # ids only; a task may still wait for the scope decision
+def unlocked(S, only=None):
+    return [k for k, t in tasks.items() if (only is None or t['pm'] == only) and ownerless(t) and set(fam(t['dep'], 'PA')) <= set(S)]
+print('tasks with no PA and no OD, OPEN, OA or PO id (all / PM-01):', len(unlocked([])), len(unlocked([], 'PM-01')))
+S = []
+for i in range(5):
+    b = max(set(pa_all) - set(S), key=lambda p: len(unlocked(S + [p]))); S.append(b)
+    print('greedy', S, 'tasks no longer waiting for a PA:', len(unlocked(S)), '(added by', b + ':', len(unlocked(S)) - len(unlocked(S[:-1])) , ')')
+S = []
+for i in range(3):
+    b = max(set(pa_1) - set(S), key=lambda p: len(unlocked(S + [p], 'PM-01'))); S.append(b)
+    print('PM-01 greedy', S, len(unlocked(S, 'PM-01')))
+print('tasks naming OD-5:', sum('OD-5' in t['dep'] for t in tasks.values()), '(PM-01:', sum('OD-5' in t['dep'] for t in pm1.values()), ') | OPEN-322:', sum('OPEN-322' in t['dep'] for t in tasks.values()))
+for n in (1, 3, 4, 7):
+    rx = r'items? [\d, and]*\b%d\b' % n
+    print('stop condition item', n, 'named in Dependencies: all', sum(bool(re.search(rx, t['dep'])) for t in tasks.values()), '| PM-01', sum(bool(re.search(rx, t['dep'])) for t in pm1.values()))
+mig = lambda t: 'supabase/migrations' in t['areas']; src = lambda t: 'src/' in t['areas']
+print('PM-01 by Areas touched: migration', sum(map(mig, pm1.values())), '| src only', sum(src(t) and not mig(t) for t in pm1.values()),
+      '| neither', sum(not src(t) and not mig(t) for t in pm1.values()), '| all tasks with a migration', sum(map(mig, tasks.values())))
+dt = [k for k, t in tasks.items() if re.match(r'(Decide|Record|Raise|Settle|Propose)\b', t['title'])]
+print('decision-style titles: all', len(dt), '| PM-01', [k for k in dt if k in pm1])
+print('backlog statuses:', dict(collections.Counter(re.findall(r'^\| WP-\d+ \|.*?\| (Not started|In progress|Partially done|Blocked|Done) \|', back, re.M))))
+four = ['PT-046', 'PT-047', 'PT-048', 'PT-050']
+for f in ('src/platform/i18n/ro-strength.ts', 'docs/backlog.md', 'rest-countdown.ts'):
+    print('files named in Areas touched:', f, [k for k in four if f in tasks[k]['areas']])
+print('the four tasks: effort', {k: tasks[k]['eff'] for k in four}, '| entries', sorted({tasks[k]['pf'] for k in four}),
+      '| name supabase/migrations', [k for k in four if mig(tasks[k])])
+```
+
+Output:
+
+```text
+tasks 461 | PM-01 tasks 58 | effort per task min/median/max 1 10 26
+entries 143 {'not selected': 71, 'selected': 12, 'not in register': 55, 'mixed': 5}
+PM-01 entries 19 | layer 0: 10 | layer 1: 9 | tasks of layer-0 entries 42 | tasks of layer-1 entries 16
+PM-01 entries per milestone layers: {'PM-01': [(0, 10), (1, 9)], 'PM-02': [(0, 3), (1, 2)], 'PM-03': [(0, 6), (1, 7), (2, 4), (3, 1)], 'PM-04': [(0, 6), (1, 6), (2, 3)], 'PM-05': [(0, 4), (1, 17)], 'PM-06': [(2, 6), (3, 4), (4, 3)], 'PM-07': [(0, 16)], 'PM-08': [(1, 6), (2, 5), (3, 3), (4, 1)], 'PM-09': [(0, 3), (1, 2), (2, 1), (3, 2), (4, 2), (5, 5)], 'PM-10': [(6, 1), (7, 3), (8, 2)]}
+PM-01 task layers (count per depth): [(0, 21), (1, 10), (2, 11), (3, 9), (4, 5), (5, 2)]
+PM-01 first-layer tasks (no PT dependency in PM-01): 21 | of them naming no decision: ['PT-046', 'PT-047', 'PT-048', 'PT-050']
+PM-01 tasks naming no decision and no PT: ['PT-046', 'PT-047', 'PT-048', 'PT-050']
+tasks naming a PA: 246 | top PA (all tasks): [('PA-005', 97), ('PA-001', 54), ('PA-008', 35), ('PA-017', 32), ('PA-010', 31), ('PA-004', 24)] | top PA (PM-01): [('PA-005', 14), ('PA-010', 6), ('PA-008', 5), ('PA-009', 4), ('PA-020', 3), ('PA-001', 3)]
+tasks with no PA and no OD, OPEN, OA or PO id (all / PM-01): 197 23
+greedy ['PA-005'] tasks no longer waiting for a PA: 214 (added by PA-005: 17 )
+greedy ['PA-005', 'PA-001'] tasks no longer waiting for a PA: 234 (added by PA-001: 20 )
+greedy ['PA-005', 'PA-001', 'PA-008'] tasks no longer waiting for a PA: 244 (added by PA-008: 10 )
+greedy ['PA-005', 'PA-001', 'PA-008', 'PA-017'] tasks no longer waiting for a PA: 253 (added by PA-017: 9 )
+greedy ['PA-005', 'PA-001', 'PA-008', 'PA-017', 'PA-004'] tasks no longer waiting for a PA: 266 (added by PA-004: 13 )
+PM-01 greedy ['PA-005'] 26
+PM-01 greedy ['PA-005', 'PA-015'] 28
+PM-01 greedy ['PA-005', 'PA-015', 'PA-010'] 29
+tasks naming OD-5: 52 (PM-01: 5 ) | OPEN-322: 12
+stop condition item 1 named in Dependencies: all 166 | PM-01 22
+stop condition item 3 named in Dependencies: all 65 | PM-01 11
+stop condition item 4 named in Dependencies: all 56 | PM-01 4
+stop condition item 7 named in Dependencies: all 143 | PM-01 9
+PM-01 by Areas touched: migration 13 | src only 31 | neither 14 | all tasks with a migration 153
+decision-style titles: all 21 | PM-01 ['PT-003', 'PT-008', 'PT-015', 'PT-020', 'PT-024', 'PT-032', 'PT-039']
+backlog statuses: {'Blocked': 3, 'Done': 13, 'Partially done': 35, 'In progress': 6, 'Not started': 9}
+files named in Areas touched: src/platform/i18n/ro-strength.ts ['PT-046', 'PT-047', 'PT-050']
+files named in Areas touched: docs/backlog.md ['PT-046', 'PT-048', 'PT-050']
+files named in Areas touched: rest-countdown.ts ['PT-047', 'PT-048']
+the four tasks: effort {'PT-046': 5, 'PT-047': 5, 'PT-048': 2, 'PT-050': 5} | entries ['PF-102', 'PF-103', 'PF-104'] | name supabase/migrations []
+```
