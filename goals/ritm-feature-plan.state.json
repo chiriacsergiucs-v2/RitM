@@ -450,10 +450,10 @@
         "S18"
       ],
       "output": "docs/research/ritm-feature-proposals.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-11",
+      "notes": "96 entry blocks merged into ritm-feature-proposals.md (orchestrator parse: each PF once, both fields); 87 of 96 carry VERIFY because the register has names only; C1-C3 pass",
       "substeps": [
         {
           "id": "S19.identity",
@@ -462,10 +462,10 @@
             "S18"
           ],
           "output": "docs/research/ritm-feature-proposals.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "96 entry blocks merged into ritm-feature-proposals.md (orchestrator parse: each PF once, both fields); 87 of 96 carry VERIFY because the register has names only; C1-C3 pass"
         },
         {
           "id": "S19.measurement",
@@ -474,10 +474,10 @@
             "S18"
           ],
           "output": "docs/research/ritm-feature-proposals.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "no PF entries in this domain (S18); marked done"
         },
         {
           "id": "S19.consent",
@@ -486,10 +486,10 @@
             "S18"
           ],
           "output": "docs/research/ritm-feature-proposals.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "96 entry blocks merged into ritm-feature-proposals.md (orchestrator parse: each PF once, both fields); 87 of 96 carry VERIFY because the register has names only; C1-C3 pass"
         },
         {
           "id": "S19.food",
@@ -498,10 +498,10 @@
             "S18"
           ],
           "output": "docs/research/ritm-feature-proposals.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "96 entry blocks merged into ritm-feature-proposals.md (orchestrator parse: each PF once, both fields); 87 of 96 carry VERIFY because the register has names only; C1-C3 pass"
         },
         {
           "id": "S19.strength",
@@ -510,10 +510,10 @@
             "S18"
           ],
           "output": "docs/research/ritm-feature-proposals.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "96 entry blocks merged into ritm-feature-proposals.md (orchestrator parse: each PF once, both fields); 87 of 96 carry VERIFY because the register has names only; C1-C3 pass"
         },
         {
           "id": "S19.coaching",
@@ -522,10 +522,10 @@
             "S18"
           ],
           "output": "docs/research/ritm-feature-proposals.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "96 entry blocks merged into ritm-feature-proposals.md (orchestrator parse: each PF once, both fields); 87 of 96 carry VERIFY because the register has names only; C1-C3 pass"
         },
         {
           "id": "S19.transfer",
@@ -534,10 +534,10 @@
             "S18"
           ],
           "output": "docs/research/ritm-feature-proposals.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "96 entry blocks merged into ritm-feature-proposals.md (orchestrator parse: each PF once, both fields); 87 of 96 carry VERIFY because the register has names only; C1-C3 pass"
         },
         {
           "id": "S19.discovery",
@@ -546,10 +546,10 @@
             "S18"
           ],
           "output": "docs/research/ritm-feature-proposals.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "96 entry blocks merged into ritm-feature-proposals.md (orchestrator parse: each PF once, both fields); 87 of 96 carry VERIFY because the register has names only; C1-C3 pass"
         },
         {
           "id": "S19.commerce",
@@ -558,10 +558,22 @@
             "S18"
           ],
           "output": "docs/research/ritm-feature-proposals.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "96 entry blocks merged into ritm-feature-proposals.md (orchestrator parse: each PF once, both fields); 87 of 96 carry VERIFY because the register has names only; C1-C3 pass"
+        },
+        {
+          "id": "S19.unassigned",
+          "step": "Plain explanation and technical summary for PF entries with no fitting domain",
+          "needs": [
+            "S18"
+          ],
+          "output": "docs/research/ritm-feature-proposals.md",
+          "status": "done",
+          "commit": null,
+          "date": "2026-12-11",
+          "notes": "96 entry blocks merged into ritm-feature-proposals.md (orchestrator parse: each PF once, both fields); 87 of 96 carry VERIFY because the register has names only; C1-C3 pass"
         }
       ]
     },
