@@ -762,10 +762,10 @@
         "S23"
       ],
       "output": "docs/research/ritm-implementation-plan.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-11",
+      "notes": "graph over hard edges only: 143 nodes, 175 hard edges, 359 soft relations, 0 cycles, 9 layers (48,49,19,10,6,5,1,3,2); first pass over all mentions gave an 80-entry cycle and was discarded; hard/soft classification by three workers under one rule (not independently reviewed; plan check S30 and phase D review sample it); script rerun by orchestrator; C1-C3 pass",
       "substeps": []
     },
     {
