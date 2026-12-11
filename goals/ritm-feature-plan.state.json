@@ -50,10 +50,10 @@
         "S03"
       ],
       "output": "docs/research/competitor-research.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-11",
+      "notes": "competitor-research.md outline (234 lines), 14 slots with BEGIN/END markers (line 82 is a usage example); C1-C3 pass",
       "substeps": []
     },
     {
