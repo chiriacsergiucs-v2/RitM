@@ -4,10 +4,10 @@
   "steps": [
     {
       "id": "S01",
-      "phase": "A Unify",
-      "step": "Baseline inventory: list every section of the two source files with counts of user stories, table rows and sources",
+      "phase": "0 Prepare",
+      "step": "Gather the context: what can be reached; the guide files and what they say to read first; conventions, ids and verification commands; every input the goal names (exists, size, structure); earlier work on this goal. Each fact with path and line; a missing fact is written 'not found' with where it was looked for",
       "needs": [],
-      "output": "docs/research/work/baseline.md",
+      "output": "docs/research/work/context.md",
       "status": "pending",
       "commit": null,
       "date": null,
@@ -16,12 +16,12 @@
     },
     {
       "id": "S02",
-      "phase": "A Unify",
-      "step": "Create the unified file with its chapter outline and overview; no app content yet",
+      "phase": "0 Prepare",
+      "step": "Analyse the task: restate the goal and every deliverable; list every rule and number word for word; the units of work with inputs, output and correctness test; dependencies; unknowns (each a default or an owner question); conflicts with repo rules; risks; lists not known in advance. If a later step proves too large by the test in this file, add sub-steps for it in the state file",
       "needs": [
         "S01"
       ],
-      "output": "docs/research/competitor-research.md",
+      "output": "docs/research/work/analysis.md",
       "status": "pending",
       "commit": null,
       "date": null,
@@ -31,11 +31,11 @@
     {
       "id": "S03",
       "phase": "A Unify",
-      "step": "Move the full Eat & Track (EAT & TRACK S.R.L.) content into its chapter",
+      "step": "Baseline inventory: list every section of the two source files with counts of user stories, table rows and sources",
       "needs": [
         "S02"
       ],
-      "output": "docs/research/competitor-research.md",
+      "output": "docs/research/work/baseline.md",
       "status": "pending",
       "commit": null,
       "date": null,
@@ -45,9 +45,9 @@
     {
       "id": "S04",
       "phase": "A Unify",
-      "step": "Move the full Eat and Track (Campbell Ventures LLC) content into its chapter",
+      "step": "Create the unified file with its chapter outline and overview; no app content yet",
       "needs": [
-        "S02"
+        "S03"
       ],
       "output": "docs/research/competitor-research.md",
       "status": "pending",
@@ -59,9 +59,9 @@
     {
       "id": "S05",
       "phase": "A Unify",
-      "step": "Move the full Mero: Macro Meal Planner, Mero Aahar and store disambiguation content into their chapters",
+      "step": "Move the full Eat & Track (EAT & TRACK S.R.L.) content into its chapter",
       "needs": [
-        "S02"
+        "S04"
       ],
       "output": "docs/research/competitor-research.md",
       "status": "pending",
@@ -73,9 +73,9 @@
     {
       "id": "S06",
       "phase": "A Unify",
-      "step": "Move the full MyFitnessPal content into its chapter",
+      "step": "Move the full Eat and Track (Campbell Ventures LLC) content into its chapter",
       "needs": [
-        "S02"
+        "S04"
       ],
       "output": "docs/research/competitor-research.md",
       "status": "pending",
@@ -87,9 +87,9 @@
     {
       "id": "S07",
       "phase": "A Unify",
-      "step": "Move the full YAZIO content into its chapter",
+      "step": "Move the full Mero: Macro Meal Planner, Mero Aahar and store disambiguation content into their chapters",
       "needs": [
-        "S02"
+        "S04"
       ],
       "output": "docs/research/competitor-research.md",
       "status": "pending",
@@ -101,9 +101,9 @@
     {
       "id": "S08",
       "phase": "A Unify",
-      "step": "Move the full Lose It! content, the ranking rationale and the review notes into their chapters",
+      "step": "Move the full MyFitnessPal content into its chapter",
       "needs": [
-        "S02"
+        "S04"
       ],
       "output": "docs/research/competitor-research.md",
       "status": "pending",
@@ -115,14 +115,9 @@
     {
       "id": "S09",
       "phase": "A Unify",
-      "step": "Add cross-app tables: app identity, pricing and tiers",
+      "step": "Move the full YAZIO content into its chapter",
       "needs": [
-        "S03",
-        "S04",
-        "S05",
-        "S06",
-        "S07",
-        "S08"
+        "S04"
       ],
       "output": "docs/research/competitor-research.md",
       "status": "pending",
@@ -134,9 +129,9 @@
     {
       "id": "S10",
       "phase": "A Unify",
-      "step": "Add the sources index and the conflicts and [VERIFY] index",
+      "step": "Move the full Lose It! content, the ranking rationale and the review notes into their chapters",
       "needs": [
-        "S09"
+        "S04"
       ],
       "output": "docs/research/competitor-research.md",
       "status": "pending",
@@ -148,9 +143,42 @@
     {
       "id": "S11",
       "phase": "A Unify",
+      "step": "Add cross-app tables: app identity, pricing and tiers",
+      "needs": [
+        "S05",
+        "S06",
+        "S07",
+        "S08",
+        "S09",
+        "S10"
+      ],
+      "output": "docs/research/competitor-research.md",
+      "status": "pending",
+      "commit": null,
+      "date": null,
+      "notes": null,
+      "substeps": []
+    },
+    {
+      "id": "S12",
+      "phase": "A Unify",
+      "step": "Add the sources index and the conflicts and [VERIFY] index",
+      "needs": [
+        "S11"
+      ],
+      "output": "docs/research/competitor-research.md",
+      "status": "pending",
+      "commit": null,
+      "date": null,
+      "notes": null,
+      "substeps": []
+    },
+    {
+      "id": "S13",
+      "phase": "A Unify",
       "step": "Coverage check against the baseline (counts match or each difference is explained), then remove the two source files",
       "needs": [
-        "S10"
+        "S12"
       ],
       "output": "docs/research/work/coverage.md",
       "status": "pending",
@@ -160,11 +188,11 @@
       "substeps": []
     },
     {
-      "id": "S12",
+      "id": "S14",
       "phase": "B Catalogue",
       "step": "Raw feature list: one row per feature per app, copied without merging, each with its source reference",
       "needs": [
-        "S11"
+        "S13"
       ],
       "output": "docs/research/work/raw-features.md",
       "status": "pending",
@@ -174,41 +202,13 @@
       "substeps": []
     },
     {
-      "id": "S13",
+      "id": "S15",
       "phase": "B Catalogue",
       "step": "Normalise: merge rows that are the same capability into catalogue features, listing every name and which apps have it",
       "needs": [
-        "S12"
-      ],
-      "output": "docs/research/competitor-research.md",
-      "status": "pending",
-      "commit": null,
-      "date": null,
-      "notes": null,
-      "substeps": []
-    },
-    {
-      "id": "S14",
-      "phase": "B Catalogue",
-      "step": "Per catalogue feature add how each app implements it (behaviour, tier, platform, limits, first seen) and what users say; check every raw row maps to a catalogue row",
-      "needs": [
-        "S13"
-      ],
-      "output": "docs/research/competitor-research.md",
-      "status": "pending",
-      "commit": null,
-      "date": null,
-      "notes": null,
-      "substeps": []
-    },
-    {
-      "id": "S15",
-      "phase": "C Ritm features",
-      "step": "Current-state snapshot of Ritm from the repo: feature register, scope manifest, domains, ADRs, work packages, backlog, gaps, code; each fact with path and line",
-      "needs": [
         "S14"
       ],
-      "output": "docs/research/work/ritm-current-state.md",
+      "output": "docs/research/competitor-research.md",
       "status": "pending",
       "commit": null,
       "date": null,
@@ -217,12 +217,12 @@
     },
     {
       "id": "S16",
-      "phase": "C Ritm features",
-      "step": "Map every catalogue feature to a domain and to its register status (in register with id and scope selection, partly covered, new); assign PF ids",
+      "phase": "B Catalogue",
+      "step": "Per catalogue feature add how each app implements it (behaviour, tier, platform, limits, first seen) and what users say; check every raw row maps to a catalogue row",
       "needs": [
         "S15"
       ],
-      "output": "docs/research/ritm-feature-proposals.md",
+      "output": "docs/research/competitor-research.md",
       "status": "pending",
       "commit": null,
       "date": null,
@@ -232,11 +232,11 @@
     {
       "id": "S17",
       "phase": "C Ritm features",
-      "step": "Per PF entry write the plain non-technical explanation and the technical summary. Expands into one sub-step per domain",
+      "step": "Current-state snapshot of Ritm from the repo: feature register, scope manifest, domains, ADRs, work packages, backlog, gaps, code; each fact with path and line",
       "needs": [
         "S16"
       ],
-      "output": "docs/research/ritm-feature-proposals.md",
+      "output": "docs/research/work/ritm-current-state.md",
       "status": "pending",
       "commit": null,
       "date": null,
@@ -246,7 +246,7 @@
     {
       "id": "S18",
       "phase": "C Ritm features",
-      "step": "Per PF entry write the possible implementation: exact services, libraries, data model, place in the repository tree; verify each library or service or tag [VERIFY]. One sub-step per domain",
+      "step": "Map every catalogue feature to a domain and to its register status (in register with id and scope selection, partly covered, new); assign PF ids",
       "needs": [
         "S17"
       ],
@@ -260,7 +260,7 @@
     {
       "id": "S19",
       "phase": "C Ritm features",
-      "step": "Add evidence-based new features beyond the competition, each with its evidence, as PF entries with the same fields",
+      "step": "Per PF entry write the plain non-technical explanation and the technical summary. Expands into one sub-step per domain",
       "needs": [
         "S18"
       ],
@@ -274,7 +274,7 @@
     {
       "id": "S20",
       "phase": "C Ritm features",
-      "step": "Per PF entry add dependencies, conflicts with hard rules or ADRs, and 'needs ADR' marks",
+      "step": "Per PF entry write the possible implementation: exact services, libraries, data model, place in the repository tree; verify each library or service or tag [VERIFY]. One sub-step per domain",
       "needs": [
         "S19"
       ],
@@ -288,7 +288,7 @@
     {
       "id": "S21",
       "phase": "C Ritm features",
-      "step": "Score effort 1-100 per PF entry with a one-line basis; check every catalogue feature has a complete entry",
+      "step": "Add evidence-based new features beyond the competition, each with its evidence, as PF entries with the same fields",
       "needs": [
         "S20"
       ],
@@ -301,12 +301,12 @@
     },
     {
       "id": "S22",
-      "phase": "D Plan",
-      "step": "Dependency graph of all PF entries",
+      "phase": "C Ritm features",
+      "step": "Per PF entry add dependencies, conflicts with hard rules or ADRs, and 'needs ADR' marks",
       "needs": [
         "S21"
       ],
-      "output": "docs/research/ritm-implementation-plan.md",
+      "output": "docs/research/ritm-feature-proposals.md",
       "status": "pending",
       "commit": null,
       "date": null,
@@ -315,12 +315,12 @@
     },
     {
       "id": "S23",
-      "phase": "D Plan",
-      "step": "Target architecture and the early decisions that let the code grow to the full list without rework, each tied to the PF entries that need it",
+      "phase": "C Ritm features",
+      "step": "Score effort 1-100 per PF entry with a one-line basis; check every catalogue feature has a complete entry",
       "needs": [
         "S22"
       ],
-      "output": "docs/research/ritm-implementation-plan.md",
+      "output": "docs/research/ritm-feature-proposals.md",
       "status": "pending",
       "commit": null,
       "date": null,
@@ -330,7 +330,7 @@
     {
       "id": "S24",
       "phase": "D Plan",
-      "step": "ADR candidates (PA ids): question, options, evidence, the milestone that needs the decision",
+      "step": "Dependency graph of all PF entries",
       "needs": [
         "S23"
       ],
@@ -344,7 +344,7 @@
     {
       "id": "S25",
       "phase": "D Plan",
-      "step": "Milestones (PM ids) in order, from few dependencies outward: features, prerequisites, exit criteria, tests and quality gates",
+      "step": "Target architecture and the early decisions that let the code grow to the full list without rework, each tied to the PF entries that need it",
       "needs": [
         "S24"
       ],
@@ -358,7 +358,7 @@
     {
       "id": "S26",
       "phase": "D Plan",
-      "step": "Tasks (PT ids) per milestone with full scoped detail: in and out, areas touched, acceptance criteria, tests, dependencies, feature and user story served, effort 1-100. Expands into one sub-step per milestone",
+      "step": "ADR candidates (PA ids): question, options, evidence, the milestone that needs the decision",
       "needs": [
         "S25"
       ],
@@ -372,7 +372,7 @@
     {
       "id": "S27",
       "phase": "D Plan",
-      "step": "Risks and OPEN items for the whole plan",
+      "step": "Milestones (PM ids) in order, from few dependencies outward: features, prerequisites, exit criteria, tests and quality gates",
       "needs": [
         "S26"
       ],
@@ -385,12 +385,12 @@
     },
     {
       "id": "S28",
-      "phase": "E Execution",
-      "step": "Traceability matrix: milestone, feature, user story, task, ADR candidate, test and quality gate, research source; every row complete or says what is missing",
+      "phase": "D Plan",
+      "step": "Tasks (PT ids) per milestone with full scoped detail: in and out, areas touched, acceptance criteria, tests, dependencies, feature and user story served, effort 1-100. Expands into one sub-step per milestone",
       "needs": [
         "S27"
       ],
-      "output": "docs/research/ritm-execution-traceability.md",
+      "output": "docs/research/ritm-implementation-plan.md",
       "status": "pending",
       "commit": null,
       "date": null,
@@ -399,10 +399,38 @@
     },
     {
       "id": "S29",
-      "phase": "E Execution",
-      "step": "Owner approval sheet (approve, reject, defer per PF and PT), what each approval unblocks, the order of owner decisions, and how an approved item becomes a real work package and scope entry",
+      "phase": "D Plan",
+      "step": "Risks and OPEN items for the whole plan",
       "needs": [
         "S28"
+      ],
+      "output": "docs/research/ritm-implementation-plan.md",
+      "status": "pending",
+      "commit": null,
+      "date": null,
+      "notes": null,
+      "substeps": []
+    },
+    {
+      "id": "S30",
+      "phase": "D Plan",
+      "step": "Plan check: every PF entry sits in exactly one milestone; every task names its feature, user story, acceptance criteria and effort; no dependency points to a later milestone",
+      "needs": [
+        "S29"
+      ],
+      "output": "docs/research/work/plan-check.md",
+      "status": "pending",
+      "commit": null,
+      "date": null,
+      "notes": null,
+      "substeps": []
+    },
+    {
+      "id": "S31",
+      "phase": "E Execution",
+      "step": "Traceability matrix: milestone, feature, user story, task, ADR candidate, test and quality gate, research source; every row complete or says what is missing",
+      "needs": [
+        "S30"
       ],
       "output": "docs/research/ritm-execution-traceability.md",
       "status": "pending",
@@ -412,13 +440,41 @@
       "substeps": []
     },
     {
-      "id": "S30",
+      "id": "S32",
+      "phase": "E Execution",
+      "step": "Owner approval sheet (approve, reject, defer per PF and PT), what each approval unblocks, the order of owner decisions, and how an approved item becomes a real work package and scope entry",
+      "needs": [
+        "S31"
+      ],
+      "output": "docs/research/ritm-execution-traceability.md",
+      "status": "pending",
+      "commit": null,
+      "date": null,
+      "notes": null,
+      "substeps": []
+    },
+    {
+      "id": "S33",
       "phase": "E Execution",
       "step": "The recommended way to run the plan in the repo's workflow, the first three next steps with evidence, how progress is recorded; write the final goal report",
       "needs": [
-        "S29"
+        "S32"
       ],
       "output": "docs/research/ritm-execution-traceability.md",
+      "status": "pending",
+      "commit": null,
+      "date": null,
+      "notes": null,
+      "substeps": []
+    },
+    {
+      "id": "S34",
+      "phase": "E Execution",
+      "step": "Final check: every catalogue feature can be followed through the matrix from research source to task; every PF and PT appears on the approval sheet; the goal report is complete",
+      "needs": [
+        "S33"
+      ],
+      "output": "docs/research/work/final-check.md",
       "status": "pending",
       "commit": null,
       "date": null,

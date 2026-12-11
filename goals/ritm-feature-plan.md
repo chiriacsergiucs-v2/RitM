@@ -20,7 +20,7 @@ One entry point, from any session on this repository: `Run goals/ritm-feature-pl
 State rules:
 
 - Status values: `pending`, `done`, `blocked` (with the reason in `notes`), `invalid`.
-- A step that expands (S17, S18, S26) first writes its sub-steps into `substeps` (for example `S17.nutrition`), one
+- A step that expands (S19, S20, S28) first writes its sub-steps into `substeps` (for example `S19.nutrition`), one
   per domain or milestone, then runs them one at a time under the same rules. The parent is `done` when all its
   sub-steps are.
 - If a `done` step's output is missing or no longer passes its checks, set it to `invalid`, stop and tell the owner.
@@ -42,7 +42,7 @@ Inputs:
 
 - Research: `docs/research/competitor-features.md` (Eat & Track by EAT & TRACK S.R.L.; a merged third-party report; Eat
   and Track by Campbell Ventures LLC; Mero: Macro Meal Planner; Mero Aahar) and
-  `docs/research/top-apps-feature-trees.md` (MyFitnessPal, YAZIO, Lose It!). After step S11 the unified file
+  `docs/research/top-apps-feature-trees.md` (MyFitnessPal, YAZIO, Lose It!). After step S13 the unified file
   replaces both.
 - Repo guide: `CLAUDE.md`, then the files it lists under "Read first".
 - Current state: `docs/flow-02/feature-register.md`, `docs/flow-10/scope-manifest.md`, `docs/flow-04/domains.md`,
@@ -71,40 +71,48 @@ Inputs:
 
 ### Steps
 
-Each step is small enough to finish and commit on its own. The same list, with status, is in the state file.
+Each step does one thing, has one output, and can be finished, checked and committed on its own. A step is too large if
+it has more than one output, covers more than one unit of work from the analysis, or cannot be checked on its own; split
+it into sub-steps in the state file before running it. The first two steps gather the context and analyse the task, so
+that the later steps rest on facts from the repository and not on this file's assumptions. Each phase ends with a check
+step that compares the phase's output with its inputs. The same list, with status, is in the state file.
 
 | Step | Phase | What it does | Needs | Output |
 | --- | --- | --- | --- | --- |
-| S01 | A Unify | Baseline inventory: list every section of the two source files with counts of user stories, table rows and sources | none | `docs/research/work/baseline.md` |
-| S02 | A Unify | Create the unified file with its chapter outline and overview; no app content yet | S01 | `docs/research/competitor-research.md` |
-| S03 | A Unify | Move the full Eat & Track (EAT & TRACK S.R.L.) content into its chapter | S02 | `docs/research/competitor-research.md` |
-| S04 | A Unify | Move the full Eat and Track (Campbell Ventures LLC) content into its chapter | S02 | `docs/research/competitor-research.md` |
-| S05 | A Unify | Move the full Mero: Macro Meal Planner, Mero Aahar and store disambiguation content into their chapters | S02 | `docs/research/competitor-research.md` |
-| S06 | A Unify | Move the full MyFitnessPal content into its chapter | S02 | `docs/research/competitor-research.md` |
-| S07 | A Unify | Move the full YAZIO content into its chapter | S02 | `docs/research/competitor-research.md` |
-| S08 | A Unify | Move the full Lose It! content, the ranking rationale and the review notes into their chapters | S02 | `docs/research/competitor-research.md` |
-| S09 | A Unify | Add cross-app tables: app identity, pricing and tiers | S03, S04, S05, S06, S07, S08 | `docs/research/competitor-research.md` |
-| S10 | A Unify | Add the sources index and the conflicts and [VERIFY] index | S09 | `docs/research/competitor-research.md` |
-| S11 | A Unify | Coverage check against the baseline (counts match or each difference is explained), then remove the two source files | S10 | `docs/research/work/coverage.md` |
-| S12 | B Catalogue | Raw feature list: one row per feature per app, copied without merging, each with its source reference | S11 | `docs/research/work/raw-features.md` |
-| S13 | B Catalogue | Normalise: merge rows that are the same capability into catalogue features, listing every name and which apps have it | S12 | `docs/research/competitor-research.md` |
-| S14 | B Catalogue | Per catalogue feature add how each app implements it (behaviour, tier, platform, limits, first seen) and what users say; check every raw row maps to a catalogue row | S13 | `docs/research/competitor-research.md` |
-| S15 | C Ritm features | Current-state snapshot of Ritm from the repo: feature register, scope manifest, domains, ADRs, work packages, backlog, gaps, code; each fact with path and line | S14 | `docs/research/work/ritm-current-state.md` |
-| S16 | C Ritm features | Map every catalogue feature to a domain and to its register status (in register with id and scope selection, partly covered, new); assign PF ids | S15 | `docs/research/ritm-feature-proposals.md` |
-| S17 | C Ritm features | Per PF entry write the plain non-technical explanation and the technical summary. Expands into one sub-step per domain | S16 | `docs/research/ritm-feature-proposals.md` |
-| S18 | C Ritm features | Per PF entry write the possible implementation: exact services, libraries, data model, place in the repository tree; verify each library or service or tag [VERIFY]. One sub-step per domain | S17 | `docs/research/ritm-feature-proposals.md` |
-| S19 | C Ritm features | Add evidence-based new features beyond the competition, each with its evidence, as PF entries with the same fields | S18 | `docs/research/ritm-feature-proposals.md` |
-| S20 | C Ritm features | Per PF entry add dependencies, conflicts with hard rules or ADRs, and 'needs ADR' marks | S19 | `docs/research/ritm-feature-proposals.md` |
-| S21 | C Ritm features | Score effort 1-100 per PF entry with a one-line basis; check every catalogue feature has a complete entry | S20 | `docs/research/ritm-feature-proposals.md` |
-| S22 | D Plan | Dependency graph of all PF entries | S21 | `docs/research/ritm-implementation-plan.md` |
-| S23 | D Plan | Target architecture and the early decisions that let the code grow to the full list without rework, each tied to the PF entries that need it | S22 | `docs/research/ritm-implementation-plan.md` |
-| S24 | D Plan | ADR candidates (PA ids): question, options, evidence, the milestone that needs the decision | S23 | `docs/research/ritm-implementation-plan.md` |
-| S25 | D Plan | Milestones (PM ids) in order, from few dependencies outward: features, prerequisites, exit criteria, tests and quality gates | S24 | `docs/research/ritm-implementation-plan.md` |
-| S26 | D Plan | Tasks (PT ids) per milestone with full scoped detail: in and out, areas touched, acceptance criteria, tests, dependencies, feature and user story served, effort 1-100. Expands into one sub-step per milestone | S25 | `docs/research/ritm-implementation-plan.md` |
-| S27 | D Plan | Risks and OPEN items for the whole plan | S26 | `docs/research/ritm-implementation-plan.md` |
-| S28 | E Execution | Traceability matrix: milestone, feature, user story, task, ADR candidate, test and quality gate, research source; every row complete or says what is missing | S27 | `docs/research/ritm-execution-traceability.md` |
-| S29 | E Execution | Owner approval sheet (approve, reject, defer per PF and PT), what each approval unblocks, the order of owner decisions, and how an approved item becomes a real work package and scope entry | S28 | `docs/research/ritm-execution-traceability.md` |
-| S30 | E Execution | The recommended way to run the plan in the repo's workflow, the first three next steps with evidence, how progress is recorded; write the final goal report | S29 | `docs/research/ritm-execution-traceability.md` |
+| S01 | 0 Prepare | Gather the context: what can be reached; the guide files and what they say to read first; conventions, ids and verification commands; every input the goal names (exists, size, structure); earlier work on this goal. Each fact with path and line; a missing fact is written 'not found' with where it was looked for | none | `docs/research/work/context.md` |
+| S02 | 0 Prepare | Analyse the task: restate the goal and every deliverable; list every rule and number word for word; the units of work with inputs, output and correctness test; dependencies; unknowns (each a default or an owner question); conflicts with repo rules; risks; lists not known in advance. If a later step proves too large by the test in this file, add sub-steps for it in the state file | S01 | `docs/research/work/analysis.md` |
+| S03 | A Unify | Baseline inventory: list every section of the two source files with counts of user stories, table rows and sources | S02 | `docs/research/work/baseline.md` |
+| S04 | A Unify | Create the unified file with its chapter outline and overview; no app content yet | S03 | `docs/research/competitor-research.md` |
+| S05 | A Unify | Move the full Eat & Track (EAT & TRACK S.R.L.) content into its chapter | S04 | `docs/research/competitor-research.md` |
+| S06 | A Unify | Move the full Eat and Track (Campbell Ventures LLC) content into its chapter | S04 | `docs/research/competitor-research.md` |
+| S07 | A Unify | Move the full Mero: Macro Meal Planner, Mero Aahar and store disambiguation content into their chapters | S04 | `docs/research/competitor-research.md` |
+| S08 | A Unify | Move the full MyFitnessPal content into its chapter | S04 | `docs/research/competitor-research.md` |
+| S09 | A Unify | Move the full YAZIO content into its chapter | S04 | `docs/research/competitor-research.md` |
+| S10 | A Unify | Move the full Lose It! content, the ranking rationale and the review notes into their chapters | S04 | `docs/research/competitor-research.md` |
+| S11 | A Unify | Add cross-app tables: app identity, pricing and tiers | S05, S06, S07, S08, S09, S10 | `docs/research/competitor-research.md` |
+| S12 | A Unify | Add the sources index and the conflicts and [VERIFY] index | S11 | `docs/research/competitor-research.md` |
+| S13 | A Unify | Coverage check against the baseline (counts match or each difference is explained), then remove the two source files | S12 | `docs/research/work/coverage.md` |
+| S14 | B Catalogue | Raw feature list: one row per feature per app, copied without merging, each with its source reference | S13 | `docs/research/work/raw-features.md` |
+| S15 | B Catalogue | Normalise: merge rows that are the same capability into catalogue features, listing every name and which apps have it | S14 | `docs/research/competitor-research.md` |
+| S16 | B Catalogue | Per catalogue feature add how each app implements it (behaviour, tier, platform, limits, first seen) and what users say; check every raw row maps to a catalogue row | S15 | `docs/research/competitor-research.md` |
+| S17 | C Ritm features | Current-state snapshot of Ritm from the repo: feature register, scope manifest, domains, ADRs, work packages, backlog, gaps, code; each fact with path and line | S16 | `docs/research/work/ritm-current-state.md` |
+| S18 | C Ritm features | Map every catalogue feature to a domain and to its register status (in register with id and scope selection, partly covered, new); assign PF ids | S17 | `docs/research/ritm-feature-proposals.md` |
+| S19 | C Ritm features | Per PF entry write the plain non-technical explanation and the technical summary. Expands into one sub-step per domain | S18 | `docs/research/ritm-feature-proposals.md` |
+| S20 | C Ritm features | Per PF entry write the possible implementation: exact services, libraries, data model, place in the repository tree; verify each library or service or tag [VERIFY]. One sub-step per domain | S19 | `docs/research/ritm-feature-proposals.md` |
+| S21 | C Ritm features | Add evidence-based new features beyond the competition, each with its evidence, as PF entries with the same fields | S20 | `docs/research/ritm-feature-proposals.md` |
+| S22 | C Ritm features | Per PF entry add dependencies, conflicts with hard rules or ADRs, and 'needs ADR' marks | S21 | `docs/research/ritm-feature-proposals.md` |
+| S23 | C Ritm features | Score effort 1-100 per PF entry with a one-line basis; check every catalogue feature has a complete entry | S22 | `docs/research/ritm-feature-proposals.md` |
+| S24 | D Plan | Dependency graph of all PF entries | S23 | `docs/research/ritm-implementation-plan.md` |
+| S25 | D Plan | Target architecture and the early decisions that let the code grow to the full list without rework, each tied to the PF entries that need it | S24 | `docs/research/ritm-implementation-plan.md` |
+| S26 | D Plan | ADR candidates (PA ids): question, options, evidence, the milestone that needs the decision | S25 | `docs/research/ritm-implementation-plan.md` |
+| S27 | D Plan | Milestones (PM ids) in order, from few dependencies outward: features, prerequisites, exit criteria, tests and quality gates | S26 | `docs/research/ritm-implementation-plan.md` |
+| S28 | D Plan | Tasks (PT ids) per milestone with full scoped detail: in and out, areas touched, acceptance criteria, tests, dependencies, feature and user story served, effort 1-100. Expands into one sub-step per milestone | S27 | `docs/research/ritm-implementation-plan.md` |
+| S29 | D Plan | Risks and OPEN items for the whole plan | S28 | `docs/research/ritm-implementation-plan.md` |
+| S30 | D Plan | Plan check: every PF entry sits in exactly one milestone; every task names its feature, user story, acceptance criteria and effort; no dependency points to a later milestone | S29 | `docs/research/work/plan-check.md` |
+| S31 | E Execution | Traceability matrix: milestone, feature, user story, task, ADR candidate, test and quality gate, research source; every row complete or says what is missing | S30 | `docs/research/ritm-execution-traceability.md` |
+| S32 | E Execution | Owner approval sheet (approve, reject, defer per PF and PT), what each approval unblocks, the order of owner decisions, and how an approved item becomes a real work package and scope entry | S31 | `docs/research/ritm-execution-traceability.md` |
+| S33 | E Execution | The recommended way to run the plan in the repo's workflow, the first three next steps with evidence, how progress is recorded; write the final goal report | S32 | `docs/research/ritm-execution-traceability.md` |
+| S34 | E Execution | Final check: every catalogue feature can be followed through the matrix from research source to task; every PF and PT appears on the approval sheet; the goal report is complete | S33 | `docs/research/work/final-check.md` |
 
 Field lists the steps refer to:
 
@@ -119,7 +127,7 @@ Field lists the steps refer to:
 
 - Unified file: `docs/research/competitor-research.md`. The two source files are removed in the same change, after the
   coverage check passes; git history keeps them.
-- New cross-app chapters (S09, S10): app identity table, pricing and tiers table, sources index, conflicts and
+- New cross-app chapters (S11, S12): app identity table, pricing and tiers table, sources index, conflicts and
   `[VERIFY]` index.
 - Outputs of phases C, D and E: `docs/research/ritm-feature-proposals.md`, `docs/research/ritm-implementation-plan.md`,
   `docs/research/ritm-execution-traceability.md`.
@@ -138,13 +146,13 @@ Field lists the steps refer to:
 | Step                           | Agent                   | Why                                                    |
 | ------------------------------ | ----------------------- | ------------------------------------------------------ |
 | Step work                      | general-purpose         | one agent per step or sub-step                         |
-| Repo state (S15)                | Explore                 | read-only sweep of the register, domains, ADRs, `src/` |
+| Repo state (S17)                | Explore                 | read-only sweep of the register, domains, ADRs, `src/` |
 | Library and service facts      | web-fetch               | licence, version and maintenance pages                 |
 | Review at the end of a phase   | general-purpose (fresh) | independent of the writer                              |
 
 ## Checks
 
-C1 to C3 run after every step. C4 and C5 run at the end of each phase (after S11, S14, S21, S27, S30), before the
+C1 to C3 run after every step. C4 and C5 run at the end of each phase (after S13, S16, S23, S30, S34), before the
 phase's last step is marked `done`.
 
 1. C1: Docs remain consistent and no id collides.
