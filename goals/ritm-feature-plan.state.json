@@ -22,10 +22,10 @@
         "S01"
       ],
       "output": "docs/research/work/analysis.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-11",
+      "notes": "analysis.md written by orchestrator (helper write was refused); sub-steps added for S07, S10, S13, S14, S17, S19, S20; S28 split deferred to S27",
       "substeps": []
     },
     {
@@ -96,7 +96,44 @@
       "commit": null,
       "date": null,
       "notes": null,
-      "substeps": []
+      "substeps": [
+        {
+          "id": "S07.disambiguation",
+          "step": "Move the store disambiguation content (competitor-features.md:363-405) into its chapter",
+          "needs": [
+            "S04"
+          ],
+          "output": "docs/research/competitor-research.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S07.mero-macro",
+          "step": "Move the full Mero: Macro Meal Planner content (competitor-features.md:576-970) into its chapter",
+          "needs": [
+            "S04"
+          ],
+          "output": "docs/research/competitor-research.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S07.mero-aahar",
+          "step": "Move the full Mero Aahar content (competitor-features.md:971-1018) into its chapter",
+          "needs": [
+            "S04"
+          ],
+          "output": "docs/research/competitor-research.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        }
+      ]
     },
     {
       "id": "S08",
@@ -138,7 +175,32 @@
       "commit": null,
       "date": null,
       "notes": null,
-      "substeps": []
+      "substeps": [
+        {
+          "id": "S10.lose-it",
+          "step": "Move the full Lose It! content (top-apps-feature-trees.md:298-424) into its chapter",
+          "needs": [
+            "S04"
+          ],
+          "output": "docs/research/competitor-research.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S10.rationale-and-review",
+          "step": "Move the ranking rationale and review notes (top-apps-feature-trees.md:1-31) into their chapters",
+          "needs": [
+            "S04"
+          ],
+          "output": "docs/research/competitor-research.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        }
+      ]
     },
     {
       "id": "S11",
@@ -185,7 +247,32 @@
       "commit": null,
       "date": null,
       "notes": null,
-      "substeps": []
+      "substeps": [
+        {
+          "id": "S13.coverage",
+          "step": "Coverage check against the baseline, with C4 and C5 for phase A",
+          "needs": [
+            "S12"
+          ],
+          "output": "docs/research/work/coverage.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S13.remove-sources",
+          "step": "Remove the two source files after the coverage check passes",
+          "needs": [
+            "S12"
+          ],
+          "output": "docs/research/work/coverage.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        }
+      ]
     },
     {
       "id": "S14",
@@ -199,7 +286,80 @@
       "commit": null,
       "date": null,
       "notes": null,
-      "substeps": []
+      "substeps": [
+        {
+          "id": "S14.eat-track-srl",
+          "step": "Raw feature rows for Eat & Track (EAT & TRACK S.R.L.)",
+          "needs": [
+            "S13"
+          ],
+          "output": "docs/research/work/raw-features.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S14.eat-track-cv",
+          "step": "Raw feature rows for Eat and Track (Campbell Ventures LLC)",
+          "needs": [
+            "S13"
+          ],
+          "output": "docs/research/work/raw-features.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S14.mero",
+          "step": "Raw feature rows for Mero: Macro Meal Planner and Mero Aahar",
+          "needs": [
+            "S13"
+          ],
+          "output": "docs/research/work/raw-features.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S14.mfp",
+          "step": "Raw feature rows for MyFitnessPal",
+          "needs": [
+            "S13"
+          ],
+          "output": "docs/research/work/raw-features.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S14.yazio",
+          "step": "Raw feature rows for YAZIO",
+          "needs": [
+            "S13"
+          ],
+          "output": "docs/research/work/raw-features.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S14.lose-it",
+          "step": "Raw feature rows for Lose It!",
+          "needs": [
+            "S13"
+          ],
+          "output": "docs/research/work/raw-features.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        }
+      ]
     },
     {
       "id": "S15",
@@ -241,7 +401,32 @@
       "commit": null,
       "date": null,
       "notes": null,
-      "substeps": []
+      "substeps": [
+        {
+          "id": "S17.documents",
+          "step": "Current-state snapshot from the stage documents",
+          "needs": [
+            "S16"
+          ],
+          "output": "docs/research/work/ritm-current-state.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S17.code",
+          "step": "Current-state snapshot from src/ and supabase/",
+          "needs": [
+            "S16"
+          ],
+          "output": "docs/research/work/ritm-current-state.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        }
+      ]
     },
     {
       "id": "S18",
@@ -269,7 +454,116 @@
       "commit": null,
       "date": null,
       "notes": null,
-      "substeps": []
+      "substeps": [
+        {
+          "id": "S19.identity",
+          "step": "Plain explanation and technical summary for PF entries in the identity domain",
+          "needs": [
+            "S18"
+          ],
+          "output": "docs/research/ritm-feature-proposals.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S19.measurement",
+          "step": "Plain explanation and technical summary for PF entries in the measurement domain",
+          "needs": [
+            "S18"
+          ],
+          "output": "docs/research/ritm-feature-proposals.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S19.consent",
+          "step": "Plain explanation and technical summary for PF entries in the consent domain",
+          "needs": [
+            "S18"
+          ],
+          "output": "docs/research/ritm-feature-proposals.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S19.food",
+          "step": "Plain explanation and technical summary for PF entries in the food domain",
+          "needs": [
+            "S18"
+          ],
+          "output": "docs/research/ritm-feature-proposals.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S19.strength",
+          "step": "Plain explanation and technical summary for PF entries in the strength domain",
+          "needs": [
+            "S18"
+          ],
+          "output": "docs/research/ritm-feature-proposals.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S19.coaching",
+          "step": "Plain explanation and technical summary for PF entries in the coaching domain",
+          "needs": [
+            "S18"
+          ],
+          "output": "docs/research/ritm-feature-proposals.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S19.transfer",
+          "step": "Plain explanation and technical summary for PF entries in the transfer domain",
+          "needs": [
+            "S18"
+          ],
+          "output": "docs/research/ritm-feature-proposals.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S19.discovery",
+          "step": "Plain explanation and technical summary for PF entries in the discovery domain",
+          "needs": [
+            "S18"
+          ],
+          "output": "docs/research/ritm-feature-proposals.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S19.commerce",
+          "step": "Plain explanation and technical summary for PF entries in the commerce domain",
+          "needs": [
+            "S18"
+          ],
+          "output": "docs/research/ritm-feature-proposals.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        }
+      ]
     },
     {
       "id": "S20",
@@ -283,7 +577,116 @@
       "commit": null,
       "date": null,
       "notes": null,
-      "substeps": []
+      "substeps": [
+        {
+          "id": "S20.identity",
+          "step": "Possible implementation for PF entries in the identity domain",
+          "needs": [
+            "S19"
+          ],
+          "output": "docs/research/ritm-feature-proposals.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S20.measurement",
+          "step": "Possible implementation for PF entries in the measurement domain",
+          "needs": [
+            "S19"
+          ],
+          "output": "docs/research/ritm-feature-proposals.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S20.consent",
+          "step": "Possible implementation for PF entries in the consent domain",
+          "needs": [
+            "S19"
+          ],
+          "output": "docs/research/ritm-feature-proposals.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S20.food",
+          "step": "Possible implementation for PF entries in the food domain",
+          "needs": [
+            "S19"
+          ],
+          "output": "docs/research/ritm-feature-proposals.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S20.strength",
+          "step": "Possible implementation for PF entries in the strength domain",
+          "needs": [
+            "S19"
+          ],
+          "output": "docs/research/ritm-feature-proposals.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S20.coaching",
+          "step": "Possible implementation for PF entries in the coaching domain",
+          "needs": [
+            "S19"
+          ],
+          "output": "docs/research/ritm-feature-proposals.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S20.transfer",
+          "step": "Possible implementation for PF entries in the transfer domain",
+          "needs": [
+            "S19"
+          ],
+          "output": "docs/research/ritm-feature-proposals.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S20.discovery",
+          "step": "Possible implementation for PF entries in the discovery domain",
+          "needs": [
+            "S19"
+          ],
+          "output": "docs/research/ritm-feature-proposals.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S20.commerce",
+          "step": "Possible implementation for PF entries in the commerce domain",
+          "needs": [
+            "S19"
+          ],
+          "output": "docs/research/ritm-feature-proposals.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        }
+      ]
     },
     {
       "id": "S21",
