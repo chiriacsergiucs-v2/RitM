@@ -25,8 +25,8 @@ nothing.
 
 ### 1.2 The apps
 
-One line per app, copied from the identity lines of the sources (the source's bracketed source numbers are left out
-here; the chapters keep them).
+One line per app, condensed from the identity lines of the sources (bracketed source numbers, addresses and some
+search-snippet clauses are left out here, including `[VERIFY]` clauses on single lines; the chapters keep the full text).
 
 | App | Line from the source | Source line | Chapter |
 | --- | --- | --- | --- |
@@ -1671,7 +1671,7 @@ flags.
 | YAZIO, PRO | iOS in-app list (US store) names "12 Months", "3 Months", "Semi-Annual" and "YAZIO PRO" with prices $11.90, $23.90, $23.99, $29.99, $32.99, $34.99, $47.90, not mapped to plans; competitor blog: $47.90 for 12 months and a promotional $23.90 annual price `[VERIFY]`; no official price page found | Plan names mention 12 months, 3 months and semi-annual; mapping not recorded | Meal plans, advanced calorie tools, in-depth food analysis, custom meal plans, Fitbit and Garmin sync, mood, symptom and body metric tracking, long-term trend insights, ad-free; AI photo, recipes, fasting and data export tiers conflict or are unconfirmed `[VERIFY]` | 7 days with card upfront, claimed only by a competitor blog `[VERIFY]` | 8B, 8F |
 | Lose It!, free | No price figure recorded | Not recorded | Calorie budget and weight-loss plan; food database search per one competitor blog, while the store listing places "Barcode scanner and database search" under Premium (conflict `[VERIFY]`); basic device sync per the blog | Not recorded | 9B, 9F |
 | Lose It!, Premium | US in-app list: Premium at $9.99, $11.99, $19.99, $29.99, $39.99 and $79.99, plus "Premium Features" at $39.99 and "Year of premium features" at $39.99; a competitor blog says $79.99 per year; no official pricing page read | Mostly unlabelled `[VERIFY]`; no monthly plan confirmed | Photo and voice logging, barcode scanner, advanced macros and health metrics, micronutrients, fasting, meal planning and targets, diet plans, expanded syncs, ad-free; several items rest on the competitor blog only `[VERIFY]` | 7-day trial stated by a competitor blog `[VERIFY]` | 9B, 9F |
-| Lose It!, Premium Lifetime | $49.99 and $59.99 (US in-app list); a competitor blog says $299.99, which conflicts `[VERIFY]` | One-time (lifetime) | As Premium | Not recorded | 9B, 9F |
+| Lose It!, Premium Lifetime | $49.99 and $59.99 (US in-app list); a competitor blog says $299.99, which conflicts `[VERIFY]` | Not recorded (the plan name says lifetime; no billing period is stated) `[VERIFY]` | As Premium | Not recorded | 9B, 9F |
 <!-- SLOT: cross-app-tables END -->
 
 ## Chapter 12. Sources index, conflicts and [VERIFY] index

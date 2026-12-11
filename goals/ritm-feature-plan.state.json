@@ -243,10 +243,10 @@
         "S12"
       ],
       "output": "docs/research/work/coverage.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-11",
+      "notes": "Phase A complete; see sub-steps",
       "substeps": [
         {
           "id": "S13.coverage",
@@ -255,10 +255,10 @@
             "S12"
           ],
           "output": "docs/research/work/coverage.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "coverage.md (69 rows, all counts equal, 0 lines lost); independent reviewer C4 pass, C5 23 of 23 sampled entries supported; 3 low findings fixed by orchestrator (wording only, chapters 2-10 untouched, diff scope checked, no second reviewer pass)"
         },
         {
           "id": "S13.remove-sources",
@@ -267,10 +267,10 @@
             "S12"
           ],
           "output": "docs/research/work/coverage.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "both source files removed with git rm; C1-C3 pass after removal; goal file Inputs list and path:line cites into the removed files kept as provenance (git history has them)"
         }
       ]
     },

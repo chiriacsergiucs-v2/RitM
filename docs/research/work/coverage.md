@@ -24,6 +24,11 @@ These are the only changes made while moving. None of them changes a counted mea
 - Child headings are re-levelled and prefixed with the app name and an em dash (for example "A. Identity" becomes "Eat & Track (S.R.L.) — A. Identity"); the source text of each heading follows the prefix. In chapter 10 the two level 2 headings become level 3 with the prefix "Ranking rationale".
 - Added lines outside the baseline regions: the status line under each chapter heading, the two slot markers and the blank lines around them. The status line and BEGIN marker sit before region 0 and the END marker after the last region, so they are in no row; section 2 confirms they add nothing, because counting chapters 2 to 10 as one block with those lines included gives the same totals.
 
+Definition of the Rows column: data rows of a table, excluding the header and the separator line. A raw count of lines
+starting with a pipe is higher by two per table (432 against 378 overall). Counting `[VERIFY` prefixes (for example
+`[VERIFY: inferred]`) gives 379 in chapters 2 to 10, in the sources and in the unified file alike; the tables count the
+exact tag `[VERIFY]` (330).
+
 ### 1.3 Table (before/after; one number means equal, **b/a** would mark a difference)
 
 | # | Src | Row | Baseline heading | Landed in the unified file | Rows | Stories | URLs | Cites | Items | VERIFY | Quotes | Conflicts |
