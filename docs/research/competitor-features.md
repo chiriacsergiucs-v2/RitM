@@ -17,7 +17,7 @@ Convention: numbers in brackets refer to section G. Mark `[VERIFY]` = not confir
 | Field | Value |
 |---|---|
 | Name | Eat & Track [1] |
-| Developer | EAT & TRACK S.R.L, Cluj-Napoca, Romania [1]; company reg. J12/1798/2021 [2] |
+| Developer | EAT & TRACK S.R.L, Cluj-Napoca, Romania [1]; company reg. J12/1798/2021 [6] |
 | App Store link | https://apps.apple.com/ro/app/eat-track/id1482365282 [1] (also US storefront [3]) |
 | App Store category | Health & Fitness [1] |
 | App Store regions found | Romania [1], United States [3]. Other regions not checked |
@@ -41,13 +41,13 @@ Tier column follows the developer pages. The App Store description [1] and the w
 | Saved meals | Reusable meals | Free | both (Android `[VERIFY]`) | unknown | active | [1] |
 | Water tracking | Log water intake | Free | both (Android `[VERIFY]`) | unknown | active | [1][2] |
 | Shopping list | Built from diary or meal plan | Free | both (Android `[VERIFY]`) | unknown | active | [1][2] |
-| Reminders | Notifications; custom meal and water notifications are PRO | Free with limits (custom meal/water notifications PRO [2]) | both (Android `[VERIFY]`) | unknown | active | [1][2] |
+| Reminders | Notifications; custom notifications are PRO [2] (meal vs water not itemised) | Free with limits (custom notifications PRO [2]) | both (Android `[VERIFY]`) | unknown | active | [1][2] |
 | Activity logging | Activities with estimated calories burned | Free | both (Android `[VERIFY]`) | unknown | active | [1][2] |
 | Body measurements | Track measurements | Free | both (Android `[VERIFY]`) | unknown | active | [1][2] |
-| Nutritionist/coach collaboration | Pick a specialist, message in app; specialist can send meal plans, daily activities, video workouts. Client app is free for clients of a specialist | Free (coach section labelled "Gratuit" [2]; specialist side has its own paid plans [4]) | both (Android `[VERIFY]`) | unknown | active | [1][2][4] |
-| Intermittent fasting | Schedules and tracking | Free (site only; not in App Store description) | unconfirmed | unknown | active | [2] |
-| Nutri-Score display | Shown for foods | Free (site only) | unconfirmed | unknown | active | [2] |
-| Share a day or meal as image | Export as image | Free (site only) | unconfirmed | unknown | active | [2] |
+| Nutritionist/coach collaboration | Pick a specialist, message in app; specialist can send meal plans and activities (video workouts `[VERIFY]`). Client app is free for clients of a specialist | Free (coach section labelled "Gratuit" [2]; specialist side has its own paid plans [4]) | both (Android `[VERIFY]`) | unknown | active | [1][2][4] |
+| Intermittent fasting | Schedules and tracking | Free `[VERIFY]`: not labelled by source, inferred (site only; not in App Store description) | unconfirmed | unknown | active | [2] |
+| Nutri-Score display | Shown for foods | Free `[VERIFY]`: not labelled by source, inferred (site only) | unconfirmed | unknown | active | [2] |
+| Share a day or meal as image | Export a day as image `[VERIFY: meal]` | Free `[VERIFY]`: not labelled by source, inferred (site only) | unconfirmed | unknown | active | [2] |
 | Menstrual cycle tracking | Cycle tracker. Site lists it as free; App Store changelog calls it new in 1.10.27 | Free (site [2]); tier in app `[VERIFY]` | iOS confirmed (changelog) [1]; Android `[VERIFY]` | iOS 1.10.27, 9 May 2026 `[VERIFY year]` | active | [1][2] |
 | Recipe links to any URL | Recipes can link to any URL, not only YouTube | Tier unconfirmed | iOS (changelog) | iOS 1.10.27, 9 May 2026 `[VERIFY year]` | active | [1] |
 | AI calorie estimation from meal photos | Analyse a meal photo with ChatGPT or Claude and import the result through a secure link (wording of changelog) | Tier unconfirmed | iOS (changelog) | iOS 1.10.28, 18 May 2026 `[VERIFY year]` | active | [1] |
@@ -65,7 +65,7 @@ Tier column follows the developer pages. The App Store description [1] and the w
 | Health/fitness sync | Steps and calories burned. App Store: Apple Health and Fitbit. Site: Garmin, Apple Health, Health Connect. Providers differ between sources | PRO | App Store lists Apple Health and Fitbit; site lists Garmin and Health Connect; platform split `[VERIFY]` | unknown | active | [1][2] |
 | Home-screen widget | Widget | PRO (site only) | unconfirmed | unknown | active | [2] |
 | Web app access | Use the web app | PRO (site only) | web | unknown | active | [2] |
-| Personalisation | 16 colours, customisable journal meals, different goals per day | PRO (site only) | unconfirmed | unknown | active | [2] |
+| Personalisation | 16 colours, customisable journal meals, different goals per day (itemised list not seen in source `[VERIFY]`) | PRO (site only) | unconfirmed | unknown | active | [2] |
 | Digestion/bowel monitoring | Digestion and transit tracking | PRO (site only) | unconfirmed | unknown | active | [2] |
 | No ads | Ad-free | PRO (site only). App Store lists "Advertising" content note [1] | unconfirmed | unknown | active | [1][2] |
 
@@ -100,7 +100,7 @@ Window requested: last 24 months plus launch version. Only the App Store Romania
 | iOS | 1.12.1 | 31 Aug 2026 `[VERIFY year]` | General performance and bug fixes | [1] |
 | iOS | 1.12.0 | 14 Aug 2026 `[VERIFY year]` | General performance and bug fixes | [1] |
 | iOS | 1.11.4 | 6 Aug 2026 `[VERIFY year]` | General performance and bug fixes | [1] |
-| iOS | 1.11.3 | 28 Jul 2026 | General performance and bug fixes (date also in [10]; a snippet there mentions "one-year access to all features" in a note, not seen in [1]; `[VERIFY]`) | [1][10] |
+| iOS | 1.11.3 | 28 Jul 2026 `[VERIFY year]` | General performance and bug fixes (date also in [10]; a snippet there mentions "one-year access to all features" in a note, not seen in [1]; `[VERIFY]`) | [1][10] |
 | iOS | 1.11.2 | 22 Jul 2026 `[VERIFY year]` | Favourite foods can be tagged for easier search | [1] |
 | iOS | 1.11.1 | 1 Jul 2026 `[VERIFY year]` | General performance and bug fixes | [1] |
 | iOS | 1.11.0 | 31 May 2026 `[VERIFY year]` | General performance and bug fixes | [1] |
@@ -213,9 +213,9 @@ Eat & Track
 │  │  ├─ Feature: Choose a specialist and chat
 │  │  │  └─ As a client, I want to choose a nutritionist and message them in the app, so that I get guidance. [Free] [both; Android VERIFY] [unknown] [1][2][4]
 │  │  ├─ Feature: Plans and workouts from the coach
-│  │  │  └─ As a client, I want to receive meal plans, daily activities and video workouts, so that I follow my specialist's plan. [Free] [unconfirmed] [unknown] [2][4]
+│  │  │  └─ As a client, I want to receive meal plans and daily activities from my specialist (video workouts [VERIFY]), so that I follow my specialist's plan. [Free] [unconfirmed] [unknown] [2][4]
 │  │  └─ Feature: Specialist platform (web)
-│  │     └─ As a nutritionist, I want to see each client's food journal and progress in real time and send feedback and plans, so that I manage clients. [Free up to 5 clients; paid plans 99/179/349 RON per month] [web] [unknown] [4][6]
+│  │     └─ As a nutritionist, I want to see each client's food journal and progress and send feedback and plans, so that I manage clients. [Free up to 5 clients; paid plans 99/179/349 RON per month] [web] [unknown] [4][6]
 │  └─ Epic: Friends and sharing
 │     ├─ Feature: Friends
 │     │  └─ As a person tracking food, I want to view friends' journals, goals and progress and copy their meals, so that I share food with them. [Premium] [both; Android VERIFY] [unknown] [1][2]
@@ -272,3 +272,11 @@ Eat & Track
 - Round 3: Read developer home [6], App Store reviews page [7], searched for Play, Reddit and forum opinion. Found 10 reviews, none on new features; no forum content. New features: 0 (3 older-feature signals and 4 unmet requests recorded).
 - Round 4: Read blog index [5], pricing/platform page [4], US App Store page [3]. Added specialist plan pricing and USD prices; no new app feature (specialist platform is a separate product, listed as one tree item). New features: 0 by net count.
 - Stop reason: round cap (4) reached; the last three rounds added no new app feature, so the no-new-feature stop condition also held from round 2 on.
+
+### Review (C3)
+
+An independent reviewer opened 10 cited URLs: 7 held up, [8] and [9] were blocked (503, 403) and [11] returned the
+title only, as stated above. Findings applied: the tier of site-only features is marked inferred, the 1.11.3 year is
+tagged, the company registration cites [6], and claims the reviewer could not see in the sources (video workouts,
+itemised personalisation, "real time") are tagged `[VERIFY]` or removed. The "free features are and will be free" and
+"one-year access" claims rest on search summary [10] only (`[VERIFY]`). Not re-opened: [10].
