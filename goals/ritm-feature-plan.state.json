@@ -36,10 +36,10 @@
         "S02"
       ],
       "output": "docs/research/work/baseline.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-11",
+      "notes": "baseline.md written (270 lines); 69 sections, 1442 lines, 161680 bytes, 378 table rows, 146 stories, 330 VERIFY; script rerun by orchestrator matches; C1-C3 pass",
       "substeps": []
     },
     {
