@@ -36,7 +36,8 @@ creates it.
 - `src/app` shell and feature registry; `src/platform` technical services; `src/shared` small kernel; `src/ui-kit`
   shared components; `src/domains/<d>/{model,data,ui,index.ts}` one folder per domain
 - `supabase/` migrations and SQL tests; `tests/` Vitest; `e2e/` Playwright smoke
-- `scripts/` docs, id, ledger and CI checks; `docs/` APF, baseline and stage artifacts; `goals/` goal files
+- `scripts/` docs, id, ledger and CI checks; `docs/` APF, baseline and stage artifacts; `goals/` goal files (`run goals` follows
+  `goals/README.md`)
 - `.claude/skills/` the seven skills; `.claude/settings.json` permissions for the Commands table only
 
 ## Commands
