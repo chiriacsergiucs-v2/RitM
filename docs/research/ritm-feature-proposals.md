@@ -195,7 +195,7 @@ The pricing entry (catalogue row for non-feature rows) is flagged for the owner 
 
 ## Entries
 
-Per PF entry (step S19): the plain explanation and the technical summary. Later steps add the possible implementation,
+Per PF entry (steps S19 and S20): the plain explanation, the technical summary and the possible implementation. Later steps add
 new-feature evidence, dependencies and conflicts, and effort to each entry. Entries tagged `[VERIFY]` carry a fact that could not be
 traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catalogue. Measurement has no PF entry.
 
@@ -209,6 +209,18 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   on catalog provider, usage rights and cost; the snapshot has no search code. The data needed is a product record
   with a name and values per 100 g, read through the one network door if the catalog is external (QG-08, ADR-016).
   Where the catalog data lives and how it reaches the app is not recorded [VERIFY].
+- Possible implementation: Lives in `src/domains/food/model/catalog.ts`, `src/domains/food/data/catalog.ts` and
+  `src/domains/food/ui/CatalogSearchScreen.tsx` (new files in the existing food folders) plus a migration
+  `supabase/migrations/<timestamp>_food_catalog.sql`. Data model: new table `food_catalog_products` (id, source,
+  source_code, name, gtin, energy_kcal_per_100g, protein_per_100g, fat_per_100g, carbohydrate_per_100g, fetched_at),
+  readable by every signed-in user under row-level security and writable by no client policy. API: a read function
+  `food_search_catalog(query, limit)` behind the one network door, so the client never calls a catalogue origin; the
+  table is filled server-side by a bulk import of a public dataset. Candidate sources: Open Food Facts (ODbL data
+  licence, bulk CSV or JSONL exports, read API limited to 15 product reads per minute per IP and an API usage form)
+  and USDA FoodData Central (CC0, but every API request needs a data.gov key); both are in the verified table, and
+  Romanian coverage of either is [VERIFY]. UI: route `/food/search` with keys such as `food.catalog.search.label` in
+  `ro-food.ts`. No new npm dependency; needs ADR (new data source and licence terms, a secret for USDA, a server-side
+  import job) and blocked by owner item: catalog provider, usage rights and cost (register row F-005).
 
 #### PF-002 Food diary with calorie and macro totals
 
@@ -219,6 +231,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   (entries of a day with per-unit totals) and LabelEntryScreen.tsx:134. Daily totals use the client-confirmed journal
   date (domains.md food invariants). Whether the shown totals include protein, carbohydrate and fat is not stated in
   the register or snapshot [VERIFY]. A trainer reads the same day only through consent-checked reads (ADR-009, QG-13).
+- Possible implementation: Mostly built: `src/domains/food/ui/FoodDayScreen.tsx`, `FoodDaySummary.tsx` and
+  `model/energy.ts`; the extension adds macro totals in `model/totals.ts` and the summary component. Data model:
+  `food_entries` already holds optional `protein_per_basis`, `fat_per_basis` and `carbohydrate_per_basis`, so a new
+  additive view `food_day_macro_totals` (migration `supabase/migrations/<timestamp>_food_day_macro_totals.sql`) sums
+  grams per journal_date with security_invoker, like `food_day_totals`, and counts entries that lack a macro value
+  instead of treating them as zero. API: a read of that view under row-level security, owner only, because trainers
+  get no aggregate (BR-025). UI: macro rows in the day summary with keys `food.day.macros.protein`,
+  `food.day.macros.fat`, `food.day.macros.carbohydrate` and `food.day.macros.incomplete`, numbers in `ro-RO`. No new
+  dependency; no ADR, because the change is an additive view.
 
 #### PF-003 Barcode scanning
 
@@ -229,6 +250,17 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   scanner. It needs camera access on the device and a lookup of the code in the catalog, so the network door rule
   applies for an external catalog (QG-08, ADR-016). Camera permission handling on an installable web app is not
   documented in the sources I read [VERIFY].
+- Possible implementation: Lives in `src/domains/food/ui/BarcodeScanScreen.tsx` and
+  `src/domains/food/model/barcode.ts`, with the camera and decoder wrapper in `src/platform/camera/` (new folder,
+  technical service with no business rule). Data model: none new beyond the catalog table of the catalog entry
+  (`food_catalog_products.gtin`, indexed); a scan only resolves a code to a product and then opens the normal entry
+  form. API: the read function `food_lookup_gtin(gtin)` under row-level security; an unknown code returns a typed
+  not-found value and the screen falls back to manual label entry (F-014). Library: `barcode-detector` 3.2.6 (MIT,
+  published 2026-12-11) as a ponyfill over the native `BarcodeDetector`, built on `zxing-wasm` 3.1.9 (MIT); both are
+  in the verified table. The default `zxing-wasm` build fetches its `.wasm` file from a jsDelivr CDN, so it must be
+  served from the app's own origin through `prepareZXingModule` overrides, or it adds a new origin and needs ADR.
+  Route `/food/scan`, keys `food.scan.*`; blocked by owner item: catalog provider (F-005 and F-015), and the pilot
+  device check chooses the decoder per ADR-002.
 
 #### PF-004 Custom foods and recipes creation
 
@@ -240,6 +272,17 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   over 100, and an unknown basis needs correction, never a guess (domains.md). Data: name, values per 100 g, optional
   batch weight; owned by the client, so reads by others go through the consent check (ADR-009). Validation errors are
   typed values, never silent clamping (CLAUDE.md Errors).
+- Possible implementation: Lives in `src/domains/food/model/personal-food.ts`,
+  `src/domains/food/data/personal-foods.ts` and `ui/PersonalFoodScreen.tsx`, with the recipe part in `model/recipe.ts`
+  and `ui/RecipeScreen.tsx` (new files). Data model: new tables `food_personal_foods` (client_id, name, basis, energy,
+  protein, fat, carbohydrate per basis, revision) and `food_recipes` with `food_recipe_ingredients` (recipe id, food
+  reference, grams, cooked_batch_weight_g on the recipe). API: commands `food_save_personal_food` and
+  `food_save_recipe`, each with operation id and revision like `food_save_entry`, and reads under row-level security
+  owned by the client with trainer reads only through `private.can_read` for the nutrition category. The per-portion
+  result reuses energy per 100 g times grams over 100 in `model/energy.ts`, and bad input is a typed invalid value,
+  never clamped. UI: routes `/food/foods` and `/food/recipes`, keys `food.personalFood.*` and `food.recipe.*`. No new
+  dependency; no ADR for additive tables, but the FoodEntry contract changes if entries gain a food reference, which
+  needs ADR (contract type).
 
 #### PF-005 Saved (custom) meals
 
@@ -249,6 +292,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   the register notes) and F-012 (reusable personal foods). It would hold a set of Portion lines with their values and
   expand into FoodEntry rows on use. It is not in the snapshot. Expanding it must keep the idempotent save path
   (ADR-010) so a repeated tap does not log twice.
+- Possible implementation: Lives in `src/domains/food/model/saved-meal.ts`, `data/saved-meals.ts` and
+  `ui/SavedMealScreen.tsx` (new files in the food folders). Data model: new tables `food_saved_meals` (client_id,
+  name, revision) and `food_saved_meal_lines` (saved meal id, the label values and portion of a Portion line as in
+  `food_entries`). API: `food_save_saved_meal` to create it and `food_log_saved_meal(meal id, journal date, operation
+  id)` which expands the lines into `food_entries` rows in one transaction, so a repeated tap with the same operation
+  id returns the first result (ADR-010). Reads are owner-only under row-level security. UI: a `Save as meal` action on
+  the day view and a picker screen at `/food/meals`, keys `food.savedMeal.*`. No new dependency; no ADR (additive
+  tables); the register has no row named for it, so the owner confirms the scope against F-038 and F-012.
 
 #### PF-006 Nutri-Score display
 
@@ -258,6 +309,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   and the snapshot has no such code. The data needed (the inputs of the grade or the grade itself) is not recorded in
   the catalogue [VERIFY]. If it comes from an external catalog it falls under the one network door (QG-08, ADR-016).
   Any wording shown is Romanian through t() (QG-07).
+- Possible implementation: Lives in `src/domains/food/model/nutriscore.ts` (pure display logic) and a badge in
+  `ui/FoodDaySummary.tsx`, with a migration `supabase/migrations/<timestamp>_food_nutriscore.sql`. Data model:
+  additive nullable columns on `food_catalog_products` (`nutriscore_grade`, plus sugars, saturated fat, sodium, fibre
+  and protein per 100 g if the grade is computed in Ritm instead of imported). The grade comes either from the
+  imported catalog field or from the published formula; the formula and its version were not opened in this session,
+  so computing it is [VERIFY] and an OPEN item for the owner. API: a plain read of the catalog row under row-level
+  security. UI: a grade letter with a text label (never colour alone), keys `food.nutriscore.grade` and
+  `food.nutriscore.unavailable`. No new dependency; depends on the catalog of the food-database entry above, so needs
+  ADR together with it, and the licence of imported grades follows that source (Open Food Facts, ODbL).
 
 #### PF-007 AI calorie estimation from meal photos
 
@@ -271,6 +331,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   open in the register notes), a recogniser, and an explicit confirmation by the client before it counts. Any
   recogniser outside the database is a new origin or a secret, so it needs an ADR (QG-08, ADR-016, QG-12) and the
   photo must never reach logs (QG-05). The accuracy of any estimate is not recorded [VERIFY].
+- Possible implementation: Would live in `src/domains/food/ui/PhotoEstimateScreen.tsx` and `model/estimate.ts` (new
+  files) with the image handling in `src/platform/media/` (new folder). Data model: reuse the draft idea of the
+  text-description entry: an `estimate` route value on `food_entries` is a change to the FoodEntry route check, plus
+  the meal-photo table of the diary-photo entry; the estimate is only a draft until the client confirms. API: the
+  recogniser must be called from a server function, never the browser; no function or provider exists today (no edge
+  functions in the snapshot), and no recognition service was verified, so the provider is [VERIFY] and unnamed here.
+  Estimates are shown with a visible `estimate` label, keys `food.estimate.*`, and the photo never enters logs
+  (QG-05). No new npm dependency, but needs ADR: new network origin to the provider, a server-held secret, a storage
+  bucket, and personal data leaving the database; blocked by owner item: provider choice, cost and privacy basis.
 
 #### PF-008 Favourites and favourite-food tagging
 
@@ -280,6 +349,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   (save favourite foods for a new portion) covers it and is blocked on F-005; no code exists in the snapshot. Data:
   client id, food reference, tag, owned and read by the client; trainer reads need the consent check (ADR-009). How
   tagging differs from marking a favourite is not recorded [VERIFY].
+- Possible implementation: Lives in `src/domains/food/data/favourites.ts` and a toggle in `ui/` entry and search
+  screens. Data model: new table `food_favourites` (client_id, catalog_product_id or personal_food_id, tagged_at),
+  unique per client and food, with a check that exactly one reference is set. API: command `food_set_favourite(food
+  reference, on, operation id)` that is idempotent, and a read of the client's favourites under row-level security,
+  owner only; trainers do not read it unless the owner extends the nutrition category. UI: a star toggle with
+  accessible name `food.favourite.add` and `food.favourite.remove` and a filter on the search screen. No new
+  dependency; no ADR for the additive table; blocked by owner item: it depends on a catalog or personal foods existing
+  (register F-029, blocked via F-005).
 
 #### PF-009 Meal photos in the diary
 
@@ -290,6 +367,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   photo is personal data: it needs storage access decided in the database (CLAUDE.md Authorization, QG-13) and never
   appears in logs (QG-05). Whether the catalogue's diary photo equals the register's review photo is uncertain
   [VERIFY].
+- Possible implementation: Lives in `src/domains/food/ui/MealPhotoPanel.tsx`, `data/meal-photos.ts` and
+  `src/platform/media/resize.ts` (new folder), with a migration
+  `supabase/migrations/<timestamp>_food_meal_photos.sql`. Data model: new table `food_meal_photos` (id, entry id,
+  client_id, storage_path, taken_at) and a private Supabase Storage bucket `food-meal-photos` with storage policies
+  that call `private.can_read` for the nutrition category; no bucket or storage policy exists in the snapshot. API:
+  commands `food_attach_photo` and `food_remove_photo` with operation ids, and a short-lived signed read from storage
+  for display. The image is resized and re-encoded on the device with the canvas API, which also drops location
+  metadata; no dependency is needed for that. UI: keys `food.photo.*`, route `/food/entry/:id/photo`. Needs ADR (a new
+  storage surface and authorization on media; private media delivery and location handling are open in the register);
+  no new npm package.
 
 #### PF-010 Food and nutrition comparison
 
@@ -298,6 +385,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   covers comparison and the snapshot has none. It needs only the per-100 g values already stored for each food, so no
   new data. Which values are compared, and whether it includes Nutri-Score, is not recorded [VERIFY]. Visible text is
   Romanian through t() with ro-RO number formatting (QG-07).
+- Possible implementation: Lives in `src/domains/food/model/compare.ts` and `ui/CompareScreen.tsx` (new files). Data
+  model: none; it reads two existing food records (catalog products or personal foods) and shows their per-100 g
+  values side by side, with the difference computed on the device in the shared decimal type so no float error
+  appears. API: two plain reads under row-level security. UI: route `/food/compare`, keys `food.compare.*`, and the
+  numbers in `ro-RO`. No new dependency. It needs foods to exist, so it follows the food-database or personal-foods
+  entries; no ADR; which values are compared and whether a grade is included is an owner choice [VERIFY].
 
 #### PF-011 Search, previous-meal and manual-entry logging
 
@@ -308,6 +401,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   LabelEntryScreen.tsx:134 (add, edit, copy) but no search. The meal slot (breakfast, lunch, dinner, snack) is not a
   field named in the domain entities, so whether Ritm stores one is unclear [VERIFY]. Saves are online-first and
   idempotent (ADR-010).
+- Possible implementation: Search, previous-meal copy and manual entry share one entry screen in
+  `src/domains/food/ui/`: manual and copy exist in `LabelEntryScreen.tsx` and `model/prefill-copy.ts`, search is the
+  new `CatalogSearchScreen.tsx` of the food-database entry. Data model: `food_entries.route` already allows `manual`,
+  `energy_only` and `copy`; a `catalog` route value would be an additive check change in a new migration (an applied
+  migration is never edited), and a nullable `catalog_product_id` column. API: `food_save_entry` gains the catalog
+  route, and a read `food_recent_entries(limit)` lists previous meals under row-level security. UI: tabs on one screen
+  with keys `food.add.search`, `food.add.recent` and `food.add.manual`. No new dependency; the FoodEntry contract
+  changes, so needs ADR (contract type); the search path is blocked by owner item: catalog provider (F-005).
 
 #### PF-012 Meal category reassignment and entry timestamps
 
@@ -318,6 +419,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   meal group) is the nearest to a category, but no row names reassignment. Not in the snapshot. A correction moves the
   day total once (domains.md food invariant on date correction), so any category change must keep daily totals
   unchanged. The meal category field itself is not defined in the sources I read [VERIFY].
+- Possible implementation: Lives in `src/domains/food/ui/FoodEntryScreen.tsx` and `LabelEntryScreen.tsx` (existing)
+  plus `model/meal-slot.ts` (new). Data model: additive nullable columns `meal_slot` (text, check in a fixed list) and
+  `eaten_at` (timestamptz) on `food_entries`, in a new migration; the journal date and zone columns stay the source of
+  the day, and a time change that crosses midnight is a date correction that moves the contribution once. API:
+  `food_revise_entry` accepts the two fields with the base revision, so a stale revision returns the typed stale
+  value. UI: a slot selector and a time field, keys `food.entry.slot.*` and `food.entry.time`. No new dependency; the
+  FoodEntry contract changes, so needs ADR (contract type); the slot list and the day attribution of times are owner
+  facts [VERIFY] (register F-036).
 
 #### PF-013 Natural-language text meal description logging
 
@@ -328,6 +437,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   and a confirmation by the client before saving. If matching is done outside the database it needs a new origin or
   secret and so an ADR (QG-08, ADR-016, QG-12), and the description is journal content that must stay out of logs
   (QG-05). Accuracy is not recorded [VERIFY].
+- Possible implementation: Lives in `src/domains/food/ui/DescribeMealScreen.tsx` and `model/draft.ts` (new). Data
+  model: a draft is a client-side list of proposed entries that becomes `food_entries` rows only on confirmation; a
+  persisted draft needs a table `food_entry_drafts`, which is optional. The matching step maps words to catalog
+  products, so it needs the catalog of the food-database entry; a pure Postgres full-text search function
+  `food_match_text(description)` can do it with no outside service, while a language model would add an origin and a
+  secret. UI: route `/food/describe`, an editable draft list, keys `food.describe.*`, and a required confirm step. No
+  new dependency for the SQL route; needs ADR if any outside matcher is used (new origin and secret, QG-08, QG-12),
+  and the text stays out of logs (QG-05); blocked by owner item: catalog provider (register F-043 depends on F-005).
 
 #### PF-014 Quick add and multi-day repeat logging
 
@@ -338,6 +455,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   LabelEntryScreen.tsx:134. Repeating over several days is not named in the register, so it would be an extension of
   copy that writes several FoodEntry rows, each with its own journal date and its own operation id (ADR-010). The 7
   day limit is the competitor's, not a Ritm rule [VERIFY].
+- Possible implementation: Quick add exists as `src/domains/food/ui/EnergyOnlyScreen.tsx`; the repeat extension lives
+  in `ui/RepeatEntryDialog.tsx` and `model/prefill-copy.ts` (existing). Data model: no new table; a repeat writes one
+  `food_entries` row per chosen date with route `copy` and `copied_from` pointing at the source. API: a command
+  `food_repeat_entry(source id, dates[], operation id)` that creates all rows in one transaction and returns the same
+  result on retry, so a double tap never duplicates (ADR-010). UI: a date multi-picker, keys `food.repeat.*`, with a
+  visible count of rows created. No new dependency; no ADR, because the table is unchanged; the maximum number of days
+  is a Ritm choice for the owner, the competitor's 7 days is not a rule [VERIFY].
 
 #### PF-015 Voice logging
 
@@ -347,6 +471,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   the source. No register row covers voice and the snapshot has none. Where speech is turned into text (on the
   device or elsewhere) is not recorded [VERIFY]; if it needs an outside origin or a secret it needs an ADR
   (QG-08, ADR-016, QG-12). Spoken content is journal content and must not be logged (QG-05).
+- Possible implementation: Lives in `src/domains/food/ui/VoiceInput.tsx` and `src/platform/speech/` (new folder). It
+  ends in the same draft list as the text-description entry, so the data model and the matching function are the ones
+  of that entry. The browser's SpeechRecognition interface (MDN) is not Baseline, and on some browsers audio is sent
+  to a vendor web service unless on-device recognition is required with `processLocally`; the Romanian language pack
+  availability is [VERIFY]. UI: a microphone button with text alternative, keys `food.voice.start`, `food.voice.stop`
+  and `food.voice.unsupported`, and the manual field always remains. No npm dependency; needs ADR (a vendor speech
+  origin outside the one network door, QG-08, ADR-016), and the spoken text stays out of logs (QG-05).
 
 #### PF-016 Food ratings
 
@@ -356,6 +487,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   the snapshot has none. The only data would be a client id, a food or entry reference and a rating value, owned by
   the client; what the rating means (taste, health) is not recorded [VERIFY]. A trainer sees it only if the nutrition
   category is granted (domains.md food invariant, ADR-009).
+- Possible implementation: Lives in `src/domains/food/ui/RatingControl.tsx` and `data/ratings.ts` (new). Data model:
+  new table `food_ratings` (client_id, food reference, rating smallint check between 1 and 5, rated_at), unique per
+  client and food, or a nullable `rating` column on `food_personal_foods`. API: command `food_set_rating(food
+  reference, rating, operation id)` and an owner read under row-level security. UI: five labelled radio buttons, keys
+  `food.rating.label` and `food.rating.value`. What the rating means (taste or health) is an owner decision [VERIFY].
+  No new dependency; no ADR for an additive table; it needs a food to exist, so it follows the foods entries.
 
 #### PF-017 Combined food, exercise and weight logging
 
@@ -369,6 +506,18 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   weight entry would be a new dated client record with a value and unit, subject to the consent categories (the
   trainer sees it only if the client shares it) and the rule that logs hold no journal content or personal data
   (QG-05). Whether it needs its own consent category is an owner or ADR decision [VERIFY].
+- Possible implementation: Placement: the combined view already exists as the journal-today composition in
+  src/app/routes (JournalToday.tsx); only a weight card would be added there, reading a weight domain through its
+  index.ts (candidate home for weight: a new domain folder, or inside food or strength; undecided). Data model: one
+  new table in the style of food_entries, for example body_weight_entries (id, client_id, value numeric, unit text,
+  journal_date, entry_zone, recorded_at, deleted_at, revision, created_operation_id), with row-level security select
+  policies for the owner. API: named SQL functions with operation id and revision, for example body_save_weight and
+  body_set_weight_deleted, mirroring food_save_entry; reads go under row-level security. UI: one card on the
+  journal-today route and one weight entry screen with typed keys such as body.weight.title, body.weight.value,
+  body.weight.save in a new ro-body key file next to ro-food.ts. No new dependency. Needs ADR: new domain or a consent
+  change, because consent_grant_versions allows only the categories workouts and nutrition, so a trainer view of
+  weight needs a new category or a decision to keep weight private. Blocked by owner item: whether body weight is
+  health data and who may see it is an owner and legal question that this plan does not answer.
 
 #### PF-018 Verified-foods filter
 
@@ -378,6 +527,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   blocked); no row names a verified flag. It needs a source quality flag on each catalog record, which the sources do
   not describe [VERIFY]. Not in the snapshot. The filter is read-only and adds no network origin beyond the catalog's
   own (QG-08).
+- Possible implementation: Lives in a filter in `src/domains/food/ui/CatalogSearchScreen.tsx` and the read function
+  `food_search_catalog` of the food-database entry. Data model: an additive column `verification` (text, check in a
+  fixed list) on `food_catalog_products`, set at import from the source's own quality fields; the Open Food Facts page
+  opened here documents no verified flag, so the field mapping is [VERIFY]. API: one more argument of the read
+  function, executed under row-level security. UI: a toggle with keys `food.catalog.verifiedOnly` and a badge
+  `food.catalog.verified`. No new dependency; no separate ADR beyond the catalog one.
 
 #### PF-019 Nutrient analysis and in-depth food analysis
 
@@ -387,6 +542,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   register row is F-017 (day view and daily totals); the register does not name nutrient analysis. Which nutrients
   Ritm records beyond the label values is not stated in the sources I read [VERIFY], and the recommendation values are
   an outside fact that must become an OPEN item and not an invented figure (CLAUDE.md Facts). Not in the snapshot.
+- Possible implementation: Lives in `src/domains/food/model/analysis.ts` and `ui/AnalysisScreen.tsx` (new), reading
+  the same entries as the day totals. Data model: protein, fat and carbohydrate per basis already exist on
+  `food_entries`; fibre, sugars, saturated fat and sodium would be new additive nullable columns in a migration
+  `supabase/migrations/<timestamp>_food_nutrient_columns.sql`. API: a read view `food_day_nutrients` with
+  security_invoker, owner only, and a typed incomplete count when values are missing. UI: a per-nutrient table for a
+  day or range, keys `food.analysis.*`. Reference intake values are an outside fact that becomes an OPEN item and is
+  not coded. No new dependency; needs ADR if the FoodEntry contract gains nutrient fields (contract type).
 
 #### PF-020 Micronutrient tracking
 
@@ -395,6 +557,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   records beyond energy is not stated in the register [VERIFY]. It needs extra stored values per food and per entry,
   which changes the data model and so likely needs an ADR (CLAUDE.md stop condition on data model). Not in the
   snapshot. Totals would be computed the same way as energy (domains.md).
+- Possible implementation: Lives in `src/domains/food/model/nutrients.ts` and the entry form `LabelEntryScreen.tsx`.
+  Data model: additive nullable columns on `food_entries` for the micronutrients the owner selects (for example fibre,
+  salt, sugars, in grams or milligrams with a unit column), and the same on `food_catalog_products` and
+  `food_personal_foods`; the list of nutrients is an owner decision [VERIFY]. API: `food_save_entry` and
+  `food_revise_entry` accept the optional values; totals extend the view of the nutrient-analysis entry. UI: an
+  expandable `More nutrients` group, keys `food.nutrient.*`; units are typed and never converted silently. No new
+  dependency; needs ADR (FoodEntry contract and model type change).
 
 #### PF-021 Net carbs mode
 
@@ -404,6 +573,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   the fibre and sugar alcohol values to be stored per food, which the register does not confirm [VERIFY]. No code in
   the snapshot. It is a display choice per client, so a small stored setting; the rule for subtracting must be written
   down by the owner as a domain fact, not guessed (CLAUDE.md Facts).
+- Possible implementation: Lives in `src/domains/food/model/net-carbs.ts` and a toggle in the day summary. Data model:
+  stored fibre and sugar-alcohol grams per entry (additive columns from the nutrient entries) and a client setting
+  `food_settings.net_carbs_mode` boolean in a new table `food_settings` (client_id primary key). API: command
+  `food_set_settings(settings, operation id)` and an owner read. The subtraction rule is a domain fact the owner must
+  write down, so it is an OPEN item and not coded here. UI: keys `food.netCarbs.toggle` and `food.netCarbs.label`. No
+  new dependency; no ADR for the setting table, but the nutrient columns it needs carry the ADR of the micronutrient
+  entry.
 
 #### PF-022 Macro totals and breakdown
 
@@ -413,6 +589,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   snapshot FoodDayScreen.tsx:119 shows per-unit totals; whether those totals are macros is not stated [VERIFY]. A
   breakdown needs protein, carbohydrate and fat stored in LabelValues, and the rounding and formatting must follow
   ro-RO (QG-07). A trainer sees it only with the nutrition grant (ADR-009).
+- Possible implementation: Lives in `src/domains/food/model/totals.ts` and `ui/FoodDaySummary.tsx` (existing folder),
+  with the additive view `food_day_macro_totals` described in the diary-totals entry. Data model: no new table; grams
+  of protein, fat and carbohydrate are per-basis values times the portion factor already used for energy, and entries
+  without macros are counted as incomplete. API: a read of that view under row-level security, owner only (BR-025).
+  UI: a breakdown with grams and percentage of energy, keys `food.day.breakdown.*`, text in addition to any chart; a
+  bar uses plain CSS or inline SVG. No new dependency; no ADR; the energy factors per gram are a domain fact for the
+  owner and are [VERIFY] until written down.
 
 #### PF-023 Advanced calorie tools (store wording)
 
@@ -421,6 +604,10 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
 - Technical summary: Food domain by the S18 mapping; the capability is unknown, so nothing technical can be traced. No
   register row matches and the snapshot has none. Treat as an OPEN item until a concrete capability is named; it may
   be the same as PF-019 (the catalogue notes a possible merge) [VERIFY].
+- Possible implementation: Nothing can be designed: the store wording names no capability. If the owner confirms it
+  equals the nutrient-analysis entry, it lives in `src/domains/food/ui/AnalysisScreen.tsx` with the same model, view
+  and keys. Until then no table, function or screen is proposed. No new dependency. It is an OPEN item for the owner
+  (a domain fact must not be invented), and it carries no ADR trigger today.
 
 #### PF-024 Insights and long-term trend analysis
 
@@ -430,6 +617,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   check-in summary), which is a trainer summary and not an athlete trend view; the snapshot has none. It needs only
   history already stored per journal date, but the time ranges, the pattern rules and the display are not recorded
   [VERIFY]. Reading history must stay a client-owned read, and any trainer view passes the consent check (ADR-009).
+- Possible implementation: Lives in `src/domains/food/model/trends.ts` and `ui/TrendsScreen.tsx` (new). Data model:
+  none new; a read function `food_daily_series(from, to)` returns per-journal-date totals from `food_day_totals` and
+  the macro view, owner only. A moving average and the best and worst days are computed on the device in the shared
+  decimal type. UI: route `/food/trends` with a table and a sparkline drawn as inline SVG (no chart library), keys
+  `food.trends.*`, dates in `ro-RO`. No new dependency; no ADR; the ranges and pattern rules are an owner choice
+  [VERIFY], and a trainer view of the same data is a separate consent-checked read.
 
 #### PF-025 Advanced macros and health metrics
 
@@ -439,6 +632,11 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   domains.md owns them [VERIFY]; the macro part is the same as PF-022. No register row names it and the snapshot has
   none. Health measurements are personal data: authorization is decided in the database (QG-13) and values never
   appear in logs (QG-05). A new data category likely needs an ADR (data model).
+- Possible implementation: The macro half is the macro-breakdown entry. The health-metrics half has no owner domain:
+  body metrics would need a new domain folder (`src/domains/measurement` is reserved for pilot events), so it is not
+  placed here. Any metric table would be a new data category with owner-only read policies and no log content (QG-05).
+  No new dependency. Needs ADR (new data category and its authorization); the list of metrics is an owner item and is
+  [VERIFY].
 
 #### PF-026 Personalised calorie and macro goals
 
@@ -449,6 +647,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   snapshot has none. Data: profile values (body data is personal data), a target and a date. The calculation rules are
   a domain fact that must come from the owner, not be invented (CLAUDE.md Facts). Whether the client or a trainer sets
   targets is not decided [VERIFY].
+- Possible implementation: Lives in `src/domains/food/model/goals.ts`, `data/goals.ts` and `ui/GoalsScreen.tsx` (new).
+  Data model: new table `food_goals` (client_id, energy_kcal, protein_g, fat_g, carbohydrate_g, effective_from date,
+  revision), append-only by effective date so history stays correct. API: command `food_set_goal(goal, effective_from,
+  operation id)` and an owner read; progress is the day total against the goal computed on the device. A calculator
+  from body data would need profile fields and a formula; the formula is an owner domain fact and not coded here, so
+  the first version takes numbers typed by the client. UI: route `/food/goals`, keys `food.goals.*`. No new
+  dependency; no ADR for an additive table; whether a trainer may set goals is undecided and would be an authorization
+  change needing ADR [VERIFY].
 
 #### PF-027 Body-stat calculators (BMR, BMI, TDEE and related)
 
@@ -463,6 +669,17 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   [VERIFY whether the client profile would live in identity]. The formulas are domain facts that must not be invented
   in this plan; they become an OPEN item for the owner. Any stored result touches QG-05 (no personal data in logs) and
   the typed-error rule against silent clamping of inputs.
+- Possible implementation: Placement: pure functions in a new model folder (candidate home: a new domain folder
+  src/domains/<name>/model, or src/domains/food/model if the owner treats calorie arithmetic as food; undecided), with
+  a single calculator screen in ui and a route in src/app. Data model: none required if results are computed on the
+  device and not stored; if the person wants to keep age, height, sex and activity level, one row per client in a new
+  table such as body_profiles (client_id, birth_year, height_mm, sex, activity_level, revision). API: no server call
+  for a stateless calculator; a stored profile would use a named SQL function with operation id and revision, for
+  example body_save_profile. UI: one screen with typed keys such as body.calc.title, body.calc.age, body.calc.result
+  and typed validation errors, with no silent clamping of inputs and ro-RO number formatting through the existing
+  helpers. No new dependency, plain TypeScript. Blocked by owner item: the formulas and the activity factors are
+  domain facts that this plan must not invent, so they become an OPEN item for the owner before any build. Needs ADR
+  only if a profile with personal data is stored (new table and a new domain).
 
 #### PF-028 Custom nutrient targets and per-day goals
 
@@ -472,6 +689,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   names nutrient targets or per-day goals; nothing in the snapshot. It needs the matching nutrient values stored on
   each entry, which the register does not confirm [VERIFY]. The unit (grams or percent) must be a typed value, with no
   silent conversion (CLAUDE.md Errors). A trainer sees targets only with the nutrition grant (ADR-009).
+- Possible implementation: Lives in the goals files of the personalised-goals entry, extended in `model/goals.ts`.
+  Data model: a table `food_nutrient_targets` (client_id, nutrient, amount numeric, unit text check in
+  ('g','mg','percent_energy'), weekday smallint null for every day, effective_from). API:
+  `food_set_nutrient_target(...)` with operation id and an owner read; a unit is a typed value with no silent
+  conversion. Progress needs matching nutrient values on entries, which come from the nutrient-column entries. UI:
+  keys `food.targets.*`. No new dependency; no ADR for the additive table; it depends on the micronutrient columns,
+  which need ADR.
 
 #### PF-029 Free web macro calculator with sample week
 
@@ -485,6 +709,17 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   surface. It touches the network rule (one network door, no unlisted origin: QG-08, ADR-016, EN-5) and needs the same
   macro formulas as the body-stat calculators, which are unrecorded domain facts and stay OPEN. Whether a public page
   fits the app shell or sits outside it is undecided [VERIFY].
+- Possible implementation: Placement: a signed-out route in src/app that reuses the pure calculator functions of the
+  body-stat calculators (candidate home: the same new domain folder as that entry, or a route-only page in src/app;
+  undecided), so no new folder is needed beyond it. Data model: none; the sample week is computed on the device from
+  the inputs and nothing is stored or sent, which keeps QG-05 and the no-personal-data-in-logs rule intact. API: none;
+  no call to the backend, so the one network door rule is kept without change. UI: one public screen with typed keys
+  such as calc.public.title, calc.public.goal, calc.public.sampleWeek and a call to sign in; the route must be
+  reachable without a session, which the route guard does not allow today, so the guard needs a public-route option.
+  No new dependency; the static host of ADR-018 already serves the page. Needs ADR: a new unauthenticated surface
+  changes the route and authentication boundary, and any link from the page to an outside origin, or an indexing or
+  sharing feature, is a network matter. Blocked by owner item: the macro formulas and the sample-week rules are
+  unrecorded domain facts and stay OPEN.
 
 #### PF-030 Weekly weight check-in and adaptive calorie targets
 
@@ -500,6 +735,18 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   a domain fact not found in the register and stays OPEN. It touches consent (any trainer view of weight needs a
   grant, ADR-009) and the coaching invariant that no count, total or average over a client's entries is shown to a
   trainer (domains.md:51).
+- Possible implementation: Placement: candidate home: the weight domain of the weight-logging entry plus a targets
+  part (new domain folder or inside food; undecided); the weekly prompt screen would be composed in src/app, and
+  coaching stays untouched because its CheckIn entity is a trainer feature. Data model: body_weight_entries (as in the
+  weight-logging entry) plus a table such as body_calorie_targets (client_id, effective_from, energy_value,
+  energy_unit, source text with values like manual or suggested, accepted_at, revision). API: named SQL functions with
+  operation id and revision, for example body_save_weight, body_propose_target and body_accept_target, where a
+  suggested target never replaces an accepted one until the client accepts; reads go under row-level security. UI: a
+  weekly check-in screen and a target review screen with typed keys such as body.checkin.title, body.checkin.weight,
+  body.target.accept, body.target.decline. No new dependency; a weekly reminder would need the notification row, which
+  is a separate conditional feature. Needs ADR: new domain, a new consent category if a trainer may see weight, and
+  the adjustment rule is a domain fact. Blocked by owner item: the adjustment rule and its limits are not in the
+  register and stay OPEN; health sensitivity of weight is an owner question.
 
 #### PF-031 Weight logging and weight goal tracking
 
@@ -512,6 +759,18 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   goal value per client, with the same consent categories and database-side authorization as other journal data
   (F-003, ADR-009, QG-13). Whether weight is shareable with a trainer, and in which category, is unspecified and left
   to the owner or an ADR [VERIFY]. Logs must hold no personal data (QG-05).
+- Possible implementation: Placement: candidate home: a new domain folder src/domains/<name>/{model,data,ui,index.ts}
+  for body data, or inside food or strength as a second journal; undecided, because the purpose of neither today
+  covers body data. Data model: body_weight_entries (id, client_id, value numeric, unit text in kg or lb,
+  journal_date, entry_zone, recorded_at, deleted_at, revision, created_operation_id) and a goal table such as
+  body_weight_goals (client_id, target_value, unit, set_on, revision); the unit is stored with the value and never
+  converted silently. API: named SQL functions with operation id and revision, for example body_save_weight,
+  body_set_weight_deleted and body_set_weight_goal, copying the shape of food_save_entry; reads go under row-level
+  security with the owner select policy. UI: a weight list and entry screen and a goal screen, with typed keys such as
+  body.weight.title, body.weight.unit, body.goal.target and ro-RO decimals through the shared decimal helpers. No new
+  dependency. Needs ADR: new domain and a consent decision, since the category check allows only workouts and
+  nutrition. Blocked by owner item: whether weight is health data under the privacy baseline (a proposed ADR with an
+  owner decision pending) and whether a trainer may read it.
 
 #### PF-032 Meal-level calorie and macro targets
 
@@ -520,6 +779,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
 - Technical summary: Food domain: a target tied to a meal slot. No register row names per-meal targets and the
   snapshot has none; it needs a meal slot on entries, which is not a named field in the domain entities [VERIFY]. It
   would build on the daily targets of PF-026. The calculation rules are an owner fact, not guessed (CLAUDE.md Facts).
+- Possible implementation: Lives in `model/goals.ts` and `ui/GoalsScreen.tsx` with a per-slot section. Data model:
+  table `food_meal_targets` (client_id, meal_slot, energy_kcal, protein_g, fat_g, carbohydrate_g, effective_from)
+  using the `meal_slot` column of the entry-reassignment entry. API: `food_set_meal_target(...)` with operation id and
+  an owner read; the day view shows the slot total against its target on the device. UI: keys `food.mealTargets.*`. No
+  new dependency; no ADR for the table; it depends on the slot column, which needs ADR (FoodEntry contract), and on
+  the daily goals; the split of a daily goal over slots is an owner rule [VERIFY].
 
 #### PF-033 Flexible weekly calorie budget
 
@@ -528,6 +793,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   nothing in the snapshot. Data: a weekly amount and the daily totals already derived by F-017. How a week starts and
   how unused calories carry over are not recorded [VERIFY]; the day belongs to the client-confirmed journal date
   (domains.md). Rounding and dates follow ro-RO (QG-07).
+- Possible implementation: Lives in `model/budget.ts` and the goals screen. Data model: table `food_weekly_budgets`
+  (client_id, week_start date, energy_kcal, effective_from); no new entry data, because the seven daily totals already
+  exist. API: command `food_set_weekly_budget(...)` and a read function `food_week_progress(week_start)` that sums the
+  owner's `food_day_totals` for seven journal dates. UI: remaining energy for the week and per remaining day, keys
+  `food.budget.*`, dates in `ro-RO`. The week start and the carry-over rule are owner facts [VERIFY]. No new
+  dependency; no ADR.
 
 #### PF-034 Exercise, steps and activity logging
 
@@ -541,6 +812,20 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   register row and no entity, so which domain would own them is [VERIFY]. A burn estimate would be a derived figure; its
   formula is a domain fact that CLAUDE.md (Facts) says must not be invented, so it would become an OPEN item. Entries
   stay online-first (ADR-010) with typed errors and Romanian text through t() (CLAUDE.md Hard rules).
+- Possible implementation: Lives in the existing `src/domains/strength` folder (model, data, ui) because manual
+  activity is a personal log next to workout sessions; cardio summaries imported from a device stay in transfer (see
+  the device-sync entry). Data model: a new additive table `strength_activity_entries` (client_id, id,
+  activity_date, kind, duration_seconds, distance_m, steps, note, revision, deleted_at), with the client-owner
+  select policy and a trainer read only through the consent predicate like the other strength tables. Server
+  surface: named SQL functions `strength_log_activity`, `strength_revise_activity` and
+  `strength_set_activity_deleted`, each with an operation id and a base revision as in `strength_revise_session`,
+  and a read `strength_list_activities(p_from date, p_to date)` under row-level security. UI: one list-and-form
+  screen in `src/domains/strength/ui`, mapped in `src/app`, with typed keys in the `activity.*` family (title, kind
+  labels, duration, distance, steps, empty state, validation errors) added to the Romanian key table. No new
+  dependency: plain TypeScript and SQL suffice. A calorie-burn figure is left out on purpose, because the formula is
+  a domain fact that must become an OPEN item and is not invented here. A new sharing category for activity would be
+  an authorization change and needs ADR; reusing the existing workout category does not. Selecting it is blocked by
+  an owner scope decision, since steps and general activity are in no register row.
 
 #### PF-035 Workout ideas and videos
 
@@ -553,6 +838,18 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   videos. It would need stored content items and media references, whose model is not in domains.md or the snapshot
   [VERIFY]. Video files or links would meet the network rule (no unlisted origin, one network door, QG-08, EN-5) and the
   Facts rule for who writes the exercise content.
+- Possible implementation: Lives in `src/domains/strength` next to the exercise library; the first slice should be
+  curated text ideas (title, equipment, steps) compiled into `src/domains/strength/model` as typed data, so no table
+  and no origin are needed. If the owner later wants editable ideas, add a table `strength_workout_ideas` (id, key,
+  equipment, level, steps jsonb, media_ref) readable by every signed-in account and written only by an operator
+  migration. UI: an ideas list and detail screen in `strength/ui` with typed keys in the `ideas.*` family; the step
+  texts themselves are content that someone must author and review in Romanian, which is a blocked-by-owner item
+  (who writes it, and whether a coach reviews it). Videos are the costly part: a hosted video or an embedded player
+  needs a new media origin or a storage bucket (none exists today, per the snapshot), so video needs ADR (new
+  network origin, QG-08, EN-5) and a content-security-policy change. No new dependency for text; for video the
+  native `<video>` element with files from the project's own storage would avoid any player library, which is
+  [VERIFY] against the storage plan. The nearest existing capability is the exercise picker in `dialogs.tsx`; a link
+  from an idea to the picker reuses `searchExercises`.
 
 #### PF-036 Health and fitness app and device sync
 
@@ -567,6 +864,22 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   decision records section), so a web app cannot read it directly. Imported records are a client's own personal data:
   reads and writes stay decided in the database (CLAUDE.md Hard rules, QG-13), and no values go to logs (QG-05). Which
   provider data exists for a web app is [VERIFY].
+- Possible implementation: Two paths, both optional. Path A (web only, no new origin): file import of a FIT activity
+  file, parsed on the device by the npm package `fit-file-parser` (MIT, 6.2.12, released 2026-12-07) inside
+  `src/domains/transfer/model`, then sent as a batch to a new SQL function
+  `transfer_import_activities(p_operation_id uuid, p_batch jsonb)` that writes a new additive table
+  `transfer_imported_activities` (client_id, id, source, started_at, duration_seconds, distance_m, energy_kcal,
+  batch_id, source_ref unique per client for duplicate protection); a second table
+  `transfer_activity_source_preferences` (client_id, activity_kind, preferred_source) covers the preferred-source
+  row. The import wizard pattern already exists (ImportBatch, preview, duplicates) and is reused. Path B (automatic
+  sync from Apple Health or Health Connect) needs a native shell: Capacitor (`@capacitor/core`, MIT, 9.2.0) wrapping
+  the web app with the plugin `capacitor-health` (MIT, 8.4.0, last release 2026-09-23, described as a plugin for
+  Apple Health and Google Health Connect), as ADR-002 already notes that Health Connect needs a later Android shell.
+  Path B needs ADR: it changes the platform decision, adds an app-store distribution and a native runtime, changes
+  sign-in storage and touches the device store. Fitbit, Garmin or other cloud APIs would add a new network origin
+  and a provider secret (needs ADR) and their terms are [VERIFY]. UI: an activity-source screen in `transfer/ui`
+  with `activitySource.*` keys; imported values never go into logs. Blocked by the owner scope decision (conditional
+  rows not selected).
 
 #### PF-037 Training schedule inputs and in-week overrides
 
@@ -579,6 +892,19 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   [VERIFY]. The link to nutrition would need an edge from food to strength; the food domain's allowed edges are in
   domains.md:49 and the edge table at domains.md:84-86, and whether this edge is allowed is [VERIFY]. Any food top-up
   rule is a nutrition fact that must not be invented (CLAUDE.md Facts).
+- Possible implementation: Lives in `src/domains/strength` for the athlete's own week plan and in coaching for
+  trainer moves. Data model: new additive tables `strength_schedule_days` (client_id, weekday, day_type with values
+  hard, easy or rest, planned_routine_id) and `strength_schedule_overrides` (client_id, schedule_date, action move,
+  skip, retime or intensity, revision); a trainer move of an assigned workout (F-074) belongs to coaching
+  assignments, not here. Server surface: `strength_save_schedule_day` and `strength_set_schedule_override`, each
+  with an operation id and a base revision, plus `strength_get_week_schedule(p_week_start date)` read under
+  row-level security. UI: a week screen in `strength/ui` that lists the seven days and a bottom sheet for an
+  override, typed keys in `schedule.*`; the day's food screen is not reordered by the strength domain, because the
+  V1 TypeScript matrix allows no strength-to-food import, so any link is composed in `src/app` from two domain
+  reads, and a food-to-strength edge would be a change to the allowed edges. No new dependency. Carb-first top-ups
+  and any rule that ties meals to training are nutrition facts that must not be invented and stay an OPEN item. A
+  schedule that coaching can edit uses the consent predicate and is a new sharing surface, which needs ADR if it
+  adds a category. Blocked by the owner scope decision, since F-010 and F-074 are not selected.
 
 #### PF-038 Carb-first fuel top-ups
 
@@ -589,6 +915,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   composition [VERIFY]. No register row names fuel timing and the snapshot has none. Data: planned sessions and a food
   suggestion rule; the rule is a nutrition fact for the owner to supply (CLAUDE.md Facts). Notification of a top-up
   would use the notification feature F-009, if adopted.
+- Possible implementation: It joins food data with the workout schedule, which the food domain may not import, so the
+  combination lives in `src/app` (composition root) as `src/app/fuel-suggestions.ts` and reads each domain through its
+  public `index.ts`. Data model: a rule table `food_fuel_rules` (hours_before_session, carbohydrate_g) written by the
+  owner or the client, and no copy of workout data. API: two plain reads under row-level security, one per domain,
+  joined on the device. UI: a card on the journal-today route, keys `food.fuel.*`. The carbohydrate timing guidance is
+  a nutrition fact for the owner and is not coded; notifications would need the notification feature F-009. No new
+  dependency; needs ADR (a cross-domain composition outside the dependency table, ADR-022).
 
 #### PF-039 Watch, tablet and other device apps
 
@@ -600,6 +933,18 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   installable phone-first web app (ADR-002, CLAUDE.md Stack), so a tablet already runs the same web app, while a native
   watch app is outside that platform decision [VERIFY]. A watch app would need its own sign-in and sync path to the same
   database, which touches the authorization rule (QG-13) and the draft store (ADR-010).
+- Possible implementation: A tablet needs no new feature: Ritm is an installable web app, so the same build runs on
+  a tablet browser; the remaining work is layout, which belongs to the responsive hardening package and to
+  `src/ui-kit` plus the two-pane layouts listed as open in the gaps ledger (G-057). The watch part (F-047
+  paired-watch set logging) has no web equivalent: a watch companion would be a native app, outside the platform
+  decision in ADR-002, so it needs ADR (new runtime, a second sign-in path and a sync path to the same database, an
+  effect on the device draft store of ADR-010 and on the authorization rule). If the owner still wants it, the least
+  invasive design is that the watch sends only a set payload to the phone app, which then calls the existing
+  idempotent `strength_finish_session` path, so no new server function is needed and no watch credential reaches the
+  backend. Data model: no new table for the phone-mediated design; a device-side queue entry type in
+  `src/platform/device-store` would be added. Which watch platform (Wear OS, watchOS) and which framework is
+  possible is [VERIFY] and no package is named. UI: a typed `watch.*` key family for pairing and status, mapped in
+  `src/app`. Blocked by an owner decision on whether native apps are in scope at all.
 
 #### PF-040 Water tracking
 
@@ -609,6 +954,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   in domains.md. No register row names water and the snapshot has none. Data: client id, date, amount and unit, owned
   by the client (trainer reads need a grant; which category covers water is not stated [VERIFY]). Reminders would
   reuse the notification feature F-009 (conditional). Numbers are shown in ro-RO (QG-07).
+- Possible implementation: Lives in `src/domains/food/model/water.ts`, `data/water.ts` and `ui/WaterScreen.tsx` (new).
+  Data model: table `food_water_entries` (id, client_id, amount_ml numeric check > 0, journal_date, entry_zone,
+  recorded_at, deleted_at, revision, created_operation_id unique), mirroring `food_entries`, plus a view
+  `food_water_day_totals`. API: commands `food_save_water` and `food_set_water_deleted` with operation ids; reads
+  under row-level security, owner only. UI: quick-add buttons on the journal-today route, keys `food.water.add` and
+  `food.water.total`, millilitres in `ro-RO`; a goal reuses the nutrient-target table. No new dependency; no ADR for
+  an owner-only table; showing water to a trainer needs a consent category decision and so needs ADR (authorization).
+  Reminders would depend on F-009.
 
 #### PF-041 Body measurements
 
@@ -621,6 +974,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   Which measurement types exist is not recorded in the catalogue (the catalogue says only 'track measurements'), so
   the list is OPEN [VERIFY]. It touches consent categories and the rule that authorization is decided in the database
   (F-003, QG-13), and the no-personal-data-in-logs rule (QG-05).
+- Possible implementation: Placement: candidate home: the same new body-data domain folder as weight logging (new
+  folder), or inside strength as a journal extension; undecided. Data model: a table such as body_measurement_entries
+  (id, client_id, kind text, value numeric, unit text, journal_date, entry_zone, recorded_at, deleted_at, revision,
+  created_operation_id) with a check list of kinds; the list of kinds is not recorded in the catalogue, so it is a
+  placeholder that becomes an OPEN item. API: named SQL functions with operation id and revision, for example
+  body_save_measurement and body_set_measurement_deleted; reads go under row-level security. UI: a list by kind and an
+  entry screen, with typed keys such as body.measure.title, body.measure.kind, body.measure.value, and kind labels as
+  keys, so no copy is in code. No new dependency. Needs ADR: new domain, and a new consent category if the trainer may
+  read it. Blocked by owner item: the set of measurement kinds and whether water or sleep belong here are open; the
+  health-data status is an owner and legal question.
 
 #### PF-042 Intermittent fasting
 
@@ -631,6 +994,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   not a timer; nothing in the snapshot. A running timer must survive a closed app, so the start and end are stored and
   the display is computed. Medical claims are a legal or domain fact that becomes an OPEN item (CLAUDE.md Facts).
   Reminders would need F-009.
+- Possible implementation: Lives in `src/domains/food/model/fasting.ts`, `data/fasts.ts` and `ui/FastingScreen.tsx`
+  (new). Data model: table `food_fasts` (id, client_id, started_at timestamptz, ended_at timestamptz null,
+  target_hours numeric, revision, created_operation_id); the running time is computed from `started_at`, so it
+  survives a closed app and needs no offline behaviour. API: commands `food_start_fast`, `food_end_fast` and
+  `food_revise_fast` with operation ids, and an owner read. UI: route `/food/fasting`, keys `food.fasting.*`,
+  durations formatted in `ro-RO`. No new dependency; no ADR for the table; health wording and any claims are a legal
+  fact and an OPEN item; reminders depend on F-009.
 
 #### PF-043 Menstrual cycle tracking
 
@@ -643,6 +1013,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   data: it touches QG-05, the database-side authorization rule (F-003, QG-13) and the consent categories, where Ritm
   today has nutrition and workouts as separate categories (domains.md:48). Whether this kind of data is allowed at all
   is an owner decision and a possible legal question that this plan does not answer [VERIFY].
+- Possible implementation: Placement: candidate home: a new domain folder for health tracking (new folder; name
+  undecided), kept apart from food so that its consent and deletion rules are separate. Data model: a table such as
+  health_cycle_entries (id, client_id, journal_date, event text, note text, revision, deleted_at,
+  created_operation_id) owned by the client, with a select policy for the owner only and no trainer read policy in the
+  first design. API: named SQL functions with operation id and revision, for example health_save_cycle_entry and
+  health_set_cycle_entry_deleted; no function is granted to a trainer. UI: a calendar-like entry screen and a history
+  list with typed keys such as health.cycle.title, health.cycle.event. No new dependency. Needs ADR: new domain and a
+  data-protection decision. Blocked by owner item: this is sensitive health data; whether Ritm may store it at all,
+  the legal basis and the privacy baseline (proposed ADR with an owner decision pending) are owner and legal
+  questions, and this plan states no legal fact.
 
 #### PF-044 Progress photos
 
@@ -655,6 +1035,22 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   they touch QG-05, the consent categories and database-side authorization (F-003, QG-13), and any image storage needs
   a place that fits the one-network-door rule (QG-08, ADR-016). Storage and size limits are not in the catalogue
   [VERIFY].
+- Possible implementation: Placement: candidate home: the new body-data domain folder (new folder) for the entry and
+  screens, with image upload code in that domain's data folder and only a thin call to the platform backend door; the
+  meal-photo entity planned for food is a separate option. Data model: a table such as body_progress_photos (id,
+  client_id, journal_date, storage_path text, content_type text, byte_size integer, note text, revision, deleted_at,
+  created_operation_id) and a private storage bucket whose policies on storage.objects limit each person to a folder
+  named by their id. API: a named SQL function with operation id and revision registers the row after upload, for
+  example body_register_photo, and reads give a time-limited signed link; reads of the row go under row-level
+  security. UI: a photo timeline screen and a capture screen using the browser file input, with a resize on the device
+  through canvas, and typed keys such as body.photo.title, body.photo.add, body.photo.delete. Library or service:
+  Supabase Storage, the storage part of the existing provider; the docs page I opened says file access is governed by
+  row-level security policies on storage.objects and that private buckets give time-limited signed links
+  (https://supabase.com/docs/guides/storage/security/access-control, seen 2026-12-11); no extra npm package, since the
+  current SDK is already the only backend importer. Needs ADR: new runtime surface (storage requests to a path of the
+  backend origin, the content security policy and the one-network-door check), a new domain, and storage limits and
+  backup scope. Blocked by owner item: photos of a person are personal data and their legal treatment is an owner
+  question.
 
 #### PF-045 Digestion and bowel monitoring
 
@@ -666,6 +1062,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   measurement is the pilot event log (domains.md:47). The data would be dated client entries, likely with a type and
   optional note; the shape is not recorded in the catalogue [VERIFY]. It is sensitive personal data touching QG-05,
   the consent categories and database-side authorization (F-003, QG-13).
+- Possible implementation: Placement: candidate home: the same new health-tracking domain folder as cycle tracking
+  (new folder), or food if the owner prefers to link entries to meals; undecided. Data model: a table such as
+  health_digestion_entries (id, client_id, journal_date, kind text, severity smallint, note text, food_entry_id uuid
+  null references food_entries, revision, deleted_at, created_operation_id); the kinds are not recorded in the
+  catalogue, so they are a placeholder. API: named SQL functions with operation id and revision, for example
+  health_save_digestion_entry and health_set_digestion_entry_deleted; reads go under row-level security, owner only at
+  first. UI: an entry screen and a history list with typed keys such as health.digestion.title, health.digestion.kind.
+  A link to a food entry would cross from the health domain into food and must follow the allowed dependency
+  direction. No new dependency. Needs ADR: new domain and a possible boundary change for the link to food. Blocked by
+  owner item: sensitive health data whose acceptance and legal treatment are owner questions.
 
 #### PF-046 GLP-1 three-meal plan mode
 
@@ -675,6 +1081,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   register row names a medication-related plan and the snapshot has none. Health-related medication data is sensitive
   personal data, so any stored flag needs authorization in the database (QG-13) and must stay out of logs (QG-05).
   Whether a medication flag is a permitted data category is a legal fact for the owner, not decided here [VERIFY].
+- Possible implementation: It is a variant of the meal plan of the training-aware plan entry and has no separate place
+  before that plan exists; it would add a plan option, not a table of its own. A medication flag would be a nullable
+  column on `food_plan_settings` (client_id, plan_variant), read owner only and kept out of logs (QG-05). The number
+  and timing of meals is a nutrition and medical fact that the owner must supply and is [VERIFY]. UI: a plan option
+  with keys `food.plan.variant.*`. No new dependency; needs ADR (a sensitive health data category and its
+  authorization), and blocked by owner item: whether such data is permitted at all.
 
 #### PF-047 GLP-1 medication logging
 
@@ -687,6 +1099,17 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   must not invent, so it stays OPEN. Reminders would touch the notification preference in identity and the
   notification row F-009 (conditional; feature-register.md:19). Medication is sensitive personal data touching QG-05,
   consent and database-side authorization (F-003, QG-13), and its legal status is an owner question [VERIFY].
+- Possible implementation: Placement: candidate home: the new health-tracking domain folder (new folder); reminders
+  would reuse the notification preference in identity rather than a new mechanism. Data model: tables such as
+  health_medication_doses (id, client_id, medication_name text, dose_value numeric, dose_unit text, taken_at
+  timestamptz, journal_date, revision, deleted_at, created_operation_id) and health_side_effects (dose_id, kind text,
+  severity smallint). API: named SQL functions with operation id and revision, for example health_save_dose and
+  health_save_side_effect; reads go under row-level security, owner only at first. UI: a dose entry screen, a
+  side-effect list and a history, with typed keys such as health.dose.title, health.dose.taken,
+  health.sideEffect.kind. No new dependency; the estimated medication level shown by the competitor is a medical
+  calculation that this plan does not specify. Needs ADR: new domain, and reminders need the notification delivery
+  decision (email-first, not built). Blocked by owner item: medication data is sensitive health data, its legal
+  treatment and any medical formula are owner and OPEN items.
 
 #### PF-048 Mood, symptom and body metric tracking
 
@@ -698,6 +1121,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   (mood, symptom, metric), whose list is not recorded [VERIFY]. This is sensitive personal data touching QG-05, the
   consent categories and database-side authorization (F-003, QG-13). The catalogue marks a possible merge with the
   exercise and steps feature.
+- Possible implementation: Placement: candidate home: the new health-tracking domain folder (new folder), possibly
+  merged with the body-data domain; undecided. Data model: one generic table such as health_metric_entries (id,
+  client_id, kind text, value numeric null, level smallint null, note text, journal_date, entry_zone, revision,
+  deleted_at, created_operation_id), where kind is a check list whose members are not recorded and so are OPEN. API:
+  named SQL functions with operation id and revision, for example health_save_metric and health_set_metric_deleted;
+  reads go under row-level security, owner only at first. UI: a daily quick-entry screen and a history list with typed
+  keys such as health.metric.title, health.metric.kind, health.metric.level. A link to what the person ate would be a
+  date join, not a foreign key, so no dependency on food is needed. No new dependency. Needs ADR: new domain and a
+  consent decision for any trainer view. Blocked by owner item: sensitive health data, the list of kinds and its legal
+  treatment are owner questions.
 
 #### PF-049 Data export
 
@@ -709,6 +1142,18 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   and measurement data are not exported today, and an Excel format or email delivery is not named in the register
   [VERIFY]. Export reads only the person's own records, still decided in the database (QG-13), and a file leaves the app
   only through the one network door (QG-08).
+- Possible implementation: Partly built: the strength domain already builds a workout CSV on the device from the SQL
+  function `transfer_export_workouts` (ExportScreen.tsx; the format is provisional, OPEN-312). What remains lives in
+  `src/domains/transfer` (entity WorkoutExportFile, folder `model` for the file builders) and covers food days and,
+  later, measurements. Add read functions under row-level security: `transfer_export_food(p_from date, p_to date)`
+  returning the owner's entries and day totals from the existing `food_day_totals` view, so the device formats and
+  never recomputes totals, with no new table. A file opens in Excel as CSV when written with UTF-8 and a byte-order
+  mark, so the first choice is no new dependency; a true `.xlsx` file would need a library: `exceljs` (MIT, 4.4.0)
+  is verified but its last release is 2023-10-19, so its maintenance is stale and it is bundle-heavy, so it would
+  load only on the export route. Email delivery is not proposed, because it needs a server sender and a secret and
+  would need ADR (secret, new origin, personal data in mail); a download keeps the one network door. UI: extend the
+  export screen with a data-set choice and a date range, typed keys `export.food.*`. The date-limited printable
+  report (F-037) is a separate row. Blocked by OPEN-312 for the format.
 
 #### PF-050 Measurement report
 
@@ -720,6 +1165,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   transfer domain's export is scoped to the client's own strength records (domains.md:52). It would read dated
   measurement values, which first need the data to exist, and it touches the consent scope and QG-05. The catalogue
   marks a possible merge with progress charts and downloadable reports.
+- Possible implementation: Placement: candidate home: the body-data domain (new folder) for the read model and screen,
+  or transfer (existing folder) if the owner wants it as an export, in which case the transfer domain would depend on
+  the body domain, a boundary change. Data model: no new table; it reads body_measurement_entries and the weight table
+  from the body-data entries, so it is blocked until they exist. API: a read function under row-level security, for
+  example body_list_measurements_between, and for a file the device builds it as the workout CSV export does, so no
+  server file is needed. UI: a date-range screen and a print or download action with typed keys such as
+  body.report.title, body.report.range, body.report.download, using the browser print function and Blob download, with
+  no library. No new dependency. Needs ADR: new domain, and a boundary change if placed in transfer. Blocked by owner
+  item: depends on whether and how measurements are stored (see body measurements), and on any trainer sharing rule.
 
 #### PF-051 Progress charts and history graphs
 
@@ -732,6 +1186,19 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   would sit in src/app by the pattern already used for the journal-today screen (snapshot, 'Journal today'). For a
   trainer, domains.md:51 says no count, total or average over a client's entries is shown to a trainer, which limits
   any shared chart. Text on charts goes through t() with ro-RO formatting (QG-07).
+- Possible implementation: Placement: a chart screen composed in src/app like the journal-today screen, reading series
+  through the index.ts of food and strength; a small chart component in src/ui-kit (it may import src/shared, never a
+  domain), so no new domain is required for food and strength series. Data model: none new; series come from
+  food_day_totals, food_entries, strength sessions and sets under row-level security, plus the body tables if they
+  ever exist. API: existing reads, or one read function per series if the device-side day selection becomes slow, as
+  the open gap about reading all rows already notes. UI: one history screen with a range switch and typed keys such as
+  charts.title, charts.range.week, charts.range.month, charts.empty, ro-RO axis formatting and a text table
+  alternative for accessibility. Library choice: no new dependency is preferred, drawing inline SVG in a small
+  component; if a library is wanted, uPlot 1.6.32 (MIT, last release 2025-03-14, https://registry.npmjs.org/uplot,
+  seen 2026-12-11) or Recharts 3.11.3 (MIT, last release 2026-11-29, https://registry.npmjs.org/recharts, seen
+  2026-12-11) were read in the npm registry; bundle size and React 19 fit are not checked [VERIFY]. Needs ADR: only if
+  a library is added or a series for a trainer is shared, because the coaching invariant shows no count, total or
+  average over a client's entries to a trainer; a chart for the client alone needs none.
 
 #### PF-052 Weekly summary and recall
 
@@ -744,6 +1211,18 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   workout data; the snapshot's constraints section says totals must be recomputed under the current sharing scope or
   suppressed, because a stale cached aggregate can disclose hidden days. Saving as a photo is a sharing action that
   would need the discovery domain's Stories rules (F-026) [VERIFY].
+- Possible implementation: Two pieces. The athlete's own weekly summary needs derived totals, and the rule in the
+  domain boundaries is that derived values come from SQL views: add `food_week_totals` in the food domain and
+  `strength_week_summary` in the strength domain (both read under row-level security for the owner, no new table),
+  and compose them in a screen in `src/app`, since a domain may not import another and the summary spans two. The
+  trainer-facing version (F-025) lives in coaching with a table `coaching_weekly_checkins` (relationship_id,
+  week_start, body, revision) and a read that goes through the consent predicate; totals must be recomputed under
+  the current sharing scope or suppressed. UI: a summary screen and a once-a-week recall sheet with typed keys
+  `weekly.*`; saving the summary as a picture uses the device canvas and the Web Share API (MDN page opened
+  2026-12-11: `navigator.share` with files, secure context and user activation required, limited availability) with
+  a plain download as fallback, so no dependency. No new network origin. If the image is meant to be posted to
+  others it falls under the Stories rules of the sharing-image entry. A cross-domain SQL view would need ADR; two
+  single-domain views composed in the app would not. Blocked by an owner scope decision on the summary content.
 
 #### PF-053 Downloadable progress reports
 
@@ -753,6 +1232,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   downloaded file leaves access control, a known concern of the transfer domain (domains.md), so what it contains
   needs the consent rules (ADR-009). Not in the snapshot. A combined report across domains would need composition in
   the app layer [VERIFY].
+- Possible implementation: Lives in `src/domains/food/ui/NutritionReportScreen.tsx` and `model/report.ts` (new). Data
+  model: none; the report is composed on the device from the owner's day and macro views for a chosen date range
+  (register F-037 names a date-limited printable report). API: reads under row-level security, owner only. UI: route
+  `/food/report`, a print stylesheet in `food.css` and the browser print dialog (which can save a PDF), keys
+  `food.report.*`, `ro-RO` dates and numbers. No new dependency, since no PDF library is needed. No ADR for the
+  nutrition-only report; adding workouts or weight is a cross-domain composition in `src/app` and a separate decision,
+  and a file that leaves the app leaves access control, so the owner confirms what it may contain.
 
 #### PF-054 Grocery list from diary or plan
 
@@ -762,6 +1248,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   or a plan [VERIFY]. No register row names a grocery list and the snapshot has none. It depends on recipes or a plan
   existing first (PF-004, PF-057 or PF-061). Quantities are combined by a unit rule that the owner must define, and
   the list is client-owned data. Store sections and package counts are not recorded as Ritm facts [VERIFY].
+- Possible implementation: Lives in `src/domains/food/model/grocery.ts`, `data/grocery.ts` and
+  `ui/GroceryListScreen.tsx` (new). Data model: tables `food_grocery_lists` (client_id, name, revision) and
+  `food_grocery_items` (list id, label, quantity numeric, unit, checked boolean, source_recipe_id null). API: commands
+  `food_save_grocery_list` and `food_check_grocery_item` with operation ids, and a function
+  `food_build_grocery_list(recipe ids or plan id)` that sums ingredient quantities; combining units is an owner rule
+  [VERIFY]. UI: a checklist route `/food/grocery`, keys `food.grocery.*`. No new dependency; no ADR for owner-only
+  tables; it depends on recipes or a plan existing, and any sharing or delivery is a separate entry.
 
 #### PF-055 Recipe links to any URL
 
@@ -771,6 +1264,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   from a web page), blocked on F-005; saving only a link is not the same. Not in the snapshot. A stored link is a
   user-supplied address, so opening it leaves the app's origin; the one network door and the unlisted origin rule
   apply (QG-08, ADR-016). Link validation is not described in the sources I read [VERIFY].
+- Possible implementation: Lives in `food_recipes.source_url` (an additive text column with a check that the value
+  starts with `https://`) and the recipe screen of the custom-foods entry. API: carried by `food_save_recipe`; a
+  malformed URL returns a typed invalid value. UI: the link is rendered as an anchor with `rel="noopener noreferrer"`
+  and opens in the browser by user navigation, so the app makes no request to that site; keys `food.recipe.sourceUrl`
+  and `food.recipe.openSource`. No new dependency; no ADR while only the string is stored. Importing the page content
+  (register F-041) would be a fetch to an outside origin and needs ADR (QG-08, ADR-016), and it is blocked by owner
+  item through F-005.
 
 #### PF-056 Meal ideas fitting the calorie limit
 
@@ -779,6 +1279,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
 - Technical summary: Food domain: a list of suggestions filtered by a target. No register row names it; F-031
   (scheduled food suggestions) is time-based. Not in the snapshot. It needs the calorie target of PF-026 and a source
   of meal ideas, which is an owner content decision [VERIFY]. Content provenance cannot be invented (CLAUDE.md Facts).
+- Possible implementation: Lives in `src/domains/food/model/ideas.ts` and `ui/MealIdeasScreen.tsx` (new). Data model:
+  it needs a curated set of meals, which is the recipe library of the library entry (`food_library_recipes`), plus the
+  calorie goal of the goals entry; the filter is `energy_per_portion <= remaining energy for the day`. API: a read
+  function `food_meal_ideas(max_kcal)` under row-level security. UI: a list on the day view, keys `food.ideas.*`. The
+  content source and its rights are an owner item and are not invented. No new dependency; no ADR for the read;
+  blocked by owner item: where the meal ideas come from.
 
 #### PF-057 User-built weekly meal plan with drafts
 
@@ -788,6 +1294,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   coaching (trainer-authored), not for the client. The nearest register row is F-011 (trainer-authored plans and
   assignments), which does not say plans include meals. Not in the snapshot. A draft is an unsent save, so it follows
   the online-first rule with idempotent commands (ADR-010); an offline draft for food is not recorded [VERIFY].
+- Possible implementation: Lives in `src/domains/food/model/plan.ts`, `data/plans.ts` and `ui/PlanScreen.tsx` (new), a
+  client-owned plan that is distinct from the trainer-authored plans of the coaching domain. Data model: tables
+  `food_meal_plans` (client_id, week_start, status check in ('draft','active'), revision) and `food_meal_plan_items`
+  (plan id, weekday, meal_slot, recipe or food reference, portion). API: commands `food_save_plan` (a draft is just a
+  saved row) and `food_activate_plan`, each with operation id and revision, so no offline draft beyond ADR-010 is
+  needed; an `Add to diary` command writes `food_entries` rows idempotently. UI: route `/food/plan`, keys
+  `food.plan.*`. No new dependency; needs ADR (a new plan concept next to the coaching domain's plans, F-011).
 
 #### PF-058 Recipe builder and dictation
 
@@ -797,6 +1310,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   weight) and F-012 (reusable personal foods) cover a recipe, not dictation, and neither is in the snapshot.
   Ingredient values follow the per 100 g calculation (domains.md). Dictation is a text input route and the speech to
   text step is not recorded [VERIFY]. Photos and video on a recipe are separate media items (see PF-009).
+- Possible implementation: The builder is the recipe screen of the custom-foods entry, `ui/RecipeScreen.tsx`, with
+  ingredient lines in `food_recipe_ingredients` and per-portion values from `model/energy.ts`. Dictation reuses the
+  speech wrapper `src/platform/speech/` of the voice entry and fills ingredient text lines, which the client confirms.
+  Data model: as in the custom-foods entry, plus a nullable `instructions` text column. API: `food_save_recipe` with
+  operation id and revision. UI: keys `food.recipe.*` and `food.recipe.dictate`. No new npm dependency; the dictation
+  part needs ADR (a vendor speech origin, see the voice entry), and the rest follows the custom-foods entry.
 
 #### PF-059 Community recipe feed, social interactions and badges
 
@@ -809,6 +1328,18 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   (domains.md:53) unless the posts are kept apart from journal data, which is [VERIFY]. It also needs user-generated
   content rules (moderation, deletion) that the register does not name [VERIFY]; notifications for replies relate to
   F-009 in identity.
+- Possible implementation: A community feed is a public surface and belongs to the deferred discovery domain, which
+  has no folder yet: when selected, create `src/domains/discovery` as a new folder (model, data, ui, index.ts). Data
+  model (new, additive): `discovery_recipe_posts` (id, author_id, title, body, ingredients jsonb, status published,
+  hidden or deleted, created_at), `discovery_post_comments`, `discovery_post_saves`, `discovery_follows` and
+  `discovery_badges_earned`; posts are kept apart from journal tables so that client journals stay private. Server
+  surface: named commands such as `discovery_publish_post`, `discovery_hide_post` and `discovery_report_post`, each
+  with an operation id and revision, and public reads through a view that exposes only published fields. UI: feed,
+  post, composer and moderation screens with typed keys `community.*`. No new dependency is needed. It needs ADR:
+  public anonymous or cross-user reads change the authorization model, and user-generated content needs moderation,
+  reporting and deletion rules. Blocked by owner items: whether Ritm hosts public user content at all, who
+  moderates, and the legal duties of a host, which are never invented here and become an OPEN item. Out of the
+  approved scope today; the recipe feature it depends on (F-042) is itself not selected.
 
 #### PF-060 Pre-subscription plan preview
 
@@ -821,6 +1352,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   A pre-sign-up preview would be shown to a visitor with no account, which meets the authorization rule (CLAUDE.md Hard
   rules, QG-13) and needs a decision on what an anonymous actor may read [VERIFY]. Commerce is built only if the
   approved scope selects it (CLAUDE.md Scope).
+- Possible implementation: Belongs to the deferred commerce domain (no folder today; when selected, new folder
+  `src/domains/commerce`) and to the app shell for the visitor screens. The preview content depends on a generated
+  meal plan and macro targets, which Ritm does not produce, so the honest first slice is a static sample day
+  compiled into `src/app` as typed data with Romanian text keys `preview.*` and no database read, which avoids any
+  anonymous access to the backend. A real preview of a person's own plan would need a plan entity and a function
+  such as `commerce_get_plan_preview` readable by a role that is not signed in, which changes the authorization
+  model and needs ADR. Data model: none for the static sample; for the real one a table `commerce_plan_previews`
+  (plan_code, day_json) readable by the anonymous role. No new dependency. Blocked by owner items: what the paid
+  offer is, whether Ritm sells plans at all, and the price or trial terms, none of which may be invented; it also
+  depends on macro goals that are in no register row. Out of the approved scope today.
 
 #### PF-061 Training-aware weekly meal plan
 
@@ -830,6 +1371,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   domains.md forbids that import for food, so combination would be app-level [VERIFY]. No register row names a meal
   plan and the snapshot has none. A plan needs targets (PF-026), a recipe source and a rule that scales portions, all
   owner or domain facts not in the sources. Up to 3 hard days a week is the vendor figure only (line 744).
+- Possible implementation: Combines the meal plan with the training schedule of the strength domain, which food may
+  not import, so the join lives in `src/app/training-aware-plan.ts`, reading each domain through its `index.ts`. Data
+  model: the plan tables of the user-built plan entry plus `food_plan_settings` (client_id, hard_days_per_week, target
+  source). API: a function `food_generate_plan(week_start, targets)` is a rule engine that needs targets from the
+  goals entry, a recipe set and a portion-scaling rule, none of which exist yet; the nutrition rule is an owner fact
+  and is not coded. UI: keys `food.plan.training.*`. No new dependency; needs ADR (a cross-domain composition,
+  ADR-022, and a new generator); blocked by owner item: nutrition rules and recipe source.
 
 #### PF-062 Selective meal-slot planning
 
@@ -839,6 +1387,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   row names a plan and the snapshot has none. Data: a set of selected weekday and slot pairs and the baseline targets.
   Android parity is unconfirmed in the sources (line 745) and does not apply to the installable app [VERIFY]. Targets
   follow PF-026.
+- Possible implementation: An option on the meal plan: it lives in the plan screen and in `food_meal_plan_items`,
+  where a missing row for a weekday and slot pair means not planned. Data model: no new table; an additive column
+  `planned_slots` (jsonb or a child table `food_meal_plan_slots`) on `food_meal_plans`. API: `food_save_plan` accepts
+  the selected pairs with operation id. UI: a grid of weekday by slot checkboxes with a text label, keys
+  `food.plan.slots.*`. It needs the plan to exist and targets from the goals entry. No new dependency; no ADR beyond
+  that of the plan; the baseline targets are an owner rule [VERIFY].
 
 #### PF-063 Allergy and cooking-routine filtering
 
@@ -848,6 +1402,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   the snapshot has none. Allergy data is health data, so it needs database authorization and must not appear in logs
   (QG-13, QG-05). Correct allergen tagging of recipes is a safety fact that cannot be invented (CLAUDE.md Facts); it
   needs an owner or domain source [VERIFY].
+- Possible implementation: Lives in the plan generator of the training-aware plan entry and in `food_plan_settings`
+  (additive columns `allergens text[]`, `max_cook_minutes smallint`). Data model: recipes need allergen tags and a
+  cooking time, which Ritm does not store, so `food_recipes` would gain `allergens text[]` and `cook_minutes`. API:
+  the filter is part of `food_generate_plan` and `food_meal_ideas`, under row-level security. UI: keys
+  `food.plan.filters.*`. Allergy data is health data kept owner-only and out of logs (QG-05), and a wrong allergen tag
+  is a safety risk, so correct tagging needs an owner or domain source and is [VERIFY]. No new dependency; needs ADR
+  (health data category).
 
 #### PF-064 Plan review and meal swapping
 
@@ -857,6 +1418,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   snapshot has none. It depends on a plan (PF-061 or PF-057). The lock rule needs a state per plan week, and the
   commands must be idempotent (ADR-010). Replacement candidates come from a recipe set, which does not exist in Ritm
   yet [VERIFY].
+- Possible implementation: Lives in the plan screen `ui/PlanScreen.tsx` and the plan commands. Data model: an additive
+  boolean `locked` on `food_meal_plan_items`, and a replacement is an update of the item's recipe reference. API:
+  commands `food_swap_plan_item(item id, recipe id, operation id, base revision)` and `food_lock_plan_item`,
+  idempotent and rejected with a typed locked value when the item is locked; the candidates come from a read function
+  over the recipe set. UI: swap and lock buttons with keys `food.plan.swap` and `food.plan.lock`. No new dependency;
+  no ADR beyond the plan's; it depends on a plan and a recipe set that do not exist yet.
 
 #### PF-065 Batch-prep plan (Prep Session)
 
@@ -866,6 +1433,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   register has F-042 (recipe by cooked batch weight) for batch weights, which is only related. Not in the snapshot. It
   needs recipe steps stored in structured form, which the domain entities do not list [VERIFY]. Depends on a plan and
   recipes existing.
+- Possible implementation: A derived view over a plan's recipes, in `src/domains/food/model/prep.ts` and
+  `ui/PrepSessionScreen.tsx` (new). Data model: recipes need structured steps and a duration, so `food_recipe_steps`
+  (recipe id, position, text, minutes) is added, shared with the cooking-view entry; the batch quantity uses the
+  recipe's cooked batch weight. API: a read function `food_prep_session(plan id)` merging ingredient quantities and
+  steps. UI: a checklist route `/food/prep`, keys `food.prep.*`. The ordering of tasks is a domain rule for the owner
+  [VERIFY]. No new dependency; no ADR beyond the plan's; it depends on a plan and recipes existing.
 
 #### PF-066 Daily meal and training checklist
 
@@ -878,6 +1451,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   and strength, so no single domain fits, and it would be composed in src/app like the journal-today screen. The data
   is a daily list of planned items with a done or skipped state. How planned meals would be created is not recorded
   [VERIFY]. It touches consent when a trainer authors the plan and the online-first save rule (ADR-010).
+- Possible implementation: Placement: candidate home: a composed screen in src/app, with the planned items in coaching
+  (a later Plan and Assignment) or in a new planning domain folder; undecided, and the checklist is useless without
+  planned meals and workouts, which do not exist. Data model: tables such as plan_days (id, client_id, journal_date,
+  revision) and plan_items (day_id, kind text in meal or workout, label text, state text in planned, done or skipped,
+  position integer), with done states written by the client. API: named SQL functions with operation id and revision,
+  for example plan_set_item_state, saved online-first under ADR-010, and reads under row-level security. UI: one Today
+  checklist screen and an item state control with typed keys such as plan.today.title, plan.item.done,
+  plan.item.skipped. No new dependency. Needs ADR: new domain or a coaching boundary change, and a consent decision
+  when a trainer authors the plan. Blocked by owner item: how planned meals are created is not recorded, and the
+  trainer-authored plans row in the register is not selected.
 
 #### PF-067 Recipes with calories and macros per portion
 
@@ -887,6 +1470,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   and F-014 (portion calculation) cover portion values; a recipe collection with macros is not named. Not in the
   snapshot. Per-portion values follow energy per 100 g times grams over 100 (domains.md); protein, carbohydrate and
   fat need to be stored [VERIFY].
+- Possible implementation: Lives in `src/domains/food/model/recipe.ts` and `ui/RecipeScreen.tsx`, the recipe of the
+  custom-foods entry, with per-portion values shown. Data model: `food_recipes.portions` (smallint) and the ingredient
+  lines' protein, fat and carbohydrate per basis, stored as on `food_entries`; per-portion values divide the cooked
+  batch totals by portions using the shared decimal type. API: a read view `food_recipe_nutrition` with
+  security_invoker; the log action writes a `food_entries` row of the recipe for one portion. UI: keys
+  `food.recipe.perPortion.*`, numbers in `ro-RO`. No new dependency; no ADR for additive tables; the FoodEntry
+  contract changes if entries keep a recipe reference, which needs ADR (contract type).
 
 #### PF-068 Kitchen Mode (step-by-step cooking view)
 
@@ -896,6 +1486,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   snapshot has none. It needs structured steps on Recipe (not in the domain entities [VERIFY]) and, on an installable
   web app, a way to keep the screen awake, whose browser support is not recorded in the sources [VERIFY]. Timers must
   not need network. Text is Romanian through t() (QG-07).
+- Possible implementation: Lives in `src/domains/food/ui/KitchenModeScreen.tsx` (new) over `food_recipe_steps`. Data
+  model: the step table of the batch-prep entry, no more. API: a read of the recipe and its steps under row-level
+  security. The screen keeps the display on with the Screen Wake Lock API (MDN lists it as Baseline 2025, newly
+  available, secure contexts only), released on exit, with a safe fallback when the request is rejected; step timers
+  use `setTimeout` on the device, so no network is needed. UI: large step text, keys `food.kitchen.*`, `ro-RO`
+  durations. No new npm dependency; no ADR (a web platform API with no origin); it depends on structured steps on
+  recipes.
 
 #### PF-069 In-app recipe library
 
@@ -905,6 +1502,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   food templates) shares trainer items only. Not in the snapshot. Content needs an owner-held source and rights, an
   OPEN item and not an assumption (CLAUDE.md Facts). Recipes would be read-only reference data for all clients, so
   authorization is simple, but the counts are competitor claims only [VERIFY].
+- Possible implementation: Lives in `src/domains/food/data/library.ts` and `ui/RecipeLibraryScreen.tsx` (new). Data
+  model: table `food_library_recipes` with its steps and ingredient lines mirroring `food_recipes`, readable by every
+  signed-in user and writable by no client policy, filled by a migration or an import job; `Copy to my recipes` writes
+  into `food_recipes`. API: a read function `food_search_library(query)` under row-level security. UI: route
+  `/food/library`, keys `food.library.*`. No new dependency. Content provenance and rights are an owner item and are
+  not invented; needs ADR (a new content import job and licence terms); blocked by owner item: the recipe source.
 
 #### PF-070 Goal-based custom meal plans
 
@@ -915,6 +1518,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   targets (PF-026), a recipe source and a rule engine, all undefined; automatic logging writes FoodEntry rows and must
   stay confirmed and idempotent (ADR-010). Regional availability noted by the source (US, UK, CA, IE, NZ, AU) is a
   competitor fact.
+- Possible implementation: Lives in the plan generator of the training-aware plan entry, here driven by a goal instead
+  of a schedule: `src/domains/food/model/plan-generator.ts` and a plan wizard screen. Data model: the plan tables of
+  the user-built plan and the goals table. API: `food_generate_plan(goal, week_start)` produces a draft; the automatic
+  logging of the plan writes `food_entries` rows only through an explicit confirmed, idempotent command (ADR-010). UI:
+  route `/food/plan/new`, keys `food.plan.generate.*`. The rule engine, the recipe source and the goal rules are
+  undefined and are owner facts. No new dependency; needs ADR (a generator, plus the plan concept); blocked by owner
+  item: rules and recipe content.
 
 #### PF-071 Budget and time-friendly meal options
 
@@ -923,6 +1533,11 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
 - Technical summary: Food domain, filters on recipes or a plan. No register row names budget or time filters and the
   snapshot has none. It needs a cost and a time value on each recipe, which Ritm does not store [VERIFY]. It builds
   on PF-069 or PF-070 existing.
+- Possible implementation: Filters on recipes or plans: an additive `cook_minutes` and `cost_level` (small integer or
+  text check) on `food_recipes` and `food_library_recipes`, and arguments on `food_search_library` and
+  `food_meal_ideas`. Lives in the library and plan screens, keys `food.filter.time` and `food.filter.budget`. The cost
+  scale is an owner choice, because Ritm holds no prices, and a cost per currency would be a fact that must not be
+  invented [VERIFY]. No new dependency; no ADR beyond the recipe entries it builds on.
 
 #### PF-072 Grocery app syncing and delivery
 
@@ -932,6 +1547,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   origin and likely a partner secret, so an ADR first (QG-08, ADR-016, QG-12). Not in the snapshot. A shared shopping
   list would also send item names to a third party, which touches the rule on personal data (QG-05). Availability in
   Romania is not recorded [VERIFY].
+- Possible implementation: No design is proposed beyond the boundary: a grocery service would be a new network origin,
+  almost certainly a partner secret, and an outbound list of item names. A provider was not named in the register, so
+  no service is named here and its availability in Romania is [VERIFY]. If the owner chooses one, the call would be a
+  server function in a new folder `supabase/functions/` (none exists today) so no secret reaches the client. No new
+  npm dependency; needs ADR (new origin, secret, personal data leaving the database; QG-08, QG-12, QG-05); blocked by
+  owner item: provider choice and privacy basis.
 
 #### PF-073 Recipe and grocery list sharing
 
@@ -940,6 +1561,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   sharing from a trainer only. Sharing between any two people is new access: the consent domain has pair relationships
   and per-category grants (domains.md), and recipe or list sharing is not one of its categories [VERIFY]. Not in the
   snapshot. Access must be decided in the database (QG-13).
+- Possible implementation: Lives in the consent and food domains: a share record `food_shares` (owner id, recipient
+  id, object type, object id, created_at) with row-level policies that let the recipient read only a shared recipe or
+  list, and revocation by deleting the row. API: commands `food_share_object` and `food_revoke_share` with operation
+  ids, and reads that check the share in the database (QG-13). Consent today has pair relationships and per-category
+  grants only, and recipes or lists are not one of its categories, so this is a new access rule. UI: a share dialog
+  with keys `food.share.*`. No new dependency; needs ADR (authorization change and a new consent concept).
 
 #### PF-074 Meal Prep Mode and Diet Preference
 
@@ -948,6 +1575,10 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
 - Technical summary: Food domain by the S18 mapping, but the capability is not described, so nothing technical can be
   traced; it may relate to batch prep (PF-065) or to a diet type for plans [VERIFY]. No register row names either and
   the snapshot has none. Treat as an OPEN item until the owner names a concrete need.
+- Possible implementation: The capability is not described, so no table, function or screen is proposed. If the owner
+  confirms it as a diet type for plans, it is the column `diet_type` on `food_plan_settings` with keys
+  `food.plan.diet.*`; if it is batch prep, it is the batch-prep entry. No new dependency. It is an OPEN item for the
+  owner, and the diet categories are a nutrition fact that must not be invented.
 
 #### PF-075 Weight-loss diet plans
 
@@ -956,6 +1587,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
 - Technical summary: Food domain, a plan template. No register row names diet plans and the snapshot has none; the
   catalogue notes a possible merge with PF-070. Diet advice is a domain or legal fact that must be sourced and not
   invented (CLAUDE.md Facts), so the content is an OPEN item. Data model and generation would follow PF-070 [VERIFY].
+- Possible implementation: A plan template generated by the plan generator of the goal-based entry, with its tables
+  and screens; a template table `food_plan_templates` (name, goal, body) would hold reviewed content. Lives in
+  `src/domains/food/model/` and the plan screens. API: `food_apply_template(template id, week_start)` creating a draft
+  plan with an operation id. The diet advice content is a domain and legal fact that must be sourced and never
+  invented, so the content is an OPEN item. No new dependency; needs ADR (the plan concept, a content import); blocked
+  by owner item: reviewed plan content.
 
 #### PF-076 Nutritionist or specialist collaboration
 
@@ -969,6 +1606,19 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   'trainer' is a position in an accepted relationship, not a role (domains.md:46); a nutritionist or specialist as
   another position is [VERIFY]. Meal plans delivered by the specialist and in-app chat have no register row [VERIFY].
   Consent and the database decide every read (CLAUDE.md Hard rules, F-003, ADR-009, QG-13).
+- Possible implementation: The mechanism exists for a trainer: connection F-020, per-category sharing F-021, trainer
+  read F-090 and trainer notes F-022 are built under `src/domains/consent` and `src/domains/coaching`. A
+  nutritionist would be a second kind of position in an accepted relationship: add a nullable-with-default column
+  `kind` to `consent_relationships` (values trainer, specialist) and make `private.can_read` and the grant model
+  aware of the specialist's categories; that is a contract and authorization change and needs
+  ADR (ADR-007, ADR-009), and the database stays the only decider. Meal plans from the specialist reuse the later
+  Plan and Assignment entities in coaching (`coaching_plans`, `coaching_plan_assignments`). In-app messaging is a
+  new table `coaching_messages` (relationship_id, sender_id, body, created_at, read_at) with a send command
+  `coaching_send_message` carrying an operation id; live delivery could use the Realtime client already inside
+  `@supabase/supabase-js` (no new dependency), but a websocket to the backend host is a connect-src and
+  one-network-door question that needs ADR, and a polling read under row-level security avoids it. UI: a thread
+  screen in `coaching/ui` with `chat.*` keys. Feedback on a food day is a note type next to session notes. Blocked
+  by owner items: whether specialists are in scope, the paid side (commerce) and the health-data legal basis (OD-5).
 
 #### PF-077 Share a day or meal as an image
 
@@ -979,6 +1629,19 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   stated in the register table [VERIFY]. The domain's invariants say excluded Stories fields disappear from the image
   and link, and no journal values appear in the URL (domains.md:53). An image is built from food journal data, so the
   food edge and the sharing scope must apply (consent domain, QG-13). No code exists today.
+- Possible implementation: Lives in the deferred discovery domain (Stories experiment F-026, conditional), so when
+  selected it is the new folder `src/domains/discovery` with only `model` and `ui`; the image is produced entirely
+  on the device. Data model: one small table `discovery_story_settings` (client_id, excluded_fields text[],
+  revision) so the person's chosen exclusions persist; no image is stored on the server. Server surface: a save
+  command `discovery_save_story_settings` with an operation id and revision, and the day values come from the
+  existing `getFoodDay` read and the `food_day_totals` view, so totals are not recomputed. The image is drawn with
+  the browser canvas API and handed to `navigator.share` with a file (MDN page opened 2026-12-11: native sharing
+  sheet, files allowed, secure context and user activation required, not available in some widely used browsers),
+  with a download link as fallback: no new dependency and no new origin, and no journal value goes into any URL.
+  Excluded fields must be absent from the image, which the test checks; UI: a preview screen with a field-selection
+  list and a share button, typed keys `story.*`. A meal-level variant reads one food entry the same way, and because
+  the person shares by their own action no consent check is involved. Blocked by an owner decision on the
+  experiment (F-026 is conditional and not selected).
 
 #### PF-078 Friends' diary sharing
 
@@ -990,6 +1653,17 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   [VERIFY], and a new relationship type would be a contract and authorization change that needs an ADR (operating-model
   stop condition 1). Copying meals touches the food domain, which the consent domain may not import (domains.md:84).
   Reads stay decided in the database (QG-13).
+- Possible implementation: Not built: only the trainer pair exists in `src/domains/consent`. A friend relationship
+  is a second relationship kind, so add a `kind` column to `consent_relationships` (values trainer, friend) or a
+  separate table `consent_friendships`; either is a contract and authorization change and needs ADR (ADR-009
+  predicate, ADR-007 position model, operating-model stop condition 1). Reads of a friend's diary would go through
+  `private.can_read` with a friend-specific category set, never through the client. Copying a friend's meal is a
+  food-domain command (`food_copy_from_shared`) and the consent domain may not import food, so the screen is
+  composed in `src/app` from consent and food public contracts. Sharing a food library needs the reusable-foods
+  table (F-012), which is not built. UI: friend invitations reuse the invitation screens; a friends list and a
+  shared-diary view in `consent/ui` and `food/ui` with typed keys `friends.*`. No new dependency. Blocked by owner
+  items: whether social sharing between athletes is in scope at all, and the legal basis for sharing health-adjacent
+  journals between private persons (OD-5), which is not invented here.
 
 #### PF-079 Specialist plan export
 
@@ -1001,6 +1675,17 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   to a client is not named, and Ritm has no plan entity yet (later Plan and Assignment in coaching, domains.md:51)
   [VERIFY]. A PDF or Word output is a file format decision that the register does not make [VERIFY]. An export reads
   another person's data only under consent (QG-13) and leaves the app through the one network door (QG-08).
+- Possible implementation: Needs a plan entity first: the later Plan and Assignment entities of coaching
+  (`coaching_plans`, `coaching_plan_assignments`, new additive tables under `src/domains/coaching`) and a read
+  `coaching_get_plan` under row-level security. The export itself lives in `src/domains/transfer` as a plan-file
+  builder next to WorkoutExportFile. First choice, no new dependency: a print stylesheet and `window.print` so the
+  person saves a PDF from the browser, which fits the printable-report row (F-037). Where a real PDF file is needed,
+  `pdfmake` (MIT, 0.3.16, released 2026-12-04) builds it on the device; for a Word file `docx` (MIT, 9.16.2,
+  released 2026-11-28) builds `.docx`; both would be lazy-loaded on the export route to protect the bundle budget.
+  Sending by email or through in-app chat is not proposed in the first slice: email needs a server sender and secret
+  (needs ADR) and chat is the messaging table of the collaboration entry. An export of another person's data runs
+  only under the consent predicate and the file leaves only by a download. UI: an export button on the plan screen
+  with typed keys `planExport.*`. Blocked by an owner decision on the file format, as the register makes none.
 
 #### PF-080 Care Circle (child feeding and caregiver coordination)
 
@@ -1014,6 +1699,19 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   condition 1) [VERIFY]. A child's records are a new kind of person data with no domain; the product is an athlete's
   nutrition and strength journal (CLAUDE.md Product), so the fit with the approved scope is [VERIFY]. Recorder
   attribution would need an actor on every entry, as OperationReceipt does in identity (domains.md:46).
+- Possible implementation: Not a fit for the current design: it adds several caregivers around one person and a
+  person who is not an account holder (a child). In `src/domains/consent` it would need new additive tables
+  `consent_circles` (id, subject_profile_id), `consent_circle_members` (circle_id, member_id, role) and
+  `consent_circle_permissions` (member_id, category, can_write), plus a child profile table with no account
+  (`identity_dependent_profiles`); entries would carry a `recorded_by` actor column, and the 15-second double-entry
+  lock would be a unique-window check inside the save function. Every read and write would go through a changed
+  `private.can_read` and a write counterpart, so it needs ADR (authorization model change, new person data kind,
+  operating-model stop condition 1). Server surface: `consent_create_circle`, `consent_invite_member`,
+  `feeding_log_event`, each with an operation id and revision; a live countdown shared between devices would need
+  push or realtime, which is a further origin question and needs ADR. UI: circle, child profile and event screens
+  with `circle.*` keys. No new dependency identified. Blocked by owner items: the product is an athlete journal, so
+  scope is the owner's call, and processing a child's data has legal consequences that this plan does not state and
+  that become an OPEN item.
 
 #### PF-081 Community forum
 
@@ -1025,6 +1723,18 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   Moderation and reporting are not recorded in the catalogue [VERIFY]. It touches QG-05 (no journal content or
   personal data in logs), the one-network-door rule (QG-08) if content is hosted elsewhere, and consent, since posts
   must never expose journal data. The catalogue marks a possible merge with friends and support groups.
+- Possible implementation: Placement: candidate home: a new community domain folder (new folder), separate from
+  discovery, which is deferred and has no folder; public reads would need a signed-out route in src/app. Data model:
+  tables such as community_posts (id, author_id, body text, created_at, deleted_at, revision) and community_replies
+  (post_id, author_id, body text), plus community_reports (post_id, reporter_id, reason) for moderation; no journal
+  data may be referenced from a post. API: named SQL functions with operation id and revision, for example
+  community_save_post, community_save_reply and community_report_post, with a read policy that is wider than
+  owner-only, which is a new authorization shape. UI: a topic list, a post screen and a report action with typed keys
+  such as community.title, community.post.new, community.report.send; no copy is in code. No new dependency is needed
+  for own tables; a hosted forum would be a new network origin. Needs ADR: new domain, an authorization change (public
+  or member-wide reads), moderation and logging rules, and a new origin if hosted elsewhere. Blocked by owner item:
+  moderation duty, user-generated content liability and the target market are owner and legal questions, which this
+  plan does not answer.
 
 #### PF-082 AI nutrition coach and guidance
 
@@ -1037,6 +1747,20 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   journal content or personal data, QG-05) and the consent rule, since the data would leave the client's control
   (QG-13). Whether the provider counts as a new origin and the legal basis are [VERIFY]. Advice text would be Romanian
   through the text rule (QG-07).
+- Possible implementation: New folder is not needed on the client: guidance is requested from `src/domains/coaching`
+  as a new `ai` slice (data and ui), and generated by a server-side function so no key is in the client. Data model:
+  new additive tables `coaching_ai_guidance` (client_id, id, kind weekly_insight or meal_idea, body, model_id,
+  created_at) and `coaching_ai_settings` (client_id, enabled, revision) so the person opts in; request content is
+  not stored or logged (QG-05). Server surface: a Supabase Edge Function `ai-guidance` (Deno runtime, secrets kept
+  as project secrets, per the Supabase docs page opened 2026-12-11) that first reads the person's week through
+  row-level security, sends it to the provider and writes one guidance row through a named SQL function
+  `coaching_save_ai_guidance`. The provider is an owner choice; one candidate is Anthropic, via the npm package
+  `@anthropic-ai/sdk` (Apache-2.0, 1.20.0, released 2026-12-10) used only inside the Edge Function. It needs ADR: a
+  new network origin and processor, a server-held secret, Edge Functions (none exist today), and journal data
+  leaving the backend. Photo-of-fridge input adds image upload and storage, a further ADR item. UI: a guidance
+  screen and an opt-in sheet with `aiCoach.*` keys; advice text must be Romanian. Blocked by owner items: provider
+  and spending, the legal basis for sending health-adjacent data to a processor (OD-5), and the content-safety
+  review, none invented here.
 
 #### PF-083 Nutrition coach content
 
@@ -1048,6 +1772,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   feature-register.md:92). It would need content items and an access rule per person, not modelled in this pass
   (domains.md:54). Who writes the content and whether it needs a nutrition-expert review is a domain fact that CLAUDE.md
   (Facts) says must not be invented, so it is an OPEN item [VERIFY]. Nothing is in the code today.
+- Possible implementation: The cheapest slice needs no commerce at all: curated Romanian articles or tips compiled
+  into `src/app` (or a small `content` slice of the strength and food domains) as typed data, shown as a list and
+  detail screen with keys `coach.content.*`. If content must be gated or editable, it would use the deferred
+  commerce domain (new folder `src/domains/commerce`) with tables `commerce_content_items` (id, slug, body_ref,
+  required_entitlement) and the entitlement check of the PRO entry, which is the register row for content library
+  and entitlements (F-082) and is trainer content for sale, so it is a different thing. No new dependency. The
+  decisive question is not technical: who writes the nutrition content, whether a qualified reviewer signs it off,
+  and whether a claim in it is a legal or medical statement are domain facts that must not be invented and become
+  OPEN items, so this is blocked by an owner item. A reading list adds no new origin. Out of the approved scope
+  today.
 
 #### PF-084 Friends and support groups
 
@@ -1061,6 +1795,17 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   accounts and what each side may see. It touches the consent predicate (deny when permission is missing;
   domains.md:48), ADR-009, F-003 and QG-13. The catalogue marks a possible merge with a friends' diary sharing
   feature and the community forum.
+- Possible implementation: Placement: candidate home: a new social domain folder (new folder) rather than consent,
+  because the consent relationship is a client and trainer pair and its model must not be widened silently; undecided.
+  Data model: tables such as social_friendships (id, requester_id, addressee_id, state, revision) and social_groups
+  with social_group_members (group_id, account_id, role), plus a per-link visibility choice that says what a friend
+  may see. API: named SQL functions with operation id and revision, for example social_request_friend,
+  social_accept_friend and social_leave_group, and a new read predicate for friend visibility reusing the
+  deny-by-default style of can_read. UI: a friends list, a request screen and a group screen with typed keys such as
+  social.friends.title, social.request.send, social.group.join. No new dependency. Needs ADR: new domain, a new
+  relationship kind, and an authorization change, since the single predicate of the authorization model would gain a
+  second path. Blocked by owner item: what friends may see of the journal, and the privacy and child-protection rules,
+  are owner questions.
 
 #### PF-085 Ad-free experience
 
@@ -1072,6 +1817,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   and entitlements, domains.md:54), but there is nothing to remove as no ads exist; the item matters only if a free
   tier with ads were ever chosen, which would be an owner decision. No code or snapshot section is involved (the
   snapshot records none).
+- Possible implementation: Placement: no code or folder; ads do not exist in Ritm, and the hard rule allowing no
+  unlisted origin and no telemetry already forbids an ad network. Data model: none; a paid ad-free tier would add an
+  entitlement row only if a free tier with ads were ever chosen, in the deferred commerce domain, which has no folder.
+  API: none. UI: none; at most a statement in the privacy text under typed keys, which belongs to the privacy and
+  legal package. No new dependency. Needs ADR only if ads or a tiered model are ever chosen (new origin, new domain,
+  telemetry rule). Blocked by owner item: any monetisation choice is an owner decision.
 
 #### PF-086 Pricing and plans (non-feature rows)
 
@@ -1083,6 +1834,18 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   plans. Prices, billing periods and a pricing page would be owner and commercial decisions; the payment provider and
   commercial rules are open items in the register's notes (feature-register.md:311). Nothing is in the code today, and a
   price or plan cannot be invented (CLAUDE.md Facts, Scope).
+- Possible implementation: Lives in the deferred commerce domain (new folder `src/domains/commerce` when selected)
+  and is mostly an owner decision, not code. Data model once decided: an additive table `commerce_plans` (code,
+  interval month, six_months or year, provider_price_ref, active) that stores only a reference to the provider's
+  price object, never an invented amount; amounts and currency live at the provider and are shown from the
+  provider's data; the read is `commerce_list_plans()` under row-level security for signed-in accounts, or for
+  visitors only if the pricing page is public (an authorization question for the entitlement entries). UI: a plans
+  screen in `commerce/ui` with typed keys `plans.*` and `ro-RO` currency formatting through the existing Intl
+  helpers; no price text is written in this plan. No new dependency for the table and screen; the billing provider
+  package belongs to the subscription entry (candidate `stripe` 23.3.0). It needs ADR when selected (new domain, new
+  network origin for checkout, a provider secret). Blocked by owner items: whether Ritm charges at all, the plans,
+  the prices and the payment provider account and its costs (the register's notes list the provider and commercial
+  rules as open). The catalogue itself marks these rows as not features.
 
 #### PF-087 Pro trial, subscriptions and onboarding walkthrough
 
@@ -1095,6 +1858,20 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   does not apply as such [VERIFY]. A trial needs an entitlement record per account (domains.md:54: entitlements, offers)
   and an owner decision on price and length. Nothing is in the code today; the walkthrough alone could be a screen in
   the app shell, which is [VERIFY].
+- Possible implementation: Split in two. The walkthrough is an identity and app-shell screen: a three-step first-run
+  sheet in `src/app` with keys `onboarding.*`, remembered by an additive column `onboarding_seen_at` on
+  `identity_profiles` set by a command `identity_mark_onboarding_seen`; no new dependency; password recovery does
+  not apply because sign-in is an emailed code. The trial and plans belong to the deferred commerce domain (new
+  folder `src/domains/commerce`): tables `commerce_entitlements` (account_id, plan_code, status, trial_ends_at,
+  current_period_end, provider_customer_ref) and `commerce_provider_events` (provider_event_id primary key,
+  received_at) so a repeated notification grants one entitlement; a Supabase Edge Function `commerce-webhook`
+  verifies the provider's signature and calls `commerce_apply_provider_event`. Candidate provider library: `stripe`
+  (stripe-node, MIT, 23.3.0, released 2026-12-08); the Stripe docs page opened 2026-12-11 shows trial offers need
+  flexible billing mode and, in Checkout, a private preview, and that a free trial subscription has status trialing,
+  so which trial mechanism applies to Ritm is [VERIFY]. The provider is the owner's choice. It needs ADR: new
+  origins (hosted checkout, provider API), a webhook secret and signing key, Edge Functions, and a new authorization
+  input. Blocked by owner items: price, trial length, provider account and spending; none is invented. The two-week
+  notification re-prompt depends on the reminder entry.
 
 #### PF-088 Privacy controls, account deletion and membership screen
 
@@ -1107,6 +1884,18 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   stop condition 2 and needs the owner. An analytics opt-out has no counterpart because Ritm has no analytics at all
   (CLAUDE.md Hard rules: no telemetry, QG-08). A membership screen belongs to commerce, deferred (domains.md:54).
   Retention rules for deleted data are a legal fact and so [VERIFY].
+- Possible implementation: Sharing controls are built (SharingScreen.tsx, AccountScreen.tsx; F-021 and F-001); what
+  remains is reviewing sharing by recipient (F-064, a read view `consent_sharing_by_recipient` and a screen in
+  `src/domains/consent/ui`, keys `privacy.*`) and in-app account deletion. Deletion is a function
+  `identity_delete_account(p_operation_id uuid)` that removes the person's rows across domains and then the auth
+  user. Rows may go by foreign keys with on-delete-cascade (which is [VERIFY] per table), but removing the auth user
+  is a privileged call: a server-side Edge Function using the project's admin key (a server secret, so it needs ADR,
+  and no Edge Function exists today) or a security-definer SQL function deleting from the auth schema, which is
+  [VERIFY]. It also deletes user data, so it is operating-model stop condition 2 and needs the owner, and any change
+  to existing delete rules would be a non-additive migration that needs ADR. Receipts in `platform_operations` and
+  pilot events need a retention rule that is a legal fact and an OPEN item, not invented here. An analytics opt-out
+  has nothing to switch off because Ritm has no analytics, and the membership screen waits for the commerce entries.
+  No new dependency. Blocked by owner items: retention and erasure rules (OD-5).
 
 #### PF-089 Priority customer support
 
@@ -1118,6 +1907,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   with at most a way to reach support from the app; no data model is recorded [VERIFY]. A support message may
   carry personal data or journal content, which touches QG-05 and, if a form sends it elsewhere, the network rule
   (QG-08, ADR-016).
+- Possible implementation: Placement: mostly an operating process; in the app, at most a support route in src/app
+  under the identity account screen (existing folder src/domains/identity/ui). Data model: none for a mailto link;
+  priority by paid tier would need an entitlement from the deferred commerce domain, which has no folder. API: none; a
+  support form that posts to a server would be a new function, which is avoided by using a mailto link. UI: one
+  support line on the account screen with typed keys such as account.support.title, account.support.mail; the message
+  must not carry journal content or personal data by default (QG-05). No new dependency. Needs ADR if a form sends
+  data to an outside support tool (new origin, personal data) or if tiers change authorization. Blocked by owner item:
+  the support channel, response times and any paid tier are owner decisions.
 
 #### PF-090 PRO subscription unlocking extras and removing ads
 
@@ -1129,6 +1926,17 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   decide it (CLAUDE.md Hard rules, QG-13), not the client. Ritm has no advertisements, so the ad-removal half has
   nothing to remove (see the ad-free row PF-085 in the proposals table). Price and provider are open items [VERIFY].
   Nothing is in the code today.
+- Possible implementation: Needs the entitlement record of the subscription entry (`commerce_entitlements`, new
+  folder `src/domains/commerce` when selected) and an entitlement check decided in the database, never in the
+  client: a function `private.has_entitlement(p_account uuid, p_feature text)` called inside the write functions or
+  policies of gated features, with a catalogue table `commerce_feature_gates` (feature, required_plan) so which
+  extras are gated is data. Which features are gated is an owner decision. The client only reads
+  `commerce_get_my_entitlement()` to show or hide upgrade prompts, with typed keys `pro.*`. Ads do not exist in
+  Ritm, so there is nothing to remove, and the hard rule on no unlisted origin rules ad networks out. Library: none
+  for the gate itself; the payment side reuses `stripe` (MIT, 23.3.0) as in the trial entry, with the provider
+  choice left to the owner. It needs ADR: gating a write changes the authorization model of existing domains, and
+  the checkout and webhook add origins, a secret and Edge Functions. Blocked by owner items: whether a paid tier
+  exists, what it unlocks, the price and the provider account; none of it may be invented here.
 
 #### PF-091 Cross-platform Premium entitlement
 
@@ -1140,6 +1948,17 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   entitlement per account already spans devices and no store-specific purchase is involved unless a native shell is
   added later [VERIFY]. The entitlement record belongs in the database and is checked there (QG-13). Nothing is in the
   code today.
+- Possible implementation: In Ritm one account has one entitlement row, so a subscription already follows the person
+  to every device that opens the web app; the table is the same `commerce_entitlements` as in the subscription
+  entries (new folder `src/domains/commerce` when selected), keyed by account and checked by
+  `private.has_entitlement` in the database. No store-specific logic is needed as long as Ritm stays one installable
+  web app. If a native shell is added later (see the device-sync entry, Capacitor), store purchases would arrive
+  from the app stores and need a receipt-validation service and a mapping to the same entitlement row; the service
+  choice and its terms are [VERIFY] and no package is named. Add a column `source` (web or store) to the entitlement
+  row only then. Reads: `commerce_get_my_entitlement()`; UI: a membership line on the account screen with keys
+  `membership.*`. No new dependency in the web-only case. It needs ADR when selected, for the same triggers as the
+  subscription entry (origins, secret, authorization), and again if store billing is added. Blocked by owner items:
+  whether a paid tier exists, the provider, and store accounts and fees.
 
 #### PF-092 Reminders
 
@@ -1152,6 +1971,21 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   identity invariant says a stored opt-in is not proof of eligibility and journals stay usable without notifications
   (domains.md:46). The snapshot's ADR line says notifications are email-first (ADR-002). A reminder carries no journal
   content in logs (QG-05), and its wording is Romanian through t() (QG-07).
+- Possible implementation: Partly built: F-056 is a private text cue per exercise (table
+  `strength_exercise_reminders`, function `strength_save_reminder`, dialogs.tsx), not a scheduled notification.
+  Reminders to log a meal or water need the identity NotificationPreference entity: a new additive table
+  `identity_notification_preferences` (account_id, kind meal, water or workout, local_time, weekdays, channel,
+  enabled, revision) with commands `identity_save_notification_preference`, and a screen in
+  `src/domains/identity/ui` with keys `reminders.*`. Delivery must not put journal content in the message (QG-05),
+  and email-first is the stated platform choice (ADR-002, ADR-008): a scheduled database job (the `pg_cron`
+  extension, whose availability on the chosen plan is [VERIFY]) calls an Edge Function that sends through the
+  owner's SMTP provider; no new package is needed. Web push is optional: the npm package `web-push` (MPL-2.0, 4.0.0,
+  released 2026-11-06) would sign messages in an Edge Function, with a service-worker push handler in
+  `src/app/pwa/sw.js`; its use under the Deno runtime is [VERIFY]. Either path needs ADR: scheduled server work and
+  Edge Functions do not exist today, push adds browser push-service origins and a VAPID private key secret, and iOS
+  web push needs an installed app [VERIFY]. A stored opt-in is not proof of eligibility, journals work without
+  notifications, and water reminders need a water log that has no register row. Blocked by the owner scope decision
+  and the email provider item (OD-2).
 
 #### PF-093 Home-screen widget
 
@@ -1163,6 +1997,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   'PWA'). The closest home is the app shell in src/app rather than a domain. What a widget would show would read
   existing food or workout data, so it touches the journal-today composition and consent only for the client's own
   data. Whether a web app can offer a widget on the target phones is unknown [VERIFY].
+- Possible implementation: Placement: the app shell in src/app/pwa (the manifest and service worker already live
+  there), with no domain code; a widget would read the journal-today data through the existing service worker and
+  route. Data model: none; it shows data already stored and nothing new. API: none new; the service worker would need
+  a cached summary, but today it caches the app shell only and offline reads of journal data are not built (ADR-010).
+  UI: a widget template and data file under src/app/pwa and typed keys such as widget.today.title for any text. The
+  web platform support of a manifest widgets member on the target phones was not confirmed: the MDN page I tried
+  returned 404 on 2026-12-11, so every platform claim is [VERIFY]. No new dependency. Needs ADR: caching journal
+  summaries in the service worker is an offline and data-at-rest change beyond ADR-010, and the content security
+  policy may change.
 
 #### PF-094 Web app access
 
@@ -1173,6 +2016,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   UpdatePrompt.tsx), and the PWA package WP-029 is partially done (snapshot, Work packages section). So the access
   itself is built, and no register row names it. A desktop layout and its screens are not described in the snapshot
   [VERIFY]. Text stays in Romanian with ro-RO formatting (QG-07).
+- Possible implementation: Already built as far as access goes: Ritm is an installable phone-first web app, so it
+  opens in a desktop browser; the service worker caches only the app shell and an update prompt exists
+  (`src/app/pwa/sw.js`, UpdatePrompt.tsx), and WP-029 is partly done. Nothing is needed in `supabase/` or in a
+  domain folder; what may remain is presentation: a wider layout (the two-pane screens listed as open in the gaps
+  ledger, G-057) in `src/ui-kit` and `src/app`, a keyboard-friendly check (axe-core is already a dev tool), and a
+  desktop install text under the existing keys. Data model and server surface: none. UI: possibly `layout.wide.*`
+  keys only if new visible text appears. No new dependency. No ADR is needed unless desktop use changes the
+  supported-device list, which is an owner and release-checklist item; the remaining work is a responsive and device
+  check, not a feature.
 
 #### PF-095 Personalisation (colours, customisable meals)
 
@@ -1185,6 +2037,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   (F-038, conditional; feature-register.md:48) is the closest row. The data would be small per-client settings.
   Visible text still goes through t() with typed keys (QG-07). Per-day goals are a separate item (custom targets) and
   not part of this entry [VERIFY].
+- Possible implementation: Placement: colours in src/ui-kit tokens (CSS custom properties) with the choice kept on the
+  device through the existing device-store in src/platform, so no server data; customisable meals inside food
+  (existing folder), next to the conditional meal-group row. Data model: for colours, none on the server; for meals, a
+  small table such as food_meal_labels (client_id, position integer, label text, revision) if names are to follow the
+  person across devices. API: for meal labels, named SQL functions with operation id and revision, for example
+  food_save_meal_labels; colours need none. UI: a settings screen under the account screen with typed keys such as
+  account.theme.title, account.theme.accent, food.meals.rename; the theme must keep the contrast checks. No new
+  dependency; light and dark are already CSS tokens. Needs ADR only for the device-store schema change if a setting is
+  stored there (the store is at version 1) and for per-day goals, which are a separate item and not part of this
+  entry.
 
 #### PF-096 Instant start without signup
 
@@ -1196,6 +2058,107 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   conflicts with the rule that every protected read and write is decided in the database for a known actor (CLAUDE.md
   Hard rules, F-003, ADR-009, QG-13). The only same-device state in the design is the workout draft (ADR-010), so
   anonymous use would be an ADR and owner decision, not a build task.
+- Possible implementation: Not a build task as such: it conflicts with the rule that every protected read and write
+  is decided in the database for a known actor. One design keeps the rule: Supabase anonymous sign-ins (docs page
+  opened 2026-12-11: `signInAnonymously()` creates a real user without an email, the account can later be linked to
+  an email and become permanent, and the endpoint should be protected with invisible CAPTCHA or Turnstile, with an
+  IP limit of 30 requests an hour), so every journal row still has an owner and row-level security applies
+  unchanged. Code: a new method in `src/platform/backend` (the only SDK importer) and a button on SignInScreen.tsx
+  in `src/domains/identity/ui`, keys `signin.guest.*`, plus a later `identity_link_email` step that reuses the
+  emailed-code flow. Data model: an additive `is_anonymous` flag read from the auth claim, and a purge job for
+  abandoned anonymous accounts. No new dependency; a CAPTCHA widget would be a new script and origin. It needs ADR:
+  authentication change (ADR-007), abuse and cleanup rules, possibly a new origin, and the trainer-pair rules for an
+  account with no email. Blocked by owner items: whether anonymous use is wanted, plus the privacy basis for data
+  tied to no email (OD-5).
+
+## Verified packages and sources (S20)
+
+Tables written by the three S20 workers from pages they opened on 2026-12-11; each lists package or page, version, licence and the
+maintenance signal. Facts not verified carry `[VERIFY]` in the entries.
+
+### Verified in the part for food entries
+
+# Implementation proposals: food domain (sub-step S20.food)
+
+Part file of step S20 of `goals/ritm-feature-plan.md`: possible implementation for the 52 PF entries whose Ritm domain is food.
+Proposals only; nothing here changes the approved scope. Facts about the repository come from `docs/research/work/ritm-current-state.md`,
+`docs/flow-04/domains.md` and the migration `supabase/migrations/20261210000100_food_entries.sql` read in this session. Pages were
+opened on 2026-12-11. Where a package or service is named it is in the table below, otherwise it is tagged [VERIFY]. The words
+"needs ADR" name the trigger; "blocked by owner item" names the open owner decision. Shared pieces are described once and referred
+to by entry name in later entries.
+
+## Verified packages, services and platform APIs
+
+| Package or service | Version | Licence | Maintenance signal | Page opened | Date seen |
+| --- | --- | --- | --- | --- | --- |
+| `barcode-detector` (npm) | 3.2.6 | MIT | latest published 2026-12-11; repository Sec-ant/barcode-detector | https://registry.npmjs.org/barcode-detector | 2026-12-11 |
+| `zxing-wasm` (npm) | 3.1.9 | MIT | latest published 2026-12-11; default `.wasm` is served from a jsDelivr CDN, to be overridden with `prepareZXingModule` (README in the registry record) | https://registry.npmjs.org/zxing-wasm | 2026-12-11 |
+| Open Food Facts API and data | not versioned on the page | ODbL database, DbCL contents, images CC BY-SA | read limit 15 product reads per minute per IP, search 10 per minute; API usage form; custom User-Agent; no key for reads | https://openfoodfacts.github.io/openfoodfacts-server/api/ | 2026-12-11 |
+| USDA FoodData Central API | not stated on the page | public domain (CC0 1.0) | data.gov key on every request; 1,000 requests per hour per IP by default | https://fdc.nal.usda.gov/api-guide/ | 2026-12-11 |
+| Screen Wake Lock API (web platform) | Baseline 2025, newly available | not applicable | secure context only | https://developer.mozilla.org/en-US/docs/Web/API/Screen_Wake_Lock_API | 2026-12-11 |
+| SpeechRecognition (web platform) | not Baseline | not applicable | on some browsers audio goes to a web service unless `processLocally` is required | https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition | 2026-12-11 |
+
+## Entries
+
+### Verified in the part for entries without a domain
+
+# Possible implementation: entries with no fitting domain
+
+Sub-step S20.unassigned of `goals/ritm-feature-plan.md`. Source: `docs/research/ritm-feature-proposals.md` (the 20 rows whose Ritm
+domain is none fits), `docs/flow-04/domains.md` (tree and boundaries), `docs/research/work/ritm-current-state.md`, and the
+migration `supabase/migrations/20261210000100_food_entries.sql` for naming style. Table, function and key names below are
+proposals, not decisions. Home options are listed, never chosen: a new domain folder is always marked needs ADR (ADR-022).
+No effort numbers and no dependency lists here.
+
+## Verified packages and services
+
+| Package or service | Version | Licence | Last release or maintenance signal | URL opened | Date seen |
+| --- | --- | --- | --- | --- | --- |
+| uplot | 1.6.32 | MIT | last release 2025-03-14 | https://registry.npmjs.org/uplot | 2026-12-11 |
+| recharts | 3.11.3 | MIT | last release 2026-11-29 | https://registry.npmjs.org/recharts | 2026-12-11 |
+| Supabase Storage (service of the existing provider) | not versioned | not applicable | documented access control by row-level policies on storage.objects | https://supabase.com/docs/guides/storage/security/access-control | 2026-12-11 |
+
+Tried and not verified: the MDN page and the Microsoft Edge page on PWA widgets returned 404, so PF-093 carries [VERIFY].
+
+## Entries
+
+### Verified in the part for strength, transfer, coaching, consent, identity, discovery, commerce
+
+# Implementation notes: Ritm features in the strength, transfer, coaching, consent, identity, discovery and commerce domains
+
+Part of step S20 of `goals/ritm-feature-plan.md` (sub-steps strength, transfer, coaching, consent, identity, discovery,
+commerce and measurement). Proposals only: nothing here changes the approved scope. The measurement domain has no PF
+entries: the table in `docs/research/ritm-feature-proposals.md` maps none of the catalogue features to it, so that
+sub-step is empty. There are 24 entries below, in PF-id order. Facts about the repository come from
+`docs/research/work/ritm-current-state.md` and `docs/flow-04/domains.md`; library facts come from the npm registry pages
+opened on 2026-12-11. Where an entry names no package, no new dependency is proposed.
+
+## Verified packages and pages
+
+| Package | Version | Licence | Last release signal | URL opened | Date seen |
+| --- | --- | --- | --- | --- | --- |
+| `@capacitor/core` | 9.2.0 | MIT | released 2026-12-11 | https://registry.npmjs.org/@capacitor%2Fcore | 2026-12-11 |
+| `capacitor-health` | 8.4.0 | MIT | released 2026-09-23 | https://registry.npmjs.org/capacitor-health | 2026-12-11 |
+| `fit-file-parser` | 6.2.12 | MIT | released 2026-12-07 | https://registry.npmjs.org/fit-file-parser | 2026-12-11 |
+| `exceljs` | 4.4.0 | MIT | released 2023-10-19, registry modified 2024-12-20 (stale) | https://registry.npmjs.org/exceljs | 2026-12-11 |
+| `docx` | 9.16.2 | MIT | released 2026-11-28 | https://registry.npmjs.org/docx | 2026-12-11 |
+| `pdfmake` | 0.3.16 | MIT | released 2026-12-04 | https://registry.npmjs.org/pdfmake | 2026-12-11 |
+| `@anthropic-ai/sdk` | 1.20.0 | Apache-2.0 | released 2026-12-10 | https://registry.npmjs.org/@anthropic-ai%2Fsdk | 2026-12-11 |
+| `stripe` | 23.3.0 | MIT | released 2026-12-08 | https://registry.npmjs.org/stripe | 2026-12-11 |
+| `web-push` | 4.0.0 | MPL-2.0 | released 2026-11-06 | https://registry.npmjs.org/web-push | 2026-12-11 |
+
+| Platform page | URL opened | Date seen |
+| --- | --- | --- |
+| Supabase anonymous sign-ins | https://supabase.com/docs/guides/auth/auth-anonymous | 2026-12-11 |
+| Supabase Edge Functions | https://supabase.com/docs/guides/functions | 2026-12-11 |
+| Stripe subscription trial offers | https://docs.stripe.com/billing/subscriptions/trials | 2026-12-11 |
+| MDN Navigator.share | https://developer.mozilla.org/en-US/docs/Web/API/Navigator/share | 2026-12-11 |
+
+Not verified and so not named as a dependency: any watch-app framework, any store-billing or receipt service, any
+Fitbit or Garmin client, any CAPTCHA widget. They are tagged [VERIFY] in the entries where they come up.
+
+## Entries
+
 
 ## Checks
 

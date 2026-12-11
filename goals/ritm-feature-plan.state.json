@@ -585,10 +585,10 @@
         "S19"
       ],
       "output": "docs/research/ritm-feature-proposals.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-11",
+      "notes": "96 implementation texts merged into the entries (each entry has plain, technical and implementation once); verified-package tables merged; packages verified from npm registry and docs pages opened by the workers (food 2, unassigned 3, other 9), others tagged VERIFY; C1-C3 pass; package facts not re-verified by orchestrator",
       "substeps": [
         {
           "id": "S20.identity",
@@ -597,10 +597,10 @@
             "S19"
           ],
           "output": "docs/research/ritm-feature-proposals.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "96 implementation texts merged into the entries (each entry has plain, technical and implementation once); verified-package tables merged; packages verified from npm registry and docs pages opened by the workers (food 2, unassigned 3, other 9), others tagged VERIFY; C1-C3 pass; package facts not re-verified by orchestrator"
         },
         {
           "id": "S20.measurement",
@@ -609,10 +609,10 @@
             "S19"
           ],
           "output": "docs/research/ritm-feature-proposals.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "no PF entries in this domain; marked done"
         },
         {
           "id": "S20.consent",
@@ -621,10 +621,10 @@
             "S19"
           ],
           "output": "docs/research/ritm-feature-proposals.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "96 implementation texts merged into the entries (each entry has plain, technical and implementation once); verified-package tables merged; packages verified from npm registry and docs pages opened by the workers (food 2, unassigned 3, other 9), others tagged VERIFY; C1-C3 pass; package facts not re-verified by orchestrator"
         },
         {
           "id": "S20.food",
@@ -633,10 +633,10 @@
             "S19"
           ],
           "output": "docs/research/ritm-feature-proposals.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "96 implementation texts merged into the entries (each entry has plain, technical and implementation once); verified-package tables merged; packages verified from npm registry and docs pages opened by the workers (food 2, unassigned 3, other 9), others tagged VERIFY; C1-C3 pass; package facts not re-verified by orchestrator"
         },
         {
           "id": "S20.strength",
@@ -645,10 +645,10 @@
             "S19"
           ],
           "output": "docs/research/ritm-feature-proposals.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "96 implementation texts merged into the entries (each entry has plain, technical and implementation once); verified-package tables merged; packages verified from npm registry and docs pages opened by the workers (food 2, unassigned 3, other 9), others tagged VERIFY; C1-C3 pass; package facts not re-verified by orchestrator"
         },
         {
           "id": "S20.coaching",
@@ -657,10 +657,10 @@
             "S19"
           ],
           "output": "docs/research/ritm-feature-proposals.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "96 implementation texts merged into the entries (each entry has plain, technical and implementation once); verified-package tables merged; packages verified from npm registry and docs pages opened by the workers (food 2, unassigned 3, other 9), others tagged VERIFY; C1-C3 pass; package facts not re-verified by orchestrator"
         },
         {
           "id": "S20.transfer",
@@ -669,10 +669,10 @@
             "S19"
           ],
           "output": "docs/research/ritm-feature-proposals.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "96 implementation texts merged into the entries (each entry has plain, technical and implementation once); verified-package tables merged; packages verified from npm registry and docs pages opened by the workers (food 2, unassigned 3, other 9), others tagged VERIFY; C1-C3 pass; package facts not re-verified by orchestrator"
         },
         {
           "id": "S20.discovery",
@@ -681,10 +681,10 @@
             "S19"
           ],
           "output": "docs/research/ritm-feature-proposals.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "96 implementation texts merged into the entries (each entry has plain, technical and implementation once); verified-package tables merged; packages verified from npm registry and docs pages opened by the workers (food 2, unassigned 3, other 9), others tagged VERIFY; C1-C3 pass; package facts not re-verified by orchestrator"
         },
         {
           "id": "S20.commerce",
@@ -693,10 +693,22 @@
             "S19"
           ],
           "output": "docs/research/ritm-feature-proposals.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "96 implementation texts merged into the entries (each entry has plain, technical and implementation once); verified-package tables merged; packages verified from npm registry and docs pages opened by the workers (food 2, unassigned 3, other 9), others tagged VERIFY; C1-C3 pass; package facts not re-verified by orchestrator"
+        },
+        {
+          "id": "S20.unassigned",
+          "step": "Possible implementation for PF entries with no fitting domain",
+          "needs": [
+            "S19"
+          ],
+          "output": "docs/research/ritm-feature-proposals.md",
+          "status": "done",
+          "commit": null,
+          "date": "2026-12-11",
+          "notes": "96 implementation texts merged into the entries (each entry has plain, technical and implementation once); verified-package tables merged; packages verified from npm registry and docs pages opened by the workers (food 2, unassigned 3, other 9), others tagged VERIFY; C1-C3 pass; package facts not re-verified by orchestrator"
         }
       ]
     },
