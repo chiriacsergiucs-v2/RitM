@@ -361,18 +361,19 @@ S22 overview: yes when the work hits a stop-condition 7.2 item 1 trigger.
 
 #### ED-01 Rule for new domains and domain edges
 
-- Decision to take: How a new domain or a cross-domain edge that `domains.md` forbids is added, and which new domains
-  are planned at all.
+- Decision to take: How a new domain, or a cross-domain edge that is not in the V1 TypeScript matrix, is added
+  (`domains.md:89-90`: such an edge is added to the matrix by the change that first needs it, with EN-7 checking that
+  it is also a domain edge), and which new domains are planned at all.
 - Options only: (a) keep the ADR-022 rule and decide per entry: each new domain gets its matrix row and test in the
   change that first needs it; (b) decide one set of new domains and their edges in a single ADR before the first is
   built (candidate names appear in ED-02, ED-04 and ED-11); (c) compose every cross-domain screen in `src/app`, the
   one place that may import every domain index, and add no edges; (d) change an existing row of the domain table,
   which only the owner can decide.
-- Why early: 48 entries depend on it (28 of them in layers 0 and 1). The entries assume edges the table forbids:
-  PF-049 (transfer reading food), PF-120 and PF-121 (transfer and strength reading coaching tables), PF-037 and PF-061
-  (food and strength), PF-060, PF-090, PF-134 and PF-139 (commerce or discovery reaching consent or food), PF-073
-  (consent and food). Each new table's prefix fixes its owning domain for the EN-8 key check, so the first migration
-  of a new domain fixes the edge.
+- Why early: 48 entries depend on it (28 of them in layers 0 and 1). The entries assume edges that are not in the V1
+  TypeScript matrix (`domains.md:83-87`): PF-049 (transfer reading food), PF-120 and PF-121 (transfer and strength
+  reading coaching tables), PF-037 and PF-061 (food and strength), PF-060, PF-090, PF-134 and PF-139 (commerce or
+  discovery reaching consent or food), PF-073 (consent and food). Each new table's prefix fixes its owning domain for
+  the EN-8 key check, so the first migration of a new domain fixes the edge.
 - Earliest need: layer 0, lowest id PF-027.
 - Rules and ADRs touched: ADR-022 line 40 (matrix row and test together); `docs/flow-04/domains.md` rows 46-54, lines
   77-90 and checks EN-1, EN-2, EN-3, EN-6, EN-7, EN-8; QG-10.
@@ -568,7 +569,7 @@ S22 overview: yes when the work hits a stop-condition 7.2 item 1 trigger.
   allergy, fasting and any processor that receives health-adjacent data. No schema for those entries should be built
   before it.
 - Earliest need: layer 0, lowest id PF-027.
-- Rules and ADRs touched: ADR-021 (Proposed), lines 14-17 and 44; OD-5 (named in PF-075 and PF-078 text); QG-05; the
+- Rules and ADRs touched: ADR-021 (Proposed), lines 13-17 and 44; OD-5 (named in PF-075 and PF-078 text); QG-05; the
   Facts rule (no invented legal fact).
 - Needs ADR: ADR-021 needs the owner's decision first; the entries then cite it.
 - Entries: PF-017, PF-025, PF-027, PF-030, PF-031, PF-041, PF-042, PF-043, PF-044, PF-045, PF-046, PF-047, PF-048,
@@ -631,14 +632,14 @@ schedule and set-helper files, coaching gets the plan and message slices, consen
 transfer gets import and export files, identity gets notification preferences and the deletion function (ED-09,
 ED-13). `src/platform` gains camera, media and speech folders as technical services with no business rule (its current
 list is `domains.md:176-181`; the rule that platform imports no domain is `domains.md:46`), `supabase/functions/`
-appears with the first server function (ED-07), and `src/app` holds the compositions that would otherwise need a
-forbidden edge (`domains.md:87`, ED-01 option c). New domains are options only: a body or health domain (ED-02), a
-community or social domain and the deferred discovery and commerce domains (`domains.md:229-230` says no folder is
-created until selected). Each new domain adds its row to the matrix in `domains.md` and in the architecture test
-together (ADR-022 line 40, EN-7) and a SQL test that a denied actor receives no content; the edge is added by the
-change that first needs it (`domains.md:89-90`). `src/shared` stays a small kernel (`domains.md:182`) and `src/ui-kit`
-gains the chart component only if the owner chooses one. Taken late, the same decisions force table renames by new
-migrations, policy rewrites on `private.can_read` and a second deploy path for server code.
+appears with the first server function (ED-07), and `src/app` holds the compositions that would otherwise need a edge
+outside the V1 TypeScript matrix (`domains.md:87`, ED-01 option c). New domains are options only: a body or health
+domain (ED-02), a community or social domain and the deferred discovery and commerce domains (`domains.md:229-230`
+says no folder is created until selected). Each new domain adds its row to the matrix in `domains.md` and in the
+architecture test together (ADR-022 line 40, EN-7) and a SQL test that a denied actor receives no content; the edge is
+added by the change that first needs it (`domains.md:89-90`). `src/shared` stays a small kernel (`domains.md:182`) and
+`src/ui-kit` gains the chart component only if the owner chooses one. Taken late, the same decisions force table
+renames by new migrations, policy rewrites on `private.can_read` and a second deploy path for server code.
 
 ### 4. Traceability: early decision to PF entries
 
@@ -827,7 +828,7 @@ Every id list is complete: the coverage script reads these lists back from the t
 
 | PA | Question | Options | Evidence | PF entries that need it | Earliest layer, entry | Milestone | Owner item | Relation to existing ADRs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| PA-001 | How is a new domain, or a cross-domain edge that the matrix forbids, added, and which new domains are planned at all? | (a) keep the ADR-022 rule and decide per entry: matrix row and architecture-test row move together in the change that first needs the domain (ADR-022 line 40) - least up-front work, the argument repeats per entry; (b) one ADR fixes the set of new domains and their edges before the first is built - one argument, but it decides domains the owner may never select (`domains.md` lines 229-230: no folder until selected); (c) compose every cross-domain screen in `src/app`, the one place that may import every domain index (`domains.md` line 87) - no new edge, but a SQL join across two domains is not solved; (d) change an existing matrix row - only the owner can. | ADR-022 line 40; `domains.md` rows 46-54, lines 89-90 (an edge is added by the change that first needs it), checks EN-1, EN-7, EN-8; S22 question Q3 (is an edge alone an ADR trigger) is open; entries assume edges the matrix forbids (PF-049, PF-120, PF-121).; competitor research (`competitor-research.md` lines as cited in the entry): PF-027 lines 211, 349, 1196, 1250; PF-031 lines 1195, 1269 | 48: PF-017, PF-025, PF-027, PF-029, PF-030, PF-031, PF-037, PF-041, PF-043, PF-044, PF-045, PF-047, PF-048, PF-049, PF-050, PF-051, PF-052, PF-057, PF-059, PF-060, PF-061, PF-066, PF-073, PF-077, PF-078, PF-079, PF-081, PF-083, PF-084, PF-085, PF-086, PF-087, PF-090, PF-091, PF-120, PF-121, PF-124, PF-132, PF-133, PF-134, PF-135, PF-137, PF-138, PF-139, PF-140, PF-141, PF-142, PF-143 | layer 0, PF-027 | PM-01 | OD-5 (16), OPEN-314 (2), OPEN-312 (1), OPEN-307 (1), OA-01 (1) | Sits beside ADR-022; (b) or (d) would amend its matrix rule. Does not depend on ADR-021. |
+| PA-001 | How is a new domain, or a cross-domain edge that is not in the V1 TypeScript matrix, added, and which new domains are planned at all? | (a) keep the ADR-022 rule and decide per entry: matrix row and architecture-test row move together in the change that first needs the domain (ADR-022 line 40) - least up-front work, the argument repeats per entry; (b) one ADR fixes the set of new domains and their edges before the first is built - one argument, but it decides domains the owner may never select (`domains.md` lines 229-230: no folder until selected); (c) compose every cross-domain screen in `src/app`, the one place that may import every domain index (`domains.md` line 87) - no new edge, but a SQL join across two domains is not solved; (d) change an existing matrix row - only the owner can. | ADR-022 line 40; `domains.md` rows 46-54, lines 89-90 (an edge is added by the change that first needs it), checks EN-1, EN-7, EN-8; S22 question Q3 (is an edge alone an ADR trigger) is open; entries assume edges the matrix forbids (PF-049, PF-120, PF-121).; competitor research (`competitor-research.md` lines as cited in the entry): PF-027 lines 211, 349, 1196, 1250; PF-031 lines 1195, 1269 | 48: PF-017, PF-025, PF-027, PF-029, PF-030, PF-031, PF-037, PF-041, PF-043, PF-044, PF-045, PF-047, PF-048, PF-049, PF-050, PF-051, PF-052, PF-057, PF-059, PF-060, PF-061, PF-066, PF-073, PF-077, PF-078, PF-079, PF-081, PF-083, PF-084, PF-085, PF-086, PF-087, PF-090, PF-091, PF-120, PF-121, PF-124, PF-132, PF-133, PF-134, PF-135, PF-137, PF-138, PF-139, PF-140, PF-141, PF-142, PF-143 | layer 0, PF-027 | PM-01 | OD-5 (16), OPEN-314 (2), OPEN-312 (1), OPEN-307 (1), OA-01 (1) | Sits beside ADR-022; (b) or (d) would amend its matrix rule. Does not depend on ADR-021. |
 | PA-002 | Which folder and table prefix hold weight, measurements, cycle, digestion, medication, mood and the body profile? | (a) one new body domain - one consent and deletion rule for all of it; (b) a body domain plus a separate health domain, so consent and deletion rules differ (PF-043 asks for this) - more folders and matrix rows; (c) a second journal inside food or strength (PF-031 names it) - no new domain, but food and strength then hold data the matrix assigns elsewhere; (d) the existing measurement domain - `domains.md` line 47 defines it as pilot evidence only (PF-050 records the conflict). | `domains.md` line 47; ADR-009 line 37 (two categories only); EN-8 (table prefix fixes the owning domain); QG-05 (no personal data in logs); 12 entries, PF-031 is a hard prerequisite of PF-017, PF-030, PF-050.; competitor research (`competitor-research.md` lines as cited in the entry): PF-027 lines 211, 349, 1196, 1250; PF-031 lines 1195, 1269 | 12: PF-017, PF-025, PF-027, PF-030, PF-031, PF-041, PF-043, PF-044, PF-045, PF-047, PF-048, PF-050 | layer 0, PF-027 | PM-07 | OD-5 (11), OPEN-314 (1) | Sits beside ADR-009 and ADR-022. Depends on ADR-021 (Proposed) through PA-012, and on PA-010 and PA-001. |
 | PA-003 | Where does a read-only catalogue (foods, library recipes, workout ideas) live, who may read it, and how is it loaded? | (a) a food-owned table readable by every signed-in user, no client write policy, filled by a server-side bulk import (PF-001 text) - fits EN-8 but a table without `client_id` is a new class under ADR-009 line 57; (b) a separate reference domain or schema - clean ownership, a new domain (PA-001); (c) read an outside catalogue through a server function without storing it (PF-001 lists a 15-reads-per-minute limit for one source) - no import job, but a runtime dependency and an origin (PA-008); (d) no shared catalogue, personal foods only (PF-004) - no ADR, smaller product. | ADR-009 line 57; ADR-006 line 31 (Edge Functions only where SQL cannot); EN-8; QG-12 (a USDA key is a server secret); `domains.md` line 49 lists CatalogProduct as a later food entity; PF-001 licence and Romanian coverage are [VERIFY].; competitor research (`competitor-research.md` lines as cited in the entry): PF-001 lines 169, 289, 1187, 1328; PF-035 lines 189, 373 | 19: PF-001, PF-003, PF-006, PF-007, PF-008, PF-010, PF-011, PF-013, PF-016, PF-018, PF-020, PF-035, PF-056, PF-061, PF-069, PF-070, PF-071, PF-097, PF-119 | layer 0, PF-001 | PM-01 | OPEN-322 (7), OD-5 (1), OPEN-315 (1) | Sits beside ADR-009 and ADR-006. Depends on PA-007 (import job) and PA-008 (if an outside source is read). Not dependent on ADR-021. |
 | PA-004 | Which domain owns the Recipe, the meal plan and the meal slot, and do trainer-authored and client plans share one set of tables? | (a) food owns Recipe, plan and meal slot, coaching owns trainer plans in separate tables, a `src/app` screen joins them - respects `domains.md` lines 49 and 51, duplicates the plan concept; (b) one shared Plan entity with a source (self, generator, trainer) in one domain - one model, needs an edge change (PA-001); (c) a new planning domain - clearest owner, a new matrix row; (d) coaching owns every plan and food reads it - no duplicate, food then depends on coaching, which the matrix forbids. | `domains.md` lines 49 and 51 (Plan and Assignment are later coaching entities); EN-8; `domains.md` Derived values (SQL views only); PF-057 records a client-owned plan in food next to coaching Plan, PF-066 that no domain owns a plan across food and strength.; competitor research (`competitor-research.md` lines as cited in the entry): PF-004 lines 173, 322, 1198; PF-005 lines 174, 324, 1332 | 31: PF-004, PF-005, PF-012, PF-032, PF-037, PF-038, PF-046, PF-054, PF-055, PF-056, PF-057, PF-058, PF-059, PF-061, PF-062, PF-063, PF-064, PF-065, PF-066, PF-067, PF-068, PF-069, PF-070, PF-071, PF-073, PF-074, PF-075, PF-076, PF-079, PF-111, PF-131 | layer 0, PF-004 | PM-01 | OD-5 (5), OPEN-302 (1) | Sits beside ADR-022 (amends the matrix if (b), (c) or (d)). Depends on PA-001. Not dependent on ADR-021. |
@@ -838,7 +839,7 @@ Every id list is complete: the coverage script reads these lists back from the t
 | PA-009 | How is a reminder, scheduled message or digest delivered and what triggers it? | (a) email through the existing SMTP sender, triggered by a scheduled database job and a server function - reuses ADR-008, needs PA-007; (b) opt-in web push for installed apps with a signing library and a service-worker handler - instant, iPhone only after install, and no feature may depend on it; (c) in-app prompts when the app opens (PF-130) - no new infrastructure, no unprompted reminder; (d) none. | ADR-002 lines 48-49 (email first, no feature may depend on push); ADR-008; QG-05 (no journal content in a message); F-009 is conditional and has no table.; competitor research (`competitor-research.md` lines as cited in the entry): PF-047 lines 1208, 1257, 1476, 1536; PF-080 lines 577, 651, 652 | 7: PF-047, PF-080, PF-087, PF-092, PF-103, PF-128, PF-129 | layer 0, PF-047 | PM-01 | OD-2 (3), OA-06 (3), OD-5 (2), OA-01 (1), OD-1 (1) | Sits beside ADR-002 and ADR-008. Depends on PA-007. Not dependent on ADR-021 unless the message carries personal data (PF-129). |
 | PA-010 | How does a new data kind or a new kind of relationship (specialist, friend, circle) enter the single authorization predicate? | (a) add a category to the constant and to every journal table - one predicate, a migration per table; (b) an owner-only class with no trainer path, so no grant is needed (PF-043, PF-047 propose it first) - no predicate change, no sharing; (c) a `kind` column on `consent_relationships` (PF-076, PF-078) - one table, the grant model grows; (d) separate relationship tables per kind (PF-078 alternative, PF-080 circles) - isolated rules, more tables and policies. | ADR-009 lines 37, 57, 96-97 (one predicate `private.can_read`, two categories); ADR-007 (trainer is a position, not a role); `data-model.md` line 192; stop condition 7.2 item 1 (authorization).; competitor research (`competitor-research.md` lines as cited in the entry): PF-027 lines 211, 349, 1196, 1250; PF-031 lines 1195, 1269 | 24: PF-017, PF-025, PF-027, PF-030, PF-031, PF-041, PF-043, PF-044, PF-045, PF-046, PF-047, PF-048, PF-050, PF-059, PF-066, PF-076, PF-078, PF-080, PF-081, PF-084, PF-098, PF-108, PF-127, PF-130 | layer 0, PF-027 | PM-01 | OD-5 (17), OPEN-314 (1), OPEN-325 (1), OPEN-318 (1), OPEN-317 (1) | Amends ADR-009 if (a), (c) or (d); sits beside ADR-007. Depends on ADR-021 (Proposed) through PA-012 and feeds PA-002 and PA-020. |
 | PA-011 | Is any read or route allowed without a signed-in actor, and in which form? | (a) static signed-out pages with compiled data and no database read (PF-060, PF-083) - no policy change; (b) published-only views readable by the anonymous role (PF-132) - a public read class, contradicts deny by default unless scoped; (c) Supabase anonymous sign-ins so every row still has an owner (PF-096) - one account type kept, a new account state and a CAPTCHA origin; (d) none. | ADR-009 (deny by default); ADR-007 (one account type); QG-13 (anonymous is denied, quoted in PF-060); `domains.md` line 53 (public link exposes only published information); ADR-016 (no analytics on a public page).; competitor research (`competitor-research.md` lines as cited in the entry): PF-081 lines 1200, 1278; PF-084 lines 1466, 1540, 1560 | 8: PF-029, PF-059, PF-060, PF-081, PF-084, PF-096, PF-132, PF-133 | layer 0, PF-081 | PM-07 | OD-5 (4) | Amends ADR-009 for (b) and ADR-007 for (c). Not dependent on ADR-021 as such; moderation duty is an owner item. |
-| PA-012 | Does Ritm store data the entries call health data, and under which consent basis? | (a) treat it as data concerning health and add explicit-consent flows - safest, more flows; (b) treat it as non-health data - ADR-021 lists this as legal exposure if wrong; (c) keep such data out of the product - removes 18 entries. | ADR-021 (Proposed, owner decision required), lines 14-17 (GDPR Article 9 question "not decided here") and 44 (export and deletion in-app); OD-5; the Facts rule (no invented legal fact); QG-05.; competitor research (`competitor-research.md` lines as cited in the entry): PF-027 lines 211, 349, 1196, 1250; PF-031 lines 1195, 1269 | 18: PF-017, PF-025, PF-027, PF-030, PF-031, PF-041, PF-042, PF-043, PF-044, PF-045, PF-046, PF-047, PF-048, PF-050, PF-063, PF-075, PF-078, PF-082 | layer 0, PF-027 | PM-07 | OD-5 (16), OPEN-314 (1) | This candidate is the open owner decision on ADR-021 itself, not a new ADR; ADR-021 stays Proposed until the owner decides. PA-002, PA-010 and PA-013 depend on it. |
+| PA-012 | Does Ritm store data the entries call health data, and under which consent basis? | (a) treat it as data concerning health and add explicit-consent flows - safest, more flows; (b) treat it as non-health data - ADR-021 lists this as legal exposure if wrong; (c) keep such data out of the product - removes 18 entries. | ADR-021 (Proposed, owner decision required), lines 13-17 (GDPR Article 9 question "not decided here") and 44 (export and deletion in-app); OD-5; the Facts rule (no invented legal fact); QG-05.; competitor research (`competitor-research.md` lines as cited in the entry): PF-027 lines 211, 349, 1196, 1250; PF-031 lines 1195, 1269 | 18: PF-017, PF-025, PF-027, PF-030, PF-031, PF-041, PF-042, PF-043, PF-044, PF-045, PF-046, PF-047, PF-048, PF-050, PF-063, PF-075, PF-078, PF-082 | layer 0, PF-027 | PM-07 | OD-5 (16), OPEN-314 (1) | This candidate is the open owner decision on ADR-021 itself, not a new ADR; ADR-021 stays Proposed until the owner decides. PA-002, PA-010 and PA-013 depend on it. |
 | PA-013 | What is the one rule for deleting a person's rows across domains and the auth user, for what a data export contains, and for how long receipts and pilot events are kept? | (a) one `identity_delete_account` function cascading over every owning domain - one place, grows with each new table; (b) a delete function per domain called in order - each domain owns its rule, ordering must be tested; (c) soft delete with a retention period - recoverable, the period is a legal fact and an OPEN item. | ADR-021 line 44 (in-app export and deletion); stop condition 7.2 item 2 (deletes user data); QG-10; EN-8 (checks foreign keys between tables); OPEN-314 and OD-5.; competitor research (`competitor-research.md` lines as cited in the entry): PF-049 lines 195, 400, 1352; PF-096 lines 1351 | 4: PF-049, PF-087, PF-088, PF-096 | layer 0, PF-049 | PM-01 | OPEN-314 (2), OD-5 (2), OPEN-312 (1) | Sits beside ADR-021 and ADR-007. Depends on ADR-021 (retention and legal basis) and PA-007 (auth-user deletion is a privileged call). |
 | PA-014 | Is a native or hybrid shell in scope at all? | (a) stay a PWA and use file import only (PF-036 path A) - no store accounts, no automatic sync; (b) a Capacitor shell with a health plugin, ADR-002 option C (PF-036 path B) - native APIs, store accounts and a second release process; (c) a separate native watch companion (PF-039) - widest reach, a second code base; (d) none. | ADR-002 option C (line 38) and line 50 (Health Connect needs Option C for Android only); ADR-010; ADR-007 (sign-in storage).; competitor research (`competitor-research.md` lines as cited in the entry): PF-036 lines 198, 371, 575, 1201; PF-039 lines 290, 1218, 1350, 1410 | 4: PF-036, PF-039, PF-091, PF-126 | layer 0, PF-036 | PM-04 | none found | Would supersede or amend ADR-002 (platform) if (b) or (c); sits beside ADR-010 and ADR-007. Not dependent on ADR-021 unless health data is read (PA-012). |
 | PA-015 | Does more than the workout draft become device-durable, and may finishing a workout be queued? | (a) keep ADR-010 as it is - no change, offline finishing stays unbuilt; (b) extend the pending queue to the finish command (PF-125) - reverses an accepted ADR, needs the OPEN-309 decision; (c) allow a few device-only settings and caches (PF-095 theme, PF-093 cached summary, PF-101 wizard state) - each field is a device store schema change (store is at version 1). | ADR-010 lines 45 and 97 (only the workout draft is device-durable; offline finishing not built); `data-model.md` lines 1811 and 1820 (D-419, D-429); device store schema is a 7.2 item 1 trigger.; competitor research (`competitor-research.md` lines as cited in the entry): PF-036 lines 198, 371, 575, 1201; PF-039 lines 290, 1218, 1350, 1410 | 11: PF-036, PF-039, PF-093, PF-095, PF-100, PF-101, PF-109, PF-116, PF-117, PF-118, PF-125 | layer 0, PF-036 | PM-01 | OPEN-306 (1), OPEN-309 (1) | Amends or supersedes ADR-010 for (b); sits beside ADR-010 for (c). Not dependent on ADR-021. |
@@ -917,7 +918,7 @@ for it. No new owner item is invented; where an entry says "an OPEN item" withou
 
 | Owner question | Source | Blocks |
 | --- | --- | --- |
-| Controller identity, legal basis, whether journal data is data concerning health (GDPR Article 9), processors, retention: OD-5, ADR-021 Proposed; the owner gates the pilot with it, not Gate E (`docs/flow-10/owner-decisions.md`) | S25 ED-12, ED-02, ED-10; ADR-021 lines 14-17 | PA-012 is the decision itself. S25 says no schema for body or health entries before it: PA-002, PA-010. Named by entries of PA-001, PA-003, PA-004, PA-006, PA-007, PA-008, PA-009, PA-011, PA-013, PA-020, PA-021, PA-022 |
+| Controller identity, legal basis, whether journal data is data concerning health (GDPR Article 9), processors, retention: OD-5, ADR-021 Proposed; the owner gates the pilot with it, not Gate E (`docs/flow-10/owner-decisions.md`) | S25 ED-12, ED-02, ED-10; ADR-021 lines 13-17 | PA-012 is the decision itself. S25 says no schema for body or health entries before it: PA-002, PA-010. Named by entries of PA-001, PA-003, PA-004, PA-006, PA-007, PA-008, PA-009, PA-011, PA-013, PA-020, PA-021, PA-022 |
 | Account deletion, export rights, retention: OPEN-314, decided with OD-5 (`docs/flow-10/owner-decisions.md`) | S25 ED-13 | PA-013; named by entries of PA-001, PA-002, PA-007, PA-008, PA-010, PA-012, PA-021 |
 | Export file format: OPEN-312 | `docs/flow-10/owner-decisions.md`; PF-049 | PA-013; named by entries of PA-001, PA-008, PA-020, PA-021 |
 | Food catalogue provider, usage rights, cost: OPEN-322 (outside the selected scope, `docs/flow-10/owner-decisions.md`) | S25 ED-03; PF-001 | PA-003; named by entries of PA-006, PA-008, PA-016, PA-017 |
@@ -1109,19 +1110,19 @@ layers and hard edges of the S24 section and the candidate table of S26.
 ### Rule of the section
 
 Every entry gets one starting class from the first rule that matches: (a) the entry is selected or mixed in the scope
-column of the proposal table and the table shows it built or partly built: class A, the opening milestone, to be
-finished first; (b) its domain is discovery or commerce: class F, deferred domains, last; (c) one of its ADR
-candidates is PA-002, PA-010, PA-012 or PA-013, or its Needs ADR bullet names OD-5: class E, the health data basis;
-(d) one of its candidates is PA-003, PA-006, PA-007, PA-008 or PA-009, or its bullet names OA-01, OA-06, OD-1, OD-2 or
-OPEN-322, or it names a provider, account, spend, price or licence: class D, providers, rights and spend; (e) one of
-its candidates is PA-011, PA-014, PA-015, PA-020, PA-021 or PA-022, or its bullet names any other owner or OPEN id:
-class C, open items and narrow ADRs; (f) it has any other candidate (PA-001, PA-004, PA-016 to PA-019): class B, ADRs
-the owner can take; (g) otherwise class N, nothing to decide. PA-005 is the policy question for all entries (S26) and
-does not set a class. The classes run A, N, B, C, D, E, F, so the gates that the owner clears most easily come first
-and the legal gate OD-5 comes late. The sets of candidates in rules (c) to (e) follow the S26 table "Owner questions
-that block candidates": health data and deletion wait on OD-5 and OPEN-314, provider and catalogue candidates on
-OPEN-322 and on the provider accounts OA-01 and OA-06, and the open-item candidates on the OPEN items the entries
-name.
+column of the proposal table, or is marked not selected with a selected nearest register row (the earlier marking,
+kept: see the scope reading), and the table shows it built or partly built: class A, the opening milestone; (b) its
+domain is discovery or commerce: class F, deferred domains, last; (c) one of its ADR candidates is PA-002, PA-010,
+PA-012 or PA-013, or its Needs ADR bullet names OD-5: class E, the health data basis; (d) one of its candidates is
+PA-003, PA-006, PA-007, PA-008 or PA-009, or its bullet names OA-01, OA-06, OD-1, OD-2 or OPEN-322, or it names a
+provider, account, spend, price or licence: class D, providers, rights and spend; (e) one of its candidates is PA-011,
+PA-014, PA-015, PA-020, PA-021 or PA-022, or its bullet names any other owner or OPEN id: class C, open items and
+narrow ADRs; (f) it has any other candidate (PA-001, PA-004, PA-016 to PA-019): class B, ADRs the owner can take; (g)
+otherwise class N, nothing to decide. PA-005 is the policy question for all entries (S26) and does not set a class.
+The classes run A, N, B, C, D, E, F, so the gates that the owner clears most easily come first and the legal gate OD-5
+comes late. The sets of candidates in rules (c) to (e) follow the S26 table "Owner questions that block candidates":
+health data and deletion wait on OD-5 and OPEN-314, provider and catalogue candidates on OPEN-322 and on the provider
+accounts OA-01 and OA-06, and the open-item candidates on the OPEN items the entries name.
 
 Dependencies then move entries, never milestones: an entry whose hard need (S24) sits in a later class moves up to
 that class, so no dependency points to a later milestone (script-asserted). A class of more than 20 entries is cut in
@@ -1131,28 +1132,30 @@ named in the prerequisites of the milestone that takes them.
 
 Scope column of the summary: "all" when every entry is selected, "partly" when some are selected or mixed, "no" when
 none is. A "mixed" entry maps to several register features and only some are selected, so a milestone that holds one
-is "partly" even if all its other entries are selected. "Outside" counts entries marked "not selected" or "not in
+is "partly" even if all its other entries are selected. "Outside" counts entries marked "not selected" (including
+those marked "not selected" with a selected nearest register row, where the capability itself is not named) or "not in
 register"; each needs an owner scope decision (stop condition 7.2 item 7) before it is built.
 
 Owner items are the OD, OPEN and OA ids found in the Needs ADR bullets of the entries (the same source as S26), minus
 OD-1 and OD-2, which S26 records as accepted. The ADR candidates column lists the candidates whose earliest milestone
 is that milestone; later milestones reuse them. Tests are ids read from `docs/flow-06/test-matrix.md` (the
 register-feature sections of the entries, and the cross-cutting rows named in each subsection); quality gates are ids
-read from `docs/flow-06/quality-gates.md`. Exit criteria use only repository rules, the entries' own plain
-explanations and the ids above; no number is invented.
+read from `docs/flow-06/quality-gates.md`. Exit criteria are built from the tasks of S28: each line names the tasks of
+an entry by id and title and points to their acceptance criteria; no competitor value is used, no number is invented,
+and a value that the owner decides reads "per owner decision PO-nnn".
 
 ### Summary
 
-| PM | Name | Purpose | Entries | Effort sum | Layers | Needs ADR candidates (decided before it starts) | Owner items before it starts | In approved scope? |
+| PM | Name | Purpose | Entries | Effort sum | Layers | ADR candidates first needed here | Owner items first named here | In approved scope? |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| PM-01 | Finish the approved scope | Complete what the approved V1 scope already selects and the code already part-built. | 19 | 288 | 0 to 1 | PA-001, PA-003, PA-004, PA-005, PA-006, PA-007, PA-008, PA-009, PA-010, PA-013, PA-015, PA-017, PA-018, PA-020, PA-021 | OA-06, OD-5, OPEN-301, OPEN-304, OPEN-305, OPEN-306, OPEN-312, OPEN-314, OPEN-316, OPEN-321, OPEN-323, OPEN-401 | partly (15 selected, 4 mixed, 0 outside) |
+| PM-01 | Selected register rows, built or part-built | Entries whose nearest register row is selected and that are built or partly built in the code today. Not the whole approved scope: the selected rows also have entries in later milestones (table in the scope reading). | 19 | 288 | 0 to 1 | PA-001, PA-003, PA-004, PA-005, PA-006, PA-007, PA-008, PA-009, PA-010, PA-013, PA-015, PA-017, PA-018, PA-020, PA-021 | OA-06, OD-5, OPEN-301, OPEN-304, OPEN-305, OPEN-306, OPEN-312, OPEN-314, OPEN-316, OPEN-321, OPEN-323, OPEN-401 | partly (12 selected, 3 mixed, 4 outside, 4 of them with a selected nearest row) |
 | PM-02 | Nothing to decide | Entries with no ADR candidate and no owner item: only the owner scope decision stands before them. | 5 | 87 | 0 to 1 | none new | none new | no (0 selected, 0 mixed, 5 outside) |
-| PM-03 | ADRs the owner can take | Entries behind ADR candidates that are architecture questions only; no outside owner item named. | 18 | 707 | 0 to 3 | PA-016 | none new | partly (1 selected, 2 mixed, 15 outside) |
+| PM-03 | ADRs the owner can take | Entries behind ADR candidates that are architecture questions only; no outside owner item named. | 18 | 707 | 0 to 3 | PA-016 | none new | no (0 selected, 0 mixed, 18 outside, 3 of them with a selected nearest row) |
 | PM-04 | Open items and narrow ADRs | Entries behind an OPEN item or a narrow ADR (authorization reads, constraints, generators, device store). | 15 | 486 | 0 to 2 | PA-014 | OPEN-302, OPEN-303, OPEN-307, OPEN-309 | no (0 selected, 0 mixed, 15 outside) |
 | PM-05 | Providers, rights and spend (first part) | Entries behind a provider, a catalogue source, a provider account, spending or a new outside origin. Layers up to the cut of that class. | 21 | 774 | 0 to 1 | PA-022 | OA-01, OPEN-315, OPEN-322 | partly (0 selected, 1 mixed, 20 outside) |
 | PM-06 | Providers, rights and spend (second part) | Entries behind a provider, a catalogue source, a provider account, spending or a new outside origin. Layers beyond the cut of that class. | 13 | 427 | 2 to 4 | none new | none new | no (0 selected, 0 mixed, 13 outside) |
-| PM-07 | Health data basis (first part) | Entries behind OD-5 and the health-data question: body, health, relationship kinds, anonymous use, deletion. Layers up to the cut of that class. | 16 | 936 | 0 to 0 | PA-002, PA-011, PA-012 | none new | partly (1 selected, 0 mixed, 15 outside) |
-| PM-08 | Health data basis (second part) | Entries behind OD-5 and the health-data question: body, health, relationship kinds, anonymous use, deletion. Layers beyond the cut of that class. | 15 | 541 | 1 to 4 | none new | OPEN-317, OPEN-318, OPEN-325 | partly (1 selected, 0 mixed, 14 outside) |
+| PM-07 | Health data basis (first part) | Entries behind OD-5 and the health-data question: body, health, relationship kinds, anonymous use, deletion. Layers up to the cut of that class. | 16 | 936 | 0 to 0 | PA-002, PA-011, PA-012 | none new | no (0 selected, 0 mixed, 16 outside, 1 of them with a selected nearest row) |
+| PM-08 | Health data basis (second part) | Entries behind OD-5 and the health-data question: body, health, relationship kinds, anonymous use, deletion. Layers beyond the cut of that class. | 15 | 541 | 1 to 4 | none new | OPEN-317, OPEN-318, OPEN-325 | no (0 selected, 0 mixed, 15 outside, 1 of them with a selected nearest row) |
 | PM-09 | Deferred domains (first part) | Discovery and commerce entries and what only they carry; last because the register defers them. Layers up to the cut of that class. | 15 | 654 | 0 to 5 | none new | none new | partly (0 selected, 1 mixed, 14 outside) |
 | PM-10 | Deferred domains (second part) | Discovery and commerce entries and what only they carry; last because the register defers them. Layers beyond the cut of that class. | 6 | 152 | 6 to 8 | PA-019 | none new | no (0 selected, 0 mixed, 6 outside) |
 | Total | | | 143 | 5052 | | | | |
@@ -1164,34 +1167,84 @@ percent).
 
 ### Scope reading
 
-Fully inside the approved scope (every entry selected): none. PM-01 is the milestone the approved scope fills: 15
-selected and 4 mixed entries; the part of PF-034, PF-035, PF-049, PF-092 that the register does not select needs an
-owner scope decision. Entries that are selected or mixed but sit in a later milestone: PF-011 in PM-05 (moved up by a
-hard need); PF-017 in PM-08 (moved up by a hard need); PF-019 in PM-03 (its own class: not built, or behind a gate);
-PF-067 in PM-03 (its own class: not built, or behind a gate); PF-078 in PM-07 (its own class: not built, or behind a
-gate); PF-079 in PM-03 (its own class: not built, or behind a gate); PF-088 in PM-09 (moved up by a hard need).
-Milestones with no selected entry at all, which need a scope decision for every entry: PM-02, PM-04, PM-06, PM-10.
-Every other milestone holds at least one entry that needs it. Nothing is approved here; the owner decides scope.
+Counts of the scope column after the review (finding F1): 12 selected, 5 mixed, 71 not selected (of which 9 carry a
+selected nearest register row, because the capability itself is not named in the register) and 55 not in register
+(script). Fully inside the approved scope (every entry selected): none. PM-01 holds 19 entries whose nearest register
+row is selected and that are built or partly built: 12 selected, 3 mixed (PF-034, PF-049, PF-092) and 4 marked not
+selected with a selected nearest row (PF-014, PF-022, PF-035, PF-076). It is not the approved scope finished: other
+entries that map to selected register rows sit in later milestones (the table below), and the part of the mixed
+entries that the register does not select needs an owner scope decision. Entries that are selected or mixed but sit in
+a later milestone: PF-011 in PM-05 (moved up by a hard need); PF-088 in PM-09 (moved up by a hard need). Milestones
+with no selected or mixed entry at all, which need a scope decision for every entry: PM-02, PM-03, PM-04, PM-06,
+PM-07, PM-08, PM-10. Every other milestone holds at least one entry that needs it. Nothing is approved here; the owner
+decides scope.
+
+Note for the owner: the class and milestone of every entry were assigned with the earlier marking of the proposal
+table, before finding F1 changed nine cells. Under the earlier marking PF-014 was selected, PF-017 was selected,
+PF-019 was selected, PF-022 was selected, PF-035 was mixed, PF-067 was mixed, PF-076 was selected, PF-078 was
+selected, PF-079 was mixed. The milestones of these nine entries are kept: PF-014 in PM-01; PF-017 in PM-08; PF-019 in
+PM-03; PF-022 in PM-01; PF-035 in PM-01; PF-067 in PM-03; PF-076 in PM-01; PF-078 in PM-07; PF-079 in PM-03. The four
+entries named in the finding are PF-014 (PM-01), PF-017 (PM-08), PF-019 (PM-03) and PF-078 (PM-07); PF-022, PF-076,
+PF-035, PF-067 and PF-079 were found by the same audit. A re-run of the assignment with the revised marking would move
+some of them; that is a decision for the owner, not made here.
 
 One case to check with the owner: PF-088 (privacy controls, account deletion and membership screen) is mixed and its
 register part is selected, but its membership screen reads the entitlement of the PRO entry PF-090, so the S24 hard
 edge moves the whole entry to the deferred commerce milestones. Splitting the membership screen from the deletion and
 privacy part would return the selected part to an earlier milestone [VERIFY the edge].
 
-### PM-01 Finish the approved scope
+Selected register features and where their remaining entries sit (the 27 features of `docs/flow-10/scope-manifest.md`;
+an entry is listed under every register feature it maps to in the proposal table):
 
-Complete what the approved V1 scope already selects and the code already part-built. 19 entries, effort sum 288,
-layers 0 to 1 of the S24 graph.
+| F id | Register feature | Entries that map to it (milestone, marking) | Milestones | Entries after PM-01 |
+| --- | --- | --- | --- | --- |
+| F-001 | Accounts and sign-in | PF-088 (PM-09, mixed) | PM-09 | PF-088 |
+| F-002 | Pair relationship and consent-grant model | PF-078 (PM-07, nearest row) | PM-07 | PF-078 |
+| F-003 | Server-side authorization on every protected request | PF-108 (PM-01, selected) | PM-01 | none |
+| F-004 | Journal persistence and save confirmation | PF-109 (PM-01, selected) | PM-01 | none |
+| F-006 | Food journal entry model | PF-002 (PM-01, selected) | PM-01 | none |
+| F-007 | Exercise library | PF-035 (PM-01, nearest row) | PM-01 | none |
+| F-008 | Workout session and set model | PF-034 (PM-01, mixed) | PM-01 | none |
+| F-013 | Pilot measurement event log | PF-099 (PM-01, selected) | PM-01 | none |
+| F-014 | Manual label entry and portion calculation | PF-002 (PM-01, selected), PF-011 (PM-05, mixed), PF-067 (PM-03, nearest row) | PM-01, PM-03, PM-05 | PF-011, PF-067 |
+| F-017 | Food journal day view and daily totals | PF-002 (PM-01, selected), PF-017 (PM-08, nearest row), PF-019 (PM-03, nearest row), PF-022 (PM-01, nearest row) | PM-01, PM-03, PM-08 | PF-017, PF-019 |
+| F-018 | Strength set logging with resume last set | PF-017 (PM-08, nearest row), PF-034 (PM-01, mixed) | PM-01, PM-08 | PF-017 |
+| F-019 | Workout draft recovery | PF-100 (PM-01, selected) | PM-01 | none |
+| F-020 | Coaching invitation and connection | PF-076 (PM-01, nearest row) | PM-01 | none |
+| F-021 | Per-category sharing and revocation | PF-076 (PM-01, nearest row), PF-078 (PM-07, nearest row), PF-088 (PM-09, mixed) | PM-01, PM-07, PM-09 | PF-078, PF-088 |
+| F-022 | Trainer session notes | PF-076 (PM-01, nearest row) | PM-01 | none |
+| F-023 | Sheets CSV import | PF-101 (PM-01, selected) | PM-01 | none |
+| F-032 | Copy a previous diary entry | PF-011 (PM-05, mixed), PF-014 (PM-01, nearest row) | PM-01, PM-05 | PF-011 |
+| F-033 | Direct energy entry | PF-014 (PM-01, nearest row) | PM-01 | none |
+| F-045 | Completed workout calendar | PF-102 (PM-01, selected) | PM-01 | none |
+| F-048 | Set-triggered rest timer | PF-103 (PM-01, selected) | PM-01 | none |
+| F-051 | Plate breakdown for a target load | PF-104 (PM-01, selected) | PM-01 | none |
+| F-056 | Personal exercise reminder | PF-092 (PM-01, mixed) | PM-01 | none |
+| F-060 | Export a personal workout history CSV | PF-049 (PM-01, mixed) | PM-01 | none |
+| F-067 | Pending coaching invitations | PF-105 (PM-01, selected) | PM-01 | none |
+| F-068 | Pinned trainer preparation note | PF-106 (PM-01, selected) | PM-01 | none |
+| F-069 | Client comments on workout sessions | PF-107 (PM-01, selected) | PM-01 | none |
+| F-090 | Trainer reads an authorized client journal | PF-076 (PM-01, nearest row), PF-079 (PM-03, nearest row) | PM-01, PM-03 | PF-079 |
+
+Of the 27 selected register features, 8 have an entry in a later milestone: F-001, F-002, F-014, F-017, F-018, F-021,
+F-032, F-090; of these, F-001, F-002 have no entry in PM-01 at all. The other 19 have all their entries in PM-01
+(script).
+
+### PM-01 Selected register rows, built or part-built
+
+Entries whose nearest register row is selected and that are built or partly built in the code today. Not the whole
+approved scope: the selected rows also have entries in later milestones (table in the scope reading). 19 entries,
+effort sum 288, layers 0 to 1 of the S24 graph.
 
 | PF id | Name | Effort | Scope selection |
 | --- | --- | --- | --- |
 | PF-002 | Food diary with calorie and macro totals | 10 | selected |
-| PF-014 | Quick add and multi-day repeat logging | 20 | selected |
-| PF-022 | Macro totals and breakdown | 13 | selected |
+| PF-014 | Quick add and multi-day repeat logging | 20 | not selected (nearest row selected) |
+| PF-022 | Macro totals and breakdown | 13 | not selected (nearest row selected) |
 | PF-034 | Exercise, steps and activity logging | 44 | mixed |
-| PF-035 | Workout ideas and videos | 28 | mixed |
+| PF-035 | Workout ideas and videos | 28 | not selected (nearest row selected) |
 | PF-049 | Data export | 17 | mixed |
-| PF-076 | Nutritionist or specialist collaboration | 37 | selected |
+| PF-076 | Nutritionist or specialist collaboration | 37 | not selected (nearest row selected) |
 | PF-092 | Reminders | 52 | mixed |
 | PF-099 | Pilot measurement event log | 11 | selected |
 | PF-100 | Workout draft recovery | 5 | selected |
@@ -1208,70 +1261,142 @@ layers 0 to 1 of the S24 graph.
 Prerequisites:
 
 - Earlier milestones (hard needs, S24): none; this milestone needs no entry of another milestone.
-- ADR candidates decided before it starts (first needed here): PA-001, PA-003, PA-004, PA-005, PA-006, PA-007, PA-008,
-  PA-009, PA-010, PA-013, PA-015, PA-017, PA-018, PA-020, PA-021. Already needed by an earlier milestone: none. A
-  candidate stays a proposal until the owner or an accepted ADR decides it.
+- ADR candidates named by its entries (S22, S26), first needed here: PA-001, PA-003, PA-004, PA-005, PA-006, PA-007,
+  PA-008, PA-009, PA-010, PA-013, PA-015, PA-017, PA-018, PA-020, PA-021. Already needed by an earlier milestone:
+  none. A candidate stays a proposal until the owner or an accepted ADR decides it.
 - Owner items named by its entries, first met here: OA-06, OD-5, OPEN-301, OPEN-304, OPEN-305, OPEN-306, OPEN-312,
   OPEN-314, OPEN-316, OPEN-321, OPEN-323, OPEN-401; all named here: OA-06, OD-5, OPEN-301, OPEN-304, OPEN-305,
   OPEN-306, OPEN-312, OPEN-314, OPEN-316, OPEN-321, OPEN-323, OPEN-401. OD-1 and OD-2 are accepted (S26), so they are
-  not counted; provider accounts and spending stay owner actions.
+  not counted; provider accounts and spending stay owner actions. Scope: the owner decision on every entry marked "not
+  selected" or "not in register", 4 of 19 entries; nothing is approved here.
+- ADR candidates by task, from the Dependencies of the tasks (a task may be prepared earlier but does not merge before
+  its candidate is decided):
+    - PA-001: PT-020, PT-021, PT-023
+    - PA-003: PT-016
+    - PA-004: PT-024
+    - PA-005: PT-001, PT-003, PT-004, PT-006, PT-008, PT-009, PT-020, PT-027, PT-032, PT-033, PT-039, PT-042, PT-053,
+      PT-055
+    - PA-006: PT-019
+    - PA-007: PT-032, PT-036, PT-038
+    - PA-008: PT-019, PT-024, PT-032, PT-038, PT-049
+    - PA-009: PT-032, PT-036, PT-038, PT-049
+    - PA-010: PT-008, PT-024, PT-025, PT-027, PT-031, PT-057
+    - PA-013: PT-021
+    - PA-015: PT-043, PT-045, PT-058
+    - PA-017: PT-001
+    - PA-018: PT-008, PT-009
+    - PA-020: PT-008, PT-031, PT-039
+    - PA-021: PT-042, PT-053, PT-055
+- Owner items by task, from the Dependencies of the tasks (OD, OA and OPEN ids; OD-1 and OD-2 are accepted):
+    - OA-01: PT-019
+    - OA-06: PT-032, PT-036
+    - OD-2: PT-032, PT-036
+    - OD-5: PT-024, PT-025, PT-027, PT-031, PT-041
+    - OPEN-301: PT-002, PT-006
+    - OPEN-304: PT-041, PT-055, PT-056
+    - OPEN-305: PT-051
+    - OPEN-306: PT-044
+    - OPEN-308: PT-043
+    - OPEN-312: PT-022, PT-023, PT-041
+    - OPEN-314: PT-021
+    - OPEN-316: PT-041, PT-042
+    - OPEN-320: PT-043
+    - OPEN-321: PT-041, PT-042
+    - OPEN-323: PT-056
+    - OPEN-401: PT-029, PT-053, PT-055
+- Owner questions proposed in S29, by task (the PO ids are provisional; a value or rule that a PO asks for reads "per
+  owner decision PO-nnn"):
+    - PO-001: PT-001
+    - PO-002: PT-020
+    - PO-010: PT-002
+    - PO-012: PT-024
+    - PO-013: PT-008
+    - PO-014: PT-003
+    - PO-015: PT-015
+    - PO-016: PT-039, PT-041
+    - PO-017: PT-032
+    - PO-018: PT-049
+    - PO-019: PT-047
+    - PO-020: PT-006
+- Tasks that can start with no open decision (their Dependencies name no PA, no owner item or owner decision and no
+  other PT; a WP id names a repository package, not a decision): PT-046, PT-047, PT-048, PT-050 (4 of 58 tasks). Every
+  other task waits for a candidate, an owner item or decision, or an earlier task.
 - Reading note: the candidates and owner items above come from the Needs ADR marks of the whole entries (S22, S26).
   The built part of these entries rests on accepted ADRs and existing work packages
   (`docs/research/work/ritm-current-state.md`), so a candidate is due before the unbuilt or varied part of an entry,
-  not before the built part [VERIFY per entry]. OD-5 gates the pilot, not the build (S26, owner questions table).
+  not before the built part [VERIFY per entry]; the per-task lists above are the finer gate. OD-5 gates the pilot, not
+  the build (S26, owner questions table).
 
 Exit criteria:
 
-- Every ADR candidate named above is an accepted ADR or a recorded owner answer, and every owner item above is
-  answered, before the first package of the milestone starts.
+- Every task of the milestone is merged and every numbered acceptance criterion of that task holds (S28); the
+  decisions that a task names in its Dependencies (the per-task lists under Prerequisites) are answered before that
+  task merges, not before the milestone starts.
 - Each entry is enabled in `features.ts` only after the owner selected it; until then it is absent from the production
   build (QG-18, T-201).
 - The tests below pass in CI stages S1 to S5 and `verify` is green on the head sha of every package pull request
   (CLAUDE.md, Git and merge).
-- Behaviour per entry, from its plain explanation, is reachable by a signed-in person in Romanian and covered by a
-  test:
-    - PF-002 Food diary with calorie and macro totals: A daily diary that adds up what the person ate into a calorie
-      total and macro totals (carbohydrate, protein, fat).
-    - PF-014 Quick add and multi-day repeat logging: The person quickly adds calories or macros for a meal without
-      choosing a food, and can repeat a food over up to 7 days in one go.
-    - PF-022 Macro totals and breakdown: The person sees how much carbohydrate, protein and fat they ate, in totals
-      and as a breakdown.
-    - PF-034 Exercise, steps and activity logging: The person records activities, workouts and steps by hand, and the
-      app shows an estimate of the calories those activities burned.
-    - PF-035 Workout ideas and videos: The app offers home and gym workout ideas with step-by-step videos, so a person
-      who tracks food can also find something to train with.
-    - PF-049 Data export: The person exports their own data, for example by emailing the diary and measurement history
-      as an Excel file.
-    - PF-076 Nutritionist or specialist collaboration: The person picks a nutritionist or specialist inside the app,
-      messages them, and receives meal plans, daily activities and video workouts; the specialist sees the person's
-      food journal and progress and sends feedback.
-    - PF-092 Reminders: The person receives reminders to log their food, and can set their own custom notifications,
-      with meal and water reminders.
-    - PF-099 Pilot measurement event log: Ritm records on the server, without any journal content, a small event each
-      time a measured action happens (for example a first save or a barcode result), so the owner can see during the
-      pilot whether the app works for real people.
-    - PF-100 Workout draft recovery: If the app is closed, sent to the background or killed in the middle of a
-      workout, the same unfinished session comes back at the next open with its sets in order.
-    - PF-101 Sheets CSV import: A person who kept their training history in a spreadsheet uploads it as a CSV file,
-      says which column is which, checks a preview and imports the past sessions without double entries.
-    - PF-102 Completed workout calendar: The person opens a month grid that marks the dates with a completed workout,
-      taps a date and opens that session.
-    - PF-103 Set-triggered rest timer: When the person marks a set as done, an optional countdown for the rest between
-      sets starts, and they can adjust or stop it.
-    - PF-104 Plate breakdown for a target load: The person enters a target weight for a barbell lift, confirms the bar
-      and the plates they own, and sees which plates go on each side, or that the target cannot be made with those
-      plates.
-    - PF-105 Pending coaching invitations: A trainer who has sent several invitations sees one list of those not yet
-      answered, with which are still valid and which have expired, and can send a new one.
-    - PF-106 Pinned trainer preparation note: The trainer writes a short reminder about a client that only the trainer
-      can see, pins it, and removes it when it is done.
-    - PF-107 Client comments on workout sessions: After a workout, the client can add a comment, for example to
-      explain why they swapped an exercise, and the trainer sees it next to the session.
-    - PF-108 Server-side authorization on every protected request: Whatever a screen shows, the server checks every
-      read and every write against who is asking and what the owner of the data has agreed to share.
-    - PF-109 Journal persistence and save confirmation: A save either is confirmed or can be safely tried again: a
-      save that timed out does not create a duplicate entry, and an edit made on out-of-date data is refused instead
-      of overwriting newer data.
+- Behaviour per entry, as the acceptance criteria of its tasks state it. Each line names the tasks of the entry and
+  holds only Ritm behaviour: a competitor value is never a criterion, and a value or rule that the owner decides reads
+  "per owner decision PO-nnn" (S29). The behaviour is reachable by a signed-in person in Romanian and covered by a
+  test where the task has a user-visible part:
+    - PF-002 Food diary with calorie and macro totals: PT-001 Add the owner-only view of daily macro totals; PT-002
+      Show macro totals in the day summary. All acceptance criteria of these tasks hold. Values and rules left to the
+      owner: per owner decision PO-001, PO-010.
+    - PF-014 Quick add and multi-day repeat logging: PT-003 Record the multi-day repeat rule; PT-004 Add the
+      idempotent repeat command; PT-005 Add the repeat dialog with a date picker. All acceptance criteria of these
+      tasks hold. Values and rules left to the owner: per owner decision PO-014.
+    - PF-022 Macro totals and breakdown: PT-006 Add the macro breakdown model; PT-007 Show the macro breakdown in the
+      day summary. All acceptance criteria of these tasks hold. Values and rules left to the owner: per owner decision
+      PO-020.
+    - PF-034 Exercise, steps and activity logging: PT-008 Record the scope decision and the ADR for activity entries;
+      PT-009 Add the activity table and its commands; PT-010 Write the SQL tests for activity entries; PT-011 Add the
+      activity model and validators; PT-012 Add the activity data adapter; PT-013 Add the activity list-and-form
+      screen; PT-014 Sync the docs and the matrix for activity entries. All acceptance criteria of these tasks hold.
+      Values and rules left to the owner: per owner decision PO-013.
+    - PF-035 Workout ideas and videos: PT-015 Decide who writes the workout idea texts and supply them; PT-016 Add the
+      typed workout idea data and its model; PT-017 Add the ideas list and detail screens; PT-018 Test and document
+      the ideas slice; PT-019 Add step-by-step video to workout ideas. All acceptance criteria of these tasks hold.
+      Values and rules left to the owner: per owner decision PO-015.
+    - PF-049 Data export: PT-020 Settle the transfer-to-food boundary for a food export; PT-021 Add the owner-only
+      food export read; PT-022 Add the food export file builder; PT-023 Extend the export screen with food and a date
+      range. All acceptance criteria of these tasks hold. Values and rules left to the owner: per owner decision
+      PO-002.
+    - PF-076 Nutritionist or specialist collaboration: PT-024 Decide the specialist position and write its ADR; PT-025
+      Add the specialist kind to the relationship and the predicate; PT-026 Test the specialist authorization; PT-027
+      Add the messages table and the send command; PT-028 Test the messages table and command; PT-029 Add the messages
+      model and data adapter; PT-030 Add the message thread screen; PT-031 Add specialist feedback on a food day. All
+      acceptance criteria of these tasks hold. Values and rules left to the owner: per owner decision PO-012.
+    - PF-092 Reminders: PT-032 Decide the delivery path and write the ADR; PT-033 Add the notification preferences
+      table and save command; PT-034 Add the preferences model and adapter; PT-035 Add the reminders settings screen;
+      PT-036 Add the scheduled job and the sending function; PT-037 Test the reminder delivery end to end; PT-038 Add
+      opt-in web push for installed apps. All acceptance criteria of these tasks hold. Values and rules left to the
+      owner: per owner decision PO-017.
+    - PF-099 Pilot measurement event log: PT-039 Settle how the operator reaches the pilot read; PT-040 Add the
+      measurement model and operator data adapter; PT-041 Add the operator screen for pilot events; PT-042 Add pilot
+      event types as the measures are defined. All acceptance criteria of these tasks hold. Values and rules left to
+      the owner: per owner decision PO-016.
+    - PF-100 Workout draft recovery: PT-043 Close the remaining acceptance of draft recovery. All acceptance criteria
+      of this task hold.
+    - PF-101 Sheets CSV import: PT-044 Add the total or plates-per-side choice per load column; PT-045 Keep the import
+      wizard state across a reload. All acceptance criteria of these tasks hold.
+    - PF-102 Completed workout calendar: PT-046 Close the remaining acceptance of the workout calendar. All acceptance
+      criteria of this task hold.
+    - PF-103 Set-triggered rest timer: PT-047 Keep the screen awake during the rest countdown; PT-048 Audit the
+      countdown against its acceptance; PT-049 Notify at the end of the rest. All acceptance criteria of these tasks
+      hold. Values and rules left to the owner: per owner decision PO-018, PO-019.
+    - PF-104 Plate breakdown for a target load: PT-050 Close the remaining acceptance of the plate breakdown. All
+      acceptance criteria of this task hold.
+    - PF-105 Pending coaching invitations: PT-051 Apply the invitation expiry rule; PT-052 Show valid and expired in
+      the pending list. All acceptance criteria of these tasks hold.
+    - PF-106 Pinned trainer preparation note: PT-053 Add the length bound to preparation notes; PT-054 Close the
+      remaining acceptance of the preparation note. All acceptance criteria of these tasks hold.
+    - PF-107 Client comments on workout sessions: PT-055 Add the length bound to client comments; PT-056 Finish the
+      comments panel. All acceptance criteria of these tasks hold.
+    - PF-108 Server-side authorization on every protected request: PT-057 Add a denied-actor test for every new table
+      and function of PM-01. All acceptance criteria of this task hold.
+    - PF-109 Journal persistence and save confirmation: PT-058 Keep a pending save when the person leaves the form.
+      All acceptance criteria of this task hold.
 - Backlog and gaps ledger rows for the milestone change status only with evidence, and the ids stay unique (`pnpm
   docs:check`, `pnpm check:ids`).
 
@@ -1289,6 +1414,7 @@ Tests (ids from `docs/flow-06/test-matrix.md`):
   scan T-181; index check T-199.
 - Interface, always: T-191, T-194, T-195, T-196, T-197, T-198 (accessibility, responsive, theme); T-216 (Romanian
   formatting).
+- Scope: T-201 (a disabled feature is absent from the bundle).
 - Network and secrets: T-176, T-178, T-180, T-177, T-186 (one network door, CSP origins, no telemetry package, no
   secret in `src/` or `dist/`, fixed search path).
 - Device store: T-202, T-244 (schema upgrade keeps a draft; a pending command survives a reload).
@@ -1311,6 +1437,7 @@ Quality gates (`docs/flow-06/quality-gates.md`):
 - QG-15: typed error values, no silent clamping, every error kind has a message key.
 - QG-16: WCAG 2.2 AA as the engineering target on every new route.
 - QG-17: every happy path found by role and visible text at phone and desktop width.
+- QG-18: a feature not enabled in `features.ts` is absent from the build.
 - QG-24: a model, data, schema or network change cites or creates an ADR and keeps the matrix in step.
 - QG-26: journal reads use an index on the owning client column.
 
@@ -1323,7 +1450,8 @@ domain or edge, a new outside origin, a new runtime for server code and its secr
 new data kind), authorization (the one predicate), the device store schema; and the contract-type questions of the
 other candidates; item 2 (deletes or rewrites user data, or a migration over existing rows): PA-013 or PA-021; item 3
 (owner item): OA-06, OD-5, OPEN-301, OPEN-304, OPEN-305, OPEN-306, OPEN-312, OPEN-314, OPEN-316, OPEN-321, OPEN-323,
-OPEN-401 and provider accounts or spend where named; item 6 only in `auto` mode, item 5 cannot be predicted.
+OPEN-401 and provider accounts or spend where named; item 7 (outside the approved scope): 4 entries; item 6 only in
+`auto` mode, item 5 cannot be predicted.
 ### PM-02 Nothing to decide
 
 Entries with no ADR candidate and no owner item: only the owner scope decision stands before them. 5 entries, effort
@@ -1340,30 +1468,52 @@ sum 87, layers 0 to 1 of the S24 graph.
 Prerequisites:
 
 - Earlier milestones (hard needs, S24): PM-01 (PF-002, PF-034).
-- ADR candidates decided before it starts (first needed here): none. Already needed by an earlier milestone: PA-005. A
-  candidate stays a proposal until the owner or an accepted ADR decides it.
+- ADR candidates named by its entries (S22, S26), first needed here: none. Already needed by an earlier milestone:
+  PA-005. A candidate stays a proposal until the owner or an accepted ADR decides it.
 - Owner items named by its entries, first met here: none; all named here: none. OD-1 and OD-2 are accepted (S26), so
   they are not counted; provider accounts and spending stay owner actions. Scope: the owner decision on every entry
   marked "not selected" or "not in register", 5 of 5 entries; nothing is approved here.
+- ADR candidates by task, from the Dependencies of the tasks (a task may be prepared earlier but does not merge before
+  its candidate is decided):
+    - PA-005: PT-101, PT-102, PT-103, PT-104, PT-105
+- Owner items by task, from the Dependencies of the tasks (OD, OA and OPEN ids; OD-1 and OD-2 are accepted):
+    - OA-14: PT-106
+    - OPEN-314: PT-104
+- Owner questions proposed in S29, by task (the PO ids are provisional; a value or rule that a PO asks for reads "per
+  owner decision PO-nnn"):
+    - PO-034: PT-102
+    - PO-035: PT-107
+    - PO-050: PT-100
+    - PO-052: PT-106
+- Tasks that can start with no open decision (their Dependencies name no PA, no owner item or owner decision and no
+  other PT; a WP id names a repository package, not a decision): none (0 of 9 tasks). Every other task waits for a
+  candidate, an owner item or decision, or an earlier task.
 
 Exit criteria:
 
-- Every ADR candidate named above is an accepted ADR or a recorded owner answer, and every owner item above is
-  answered, before the first package of the milestone starts.
+- Every task of the milestone is merged and every numbered acceptance criterion of that task holds (S28); the
+  decisions that a task names in its Dependencies (the per-task lists under Prerequisites) are answered before that
+  task merges, not before the milestone starts.
 - Each entry is enabled in `features.ts` only after the owner selected it; until then it is absent from the production
   build (QG-18, T-201).
 - The tests below pass in CI stages S1 to S5 and `verify` is green on the head sha of every package pull request
   (CLAUDE.md, Git and merge).
-- Behaviour per entry, from its plain explanation, is reachable by a signed-in person in Romanian and covered by a
-  test:
-    - PF-023 Advanced calorie tools (store wording): The store text of one app promises extra calorie tools, with no
-      feature named.
-    - PF-024 Insights and long-term trend analysis: The person sees patterns and long-term trends in what they eat
-      over time.
-    - PF-053 Downloadable progress reports: The person downloads a progress report to keep or share.
-    - PF-094 Web app access: The person uses the app in a web browser on a computer, to log from there.
-    - PF-122 Estimated one-rep max: Next to the real sets, the app can show an estimated one-rep max, clearly labelled
-      as an estimate.
+- Behaviour per entry, as the acceptance criteria of its tasks state it. Each line names the tasks of the entry and
+  holds only Ritm behaviour: a competitor value is never a criterion, and a value or rule that the owner decides reads
+  "per owner decision PO-nnn" (S29). The behaviour is reachable by a signed-in person in Romanian and covered by a
+  test where the task has a user-visible part:
+    - PF-023 Advanced calorie tools (store wording): PT-100 Record what the store wording names, or close the entry.
+      All acceptance criteria of this task hold. Values and rules left to the owner: per owner decision PO-050.
+    - PF-024 Insights and long-term trend analysis: PT-101 Add the daily series read function; PT-102 Add the trend
+      model and its data adapter; PT-103 Add the trends screen with an inline sparkline. All acceptance criteria of
+      these tasks hold. Values and rules left to the owner: per owner decision PO-034.
+    - PF-053 Downloadable progress reports: PT-104 Add the nutrition report model; PT-105 Add the report screen with
+      the print stylesheet. All acceptance criteria of these tasks hold.
+    - PF-094 Web app access: PT-106 Check the installed app at desktop width and list what remains. All acceptance
+      criteria of this task hold. Values and rules left to the owner: per owner decision PO-052.
+    - PF-122 Estimated one-rep max: PT-107 Add the one-rep-max estimate model; PT-108 Show the estimate on the session
+      and history screens. All acceptance criteria of these tasks hold. Values and rules left to the owner: per owner
+      decision PO-035.
 - Backlog and gaps ledger rows for the milestone change status only with evidence, and the ids stay unique (`pnpm
   docs:check`, `pnpm check:ids`).
 
@@ -1407,18 +1557,18 @@ sum 707, layers 0 to 3 of the S24 graph.
 | --- | --- | --- | --- |
 | PF-004 | Custom foods and recipes creation | 69 | not selected |
 | PF-005 | Saved (custom) meals | 51 | not selected |
-| PF-019 | Nutrient analysis and in-depth food analysis | 46 | selected |
+| PF-019 | Nutrient analysis and in-depth food analysis | 46 | not selected (nearest row selected) |
 | PF-037 | Training schedule inputs and in-week overrides | 53 | not selected |
 | PF-038 | Carb-first fuel top-ups | 44 | not in register |
 | PF-054 | Grocery list from diary or plan | 63 | not in register |
 | PF-057 | User-built weekly meal plan with drafts | 56 | not selected |
 | PF-064 | Plan review and meal swapping | 25 | not in register |
 | PF-065 | Batch-prep plan (Prep Session) | 42 | not in register |
-| PF-067 | Recipes with calories and macros per portion | 29 | mixed |
+| PF-067 | Recipes with calories and macros per portion | 29 | not selected (nearest row selected) |
 | PF-068 | Kitchen Mode (step-by-step cooking view) | 25 | not in register |
 | PF-073 | Recipe and grocery list sharing | 39 | not selected |
 | PF-074 | Meal Prep Mode and Diet Preference | 7 | not in register |
-| PF-079 | Specialist plan export | 53 | mixed |
+| PF-079 | Specialist plan export | 53 | not selected (nearest row selected) |
 | PF-113 | Save a measured household serving for one food | 27 | not selected |
 | PF-114 | Scheduled food suggestions | 44 | not selected |
 | PF-120 | Undo a workout import batch | 10 | not selected |
@@ -1427,57 +1577,109 @@ sum 707, layers 0 to 3 of the S24 graph.
 Prerequisites:
 
 - Earlier milestones (hard needs, S24): PM-01 (PF-002, PF-034, PF-101).
-- ADR candidates decided before it starts (first needed here): PA-016. Already needed by an earlier milestone: PA-001,
-  PA-004, PA-005, PA-017, PA-018. A candidate stays a proposal until the owner or an accepted ADR decides it.
+- ADR candidates named by its entries (S22, S26), first needed here: PA-016. Already needed by an earlier milestone:
+  PA-001, PA-004, PA-005, PA-017, PA-018. A candidate stays a proposal until the owner or an accepted ADR decides it.
 - Owner items named by its entries, first met here: none; all named here: none. OD-1 and OD-2 are accepted (S26), so
   they are not counted; provider accounts and spending stay owner actions. Scope: the owner decision on every entry
-  marked "not selected" or "not in register", 15 of 18 entries; nothing is approved here.
+  marked "not selected" or "not in register", 18 of 18 entries; nothing is approved here.
+- ADR candidates by task, from the Dependencies of the tasks (a task may be prepared earlier but does not merge before
+  its candidate is decided):
+    - PA-001: PT-216, PT-222, PT-229, PT-245, PT-246, PT-249, PT-252, PT-259
+    - PA-004: PT-200, PT-203, PT-208, PT-216, PT-220, PT-224, PT-229, PT-230, PT-237, PT-249
+    - PA-005: PT-200, PT-203, PT-206, PT-208, PT-212, PT-216, PT-217, PT-220, PT-221, PT-224, PT-225, PT-229, PT-230,
+      PT-235, PT-237, PT-238, PT-241, PT-245, PT-246, PT-249, PT-250, PT-254, PT-256, PT-259, PT-261
+    - PA-016: PT-201, PT-204, PT-206, PT-212, PT-241
+    - PA-017: PT-200, PT-203, PT-208, PT-220, PT-221, PT-224, PT-225, PT-237, PT-241, PT-254, PT-256
+    - PA-018: PT-216, PT-217, PT-249, PT-250, PT-261
+- Owner items by task, from the Dependencies of the tasks (OD, OA and OPEN ids; OD-1 and OD-2 are accepted): none.
+- Owner questions proposed in S29, by task (the PO ids are provisional; a value or rule that a PO asks for reads "per
+  owner decision PO-nnn"):
+    - PO-002: PT-216, PT-229, PT-245, PT-249
+    - PO-021: PT-211, PT-213
+    - PO-022: PT-207
+    - PO-023: PT-220, PT-221
+    - PO-024: PT-224, PT-226
+    - PO-025: PT-237, PT-239
+    - PO-051: PT-248
+    - PO-054: PT-261
+    - PO-056: PT-241
+    - PO-057: PT-249, PT-252
+- Tasks that can start with no open decision (their Dependencies name no PA, no owner item or owner decision and no
+  other PT; a WP id names a repository package, not a decision): none (0 of 63 tasks). Every other task waits for a
+  candidate, an owner item or decision, or an earlier task.
 - Moved up by a hard need (the dependent moves, never the dependency): PF-123 (needs PF-037).
 
 Exit criteria:
 
-- Every ADR candidate named above is an accepted ADR or a recorded owner answer, and every owner item above is
-  answered, before the first package of the milestone starts.
+- Every task of the milestone is merged and every numbered acceptance criterion of that task holds (S28); the
+  decisions that a task names in its Dependencies (the per-task lists under Prerequisites) are answered before that
+  task merges, not before the milestone starts.
 - Each entry is enabled in `features.ts` only after the owner selected it; until then it is absent from the production
   build (QG-18, T-201).
 - The tests below pass in CI stages S1 to S5 and `verify` is green on the head sha of every package pull request
   (CLAUDE.md, Git and merge).
-- Behaviour per entry, from its plain explanation, is reachable by a signed-in person in Romanian and covered by a
-  test:
-    - PF-004 Custom foods and recipes creation: The person creates their own foods and recipes, and the app works out
-      the values per serving, so home dishes can be logged again later.
-    - PF-005 Saved (custom) meals: The person saves a whole meal once and adds it to a later day in one step.
-    - PF-019 Nutrient analysis and in-depth food analysis: The person gets a deeper look at what they eat, for example
-      fibre, sugar, salt and saturated fat compared with recommendations.
-    - PF-037 Training schedule inputs and in-week overrides: The person sets which days are hard, easy or rest, and
-      can move, retime, skip or change the intensity of a session during the week; the day's screen and meals then
-      reorder to follow.
-    - PF-038 Carb-first fuel top-ups: When a training session moves, the app suggests extra carbohydrate-first
-      top-ups, up to 3 a week.
-    - PF-054 Grocery list from diary or plan: A shopping list is built from the diary or the meal plan, combined
-      across recipes and, in one app, grouped by store section.
-    - PF-057 User-built weekly meal plan with drafts: The person builds their own Monday to Sunday plan from their own
-      meals and recipes, can assign one meal to several days and save drafts.
-    - PF-064 Plan review and meal swapping: The person reviews the planned meals and swaps a dish for a replacement
-      before accepting the week; swapping stays open until shopping, prep or logging starts.
-    - PF-065 Batch-prep plan (Prep Session): The app groups prep steps shared by the week's recipes into one prep
-      session and portions batches in whole grams.
-    - PF-067 Recipes with calories and macros per portion: Each recipe shows ingredient amounts, steps and calories
-      and macros per portion.
-    - PF-068 Kitchen Mode (step-by-step cooking view): A cooking view shows one step at a time in large type with the
-      screen kept on and timers.
-    - PF-073 Recipe and grocery list sharing: The person shares a recipe or a shopping list with someone else.
-    - PF-074 Meal Prep Mode and Diet Preference: A help text lists Meal Prep Mode and Diet Preference as extras.
-    - PF-079 Specialist plan export: A specialist exports meal plans as PDF or Word, or sends them by email, and
-      delivers plans, daily activities and video workouts to clients through the in-app chat.
-    - PF-113 Save a measured household serving for one food: The person weighs a scoop or a slice once, names it, and
-      from then on logs that serving by name instead of weighing again.
-    - PF-114 Scheduled food suggestions: Meals the person eats on a routine appear as suggestions on the due day, and
-      they confirm, edit or dismiss each one instead of typing it again.
-    - PF-120 Undo a workout import batch: If a spreadsheet import used the wrong column mapping, the person previews
-      and removes the records of that import that are still untouched.
-    - PF-123 Previous set reference by routine: When the person starts a set, the app shows the previous set from the
-      same routine, labelled with the routine and the date, so the reference is not misleading.
+- Behaviour per entry, as the acceptance criteria of its tasks state it. Each line names the tasks of the entry and
+  holds only Ritm behaviour: a competitor value is never a criterion, and a value or rule that the owner decides reads
+  "per owner decision PO-nnn" (S29). The behaviour is reachable by a signed-in person in Romanian and covered by a
+  test where the task has a user-visible part:
+    - PF-004 Custom foods and recipes creation: PT-200 Add the personal foods table and save function; PT-201 Add the
+      personal food model; PT-202 Add the personal foods adapter and screen; PT-203 Add the recipe tables and save
+      function; PT-204 Add the recipe model; PT-205 Add the recipe adapter and screen; PT-206 Let a food entry
+      reference a personal food or recipe. All acceptance criteria of these tasks hold.
+    - PF-005 Saved (custom) meals: PT-207 Raise the OPEN item that defines a saved meal; PT-208 Add the saved meal
+      tables and commands; PT-209 Add the saved meal model and adapter; PT-210 Add the save-as-meal action and the
+      meals picker. All acceptance criteria of these tasks hold. Values and rules left to the owner: per owner
+      decision PO-022.
+    - PF-019 Nutrient analysis and in-depth food analysis: PT-211 Raise the OPEN item for reference intake values;
+      PT-212 Add the nutrient columns and the day nutrient view; PT-213 Add the analysis model; PT-214 Capture the new
+      nutrients in the label entry form; PT-215 Add the analysis screen. All acceptance criteria of these tasks hold.
+      Values and rules left to the owner: per owner decision PO-021.
+    - PF-037 Training schedule inputs and in-week overrides: PT-216 Decide the schedule types and the coaching
+      boundary; PT-217 Add the schedule tables and functions; PT-218 Add the schedule model and adapter; PT-219 Add
+      the week screen and the override sheet. All acceptance criteria of these tasks hold. Values and rules left to
+      the owner: per owner decision PO-002.
+    - PF-038 Carb-first fuel top-ups: PT-220 Raise the OPEN item for the carbohydrate timing rule and the FuelRule
+      type; PT-221 Add the fuel rules table; PT-222 Add the fuel suggestion composition; PT-223 Add the fuel card to
+      the journal day. All acceptance criteria of these tasks hold. Values and rules left to the owner: per owner
+      decision PO-023.
+    - PF-054 Grocery list from diary or plan: PT-224 Raise the OPEN item for the unit rule and the grocery types;
+      PT-225 Add the grocery list tables and commands; PT-226 Add the grocery list build function; PT-227 Add the
+      grocery model and adapter; PT-228 Add the grocery list screen. All acceptance criteria of these tasks hold.
+      Values and rules left to the owner: per owner decision PO-024.
+    - PF-057 User-built weekly meal plan with drafts: PT-229 Decide where the client plan lives; PT-230 Add the plan
+      tables and save and activate functions; PT-231 Add the add-to-diary command; PT-232 Add the plan model and
+      adapter; PT-233 Add the plan screen; PT-234 Let the grocery list build from a plan. All acceptance criteria of
+      these tasks hold. Values and rules left to the owner: per owner decision PO-002.
+    - PF-064 Plan review and meal swapping: PT-235 Add the lock column and swap and lock functions; PT-236 Add the
+      swap and lock controls. All acceptance criteria of these tasks hold.
+    - PF-065 Batch-prep plan (Prep Session): PT-237 Raise the OPEN item for the prep ordering rule and the RecipeStep
+      type; PT-238 Add the recipe steps table and the prep session read; PT-239 Add the prep model; PT-240 Add the
+      prep session screen and the step editor. All acceptance criteria of these tasks hold. Values and rules left to
+      the owner: per owner decision PO-025.
+    - PF-067 Recipes with calories and macros per portion: PT-241 Add the portions column and the per-portion view;
+      PT-242 Show per-portion values and log one portion. All acceptance criteria of these tasks hold. Values and
+      rules left to the owner: per owner decision PO-056.
+    - PF-068 Kitchen Mode (step-by-step cooking view): PT-243 Add the screen wake lock helper and step timers; PT-244
+      Add the kitchen mode screen. All acceptance criteria of these tasks hold.
+    - PF-073 Recipe and grocery list sharing: PT-245 Decide the sharing authorization; PT-246 Add the shares table,
+      policies and functions; PT-247 Add the share dialog. All acceptance criteria of these tasks hold. Values and
+      rules left to the owner: per owner decision PO-002.
+    - PF-074 Meal Prep Mode and Diet Preference: PT-248 Record what the help text names, or close the entry. All
+      acceptance criteria of this task hold. Values and rules left to the owner: per owner decision PO-051.
+    - PF-079 Specialist plan export: PT-249 Decide the plan entity, the file format and the new edge; PT-250 Add the
+      coaching plan tables and read; PT-251 Add the coaching plan model and adapter; PT-252 Add the plan file builder
+      using print; PT-253 Add the export button and screen. All acceptance criteria of these tasks hold. Values and
+      rules left to the owner: per owner decision PO-002, PO-057.
+    - PF-113 Save a measured household serving for one food: PT-254 Add the servings table and save function; PT-255
+      Add the serving model and the serving controls. All acceptance criteria of these tasks hold.
+    - PF-114 Scheduled food suggestions: PT-256 Add the routine items and suggestion states tables; PT-257 Add the
+      suggestion model; PT-258 Add the suggestions card and the routine editor. All acceptance criteria of these tasks
+      hold.
+    - PF-120 Undo a workout import batch: PT-259 Add the undo import function; PT-260 Add the undo action to the
+      import result screen. All acceptance criteria of these tasks hold.
+    - PF-123 Previous set reference by routine: PT-261 Add the routine reference to sessions and the previous set
+      read; PT-262 Show the labelled previous set on the set row. All acceptance criteria of these tasks hold. Values
+      and rules left to the owner: per owner decision PO-054.
 - Backlog and gaps ledger rows for the milestone change status only with evidence, and the ids stay unique (`pnpm
   docs:check`, `pnpm check:ids`).
 
@@ -1514,7 +1716,7 @@ item is named; ADR candidates touching it: 6.
 
 Stop conditions of `docs/flow-07/operating-model.md` 7.2 that the milestone would hit: item 1 (needs an ADR): a new
 domain or edge; and the contract-type questions of the other candidates; item 3 (owner item): none named by the
-entries; item 7 (outside the approved scope): 15 entries; item 6 only in `auto` mode, item 5 cannot be predicted.
+entries; item 7 (outside the approved scope): 18 entries; item 6 only in `auto` mode, item 5 cannot be predicted.
 ### PM-04 Open items and narrow ADRs
 
 Entries behind an OPEN item or a narrow ADR (authorization reads, constraints, generators, device store). 15 entries,
@@ -1541,54 +1743,112 @@ effort sum 486, layers 0 to 2 of the S24 graph.
 Prerequisites:
 
 - Earlier milestones (hard needs, S24): PM-01 (PF-002, PF-034, PF-076, PF-100, PF-108, PF-109).
-- ADR candidates decided before it starts (first needed here): PA-014. Already needed by an earlier milestone: PA-001,
-  PA-004, PA-005, PA-015, PA-016, PA-017, PA-018, PA-020. A candidate stays a proposal until the owner or an accepted
-  ADR decides it.
+- ADR candidates named by its entries (S22, S26), first needed here: PA-014. Already needed by an earlier milestone:
+  PA-001, PA-004, PA-005, PA-015, PA-016, PA-017, PA-018, PA-020. A candidate stays a proposal until the owner or an
+  accepted ADR decides it.
 - Owner items named by its entries, first met here: OPEN-302, OPEN-303, OPEN-307, OPEN-309; all named here: OPEN-302,
   OPEN-303, OPEN-307, OPEN-309. OD-1 and OD-2 are accepted (S26), so they are not counted; provider accounts and
   spending stay owner actions. Scope: the owner decision on every entry marked "not selected" or "not in register", 15
   of 15 entries; nothing is approved here.
+- ADR candidates by task, from the Dependencies of the tasks (a task may be prepared earlier but does not merge before
+  its candidate is decided):
+    - PA-001: PT-416, PT-442
+    - PA-004: PT-400, PT-406, PT-428, PT-429
+    - PA-005: PT-400, PT-403, PT-406, PT-409, PT-413, PT-417, PT-418, PT-422, PT-428, PT-430, PT-433, PT-436, PT-439,
+      PT-442
+    - PA-006: PT-421
+    - PA-014: PT-413, PT-414
+    - PA-015: PT-413, PT-420, PT-424, PT-426, PT-427, PT-434, PT-436, PT-437, PT-440, PT-444
+    - PA-016: PT-400, PT-401, PT-406, PT-428
+    - PA-017: PT-403, PT-406, PT-409, PT-417, PT-428, PT-430
+    - PA-018: PT-418, PT-422, PT-433, PT-436, PT-439
+    - PA-020: PT-403, PT-416, PT-417, PT-422
+- Owner items by task, from the Dependencies of the tasks (OD, OA and OPEN ids; OD-1 and OD-2 are accepted):
+    - OPEN-301: PT-404, PT-407, PT-409
+    - OPEN-302: PT-400
+    - OPEN-303: PT-430, PT-431
+    - OPEN-307: PT-442, PT-443
+    - OPEN-308: PT-414
+    - OPEN-309: PT-444, PT-445
+- Owner questions proposed in S29, by task (the PO ids are provisional; a value or rule that a PO asks for reads "per
+  owner decision PO-nnn"):
+    - PO-003: PT-413, PT-414
+    - PO-032: PT-403
+    - PO-036: PT-437, PT-438
+    - PO-037: PT-439, PT-441
+    - PO-038: PT-400, PT-406
+    - PO-039: PT-409, PT-410
+    - PO-040: PT-419, PT-420, PT-421, PT-422
+    - PO-052: PT-412, PT-423
+- Tasks that can start with no open decision (their Dependencies name no PA, no owner item or owner decision and no
+  other PT; a WP id names a repository package, not a decision): none (0 of 46 tasks). Every other task waits for a
+  candidate, an owner item or decision, or an earlier task.
 - Moved up by a hard need (the dependent moves, never the dependency): PF-032 (needs PF-012, PF-026); PF-033 (needs
   PF-026).
 
 Exit criteria:
 
-- Every ADR candidate named above is an accepted ADR or a recorded owner answer, and every owner item above is
-  answered, before the first package of the milestone starts.
+- Every task of the milestone is merged and every numbered acceptance criterion of that task holds (S28); the
+  decisions that a task names in its Dependencies (the per-task lists under Prerequisites) are answered before that
+  task merges, not before the milestone starts.
 - Each entry is enabled in `features.ts` only after the owner selected it; until then it is absent from the production
   build (QG-18, T-201).
 - The tests below pass in CI stages S1 to S5 and `verify` is green on the head sha of every package pull request
   (CLAUDE.md, Git and merge).
-- Behaviour per entry, from its plain explanation, is reachable by a signed-in person in Romanian and covered by a
-  test:
-    - PF-012 Meal category reassignment and entry timestamps: The person sees the time of each entry and can move a
-      logged meal between breakfast, lunch, dinner and snacks by long-pressing it.
-    - PF-026 Personalised calorie and macro goals: The app suggests a daily calorie and macro target from the person's
-      profile, for example weight, height, age, activity and goal, and shows progress against it.
-    - PF-032 Meal-level calorie and macro targets: The person sets calorie and macro targets per meal, so each meal
-      fits the day's macros.
-    - PF-033 Flexible weekly calorie budget: The person gets a weekly calorie budget they can move between days.
-    - PF-039 Watch, tablet and other device apps: The app also runs on a watch, a tablet or other devices, so the
-      person can log on whichever device is at hand.
-    - PF-051 Progress charts and history graphs: Charts that show the person's progress toward goals and their history
-      over time.
-    - PF-052 Weekly summary and recall: The person gets a weekly summary, which they can save as a photo, and a Weekly
-      Recall pop-up to look back on the week's habits.
-    - PF-093 Home-screen widget: A small panel on the phone's home screen that gives quick access to the app.
-    - PF-095 Personalisation (colours, customisable meals): The person can pick the app's colours, customise the meals
-      in their food journal and, per the catalogue note, set different goals per day.
-    - PF-115 Mark a food journal day as reviewed: A trainer can see whether a client has marked a food day as
-      reviewed, so a complete day is told apart from a partial one.
-    - PF-116 Superset grouping: The person groups exercises that are done alternately, such as two lifts in turn, and
-      the sets keep the order in which they were performed.
-    - PF-117 Mark a set as warm-up: The person can label a set as a warm-up, so preparatory sets do not distort
-      comparisons between sessions.
-    - PF-118 Record perceived effort on a set: After a set, the person can note how hard it felt, and an authorized
-      trainer can see it.
-    - PF-121 Reassign exercise history: If sets were saved under the wrong exercise, the person previews a correction
-      and moves them to the right one, keeping dates, quantities and units.
-    - PF-125 Finish a workout without connectivity: If the gym has no signal, the person can finish the workout on the
-      phone and sees later when the server has confirmed it.
+- Behaviour per entry, as the acceptance criteria of its tasks state it. Each line names the tasks of the entry and
+  holds only Ritm behaviour: a competitor value is never a criterion, and a value or rule that the owner decides reads
+  "per owner decision PO-nnn" (S29). The behaviour is reachable by a signed-in person in Romanian and covered by a
+  test where the task has a user-visible part:
+    - PF-012 Meal category reassignment and entry timestamps: PT-400 Add meal slot and entry time columns and extend
+      the revise command; PT-401 Add the meal slot model and carry it through the food data adapter; PT-402 Add the
+      slot selector, time field and long-press move with Romanian keys. All acceptance criteria of these tasks hold.
+      Values and rules left to the owner: per owner decision PO-038.
+    - PF-026 Personalised calorie and macro goals: PT-403 Add the goals table, set-goal command and owner read; PT-404
+      Add the goals model and data adapter with the progress comparison; PT-405 Add the goals screen, route and
+      progress display with Romanian keys. All acceptance criteria of these tasks hold. Values and rules left to the
+      owner: per owner decision PO-032.
+    - PF-032 Meal-level calorie and macro targets: PT-406 Add the meal targets table and set-target command; PT-407
+      Add the meal targets model and data adapter; PT-408 Add the per-meal target section and Romanian keys to the
+      goals screen. All acceptance criteria of these tasks hold. Values and rules left to the owner: per owner
+      decision PO-038.
+    - PF-033 Flexible weekly calorie budget: PT-409 Add the weekly budget table, set command and week progress read;
+      PT-410 Add the budget model and data adapter; PT-411 Add the weekly budget section and Romanian keys to the
+      goals screen. All acceptance criteria of these tasks hold. Values and rules left to the owner: per owner
+      decision PO-039.
+    - PF-039 Watch, tablet and other device apps: PT-412 Check and fix tablet widths in the layout; PT-413 Add a
+      device-side queue entry type for watch set payloads; PT-414 Add the phone-side receiver and pairing status
+      screen with Romanian keys. All acceptance criteria of these tasks hold. Values and rules left to the owner: per
+      owner decision PO-003, PO-052.
+    - PF-051 Progress charts and history graphs: PT-415 Add an SVG chart component with a text-table alternative;
+      PT-416 Compose the history screen in the app layer from food and strength series. All acceptance criteria of
+      these tasks hold.
+    - PF-052 Weekly summary and recall: PT-417 Add the weekly food totals view; PT-418 Add the weekly strength summary
+      view; PT-419 Compose the weekly summary screen in the app layer; PT-420 Add the periodic recall sheet; PT-421
+      Add saving the summary as a picture; PT-422 Add the trainer-facing weekly check-in table and consent-gated read.
+      All acceptance criteria of these tasks hold. Values and rules left to the owner: per owner decision PO-040.
+    - PF-093 Home-screen widget: PT-423 Verify widget support on the target phones and record the result; PT-424 Add a
+      widget template and cached summary to the service worker; PT-425 Add widget text keys and tests. All acceptance
+      criteria of these tasks hold. Values and rules left to the owner: per owner decision PO-052.
+    - PF-095 Personalisation (colours, customisable meals): PT-426 Add an accent colour choice in the UI kit and the
+      account screen; PT-427 Store the colour choice in the device store; PT-428 Add the meal labels table and save
+      command; PT-429 Add the meal rename screen and Romanian keys. All acceptance criteria of these tasks hold.
+    - PF-115 Mark a food journal day as reviewed: PT-430 Add the day review table, command and consent-gated read;
+      PT-431 Add the day review model and data adapter; PT-432 Add the review toggle, trainer display and Romanian
+      keys. All acceptance criteria of these tasks hold.
+    - PF-116 Superset grouping: PT-433 Add the superset group column to sets; PT-434 Add the superset model and carry
+      the group through the draft; PT-435 Add the grouping controls and grouped history with Romanian keys. All
+      acceptance criteria of these tasks hold.
+    - PF-117 Mark a set as warm-up: PT-436 Add the warm-up flag to sets and the save command; PT-437 Add the warm-up
+      parameter to volume figures and the draft; PT-438 Add the warm-up toggle and Romanian keys. All acceptance
+      criteria of these tasks hold. Values and rules left to the owner: per owner decision PO-036.
+    - PF-118 Record perceived effort on a set: PT-439 Add the effort column to sets and widen the set input; PT-440
+      Add the effort model, draft field and trainer read; PT-441 Add the effort control and Romanian keys. All
+      acceptance criteria of these tasks hold. Values and rules left to the owner: per owner decision PO-037.
+    - PF-121 Reassign exercise history: PT-442 Add the reassign function with a preview of sessions that carry notes;
+      PT-443 Add the reassign screen with preview and Romanian keys. All acceptance criteria of these tasks hold.
+    - PF-125 Finish a workout without connectivity: PT-444 Queue the finish command in the pending store with a
+      visible state; PT-445 Show the pending and confirmed finish state with Romanian keys. All acceptance criteria of
+      these tasks hold.
 - Backlog and gaps ledger rows for the milestone change status only with evidence, and the ids stay unique (`pnpm
   docs:check`, `pnpm check:ids`).
 
@@ -1663,62 +1923,128 @@ Prerequisites:
 
 - Earlier milestones (hard needs, S24): PM-01 (PF-002, PF-034, PF-035, PF-076, PF-092, PF-108); PM-03 (PF-004,
   PF-019).
-- ADR candidates decided before it starts (first needed here): PA-022. Already needed by an earlier milestone: PA-001,
-  PA-003, PA-004, PA-005, PA-007, PA-008, PA-009, PA-014, PA-015, PA-016, PA-017, PA-018, PA-021. A candidate stays a
-  proposal until the owner or an accepted ADR decides it.
+- ADR candidates named by its entries (S22, S26), first needed here: PA-022. Already needed by an earlier milestone:
+  PA-001, PA-003, PA-004, PA-005, PA-007, PA-008, PA-009, PA-014, PA-015, PA-016, PA-017, PA-018, PA-021. A candidate
+  stays a proposal until the owner or an accepted ADR decides it.
 - Owner items named by its entries, first met here: OA-01, OPEN-315, OPEN-322; all named here: OA-01, OA-06, OPEN-315,
   OPEN-322. OD-1 and OD-2 are accepted (S26), so they are not counted; provider accounts and spending stay owner
   actions. Scope: the owner decision on every entry marked "not selected" or "not in register", 20 of 21 entries;
   nothing is approved here.
+- ADR candidates by task, from the Dependencies of the tasks (a task may be prepared earlier but does not merge before
+  its candidate is decided):
+    - PA-003: PT-500, PT-501, PT-504, PT-516, PT-533
+    - PA-005: PT-502, PT-537
+    - PA-007: PT-501, PT-534, PT-549, PT-550, PT-553
+    - PA-008: PT-501, PT-505, PT-516, PT-538
+    - PA-009: PT-549, PT-550, PT-552, PT-553
+    - PA-010: PT-547
+    - PA-012: PT-526
+    - PA-014: PT-505, PT-526, PT-530
+    - PA-016: PT-508, PT-514, PT-521, PT-523
+    - PA-017: PT-508, PT-510, PT-519, PT-521, PT-531, PT-542
+    - PA-018: PT-526, PT-544
+    - PA-020: PT-547, PT-552
+    - PA-021: PT-514, PT-523
+    - PA-022: PT-533, PT-534
+- Owner items by task, from the Dependencies of the tasks (OD, OA and OPEN ids; OD-1 and OD-2 are accepted):
+    - OA-01: PT-500, PT-501, PT-534, PT-550
+    - OA-06: PT-550, PT-553
+    - OD-2: PT-553
+    - OD-5: PT-526
+    - OPEN-315: PT-544
+    - OPEN-322: PT-500, PT-501, PT-504, PT-506, PT-508, PT-510, PT-514, PT-516, PT-521, PT-543
+- Owner questions proposed in S29, by task (the PO ids are provisional; a value or rule that a PO asks for reads "per
+  owner decision PO-nnn"):
+    - PO-017: PT-550
+    - PO-029: PT-534
+    - PO-041: PT-512
+    - PO-042: PT-519, PT-520
+    - PO-043: PT-508, PT-509
+    - PO-044: PT-521
+    - PO-045: PT-523
+    - PO-046: PT-544
+    - PO-052: PT-507
+    - PO-053: PT-537
+    - PO-058: PT-500, PT-501, PT-504
+    - PO-059: PT-538
+    - PO-063: PT-536
+- Tasks that can start with no open decision (their Dependencies name no PA, no owner item or owner decision and no
+  other PT; a WP id names a repository package, not a decision): none (0 of 55 tasks). Every other task waits for a
+  candidate, an owner item or decision, or an earlier task.
 - Moved up by a hard need (the dependent moves, never the dependency): PF-011 (needs PF-001); PF-126 (needs PF-036).
 
 Exit criteria:
 
-- Every ADR candidate named above is an accepted ADR or a recorded owner answer, and every owner item above is
-  answered, before the first package of the milestone starts.
+- Every task of the milestone is merged and every numbered acceptance criterion of that task holds (S28); the
+  decisions that a task names in its Dependencies (the per-task lists under Prerequisites) are answered before that
+  task merges, not before the milestone starts.
 - Each entry is enabled in `features.ts` only after the owner selected it; until then it is absent from the production
   build (QG-18, T-201).
 - The tests below pass in CI stages S1 to S5 and `verify` is green on the head sha of every package pull request
   (CLAUDE.md, Git and merge).
-- Behaviour per entry, from its plain explanation, is reachable by a signed-in person in Romanian and covered by a
-  test:
-    - PF-001 Food database and food search: The person types a food name and picks it from a large built-in list
-      instead of entering the numbers by hand.
-    - PF-003 Barcode scanning: The person points the phone camera at a product barcode and the food is found and
-      added, with no typing.
-    - PF-006 Nutri-Score display: A food shows a simple quality grade (Nutri-Score) so the person can judge it at a
-      glance.
-    - PF-008 Favourites and favourite-food tagging: The person marks foods as favourites and tags them so they are
-      easy to find again.
-    - PF-010 Food and nutrition comparison: The person compares two foods side by side to choose between them.
-    - PF-011 Search, previous-meal and manual-entry logging: The person adds a meal by searching foods, picking a
-      previous meal, or typing serving size, calories and macros by hand, for breakfast, lunch, dinner or snacks.
-    - PF-013 Natural-language text meal description logging: The person describes a meal in plain text and the app
-      turns it into entries with an estimate of nutrition, without a photo.
-    - PF-016 Food ratings: The person gives a rating to a logged food.
-    - PF-018 Verified-foods filter: The person limits the food search to foods marked as verified, so entries are more
-      reliable.
-    - PF-020 Micronutrient tracking: The person tracks vitamins and minerals as well as macros each day.
-    - PF-036 Health and fitness app and device sync: The app imports steps, calories burned and activity from a phone
-      health app or a wearable such as Apple Health, Fitbit, Garmin or Health Connect, so activity arrives without
-      typing.
-    - PF-055 Recipe links to any URL: A saved recipe can link to any web address, not only video, so the person keeps
-      the source.
-    - PF-069 In-app recipe library: The app provides a library of ready recipes, with counts such as 2K+, 1,500+ or
-      2,900+ in different sources, and filters and a cooking mode in one.
-    - PF-085 Ad-free experience: The app shows no advertising.
-    - PF-089 Priority customer support: Paying members get faster help when they have a problem.
-    - PF-110 OCR of the nutrition table: The person photographs the nutrition table on a package and the app reads the
-      numbers, then asks them to confirm energy and basis before saving.
-    - PF-112 Manual code for a personal food: If the camera cannot read a product the person logs often, they type the
-      printed code once and attach it to their own food, so a later scan finds it.
-    - PF-119 Equipment profiles by training location: The person saves which equipment they have at home and at the
-      gym, and the exercise search shows only what fits the place they are in.
-    - PF-126 Per-activity detail visibility: For an imported activity, the person chooses what a trainer may see, for
-      example the activity without its exact start time, and previews the trainer's view.
-    - PF-128 Scheduled coaching message: The trainer writes one message and chooses when it is sent.
-    - PF-129 Daily coaching activity digest: The trainer can opt in to one daily email that says there is something to
-      read and links to a signed-in list of clients, instead of opening each client's journal in turn.
+- Behaviour per entry, as the acceptance criteria of its tasks state it. Each line names the tasks of the entry and
+  holds only Ritm behaviour: a competitor value is never a criterion, and a value or rule that the owner decides reads
+  "per owner decision PO-nnn" (S29). The behaviour is reachable by a signed-in person in Romanian and covered by a
+  test where the task has a user-visible part:
+    - PF-001 Food database and food search: PT-500 Add the food catalog table, read function and policies; PT-501 Add
+      the server-side catalog import job; PT-502 Add the catalog domain model and data adapter; PT-503 Add the catalog
+      search screen and text keys. All acceptance criteria of these tasks hold. Values and rules left to the owner:
+      per owner decision PO-058.
+    - PF-003 Barcode scanning: PT-504 Add the GTIN lookup function and index; PT-505 Add the camera and decoder
+      platform wrapper; PT-506 Add the barcode model and scan screen; PT-507 Run the pilot device check for the
+      decoder. All acceptance criteria of these tasks hold. Values and rules left to the owner: per owner decision
+      PO-052, PO-058.
+    - PF-006 Nutri-Score display: PT-508 Add the grade columns to the catalog; PT-509 Add the grade model and badge
+      with an unavailable state. All acceptance criteria of these tasks hold. Values and rules left to the owner: per
+      owner decision PO-043.
+    - PF-008 Favourites and favourite-food tagging: PT-510 Add the favourites table and command; PT-511 Add the
+      favourite toggle, adapter and search filter. All acceptance criteria of these tasks hold.
+    - PF-010 Food and nutrition comparison: PT-512 Add the comparison model; PT-513 Add the comparison screen. All
+      acceptance criteria of these tasks hold. Values and rules left to the owner: per owner decision PO-041.
+    - PF-011 Search, previous-meal and manual-entry logging: PT-514 Add the catalog route and recent-entries read;
+      PT-515 Add the search, recent and manual tabs to the entry screen. All acceptance criteria of these tasks hold.
+    - PF-013 Natural-language text meal description logging: PT-516 Add the text matching function; PT-517 Add the
+      draft model and the describe-meal screen; PT-518 Check that meal descriptions stay out of logs. All acceptance
+      criteria of these tasks hold.
+    - PF-016 Food ratings: PT-519 Add the ratings table and command; PT-520 Add the rating control and adapter. All
+      acceptance criteria of these tasks hold. Values and rules left to the owner: per owner decision PO-042.
+    - PF-018 Verified-foods filter: PT-521 Add the verification column and search argument; PT-522 Add the
+      verified-only toggle and badge. All acceptance criteria of these tasks hold. Values and rules left to the owner:
+      per owner decision PO-044.
+    - PF-020 Micronutrient tracking: PT-523 Add micronutrient columns and extend the save functions; PT-524 Add the
+      nutrients model with typed units; PT-525 Add the more-nutrients group to the entry form and day view. All
+      acceptance criteria of these tasks hold. Values and rules left to the owner: per owner decision PO-045.
+    - PF-036 Health and fitness app and device sync: PT-526 Add the imported-activity tables and import function;
+      PT-527 Add the FIT file parsing model; PT-528 Add the activity import screens; PT-529 Add the activity source
+      and preference screen; PT-530 Add the activity import end-to-end smoke and record Path B as out of scope. All
+      acceptance criteria of these tasks hold.
+    - PF-055 Recipe links to any URL: PT-531 Add the source link column and validation; PT-532 Add the source link
+      field and anchor to the recipe screen. All acceptance criteria of these tasks hold.
+    - PF-069 In-app recipe library: PT-533 Add the library recipe tables, policies and read function; PT-534 Add the
+      library content load under an owner-approved source; PT-535 Add the library screen and copy to my recipes. All
+      acceptance criteria of these tasks hold. Values and rules left to the owner: per owner decision PO-029.
+    - PF-085 Ad-free experience: PT-536 Propose recording whether Ritm shows advertising and confirm the network tests
+      cover an ad origin. All acceptance criteria of this task hold. Values and rules left to the owner: per owner
+      decision PO-063.
+    - PF-089 Priority customer support: PT-537 Add a support line to the account screen. All acceptance criteria of
+      this task hold. Values and rules left to the owner: per owner decision PO-053.
+    - PF-110 OCR of the nutrition table: PT-538 Choose the device-side OCR engine and add it with a dependency review;
+      PT-539 Add the label OCR model that proposes values; PT-540 Add the label scan screen with a confirm step. All
+      acceptance criteria of these tasks hold. Values and rules left to the owner: per owner decision PO-059.
+    - PF-112 Manual code for a personal food: PT-541 Add the code check-digit model; PT-542 Add the code column and
+      extend the personal food save; PT-543 Add the code field and own-foods-first lookup. All acceptance criteria of
+      these tasks hold.
+    - PF-119 Equipment profiles by training location: PT-544 Add locations and equipment-needed columns; PT-545 Add
+      the equipment filter model; PT-546 Add the location picker and exercise picker filter. All acceptance criteria
+      of these tasks hold. Values and rules left to the owner: per owner decision PO-046.
+    - PF-126 Per-activity detail visibility: PT-547 Add the detail level and the filtered trainer read; PT-548 Add the
+      activity visibility screen with preview. All acceptance criteria of these tasks hold.
+    - PF-128 Scheduled coaching message: PT-549 Add the scheduled message table and once-only dispatch function;
+      PT-550 Wire the scheduler and delivery channel; PT-551 Add the trainer scheduling screen. All acceptance
+      criteria of these tasks hold. Values and rules left to the owner: per owner decision PO-017.
+    - PF-129 Daily coaching activity digest: PT-552 Add the digest preference and the server-side list builder; PT-553
+      Add the digest email template and scheduled sender; PT-554 Add the trainer opt-in and the linked list screen.
+      All acceptance criteria of these tasks hold.
 - Backlog and gaps ledger rows for the milestone change status only with evidence, and the ids stay unique (`pnpm
   docs:check`, `pnpm check:ids`).
 
@@ -1790,52 +2116,108 @@ Prerequisites:
 
 - Earlier milestones (hard needs, S24): PM-01 (PF-002, PF-034, PF-076); PM-03 (PF-004, PF-037, PF-054, PF-057, PF-067,
   PF-079); PM-04 (PF-026); PM-05 (PF-001, PF-003, PF-020, PF-069).
-- ADR candidates decided before it starts (first needed here): none. Already needed by an earlier milestone: PA-001,
-  PA-003, PA-004, PA-005, PA-006, PA-007, PA-008, PA-016, PA-017, PA-018, PA-020, PA-022. A candidate stays a proposal
-  until the owner or an accepted ADR decides it.
+- ADR candidates named by its entries (S22, S26), first needed here: none. Already needed by an earlier milestone:
+  PA-001, PA-003, PA-004, PA-005, PA-006, PA-007, PA-008, PA-016, PA-017, PA-018, PA-020, PA-022. A candidate stays a
+  proposal until the owner or an accepted ADR decides it.
 - Owner items named by its entries, first met here: none; all named here: OPEN-322. OD-1 and OD-2 are accepted (S26),
   so they are not counted; provider accounts and spending stay owner actions. Scope: the owner decision on every entry
   marked "not selected" or "not in register", 13 of 13 entries; nothing is approved here.
+- ADR candidates by task, from the Dependencies of the tasks (a task may be prepared earlier but does not merge before
+  its candidate is decided):
+    - PA-001: PT-613, PT-615, PT-636
+    - PA-003: PT-610, PT-621, PT-627
+    - PA-004: PT-610, PT-613, PT-614, PT-616, PT-621, PT-633, PT-634
+    - PA-005: PT-600, PT-603, PT-606, PT-620, PT-627, PT-636, PT-638
+    - PA-006: PT-627, PT-629
+    - PA-007: PT-624, PT-625
+    - PA-008: PT-624, PT-625
+    - PA-016: PT-600
+    - PA-017: PT-600, PT-603, PT-606
+    - PA-018: PT-638
+    - PA-020: PT-606
+    - PA-022: PT-614, PT-618
+- Owner items by task, from the Dependencies of the tasks (OD, OA and OPEN ids; OD-1 and OD-2 are accepted):
+    - OD-5: PT-624
+    - OPEN-322: PT-610, PT-627
+- Owner questions proposed in S29, by task (the PO ids are provisional; a value or rule that a PO asks for reads "per
+  owner decision PO-nnn"):
+    - PO-008: PT-624
+    - PO-009: PT-627, PT-629
+    - PO-020: PT-604
+    - PO-026: PT-621
+    - PO-027: PT-601
+    - PO-028: PT-614, PT-617, PT-618
+    - PO-029: PT-610
+    - PO-055: PT-636
+    - PO-061: PT-624, PT-625
+    - PO-062: PT-627, PT-632
+- Tasks that can start with no open decision (their Dependencies name no PA, no owner item or owner decision and no
+  other PT; a WP id names a repository package, not a decision): PT-631 (1 of 40 tasks). Every other task waits for a
+  candidate, an owner item or decision, or an earlier task.
 - Moved up by a hard need (the dependent moves, never the dependency): PF-021 (needs an entry of a later class);
   PF-028 (needs an entry of a later class); PF-040 (needs PF-028); PF-062 (needs PF-061); PF-111 (needs PF-070);
   PF-124 (needs PF-070); PF-131 (needs PF-070).
 
 Exit criteria:
 
-- Every ADR candidate named above is an accepted ADR or a recorded owner answer, and every owner item above is
-  answered, before the first package of the milestone starts.
+- Every task of the milestone is merged and every numbered acceptance criterion of that task holds (S28); the
+  decisions that a task names in its Dependencies (the per-task lists under Prerequisites) are answered before that
+  task merges, not before the milestone starts.
 - Each entry is enabled in `features.ts` only after the owner selected it; until then it is absent from the production
   build (QG-18, T-201).
 - The tests below pass in CI stages S1 to S5 and `verify` is green on the head sha of every package pull request
   (CLAUDE.md, Git and merge).
-- Behaviour per entry, from its plain explanation, is reachable by a signed-in person in Romanian and covered by a
-  test:
-    - PF-021 Net carbs mode: A setting shows carbohydrate with fibre and sugar alcohol taken off, so the person tracks
-      net carbs.
-    - PF-028 Custom nutrient targets and per-day goals: The person sets targets beyond calories, such as protein,
-      sodium or fibre, and can set different goals for different days of the week, in grams or percent.
-    - PF-040 Water tracking: The person logs how much water they drank, including custom amounts, and one app adds
-      reminders.
-    - PF-056 Meal ideas fitting the calorie limit: The app suggests meal ideas that fit the person's calorie limit;
-      the counts differ between sources, 300+ or 350+.
-    - PF-061 Training-aware weekly meal plan: The app generates a week of meals whose size follows hard, easy and rest
-      training days, starting from today when joined mid-week.
-    - PF-062 Selective meal-slot planning: The person asks the plan to cover only some meals, for example weekday
-      lunches and dinners, and can set their own baseline targets.
-    - PF-070 Goal-based custom meal plans: The app builds a meal plan for the person's goal, and some versions log the
-      planned meals automatically.
-    - PF-071 Budget and time-friendly meal options: Meal plan options can be filtered by budget or time to cook.
-    - PF-072 Grocery app syncing and delivery: The shopping list can be synced to a grocery app for delivery, in the
-      United States only.
-    - PF-097 Report a missing or wrong catalog product from a failed scan: When a barcode scan finds nothing, returns
-      the wrong food or cannot read the code, the person still saves what they ate: they search another catalog entry
-      by name or type the label values.
-    - PF-111 Planned vs performed: The trainer sees the planned session and the performed session side by side, so
-      skipped or replaced exercises stand out at once.
-    - PF-124 Keep workout changes separate from the routine: Temporary changes made during a workout do not overwrite
-      the person's saved routine.
-    - PF-131 Weekly workout adherence tags: A trainer with several clients can filter those whose planned workouts may
-      need a follow-up after the week closes.
+- Behaviour per entry, as the acceptance criteria of its tasks state it. Each line names the tasks of the entry and
+  holds only Ritm behaviour: a competitor value is never a criterion, and a value or rule that the owner decides reads
+  "per owner decision PO-nnn" (S29). The behaviour is reachable by a signed-in person in Romanian and covered by a
+  test where the task has a user-visible part:
+    - PF-021 Net carbs mode: PT-600 Add the food_settings table and the food_set_settings function; PT-601 Write the
+      net-carbohydrate calculation in the food model; PT-602 Add the settings adapter and the net-carbs toggle to the
+      day summary. All acceptance criteria of these tasks hold. Values and rules left to the owner: per owner decision
+      PO-027.
+    - PF-028 Custom nutrient targets and per-day goals: PT-603 Add the food_nutrient_targets table and its command;
+      PT-604 Extend the goals model with nutrient targets and weekday resolution; PT-605 Add the nutrient targets
+      section to the goals screen. All acceptance criteria of these tasks hold. Values and rules left to the owner:
+      per owner decision PO-020.
+    - PF-040 Water tracking: PT-606 Add the water entries table, day totals view and two commands; PT-607 Write the
+      water model and data adapter; PT-608 Add quick-add water buttons and the day total to the journal-today route;
+      PT-609 Add a daily water goal that reuses the nutrient target table. All acceptance criteria of these tasks
+      hold.
+    - PF-056 Meal ideas fitting the calorie limit: PT-610 Add the food_meal_ideas read function over library recipes;
+      PT-611 Write the meal ideas model and data adapter; PT-612 Add the meal ideas list to the day view. All
+      acceptance criteria of these tasks hold. Values and rules left to the owner: per owner decision PO-029.
+    - PF-061 Training-aware weekly meal plan: PT-613 Add the food_plan_settings table and its command; PT-614 Build
+      the plan generator over typed inputs; PT-615 Compose the training schedule and the plan in the app layer and add
+      the screen. All acceptance criteria of these tasks hold. Values and rules left to the owner: per owner decision
+      PO-028.
+    - PF-062 Selective meal-slot planning: PT-616 Add planned slots to the meal plan tables; PT-617 Add the meal-slot
+      grid and make the generator respect it. All acceptance criteria of these tasks hold. Values and rules left to
+      the owner: per owner decision PO-028.
+    - PF-070 Goal-based custom meal plans: PT-618 Drive the plan generator from a goal; PT-619 Add the plan wizard
+      screen; PT-620 Add the confirmed command that logs planned meals. All acceptance criteria of these tasks hold.
+      Values and rules left to the owner: per owner decision PO-028.
+    - PF-071 Budget and time-friendly meal options: PT-621 Add cook time and cost level columns to the recipe tables;
+      PT-622 Add the time and budget filters to the library and plan screens; PT-623 Pass the time and budget filters
+      to meal ideas. All acceptance criteria of these tasks hold. Values and rules left to the owner: per owner
+      decision PO-026.
+    - PF-072 Grocery app syncing and delivery: PT-624 Build the outbound grocery list payload in the food model;
+      PT-625 Add the provider server function with a server-held secret; PT-626 Add the sync action to the grocery
+      list screen and an end-to-end test. All acceptance criteria of these tasks hold. Values and rules left to the
+      owner: per owner decision PO-008, PO-061.
+    - PF-097 Report a missing or wrong catalog product from a failed scan: PT-627 Add the catalog issue tables, the
+      private photo bucket and its policies; PT-628 Add the food_report_catalog_issue command; PT-629 Write the
+      catalog issue model and the photo rules; PT-630 Write the catalog issue data adapter with photo upload; PT-631
+      Add the scan fallback sheet with name search and label entry; PT-632 Add the report action with photos and an
+      end-to-end failed-scan test. All acceptance criteria of these tasks hold. Values and rules left to the owner:
+      per owner decision PO-009, PO-062.
+    - PF-111 Planned vs performed: PT-633 Write the plan-versus-session comparison function; PT-634 Add the
+      coaching_get_plan_vs_session read function; PT-635 Add the planned versus performed screen. All acceptance
+      criteria of these tasks hold.
+    - PF-124 Keep workout changes separate from the routine: PT-636 Add strength_update_routine_from_session with the
+      trainer-authored refusal; PT-637 Add the routine diff model and the keep choice in the finish dialog. All
+      acceptance criteria of these tasks hold. Values and rules left to the owner: per owner decision PO-055.
+    - PF-131 Weekly workout adherence tags: PT-638 Add the coaching_week_tags table and its commands; PT-639 Add the
+      tag filter to the trainer's client list. All acceptance criteria of these tasks hold.
 - Backlog and gaps ledger rows for the milestone change status only with evidence, and the ids stay unique (`pnpm
   docs:check`, `pnpm check:ids`).
 
@@ -1897,7 +2279,7 @@ to the cut of that class. 16 entries, effort sum 936, layers 0 to 0 of the S24 g
 | PF-045 | Digestion and bowel monitoring | 49 | not in register |
 | PF-047 | GLP-1 medication logging | 56 | not in register |
 | PF-048 | Mood, symptom and body metric tracking | 49 | not in register |
-| PF-078 | Friends' diary sharing | 42 | selected |
+| PF-078 | Friends' diary sharing | 42 | not selected (nearest row selected) |
 | PF-080 | Care Circle (child feeding and caregiver coordination) | 90 | not in register |
 | PF-081 | Community forum | 73 | not in register |
 | PF-082 | AI nutrition coach and guidance | 69 | not in register |
@@ -1907,52 +2289,126 @@ to the cut of that class. 16 entries, effort sum 936, layers 0 to 0 of the S24 g
 Prerequisites:
 
 - Earlier milestones (hard needs, S24): none; this milestone needs no entry of another milestone.
-- ADR candidates decided before it starts (first needed here): PA-002, PA-011, PA-012. Already needed by an earlier
-  milestone: PA-001, PA-005, PA-006, PA-007, PA-008, PA-009, PA-010, PA-013, PA-017. A candidate stays a proposal
-  until the owner or an accepted ADR decides it.
+- ADR candidates named by its entries (S22, S26), first needed here: PA-002, PA-011, PA-012. Already needed by an
+  earlier milestone: PA-001, PA-005, PA-006, PA-007, PA-008, PA-009, PA-010, PA-013, PA-017. A candidate stays a
+  proposal until the owner or an accepted ADR decides it.
 - Owner items named by its entries, first met here: none; all named here: OA-01, OD-5, OPEN-314. OD-1 and OD-2 are
   accepted (S26), so they are not counted; provider accounts and spending stay owner actions. Scope: the owner
-  decision on every entry marked "not selected" or "not in register", 15 of 16 entries; nothing is approved here.
+  decision on every entry marked "not selected" or "not in register", 16 of 16 entries; nothing is approved here.
+- ADR candidates by task, from the Dependencies of the tasks (a task may be prepared earlier but does not merge before
+  its candidate is decided):
+    - PA-001: PT-705, PT-707, PT-718, PT-740, PT-744, PT-749, PT-759
+    - PA-002: PT-705, PT-707, PT-708, PT-712, PT-718, PT-723
+    - PA-005: PT-700, PT-708, PT-710, PT-712, PT-715, PT-740, PT-754
+    - PA-006: PT-700, PT-701, PT-702, PT-703, PT-723, PT-724
+    - PA-007: PT-754, PT-755, PT-765
+    - PA-008: PT-701, PT-724, PT-725, PT-754, PT-755, PT-767
+    - PA-010: PT-707, PT-718, PT-719, PT-728, PT-732, PT-736, PT-740, PT-741, PT-744, PT-745, PT-750, PT-759, PT-760,
+      PT-761, PT-764
+    - PA-011: PT-749, PT-750, PT-764, PT-765
+    - PA-012: PT-700, PT-708, PT-712, PT-715, PT-718, PT-719, PT-723, PT-728, PT-732, PT-736, PT-744, PT-754
+    - PA-013: PT-709, PT-720, PT-729, PT-733, PT-737, PT-746, PT-758, PT-765
+    - PA-017: PT-715
+- Owner items by task, from the Dependencies of the tasks (OD, OA and OPEN ids; OD-1 and OD-2 are accepted):
+    - OA-01: PT-700, PT-723
+    - OD-1: PT-700, PT-723
+    - OD-5: PT-700, PT-703, PT-708, PT-712, PT-719, PT-723, PT-728, PT-732, PT-736, PT-740, PT-744, PT-750, PT-754,
+      PT-755, PT-758, PT-760, PT-764, PT-765
+    - OPEN-313: PT-766
+    - OPEN-314: PT-719, PT-732, PT-758, PT-765
+- Owner questions proposed in S29, by task (the PO ids are provisional; a value or rule that a PO asks for reads "per
+  owner decision PO-nnn"):
+    - PO-004: PT-765, PT-767
+    - PO-005: PT-750
+    - PO-006: PT-744, PT-760
+    - PO-007: PT-740
+    - PO-008: PT-715
+    - PO-009: PT-701
+    - PO-032: PT-705
+    - PO-047: PT-712, PT-728, PT-732, PT-736
+    - PO-048: PT-717
+    - PO-060: PT-755, PT-757
+- Tasks that can start with no open decision (their Dependencies name no PA, no owner item or owner decision and no
+  other PT; a WP id names a repository package, not a decision): none (0 of 68 tasks). Every other task waits for a
+  candidate, an owner item or decision, or an earlier task.
 
 Exit criteria:
 
-- Every ADR candidate named above is an accepted ADR or a recorded owner answer, and every owner item above is
-  answered, before the first package of the milestone starts.
+- Every task of the milestone is merged and every numbered acceptance criterion of that task holds (S28); the
+  decisions that a task names in its Dependencies (the per-task lists under Prerequisites) are answered before that
+  task merges, not before the milestone starts.
 - Each entry is enabled in `features.ts` only after the owner selected it; until then it is absent from the production
   build (QG-18, T-201).
 - The tests below pass in CI stages S1 to S5 and `verify` is green on the head sha of every package pull request
   (CLAUDE.md, Git and merge).
-- Behaviour per entry, from its plain explanation, is reachable by a signed-in person in Romanian and covered by a
-  test:
-    - PF-009 Meal photos in the diary: The person attaches photos to meals so the diary is visual.
-    - PF-027 Body-stat calculators (BMR, BMI, TDEE and related): A small calculator where a person enters age, height,
-      weight, sex and how active they are, and gets estimates such as basal metabolic rate, body mass index and daily
-      calorie need, with calorie and macro splits for their goal.
-    - PF-031 Weight logging and weight goal tracking: The person records their body weight over time and sets a weight
-      goal, then sees how they are doing against it.
-    - PF-041 Body measurements: The person writes down body measurements and sees how they change over time.
-    - PF-042 Intermittent fasting: The person sets a fasting plan and times their fasts, with timers and plans such as
-      16:8.
-    - PF-043 Menstrual cycle tracking: A cycle tracker inside the food app so a person can log their menstrual cycle
-      next to their nutrition.
-    - PF-044 Progress photos: The person adds photos of themselves over time to see visible change.
-    - PF-045 Digestion and bowel monitoring: The person notes digestion and bowel movements, to see how food affects
-      them.
-    - PF-047 GLP-1 medication logging: The person logs doses of a GLP-1 medication and side effects, and Lose It! also
-      shows estimated medication levels.
-    - PF-048 Mood, symptom and body metric tracking: The person tracks extra values such as mood, symptoms and body
-      metrics and can link them to what they eat.
-    - PF-078 Friends' diary sharing: The person views friends' diaries, goals and progress, copies their meals and
-      shares their own food library.
-    - PF-080 Care Circle (child feeding and caregiver coordination): A family can create child profiles, log feeding
-      and nappy events, see who recorded each entry, share feeding reminders with a live countdown and invite parents,
-      grandparents or sitters with different permissions.
-    - PF-081 Community forum: A public forum where members of the app talk to each other for peer support.
-    - PF-082 AI nutrition coach and guidance: An AI coach gives nutrition and workout guidance from the person's
-      diary, suggests meals from a photo of the fridge and gives weekly insights.
-    - PF-084 Friends and support groups: The person connects with friends and joins support groups to stay
-      accountable.
-    - PF-096 Instant start without signup: The person starts using the app before registering an account.
+- Behaviour per entry, as the acceptance criteria of its tasks state it. Each line names the tasks of the entry and
+  holds only Ritm behaviour: a competitor value is never a criterion, and a value or rule that the owner decides reads
+  "per owner decision PO-nnn" (S29). The behaviour is reachable by a signed-in person in Romanian and covered by a
+  test where the task has a user-visible part:
+    - PF-009 Meal photos in the diary: PT-700 Add the meal photo table, private bucket and storage policies; PT-701
+      Add the attach and remove photo commands and the signed read; PT-702 Add the on-device image resize and
+      re-encode helper; PT-703 Add the meal photo data adapter, panel and route; PT-704 Add the end-to-end test,
+      feature flag and ledger rows for meal photos. All acceptance criteria of these tasks hold. Values and rules left
+      to the owner: per owner decision PO-009.
+    - PF-027 Body-stat calculators (BMR, BMI, TDEE and related): PT-705 Add the pure body-stat model with typed
+      validation errors; PT-706 Add the calculator screen, route and Romanian keys. All acceptance criteria of these
+      tasks hold. Values and rules left to the owner: per owner decision PO-032.
+    - PF-031 Weight logging and weight goal tracking: PT-707 Create the body domain folder and its boundary rows;
+      PT-708 Add the weight entry and weight goal tables; PT-709 Add the weight save, delete and goal functions;
+      PT-710 Add the weight model and data adapter; PT-711 Add the weight list, entry and goal screens. All acceptance
+      criteria of these tasks hold.
+    - PF-041 Body measurements: PT-712 Add the body measurement table and save functions; PT-713 Add the measurement
+      model and data adapter; PT-714 Add the measurement list and entry screens. All acceptance criteria of these
+      tasks hold. Values and rules left to the owner: per owner decision PO-047.
+    - PF-042 Intermittent fasting: PT-715 Add the fasts table and the fasting commands; PT-716 Add the fasting model
+      and data adapter; PT-717 Add the fasting screen, route and Romanian keys. All acceptance criteria of these tasks
+      hold. Values and rules left to the owner: per owner decision PO-008, PO-048.
+    - PF-043 Menstrual cycle tracking: PT-718 Create the health domain folder and its boundary rows; PT-719 Add the
+      cycle entries table with an owner-only policy; PT-720 Add the cycle save and delete functions; PT-721 Add the
+      cycle model and data adapter; PT-722 Add the cycle entry screen and history list. All acceptance criteria of
+      these tasks hold.
+    - PF-044 Progress photos: PT-723 Add the progress photo table, private bucket and policies; PT-724 Add the
+      register-photo function and the time-limited signed read; PT-725 Add the progress photo upload adapter and
+      device resize reuse; PT-726 Add the photo timeline and capture screens; PT-727 Add the end-to-end test and
+      ledger rows for progress photos. All acceptance criteria of these tasks hold.
+    - PF-045 Digestion and bowel monitoring: PT-728 Add the digestion table with an owner-only policy; PT-729 Add the
+      digestion save and delete functions; PT-730 Add the digestion model and data adapter; PT-731 Add the digestion
+      screens and Romanian keys. All acceptance criteria of these tasks hold. Values and rules left to the owner: per
+      owner decision PO-047.
+    - PF-047 GLP-1 medication logging: PT-732 Add the medication dose and side-effect tables; PT-733 Add the dose and
+      side-effect save and delete functions; PT-734 Add the medication model and data adapter; PT-735 Add the dose
+      entry, side-effect and history screens. All acceptance criteria of these tasks hold. Values and rules left to
+      the owner: per owner decision PO-047.
+    - PF-048 Mood, symptom and body metric tracking: PT-736 Add the metric table with an owner-only policy; PT-737 Add
+      the metric save and delete functions; PT-738 Add the metric model and data adapter; PT-739 Add the metric
+      screens and Romanian keys. All acceptance criteria of these tasks hold. Values and rules left to the owner: per
+      owner decision PO-047.
+    - PF-078 Friends' diary sharing: PT-740 Add the friend relationship kind with its table and policy; PT-741 Add the
+      friend request and accept functions and the friend read path; PT-742 Add the friends list and shared-diary view;
+      PT-743 Add the copy-a-meal command and its action. All acceptance criteria of these tasks hold. Values and rules
+      left to the owner: per owner decision PO-007.
+    - PF-080 Care Circle (child feeding and caregiver coordination): PT-744 Add the circle, member, permission and
+      dependent profile tables; PT-745 Change the read predicate and add a write counterpart for circle members;
+      PT-746 Add the circle, invitation and feeding event functions; PT-747 Add the circle model and data adapters;
+      PT-748 Add the circle, child profile and event screens. All acceptance criteria of these tasks hold. Values and
+      rules left to the owner: per owner decision PO-006.
+    - PF-081 Community forum: PT-749 Create the community domain folder and its boundary rows; PT-750 Add the post,
+      reply and report tables with a member-wide read policy; PT-751 Add the post, reply and report functions; PT-752
+      Add the community model and data adapter; PT-753 Add the topic list, post and report screens. All acceptance
+      criteria of these tasks hold. Values and rules left to the owner: per owner decision PO-005.
+    - PF-082 AI nutrition coach and guidance: PT-754 Add the AI guidance and opt-in tables; PT-755 Add the guidance
+      Edge Function and its save function; PT-756 Add the guidance model and data adapter; PT-757 Add the opt-in sheet
+      and guidance screen; PT-758 Add the deletion and export coverage for AI guidance rows. All acceptance criteria
+      of these tasks hold. Values and rules left to the owner: per owner decision PO-060.
+    - PF-084 Friends and support groups: PT-759 Create the social domain folder and its boundary rows; PT-760 Add the
+      friendship, group and member tables with a visibility choice; PT-761 Add the friend and group functions and the
+      visibility predicate; PT-762 Add the social model and data adapter; PT-763 Add the friends list, request and
+      group screens. All acceptance criteria of these tasks hold. Values and rules left to the owner: per owner
+      decision PO-006.
+    - PF-096 Instant start without signup: PT-764 Add anonymous sign-in to the backend door and the guest button;
+      PT-765 Add the anonymous flag and the abandoned-account purge; PT-766 Add the guest-to-email linking step;
+      PT-767 Add the abuse protection for anonymous sign-in. All acceptance criteria of these tasks hold. Values and
+      rules left to the owner: per owner decision PO-004.
 - Backlog and gaps ledger rows for the milestone change status only with evidence, and the ids stay unique (`pnpm
   docs:check`, `pnpm check:ids`).
 
@@ -1999,7 +2455,7 @@ domain for body and health data, a new domain or edge, a new outside origin, a n
 secrets, authorization (a read without a signed-in actor), authorization (the one predicate); and the contract-type
 questions of the other candidates; item 2 (deletes or rewrites user data, or a migration over existing rows): PA-013
 or PA-021; item 3 (owner item): OA-01, OD-5, OPEN-314 and provider accounts or spend where named; item 4 (a domain or
-legal fact is unknown): PA-012; item 7 (outside the approved scope): 15 entries; item 6 only in `auto` mode, item 5
+legal fact is unknown): PA-012; item 7 (outside the approved scope): 16 entries; item 6 only in `auto` mode, item 5
 cannot be predicted.
 ### PM-08 Health data basis (second part)
 
@@ -2010,7 +2466,7 @@ beyond the cut of that class. 15 entries, effort sum 541, layers 1 to 4 of the S
 | --- | --- | --- | --- |
 | PF-007 | AI calorie estimation from meal photos | 86 | not selected |
 | PF-015 | Voice logging | 42 | not in register |
-| PF-017 | Combined food, exercise and weight logging | 38 | selected |
+| PF-017 | Combined food, exercise and weight logging | 38 | not selected (nearest row selected) |
 | PF-025 | Advanced macros and health metrics | 10 | not in register |
 | PF-029 | Free web macro calculator with sample week | 25 | not in register |
 | PF-030 | Weekly weight check-in and adaptive calorie targets | 58 | not selected |
@@ -2028,55 +2484,118 @@ Prerequisites:
 
 - Earlier milestones (hard needs, S24): PM-01 (PF-022, PF-076, PF-108); PM-03 (PF-004, PF-037, PF-057); PM-04
   (PF-026); PM-05 (PF-001, PF-013); PM-06 (PF-056, PF-061, PF-070); PM-07 (PF-009, PF-027, PF-031).
-- ADR candidates decided before it starts (first needed here): none. Already needed by an earlier milestone: PA-001,
-  PA-002, PA-003, PA-004, PA-005, PA-006, PA-007, PA-008, PA-010, PA-011, PA-012, PA-020, PA-022. A candidate stays a
-  proposal until the owner or an accepted ADR decides it.
+- ADR candidates named by its entries (S22, S26), first needed here: none. Already needed by an earlier milestone:
+  PA-001, PA-002, PA-003, PA-004, PA-005, PA-006, PA-007, PA-008, PA-010, PA-011, PA-012, PA-020, PA-022. A candidate
+  stays a proposal until the owner or an accepted ADR decides it.
 - Owner items named by its entries, first met here: OPEN-317, OPEN-318, OPEN-325; all named here: OD-5, OPEN-317,
   OPEN-318, OPEN-325. OD-1 and OD-2 are accepted (S26), so they are not counted; provider accounts and spending stay
-  owner actions. Scope: the owner decision on every entry marked "not selected" or "not in register", 14 of 15
+  owner actions. Scope: the owner decision on every entry marked "not selected" or "not in register", 15 of 15
   entries; nothing is approved here.
+- ADR candidates by task, from the Dependencies of the tasks (a task may be prepared earlier but does not merge before
+  its candidate is decided):
+    - PA-001: PT-802, PT-806, PT-828, PT-835
+    - PA-002: PT-809, PT-812, PT-813, PT-818, PT-826
+    - PA-003: PT-840
+    - PA-004: PT-835, PT-840
+    - PA-005: PT-800, PT-818, PT-835
+    - PA-006: PT-800, PT-802
+    - PA-007: PT-801
+    - PA-008: PT-801, PT-805, PT-806, PT-808, PT-831
+    - PA-010: PT-811, PT-813, PT-818, PT-823, PT-832, PT-844, PT-848
+    - PA-011: PT-815
+    - PA-012: PT-800, PT-809, PT-812, PT-813, PT-818, PT-823, PT-826, PT-832, PT-839, PT-842
+    - PA-017: PT-823, PT-829, PT-832, PT-842
+    - PA-018: PT-848
+    - PA-020: PT-811, PT-813, PT-818, PT-822, PT-835, PT-842, PT-844, PT-845, PT-848
+    - PA-021: PT-842, PT-845
+    - PA-022: PT-824, PT-833, PT-839, PT-840
+- Owner items by task, from the Dependencies of the tasks (OD, OA and OPEN ids; OD-1 and OD-2 are accepted):
+    - OD-5: PT-800, PT-801, PT-806, PT-809, PT-811, PT-812, PT-813, PT-818, PT-819, PT-823, PT-826, PT-832, PT-833,
+      PT-839, PT-840, PT-842, PT-844
+    - OPEN-317: PT-845
+    - OPEN-318: PT-845
+    - OPEN-325: PT-845
+- Owner questions proposed in S29, by task (the PO ids are provisional; a value or rule that a PO asks for reads "per
+  owner decision PO-nnn"):
+    - PO-008: PT-823, PT-826
+    - PO-015: PT-848
+    - PO-029: PT-839, PT-840
+    - PO-030: PT-832, PT-833
+    - PO-031: PT-824
+    - PO-032: PT-816
+    - PO-033: PT-819, PT-842, PT-843, PT-844
+    - PO-047: PT-812
+    - PO-049: PT-835
+    - PO-060: PT-801
+- Tasks that can start with no open decision (their Dependencies name no PA, no owner item or owner decision and no
+  other PT; a WP id names a repository package, not a decision): none (0 of 51 tasks). Every other task waits for a
+  candidate, an owner item or decision, or an earlier task.
 - Moved up by a hard need (the dependent moves, never the dependency): PF-017 (needs an entry of a later class);
   PF-029 (needs an entry of a later class); PF-058 (needs PF-015).
 
 Exit criteria:
 
-- Every ADR candidate named above is an accepted ADR or a recorded owner answer, and every owner item above is
-  answered, before the first package of the milestone starts.
+- Every task of the milestone is merged and every numbered acceptance criterion of that task holds (S28); the
+  decisions that a task names in its Dependencies (the per-task lists under Prerequisites) are answered before that
+  task merges, not before the milestone starts.
 - Each entry is enabled in `features.ts` only after the owner selected it; until then it is absent from the production
   build (QG-18, T-201).
 - The tests below pass in CI stages S1 to S5 and `verify` is green on the head sha of every package pull request
   (CLAUDE.md, Git and merge).
-- Behaviour per entry, from its plain explanation, is reachable by a signed-in person in Romanian and covered by a
-  test:
-    - PF-007 AI calorie estimation from meal photos: The person photographs a meal and the app proposes what is on the
-      plate and its calories.
-    - PF-015 Voice logging: The person speaks what they ate and the app logs it, so no typing is needed.
-    - PF-017 Combined food, exercise and weight logging: One place where a person writes down what they ate, the
-      exercise they did and their body weight, so they see the whole picture of the day.
-    - PF-025 Advanced macros and health metrics: The person tracks finer macro detail and health numbers such as blood
-      pressure, glucose and sleep next to food.
-    - PF-029 Free web macro calculator with sample week: A web page, open before anyone signs up, where a person
-      enters their weight, height, age, sex, activity, goal and hard training days and sees daily macro targets plus a
-      sample week.
-    - PF-030 Weekly weight check-in and adaptive calorie targets: Once a week the person optionally logs their weight,
-      and the app uses the weight trend and meal tick-offs to propose adjusted calorie targets for the coming weeks,
-      within built-in limits and never changing an accepted plan without approval.
-    - PF-046 GLP-1 three-meal plan mode: A mode cuts the meal plan down to three meals a day for people on this type
-      of medication.
-    - PF-050 Measurement report: A report of the person's body measurements so they can review progress.
-    - PF-058 Recipe builder and dictation: The person builds a recipe by typing, pasting or dictating itemised
-      ingredients, and the app calculates the per-serving nutrition.
-    - PF-063 Allergy and cooking-routine filtering: The person picks allergies and a cooking style (cook fresh, prep
-      ahead or packaged) so the plan avoids allergens.
-    - PF-066 Daily meal and training checklist: One daily list showing planned meals and workouts together; the person
-      taps meals as done or skipped and the day's macros add up without typing in food.
-    - PF-075 Weight-loss diet plans: The person follows a structured diet plan for weight loss.
-    - PF-098 Breastfeeding calorie setting: The person marks that they are breastfeeding, and the daily calorie target
-      allows for it.
-    - PF-127 End a coaching connection and keep the client journal: When a coaching arrangement ends, the connection
-      is closed and the client keeps logging and viewing their own journal.
-    - PF-130 Schedule a recurring client questionnaire: Before the weekly review, a short questionnaire is sent to the
-      client on a schedule.
+- Behaviour per entry, as the acceptance criteria of its tasks state it. Each line names the tasks of the entry and
+  holds only Ritm behaviour: a competitor value is never a criterion, and a value or rule that the owner decides reads
+  "per owner decision PO-nnn" (S29). The behaviour is reachable by a signed-in person in Romanian and covered by a
+  test where the task has a user-visible part:
+    - PF-007 AI calorie estimation from meal photos: PT-800 Add the photo estimate draft route and its SQL; PT-801 Add
+      the server function that calls the recogniser; PT-802 Add the platform image handling for meal photos; PT-803
+      Add the estimate domain model and data adapter; PT-804 Add the photo estimate screen and Romanian text keys;
+      PT-805 Cover the photo estimate flow end to end and update the docs. All acceptance criteria of these tasks
+      hold. Values and rules left to the owner: per owner decision PO-060.
+    - PF-015 Voice logging: PT-806 Add the speech platform wrapper; PT-807 Add the voice input control and text keys;
+      PT-808 Check the network rule and cover voice logging on a device. All acceptance criteria of these tasks hold.
+    - PF-017 Combined food, exercise and weight logging: PT-809 Add a weight card to the journal-today composition;
+      PT-810 Add the weight quick-entry on the combined view; PT-811 Keep weight out of the trainer view and record
+      the decision. All acceptance criteria of these tasks hold.
+    - PF-025 Advanced macros and health metrics: PT-812 Record the health metric list and its placement as an owner
+      decision; PT-813 Add the owner-only health metric table and commands; PT-814 Add the health metric screen and
+      Romanian text keys. All acceptance criteria of these tasks hold. Values and rules left to the owner: per owner
+      decision PO-047.
+    - PF-029 Free web macro calculator with sample week: PT-815 Add a public-route option to the route guard; PT-816
+      Add the macro target and sample-week model; PT-817 Add the public calculator screen and text keys. All
+      acceptance criteria of these tasks hold. Values and rules left to the owner: per owner decision PO-032.
+    - PF-030 Weekly weight check-in and adaptive calorie targets: PT-818 Add the calorie target table and propose and
+      accept commands; PT-819 Add the adjustment rule as a pure model; PT-820 Add the data adapter for check-ins and
+      targets; PT-821 Add the weekly check-in and target review screens; PT-822 Check the trainer boundary and cover
+      the weekly loop. All acceptance criteria of these tasks hold. Values and rules left to the owner: per owner
+      decision PO-033.
+    - PF-046 GLP-1 three-meal plan mode: PT-823 Add the plan variant and medication flag columns; PT-824 Add the
+      three-meal variant to the plan model; PT-825 Add the plan option and text keys. All acceptance criteria of these
+      tasks hold. Values and rules left to the owner: per owner decision PO-008, PO-031.
+    - PF-050 Measurement report: PT-826 Add the SQL read function for a measurement date range; PT-827 Add the report
+      model and date-range screen; PT-828 Add the print and download action. All acceptance criteria of these tasks
+      hold. Values and rules left to the owner: per owner decision PO-008.
+    - PF-058 Recipe builder and dictation: PT-829 Add the recipe instructions column and ingredient text lines; PT-830
+      Add the typed and pasted ingredient builder; PT-831 Add dictation of ingredient lines. All acceptance criteria
+      of these tasks hold.
+    - PF-063 Allergy and cooking-routine filtering: PT-832 Add the allergen and cooking-time columns; PT-833 Add the
+      plan and ideas filter; PT-834 Add the filter screen and text keys. All acceptance criteria of these tasks hold.
+      Values and rules left to the owner: per owner decision PO-030.
+    - PF-066 Daily meal and training checklist: PT-835 Add the plan day and item tables and the state command; PT-836
+      Add the checklist model and data adapter; PT-837 Add the Today checklist screen and text keys; PT-838 Add the
+      day macro roll-up from done meals. All acceptance criteria of these tasks hold. Values and rules left to the
+      owner: per owner decision PO-049.
+    - PF-075 Weight-loss diet plans: PT-839 Record the reviewed plan content source as an owner item; PT-840 Add the
+      plan template table, apply function and content import; PT-841 Add the template choice screen and text keys. All
+      acceptance criteria of these tasks hold. Values and rules left to the owner: per owner decision PO-029.
+    - PF-098 Breastfeeding calorie setting: PT-842 Add the life stage column to goals; PT-843 Add the life stage
+      toggle and note; PT-844 Check owner-only handling and record the adjustment rule item. All acceptance criteria
+      of these tasks hold. Values and rules left to the owner: per owner decision PO-033.
+    - PF-127 End a coaching connection and keep the client journal: PT-845 Add the ended state and the end function;
+      PT-846 Add the close-connection action and text keys; PT-847 Cover ending a connection end to end. All
+      acceptance criteria of these tasks hold.
+    - PF-130 Schedule a recurring client questionnaire: PT-848 Add the questionnaire tables, commands and read rule;
+      PT-849 Add the questionnaire model and data adapter; PT-850 Add the questionnaire screens and text keys. All
+      acceptance criteria of these tasks hold. Values and rules left to the owner: per owner decision PO-015.
 - Backlog and gaps ledger rows for the milestone change status only with evidence, and the ids stay unique (`pnpm
   docs:check`, `pnpm check:ids`).
 
@@ -2123,7 +2642,7 @@ domain for body and health data, a new domain or edge, a new outside origin, a n
 secrets, authorization (a read without a signed-in actor), authorization (a trainer reads a new data kind),
 authorization (the one predicate); and the contract-type questions of the other candidates; item 3 (owner item): OD-5,
 OPEN-317, OPEN-318, OPEN-325 and provider accounts or spend where named; item 4 (a domain or legal fact is unknown):
-PA-012 and PA-022; item 7 (outside the approved scope): 14 entries; item 6 only in `auto` mode, item 5 cannot be
+PA-012 and PA-022; item 7 (outside the approved scope): 15 entries; item 6 only in `auto` mode, item 5 cannot be
 predicted.
 ### PM-09 Deferred domains (first part)
 
@@ -2152,54 +2671,113 @@ Prerequisites:
 
 - Earlier milestones (hard needs, S24): PM-01 (PF-076, PF-092, PF-108); PM-03 (PF-004); PM-04 (PF-026); PM-06 (PF-061,
   PF-070).
-- ADR candidates decided before it starts (first needed here): none. Already needed by an earlier milestone: PA-001,
-  PA-004, PA-005, PA-006, PA-007, PA-008, PA-009, PA-010, PA-011, PA-013, PA-014, PA-018, PA-021. A candidate stays a
-  proposal until the owner or an accepted ADR decides it.
+- ADR candidates named by its entries (S22, S26), first needed here: none. Already needed by an earlier milestone:
+  PA-001, PA-004, PA-005, PA-006, PA-007, PA-008, PA-009, PA-010, PA-011, PA-013, PA-014, PA-018, PA-021. A candidate
+  stays a proposal until the owner or an accepted ADR decides it.
 - Owner items named by its entries, first met here: none; all named here: OA-01, OD-5, OPEN-314. OD-1 and OD-2 are
   accepted (S26), so they are not counted; provider accounts and spending stay owner actions. Scope: the owner
   decision on every entry marked "not selected" or "not in register", 14 of 15 entries; nothing is approved here.
+- ADR candidates by task, from the Dependencies of the tasks (a task may be prepared earlier but does not merge before
+  its candidate is decided):
+    - PA-001: PT-1000, PT-1002, PT-1003, PT-1006, PT-1007, PT-1009, PT-1010, PT-1014, PT-1015, PT-1019, PT-1028,
+      PT-1029, PT-1032, PT-1035, PT-1036, PT-1038, PT-1040, PT-1041, PT-1043, PT-1044, PT-1046, PT-1050
+    - PA-005: PT-1000, PT-1001, PT-1007, PT-1009, PT-1012, PT-1014, PT-1015, PT-1017, PT-1019, PT-1024, PT-1025,
+      PT-1028, PT-1029, PT-1032, PT-1035, PT-1038, PT-1040, PT-1043, PT-1046, PT-1050
+    - PA-006: PT-1047, PT-1051
+    - PA-007: PT-1019, PT-1020, PT-1021, PT-1025, PT-1026, PT-1028
+    - PA-008: PT-1014, PT-1015, PT-1019, PT-1020, PT-1021, PT-1028, PT-1032, PT-1047
+    - PA-009: PT-1023
+    - PA-010: PT-1000, PT-1005
+    - PA-011: PT-1000, PT-1005, PT-1007, PT-1035, PT-1037, PT-1038
+    - PA-013: PT-1025, PT-1026
+    - PA-014: PT-1034
+    - PA-018: PT-1009
+    - PA-021: PT-1025
+- Owner items by task, from the Dependencies of the tasks (OD, OA and OPEN ids; OD-1 and OD-2 are accepted):
+    - OA-01: PT-1015, PT-1019, PT-1020, PT-1021, PT-1046, PT-1047
+    - OD-5: PT-1000, PT-1015, PT-1019, PT-1025, PT-1026, PT-1035, PT-1038
+    - OPEN-314: PT-1025, PT-1026
+- Owner questions proposed in S29, by task (the PO ids are provisional; a value or rule that a PO asks for reads "per
+  owner decision PO-nnn"):
+    - PO-005: PT-1000, PT-1004
+    - PO-011: PT-1024, PT-1025, PT-1026, PT-1027
+    - PO-015: PT-1006, PT-1012
+    - PO-063: PT-1014, PT-1015, PT-1019, PT-1021, PT-1028, PT-1029, PT-1032
+    - PO-064: PT-1019, PT-1020, PT-1046
+    - PO-065: PT-1035, PT-1043, PT-1044
+- Tasks that can start with no open decision (their Dependencies name no PA, no owner item or owner decision and no
+  other PT; a WP id names a repository package, not a decision): none (0 of 54 tasks). Every other task waits for a
+  candidate, an owner item or decision, or an earlier task.
 - Moved up by a hard need (the dependent moves, never the dependency): PF-088 (needs PF-090).
 
 Exit criteria:
 
-- Every ADR candidate named above is an accepted ADR or a recorded owner answer, and every owner item above is
-  answered, before the first package of the milestone starts.
+- Every task of the milestone is merged and every numbered acceptance criterion of that task holds (S28); the
+  decisions that a task names in its Dependencies (the per-task lists under Prerequisites) are answered before that
+  task merges, not before the milestone starts.
 - Each entry is enabled in `features.ts` only after the owner selected it; until then it is absent from the production
   build (QG-18, T-201).
 - The tests below pass in CI stages S1 to S5 and `verify` is green on the head sha of every package pull request
   (CLAUDE.md, Git and merge).
-- Behaviour per entry, from its plain explanation, is reachable by a signed-in person in Romanian and covered by a
-  test:
-    - PF-059 Community recipe feed, social interactions and badges: The person browses recipes posted by other users,
-      saves favourites, follows creators, replies to comments, earns badges and can edit, hide or delete their own
-      recipe posts.
-    - PF-060 Pre-subscription plan preview: Before paying or starting a trial, the person can preview the first day's
-      meals and the full week's calorie and macro targets, to see that the plan fits.
-    - PF-077 Share a day or meal as an image: The person shares a day, or a meal, as an image to show it to others.
-    - PF-083 Nutrition coach content: The app has a nutrition coach that supplies coaching content to the person.
-    - PF-086 Pricing and plans (non-feature rows): The catalogue lists four price rows for one vendor's paid plan:
-      monthly, six-month, annual and a plain PRO entry.
-    - PF-087 Pro trial, subscriptions and onboarding walkthrough: The person gets a guided walkthrough when they
-      start, a working password-recovery flow, a two-week Pro trial that starts when they choose a Pro feature, and
-      monthly or annual plans.
-    - PF-088 Privacy controls, account deletion and membership screen: The person controls their privacy, can delete
-      their own account inside the app, can opt out of analytics, and sees a membership screen with the trial offer
-      and billing date.
-    - PF-090 PRO subscription unlocking extras and removing ads: The person subscribes to a paid plan, which unlocks
-      extra features and removes advertisements, to get the full app.
-    - PF-091 Cross-platform Premium entitlement: One paid subscription works on the phone and on the web: a purchase
-      in one store unlocks that phone system and the web, and a web purchase works everywhere.
-    - PF-132 Public trainer profile and offers: A trainer publishes a shareable profile with a description, services,
-      conditions and availability.
-    - PF-133 Search trainers by format and location: A visitor searches trainers by format, such as online or in
-      person, and by place, and sees matching public profiles.
-    - PF-134 Inquiries with accept or decline: A visitor who found a trainer sends an inquiry, the trainer accepts or
-      declines, and the visitor sees the status.
-    - PF-139 Asynchronous coaching offer: A client buys support without a call: an agreed period, a channel and a
-      response time.
-    - PF-140 Course with lessons: A client buys a course and gets access to its published lessons.
-    - PF-141 Standalone video purchase: A client buys one technique video and opens it from their library after the
-      payment is confirmed.
+- Behaviour per entry, as the acceptance criteria of its tasks state it. Each line names the tasks of the entry and
+  holds only Ritm behaviour: a competitor value is never a criterion, and a value or rule that the owner decides reads
+  "per owner decision PO-nnn" (S29). The behaviour is reachable by a signed-in person in Romanian and covered by a
+  test where the task has a user-visible part:
+    - PF-059 Community recipe feed, social interactions and badges: PT-1000 Add community post tables and a
+      published-only read view; PT-1001 Add publish, hide, delete, comment, save, follow and report commands; PT-1002
+      Create the discovery domain model and data adapter for community posts; PT-1003 Build feed, post and composer
+      screens with community text keys; PT-1004 Add the moderation, report and badge screens; PT-1005 Prove the
+      community surface leaves journals private. All acceptance criteria of these tasks hold. Values and rules left to
+      the owner: per owner decision PO-005.
+    - PF-060 Pre-subscription plan preview: PT-1006 Add a static sample-day preview in the app shell; PT-1007 Add a
+      plan-preview read for a person's own generated plan; PT-1008 Add the end-to-end preview flow check. All
+      acceptance criteria of these tasks hold. Values and rules left to the owner: per owner decision PO-015.
+    - PF-077 Share a day or meal as an image: PT-1009 Add story settings table and save command; PT-1010 Build the
+      story image model and canvas rendering on the device; PT-1011 Add the story preview screen with share and
+      download fallback. All acceptance criteria of these tasks hold.
+    - PF-083 Nutrition coach content: PT-1012 Add typed Romanian coach content as compiled data; PT-1013 Build the
+      coach content list and detail screens; PT-1014 Add the content items table and entitlement-checked read (gated
+      variant). All acceptance criteria of these tasks hold. Values and rules left to the owner: per owner decision
+      PO-015, PO-063.
+    - PF-086 Pricing and plans (non-feature rows): PT-1015 Add the plans table and plan list read in a new commerce
+      domain; PT-1016 Build the plans screen with typed keys and ro-RO currency formatting. All acceptance criteria of
+      these tasks hold. Values and rules left to the owner: per owner decision PO-063.
+    - PF-087 Pro trial, subscriptions and onboarding walkthrough: PT-1017 Add the onboarding-seen flag and its
+      command; PT-1018 Build the first-run walkthrough sheet; PT-1019 Add entitlement and provider-event tables with
+      an idempotent apply function; PT-1020 Add the provider webhook Edge Function with signature verification;
+      PT-1021 Add checkout and trial start for a chosen plan; PT-1022 Build plan, trial and membership-start screens
+      with an end-to-end test; PT-1023 Add the notification re-prompt. All acceptance criteria of these tasks hold.
+      Values and rules left to the owner: per owner decision PO-063, PO-064.
+    - PF-088 Privacy controls, account deletion and membership screen: PT-1024 Add the sharing-by-recipient view and
+      screen; PT-1025 Add the delete-account function across domains; PT-1026 Add privileged auth-user removal and the
+      in-app deletion flow; PT-1027 Add the membership screen with trial offer and billing date. All acceptance
+      criteria of these tasks hold. Values and rules left to the owner: per owner decision PO-011.
+    - PF-090 PRO subscription unlocking extras and removing ads: PT-1028 Add feature-gate catalogue, entitlement check
+      function and entitlement read; PT-1029 Wire the entitlement check into the functions of the gated features;
+      PT-1030 Add upgrade prompts that read the entitlement; PT-1031 Prove gating cannot be bypassed from the client.
+      All acceptance criteria of these tasks hold. Values and rules left to the owner: per owner decision PO-063.
+    - PF-091 Cross-platform Premium entitlement: PT-1032 Prove one account entitlement spans devices; PT-1033 Add the
+      membership line to the account screen; PT-1034 Add the cross-device end-to-end check. All acceptance criteria of
+      these tasks hold. Values and rules left to the owner: per owner decision PO-063.
+    - PF-132 Public trainer profile and offers: PT-1035 Add the trainer profile table, published-only view and public
+      read policy; PT-1036 Add the profile publish command and the discovery profile model; PT-1037 Build the public
+      profile route and the trainer profile editor. All acceptance criteria of these tasks hold. Values and rules left
+      to the owner: per owner decision PO-065.
+    - PF-133 Search trainers by format and location: PT-1038 Add the trainer search function with an index; PT-1039
+      Build the trainer search screen. All acceptance criteria of these tasks hold.
+    - PF-134 Inquiries with accept or decline: PT-1040 Add inquiry table and send and decline commands; PT-1041 Add
+      accept, which creates a coaching invitation through the consent function; PT-1042 Build the inquiry send form
+      and status screens. All acceptance criteria of these tasks hold.
+    - PF-139 Asynchronous coaching offer: PT-1043 Add the async offer type and its table; PT-1044 Create the coaching
+      invitation for the period on purchase; PT-1045 Build the async offer screens and the purchase flow check. All
+      acceptance criteria of these tasks hold. Values and rules left to the owner: per owner decision PO-065.
+    - PF-140 Course with lessons: PT-1046 Add course, lesson and purchase-terms tables with entitlement policies;
+      PT-1047 Add private lesson media storage with signed reads; PT-1048 Build the course and lesson screens; PT-1049
+      Grant course access from a confirmed provider event. All acceptance criteria of these tasks hold. Values and
+      rules left to the owner: per owner decision PO-064.
+    - PF-141 Standalone video purchase: PT-1050 Add the video entitlement table and the idempotent grant function;
+      PT-1051 Reuse the private storage read for video licences; PT-1052 Build the video library and player screens;
+      PT-1053 Prove a repeated payment message gives one licence. All acceptance criteria of these tasks hold.
 - Backlog and gaps ledger rows for the milestone change status only with evidence, and the ids stay unique (`pnpm
   docs:check`, `pnpm check:ids`).
 
@@ -2263,31 +2841,63 @@ of that class. 6 entries, effort sum 152, layers 6 to 8 of the S24 graph.
 Prerequisites:
 
 - Earlier milestones (hard needs, S24): PM-09 (PF-087, PF-132, PF-134, PF-139, PF-140, PF-141).
-- ADR candidates decided before it starts (first needed here): PA-019. Already needed by an earlier milestone: PA-001,
-  PA-005, PA-008. A candidate stays a proposal until the owner or an accepted ADR decides it.
+- ADR candidates named by its entries (S22, S26), first needed here: PA-019. Already needed by an earlier milestone:
+  PA-001, PA-005, PA-008. A candidate stays a proposal until the owner or an accepted ADR decides it.
 - Owner items named by its entries, first met here: none; all named here: OD-5. OD-1 and OD-2 are accepted (S26), so
   they are not counted; provider accounts and spending stay owner actions. Scope: the owner decision on every entry
   marked "not selected" or "not in register", 6 of 6 entries; nothing is approved here.
+- ADR candidates by task, from the Dependencies of the tasks (a task may be prepared earlier but does not merge before
+  its candidate is decided):
+    - PA-001: PT-900, PT-906, PT-909, PT-911, PT-913
+    - PA-007: PT-914
+    - PA-008: PT-900, PT-906, PT-911, PT-913, PT-914
+    - PA-019: PT-900, PT-901, PT-902, PT-904
+- Owner items by task, from the Dependencies of the tasks (OD, OA and OPEN ids; OD-1 and OD-2 are accepted):
+    - OD-5: PT-900, PT-906, PT-909
+- Owner questions proposed in S29, by task (the PO ids are provisional; a value or rule that a PO asks for reads "per
+  owner decision PO-nnn"):
+    - PO-008: PT-900, PT-906, PT-909
+    - PO-064: PT-906, PT-913, PT-914
+    - PO-065: PT-900, PT-909, PT-911
+- Tasks that can start with no open decision (their Dependencies name no PA, no owner item or owner decision and no
+  other PT; a WP id names a repository package, not a decision): none (0 of 17 tasks). Every other task waits for a
+  candidate, an owner item or decision, or an earlier task.
 
 Exit criteria:
 
-- Every ADR candidate named above is an accepted ADR or a recorded owner answer, and every owner item above is
-  answered, before the first package of the milestone starts.
+- Every task of the milestone is merged and every numbered acceptance criterion of that task holds (S28); the
+  decisions that a task names in its Dependencies (the per-task lists under Prerequisites) are answered before that
+  task merges, not before the milestone starts.
 - Each entry is enabled in `features.ts` only after the owner selected it; until then it is absent from the production
   build (QG-18, T-201).
 - The tests below pass in CI stages S1 to S5 and `verify` is green on the head sha of every package pull request
   (CLAUDE.md, Git and merge).
-- Behaviour per entry, from its plain explanation, is reachable by a signed-in person in Romanian and covered by a
-  test:
-    - PF-135 Availability, slot booking and rescheduling: A client picks a free slot of a trainer and gets a confirmed
-      reservation.
-    - PF-136 Lead time and booking horizon for self-booking: A trainer sets how much notice a booking needs and how
-      far ahead clients may book, and only fitting slots are offered.
-    - PF-137 Live online session offer: A client buys a live online session.
-    - PF-138 In-person training offer: A client books a training session at a gym.
-    - PF-142 Bundle (service + video package): A trainer sells a service together with videos as one package.
-    - PF-143 Direct checkout links for a specific offer: A trainer sends a link that opens the checkout for one
-      specific offer, so a client who has already agreed does not have to go through search again.
+- Behaviour per entry, as the acceptance criteria of its tasks state it. Each line names the tasks of the entry and
+  holds only Ritm behaviour: a competitor value is never a criterion, and a value or rule that the owner decides reads
+  "per owner decision PO-nnn" (S29). The behaviour is reachable by a signed-in person in Romanian and covered by a
+  test where the task has a user-visible part:
+    - PF-135 Availability, slot booking and rescheduling: PT-900 Add availability and bookings tables with a
+      one-booking-per-slot constraint; PT-901 Add the reschedule function that swaps bookings in one transaction;
+      PT-902 Write the booking model and data adapter; PT-903 Add the booking screens and a double-booking end-to-end
+      test. All acceptance criteria of these tasks hold. Values and rules left to the owner: per owner decision
+      PO-008, PO-065.
+    - PF-136 Lead time and booking horizon for self-booking: PT-904 Add lead time and horizon columns and the
+      server-side check; PT-905 Add the window settings to the availability editor and a booking-window end-to-end
+      test. All acceptance criteria of these tasks hold.
+    - PF-137 Live online session offer: PT-906 Add the live online offer kind and the confirmed-release link read;
+      PT-907 Write the live offer model and data adapter; PT-908 Add the live offer screens for the trainer and the
+      client. All acceptance criteria of these tasks hold. Values and rules left to the owner: per owner decision
+      PO-008, PO-064.
+    - PF-138 In-person training offer: PT-909 Add the in-person offer kind with a place text stored on the booking;
+      PT-910 Add the in-person offer screens. All acceptance criteria of these tasks hold. Values and rules left to
+      the owner: per owner decision PO-008, PO-065.
+    - PF-142 Bundle (service + video package): PT-911 Add the bundle offer lines table and the one-transaction
+      purchase function; PT-912 Add the bundle builder and purchase screens. All acceptance criteria of these tasks
+      hold. Values and rules left to the owner: per owner decision PO-065.
+    - PF-143 Direct checkout links for a specific offer: PT-913 Add the checkout links table and the token validation
+      function; PT-914 Add the hosted checkout hand-off function with a server-held secret; PT-915 Add the link
+      creation and opening screens; PT-916 Add the end-to-end test of the checkout link flow. All acceptance criteria
+      of these tasks hold. Values and rules left to the owner: per owner decision PO-064.
 - Backlog and gaps ledger rows for the milestone change status only with evidence, and the ids stay unique (`pnpm
   docs:check`, `pnpm check:ids`).
 
@@ -2337,7 +2947,9 @@ PLAN = R + 'ritm-implementation-plan.md'
 MATRIX = '/home/user/RitM/docs/flow-06/test-matrix.md'
 MARK = '## Milestones (S27)'
 raw = open(PLAN, encoding='utf-8').read()
+TASKS = '## Tasks' + ' (S28)'          # built by concatenation: the heading text must occur once in the file
 plan = raw.split('\n' + MARK)[0] + '\n'           # earlier sections only, so a re-run reads the same input
+later = raw[raw.index('\n' + TASKS) + 1:]           # S28 and S29 stay as they are; a re-run reads the same tasks
 props = open(R + 'ritm-feature-proposals.md', encoding='utf-8').read()
 
 # ---------- data: proposal table, entries, hard edges, PA lists ----------
@@ -2380,11 +2992,41 @@ for i, v in E.items():
     v['pa'] = [p for p in mem[i] if p != 'PA-005']          # PA-005 is a policy question for all entries
     v['paall'] = mem[i]
 
+NEAR = re.compile(r'^not selected \(nearest register rows? (.+?) (?:is|are) selected;')
+# Marking of the nine rows before the review of finding F1: the class of an entry was assigned with it and is kept.
+EARLIER = {'PF-014': 'sel', 'PF-017': 'sel', 'PF-019': 'sel', 'PF-022': 'sel', 'PF-076': 'sel', 'PF-078': 'sel',
+           'PF-035': 'mix', 'PF-067': 'mix', 'PF-079': 'mix'}
 def sc(i):
     s = rows[i]['scope']
-    return 'sel' if s == 'selected' else 'mix' if s.startswith('mixed') else 'not' if s == 'not selected' else 'new'
+    if s == 'selected': return 'sel'
+    if s.startswith('mixed'): return 'mix'
+    if NEAR.match(s): return 'near'
+    return 'not' if s == 'not selected' else 'new'
+def sc0(i):                                   # the marking the class assignment used
+    return EARLIER[i] if sc(i) == 'near' else sc(i)
+assert {i for i in rows if sc(i) == 'near'} == set(EARLIER)
+def scopelabel(i):
+    return 'not selected (nearest row selected)' if sc(i) == 'near' else rows[i]['scope'].split(':')[0]
 def built(i):
     return rows[i]['impl'].startswith(('yes', 'partly'))
+
+# ---------- tasks (S28) and owner questions (S29) of the same file ----------
+S28 = later[:later.index('### Index: entry' + ' to tasks')]
+T, TT, TPM, TPF, DEP = {}, {}, {}, {}, {}
+cur_pm = cur_pf = None
+for m in re.finditer(r'^(### (PM-\d+) tasks.*|#### (PF-\d+) .*|##### (PT-\d+) (.+))\n((?:(?!##### |#### |### ).*\n?)*)', S28, re.M):
+    if m.group(2): cur_pm = m.group(2)
+    elif m.group(3): cur_pf = m.group(3)
+    else:
+        t = m.group(4); T[t] = m.group(6); TT[t] = m.group(5).strip(); TPM[t] = cur_pm; TPF[t] = cur_pf
+        dd = re.search(r'- Dependencies:(.*?)(?=\n- Serves:)', m.group(6), re.S)
+        DEP[t] = ' '.join(dd.group(1).split())
+POPT = {}
+for l in later[later.index('## Risks and OPEN items' + ' (S29)'):].split('\n'):
+    if l.startswith('| PO-'):
+        cc = l.split(' | ')
+        POPT[cc[0][2:]] = sorted(set(re.findall(r'PT-\d+', cc[2])))
+def tnum(t): return int(t[3:])
 
 # ---------- rules: gate class of every entry ----------
 TAKE = {'PA-001', 'PA-004', 'PA-016', 'PA-017', 'PA-018', 'PA-019'}        # architecture only
@@ -2400,7 +3042,7 @@ def rank(i):
     if pa & OPENQ or own: return 2
     if pa: return 1
     return 0
-base = {i: (-1 if sc(i) in ('sel', 'mix') and built(i) else rank(i)) for i in ALL}
+base = {i: (-1 if sc0(i) in ('sel', 'mix') and built(i) else rank(i)) for i in ALL}
 rk = dict(base)
 ch = True
 while ch:                                   # a dependent moves up to its dependency, never the reverse
@@ -2443,6 +3085,7 @@ viol = [(i, j) for i in ALL for j in hard[i] if MIDX[ms[j]] > MIDX[ms[i]]]
 assert not viol, viol
 for p in MS:
     assert msl(p)
+assert all(ms[TPF[t]] == TPM[t] for t in T), 'S28 heading and S27 assignment differ'
 
 # ---------- test matrix sections: register feature -> T ids ----------
 sect, cur, blocked = {}, None, {}
@@ -2458,6 +3101,7 @@ for l in open(MATRIX, encoding='utf-8').read().split('\n'):
 def fsel(i):
     s = rows[i]['scope']
     if s == 'selected': return re.findall(r'F-\d{3}', rows[i]['rid'])
+    if NEAR.match(s): return re.findall(r'F-\d{3}', NEAR.match(s).group(1))
     return re.findall(r'(F-\d{3}) selected', s)
 def rng(ts):
     ts = sorted(set(ts)); out = []; k = 0
@@ -2471,7 +3115,7 @@ def rng(ts):
 # ---------- text helpers ----------
 W = lambda s, ind='', sub='': '\n'.join(textwrap.wrap(s, 118, initial_indent=ind, subsequent_indent=sub, break_long_words=False, break_on_hyphens=False))
 def ids(l): return ', '.join(l) if l else 'none'
-RANKNAME = {-1: ('Finish the approved scope', 'Complete what the approved V1 scope already selects and the code already part-built.'),
+RANKNAME = {-1: ('Selected register rows, built or part-built', 'Entries whose nearest register row is selected and that are built or partly built in the code today. Not the whole approved scope: the selected rows also have entries in later milestones (table in the scope reading).'),
             0: ('Nothing to decide', 'Entries with no ADR candidate and no owner item: only the owner scope decision stands before them.'),
             1: ('ADRs the owner can take', 'Entries behind ADR candidates that are architecture questions only; no outside owner item named.'),
             2: ('Open items and narrow ADRs', 'Entries behind an OPEN item or a narrow ADR (authorization reads, constraints, generators, device store).'),
@@ -2524,32 +3168,53 @@ for p in MS:
     own = sorted({o for i in L for o in E[i]['own'] if o not in ('OD-1', 'OD-2')})
     own_new = [o for o in own if o not in own_seen]; own_seen |= set(own)
     nsel = sum(1 for i in L if sc(i) == 'sel'); nmix = sum(1 for i in L if sc(i) == 'mix'); nout = len(L) - nsel - nmix
+    nnear = sum(1 for i in L if sc(i) == 'near')
     scope = 'all' if nsel == len(L) else 'no' if nsel + nmix == 0 else 'partly'
-    scopedet = f'{scope} ({nsel} selected, {nmix} mixed, {nout} outside)'
+    scopedet = f'{scope} ({nsel} selected, {nmix} mixed, {nout} outside' + (f', {nnear} of them with a selected nearest row' if nnear else '') + ')'
     summary.append((p, name_of(p), purpose_of(p), len(L), eff, lay, pas_new, own_new, scopedet, scope))
     # ----- subsection
     o = [f'### {p} {name_of(p)}', '', W(f'{purpose_of(p)} {len(L)} entries, effort sum {eff}, layers {lay[0]} to {lay[1]} of the S24 graph.'), '',
          '| PF id | Name | Effort | Scope selection |', '| --- | --- | --- | --- |']
-    for i in sorted(L): o.append(f'| {i} | {E[i]["name"]} | {E[i]["eff"]} | {rows[i]["scope"].split(":")[0]} |')
+    for i in sorted(L): o.append(f'| {i} | {E[i]["name"]} | {E[i]["eff"]} | {scopelabel(i)} |')
     o += ['', 'Prerequisites:', '']
     need = collections.defaultdict(set)
     for i in L:
         for j in hard[i]:
             if ms[j] != p: need[ms[j]].add(j)
     o.append(W('- Earlier milestones (hard needs, S24): ' + ('; '.join(f'{q} ({", ".join(sorted(need[q]))})' for q in sorted(need)) if need else 'none; this milestone needs no entry of another milestone') + '.', '', '  '))
-    o.append(W(f'- ADR candidates decided before it starts (first needed here): {ids(pas_new)}. Already needed by an earlier milestone: {ids(pas_old)}. A candidate stays a proposal until the owner or an accepted ADR decides it.', '', '  '))
+    o.append(W(f'- ADR candidates named by its entries (S22, S26), first needed here: {ids(pas_new)}. Already needed by an earlier milestone: {ids(pas_old)}. A candidate stays a proposal until the owner or an accepted ADR decides it.', '', '  '))
     o.append(W(f'- Owner items named by its entries, first met here: {ids(own_new)}; all named here: {ids(own)}. OD-1 and OD-2 are accepted (S26), so they are not counted; provider accounts and spending stay owner actions.' + (' Scope: the owner decision on every entry marked "not selected" or "not in register", ' + str(nout) + ' of ' + str(len(L)) + ' entries; nothing is approved here.' if nout else ''), '', '  '))
+    tl = sorted((t for t in T if TPM[t] == p), key=tnum)
+    def gate(pattern):
+        g = collections.defaultdict(list)
+        for t in tl:
+            for x in sorted(set(re.findall(pattern, DEP[t]))): g[x].append(t)
+        return g
+    gpa = gate(r'PA-\d+'); gow = gate(r'(?:OD|OA|OPEN)-\d+')
+    gpo = {q: [t for t in v if TPM.get(t) == p] for q, v in POPT.items()}
+    gpo = {q: v for q, v in gpo.items() if v}
+    free = [t for t in tl if not re.search(r'PA-\d+|(?:OD|OA|OPEN|PO)-\d+|owner|PT-\d+', DEP[t], re.I)]
+    for head_, g, tail_ in (
+            ('ADR candidates by task, from the Dependencies of the tasks (a task may be prepared earlier but does not merge before its candidate is decided)', gpa, ''),
+            ('Owner items by task, from the Dependencies of the tasks (OD, OA and OPEN ids; OD-1 and OD-2 are accepted)', gow, ''),
+            ('Owner questions proposed in S29, by task (the PO ids are provisional; a value or rule that a PO asks for reads "per owner decision PO-nnn")', gpo, '')):
+        o.append(W('- ' + head_ + (':' if g else ': none.'), '', '  '))
+        for q in sorted(g): o.append(W(f'{q}: {", ".join(g[q])}', '    - ', '      '))
+    o.append(W(f'- Tasks that can start with no open decision (their Dependencies name no PA, no owner item or owner decision and no other PT; a WP id names a repository package, not a decision): {ids(free)} ({len(free)} of {len(tl)} tasks). Every other task waits for a candidate, an owner item or decision, or an earlier task.', '', '  '))
     if base[L[0]] == -1:
-        o.append(W('- Reading note: the candidates and owner items above come from the Needs ADR marks of the whole entries (S22, S26). The built part of these entries rests on accepted ADRs and existing work packages (`docs/research/work/ritm-current-state.md`), so a candidate is due before the unbuilt or varied part of an entry, not before the built part [VERIFY per entry]. OD-5 gates the pilot, not the build (S26, owner questions table).', '', '  '))
+        o.append(W('- Reading note: the candidates and owner items above come from the Needs ADR marks of the whole entries (S22, S26). The built part of these entries rests on accepted ADRs and existing work packages (`docs/research/work/ritm-current-state.md`), so a candidate is due before the unbuilt or varied part of an entry, not before the built part [VERIFY per entry]; the per-task lists above are the finer gate. OD-5 gates the pilot, not the build (S26, owner questions table).', '', '  '))
     pushed = [i for i in L if base[i] != rk[i]]
     if pushed:
         o.append(W('- Moved up by a hard need (the dependent moves, never the dependency): ' + '; '.join(f'{i} (needs {", ".join(j for j in hard[i] if MIDX[ms[j]] == MIDX[ms[i]] or ms[j] == p) or "an entry of a later class"})' for i in pushed) + '.', '', '  '))
     o += ['', 'Exit criteria:', '']
-    o.append(W('- Every ADR candidate named above is an accepted ADR or a recorded owner answer, and every owner item above is answered, before the first package of the milestone starts.', '', '  '))
+    o.append(W('- Every task of the milestone is merged and every numbered acceptance criterion of that task holds (S28); the decisions that a task names in its Dependencies (the per-task lists under Prerequisites) are answered before that task merges, not before the milestone starts.', '', '  '))
     o.append(W('- Each entry is enabled in `features.ts` only after the owner selected it; until then it is absent from the production build (QG-18, T-201).', '', '  '))
     o.append(W('- The tests below pass in CI stages S1 to S5 and `verify` is green on the head sha of every package pull request (CLAUDE.md, Git and merge).', '', '  '))
-    o.append(W('- Behaviour per entry, from its plain explanation, is reachable by a signed-in person in Romanian and covered by a test:', '', '  '))
-    for i in sorted(L): o.append(W(f'{i} {E[i]["name"]}: {E[i]["plain"]}', '    - ', '      '))
+    o.append(W('- Behaviour per entry, as the acceptance criteria of its tasks state it. Each line names the tasks of the entry and holds only Ritm behaviour: a competitor value is never a criterion, and a value or rule that the owner decides reads "per owner decision PO-nnn" (S29). The behaviour is reachable by a signed-in person in Romanian and covered by a test where the task has a user-visible part:', '', '  '))
+    for i in sorted(L):
+        et = sorted((t for t in T if TPF[t] == i), key=tnum)
+        pos = sorted(q for q, v in POPT.items() if set(v) & set(et))
+        o.append(W(f'{i} {E[i]["name"]}: ' + '; '.join(f'{t} {TT[t]}' for t in et) + ('. All acceptance criteria of these tasks hold.' if len(et) > 1 else '. All acceptance criteria of this task hold.') + (' Values and rules left to the owner: per owner decision ' + ', '.join(pos) + '.' if pos else ''), '    - ', '      '))
     o.append(W('- Backlog and gaps ledger rows for the milestone change status only with evidence, and the ids stay unique (`pnpm docs:check`, `pnpm check:ids`).', '', '  '))
     # tests
     fts = sorted({f for i in L for f in fsel(i) if f in sect})
@@ -2601,8 +3266,8 @@ d = [MARK, '',
    'The PM ids are provisional and unchecked by CI. Every number, id list and assignment comes from the script at the end of this section, '
    'which reads the 143 entries of `docs/research/ritm-feature-proposals.md`, the layers and hard edges of the S24 section and the candidate table of S26.'), '',
  '### Rule of the section', '',
- W('Every entry gets one starting class from the first rule that matches: (a) the entry is selected or mixed in the scope column of the proposal table and the '
-   'table shows it built or partly built: class A, the opening milestone, to be finished first; (b) its domain is discovery or commerce: class F, deferred domains, last; '
+ W('Every entry gets one starting class from the first rule that matches: (a) the entry is selected or mixed in the scope column of the proposal table, or is marked not selected with a selected nearest register row (the earlier marking, kept: see the scope reading), and the '
+   'table shows it built or partly built: class A, the opening milestone; (b) its domain is discovery or commerce: class F, deferred domains, last; '
    '(c) one of its ADR candidates is PA-002, PA-010, PA-012 or PA-013, or its Needs ADR bullet names OD-5: class E, the health data basis; '
    '(d) one of its candidates is PA-003, PA-006, PA-007, PA-008 or PA-009, or its bullet names OA-01, OA-06, OD-1, OD-2 or OPEN-322, or it names a provider, account, spend, price or licence: class D, providers, rights and spend; '
    '(e) one of its candidates is PA-011, PA-014, PA-015, PA-020, PA-021 or PA-022, or its bullet names any other owner or OPEN id: class C, open items and narrow ADRs; '
@@ -2613,25 +3278,48 @@ d = [MARK, '',
    'A class of more than 20 entries is cut in two at the layer where its running count first reaches half, so the milestones stay readable; the cut keeps layers together. '
    'Milestones are numbered in order of class and part. Entries already in the approved scope that move up are named in the prerequisites of the milestone that takes them.'), '',
  W('Scope column of the summary: "all" when every entry is selected, "partly" when some are selected or mixed, "no" when none is. A "mixed" entry maps to several register features and only some are selected, '
-   'so a milestone that holds one is "partly" even if all its other entries are selected. "Outside" counts entries marked "not selected" or "not in register"; each needs an owner scope decision (stop condition 7.2 item 7) before it is built.'), '',
+   'so a milestone that holds one is "partly" even if all its other entries are selected. "Outside" counts entries marked "not selected" (including those marked "not selected" with a selected nearest register row, where the capability itself is not named) or "not in register"; each needs an owner scope decision (stop condition 7.2 item 7) before it is built.'), '',
  W('Owner items are the OD, OPEN and OA ids found in the Needs ADR bullets of the entries (the same source as S26), minus OD-1 and OD-2, which S26 records as accepted. '
    'The ADR candidates column lists the candidates whose earliest milestone is that milestone; later milestones reuse them. Tests are ids read from `docs/flow-06/test-matrix.md` (the register-feature sections of the entries, and the cross-cutting rows named in each subsection); '
-   'quality gates are ids read from `docs/flow-06/quality-gates.md`. Exit criteria use only repository rules, the entries\' own plain explanations and the ids above; no number is invented.'), '',
+   'quality gates are ids read from `docs/flow-06/quality-gates.md`. Exit criteria are built from the tasks of S28: each line names the tasks of an entry by id and title and points to their acceptance criteria; no competitor value is used, no number is invented, and a value that the owner decides reads "per owner decision PO-nnn".'), '',
  '### Summary', '',
- '| PM | Name | Purpose | Entries | Effort sum | Layers | Needs ADR candidates (decided before it starts) | Owner items before it starts | In approved scope? |',
+ '| PM | Name | Purpose | Entries | Effort sum | Layers | ADR candidates first needed here | Owner items first named here | In approved scope? |',
  '| --- | --- | --- | --- | --- | --- | --- | --- | --- |']
 for s in summary:
     d.append(f'| {s[0]} | {s[1]} | {s[2]} | {s[3]} | {s[4]} | {s[5][0]} to {s[5][1]} | {", ".join(s[6]) or "none new"} | {", ".join(s[7]) or "none new"} | {s[8]} |')
 d.append(f'| Total | | | {sum(s[3] for s in summary)} | {tot} | | | | |')
 d += ['', W('Effort: the sums are the S23 scores added up; the scale is relative and a milestone sum is not a time or cost estimate. ' + ' '.join(f'{s[0]} {s[4]} ({round(100 * s[4] / tot)} percent).' for s in summary)), '']
-inside = [s[0] for s in summary if s[9] == 'all']; partly = [s[0] for s in summary if s[9] == 'partly']; no = [s[0] for s in summary if s[9] == 'no']
-inpm1 = msl(MS[0]); mx = [i for i in inpm1 if sc(i) == 'mix']
+inside = [s[0] for s in summary if s[9] == 'all']
+none_sel = [s[0] for s in summary if s[9] == 'no']
+inpm1 = msl(MS[0])
+cnt = collections.Counter(sc(i) for i in ALL)
+near = sorted(EARLIER)
 late = [i for i in ALL if sc(i) in ('sel', 'mix') and ms[i] != MS[0]]
+mx = [i for i in inpm1 if sc(i) == 'mix']
+def n_in(l, k): return sum(1 for i in l if sc(i) == k)
+# selected register features of the scope manifest and the entries that map to them
+MAN = open('/home/user/RitM/docs/flow-10/scope-manifest.md', encoding='utf-8').read()
+SELF = re.findall(r'^\| (F-\d{3}) \| (.*?) \|', MAN.split('## Scope')[1].split('## Revised')[0], re.M)
+assert len(SELF) == 27
+map_f = {f: [i for i in ALL if f in re.findall(r'F-\d{3}', rows[i]['rid'])] for f, _ in SELF}
+mark = {'sel': 'selected', 'mix': 'mixed', 'near': 'nearest row', 'not': 'not selected', 'new': 'not in register'}
 d += ['### Scope reading', '',
-      W(f'Fully inside the approved scope (every entry selected): {ids(inside)}. {MS[0]} is the milestone the approved scope fills: {sum(1 for i in inpm1 if sc(i) == "sel")} selected and {len(mx)} mixed entries; the part of {ids(mx)} that the register does not select needs an owner scope decision. '
+      W(f'Counts of the scope column after the review (finding F1): {cnt["sel"]} selected, {cnt["mix"]} mixed, {cnt["not"] + cnt["near"]} not selected (of which {cnt["near"]} carry a selected nearest register row, because the capability itself is not named in the register) and {cnt["new"]} not in register (script). '
+        f'Fully inside the approved scope (every entry selected): {ids(inside)}. {MS[0]} holds {len(inpm1)} entries whose nearest register row is selected and that are built or partly built: {n_in(inpm1, "sel")} selected, {n_in(inpm1, "mix")} mixed ({ids([i for i in inpm1 if sc(i) == "mix"])}) and {n_in(inpm1, "near")} marked not selected with a selected nearest row ({ids([i for i in inpm1 if sc(i) == "near"])}). '
+        'It is not the approved scope finished: other entries that map to selected register rows sit in later milestones (the table below), and the part of the mixed entries that the register does not select needs an owner scope decision. '
         f'Entries that are selected or mixed but sit in a later milestone: ' + '; '.join(f'{i} in {ms[i]} ({"moved up by a hard need" if base[i] != rk[i] else "its own class: not built, or behind a gate"})' for i in late) + '. '
-        f'Milestones with no selected entry at all, which need a scope decision for every entry: {ids(no)}. Every other milestone holds at least one entry that needs it. Nothing is approved here; the owner decides scope.'), '',
-      W('One case to check with the owner: PF-088 (privacy controls, account deletion and membership screen) is mixed and its register part is selected, but its membership screen reads the entitlement of the PRO entry PF-090, so the S24 hard edge moves the whole entry to the deferred commerce milestones. Splitting the membership screen from the deletion and privacy part would return the selected part to an earlier milestone [VERIFY the edge].'), '']
+        f'Milestones with no selected or mixed entry at all, which need a scope decision for every entry: {ids(none_sel)}. Every other milestone holds at least one entry that needs it. Nothing is approved here; the owner decides scope.'), '',
+      W('Note for the owner: the class and milestone of every entry were assigned with the earlier marking of the proposal table, before finding F1 changed nine cells. Under the earlier marking ' + ', '.join(f'{i} was {"selected" if v == "sel" else "mixed"}' for i, v in sorted(EARLIER.items())) + '. The milestones of these nine entries are kept: ' + '; '.join(f'{i} in {ms[i]}' for i in sorted(EARLIER)) + '. The four entries named in the finding are PF-014 (PM-01), PF-017 (PM-08), PF-019 (PM-03) and PF-078 (PM-07); PF-022, PF-076, PF-035, PF-067 and PF-079 were found by the same audit. A re-run of the assignment with the revised marking would move some of them; that is a decision for the owner, not made here.'), '',
+      W('One case to check with the owner: PF-088 (privacy controls, account deletion and membership screen) is mixed and its register part is selected, but its membership screen reads the entitlement of the PRO entry PF-090, so the S24 hard edge moves the whole entry to the deferred commerce milestones. Splitting the membership screen from the deletion and privacy part would return the selected part to an earlier milestone [VERIFY the edge].'), '',
+      W('Selected register features and where their remaining entries sit (the 27 features of `docs/flow-10/scope-manifest.md`; an entry is listed under every register feature it maps to in the proposal table):'), '',
+      '| F id | Register feature | Entries that map to it (milestone, marking) | Milestones | Entries after ' + MS[0] + ' |', '| --- | --- | --- | --- | --- |']
+for f, nm in SELF:
+    es = map_f[f]
+    laterm = [i for i in es if ms[i] != MS[0]]
+    d.append(f'| {f} | {nm} | ' + (', '.join(f'{i} ({ms[i]}, {mark[sc(i)]})' for i in es) or 'none') + f' | {", ".join(sorted({ms[i] for i in es})) or "none"} | {", ".join(laterm) or "none"} |')
+with_later = [f for f, _ in SELF if any(ms[i] != MS[0] for i in map_f[f])]
+only_later = [f for f, _ in SELF if map_f[f] and all(ms[i] != MS[0] for i in map_f[f])]
+d += ['', W(f'Of the 27 selected register features, {len(with_later)} have an entry in a later milestone: {ids(with_later)}; of these, {ids(only_later)} have no entry in {MS[0]} at all. The other {27 - len(with_later)} have all their entries in {MS[0]} (script).'), '']
 d += sections
 d += ['### Script (S27)', '', '```python', open('/tmp/claude-0/s/748617228305/scratchpad/s27_milestones.py').read().rstrip(), '```', '']
 chk = [f'Assertions (script): entries assigned {sum(len(msl(p)) for p in MS)} of {len(ALL)}, each exactly once; milestones {len(MS)}; entries whose milestone is earlier than a hard need: {len(viol)}; '
@@ -2655,7 +3343,9 @@ for l in tbl.split('\n'):
     out.append(l)
 tbl = '\n'.join(out).rstrip('\n') + '\n\n' + ('' if 'Milestone column (filled in S27)' in tbl else W('Milestone column (filled in S27): the earliest milestone that holds an entry of the candidate, so the decision is due before that milestone starts; the script of the Milestones section computes it as the lowest milestone over the PF entries in the candidate row.') + '\n\n')
 body = head + '### Candidate table\n' + tbl + '### Coverage' + rest
-open(PLAN, 'w', encoding='utf-8').write(body.rstrip('\n') + '\n\n' + sec)
+for p in MS:
+    later = re.sub(rf'^### {p} tasks: .*$', f'### {p} tasks: {name_of(p)}', later, flags=re.M)
+open(PLAN, 'w', encoding='utf-8').write(body.rstrip('\n') + '\n\n' + sec.rstrip('\n') + '\n\n' + later)
 print(chk[0])
 for s in summary: print(s[0], s[1], s[3], s[4], s[5], s[9])
 ```
@@ -2665,18 +3355,19 @@ for s in summary: print(s[0], s[1], s[3], s[4], s[5], s[9])
 ```text
 Assertions (script): entries assigned 143 of 143, each exactly once; milestones 10; entries whose milestone is earlier
 than a hard need: 0; effort total 5052; effort over entries 5052.
-PM-01 Finish the approved scope: 19 entries, effort 288, layers 0-1, scope partly
+PM-01 Selected register rows, built or part-built: 19 entries, effort 288, layers 0-1, scope partly
 PM-02 Nothing to decide: 5 entries, effort 87, layers 0-1, scope no
-PM-03 ADRs the owner can take: 18 entries, effort 707, layers 0-3, scope partly
+PM-03 ADRs the owner can take: 18 entries, effort 707, layers 0-3, scope no
 PM-04 Open items and narrow ADRs: 15 entries, effort 486, layers 0-2, scope no
 PM-05 Providers, rights and spend (first part): 21 entries, effort 774, layers 0-1, scope partly
 PM-06 Providers, rights and spend (second part): 13 entries, effort 427, layers 2-4, scope no
-PM-07 Health data basis (first part): 16 entries, effort 936, layers 0-0, scope partly
-PM-08 Health data basis (second part): 15 entries, effort 541, layers 1-4, scope partly
+PM-07 Health data basis (first part): 16 entries, effort 936, layers 0-0, scope no
+PM-08 Health data basis (second part): 15 entries, effort 541, layers 1-4, scope no
 PM-09 Deferred domains (first part): 15 entries, effort 654, layers 0-5, scope partly
 PM-10 Deferred domains (second part): 6 entries, effort 152, layers 6-8, scope no
 PA first milestone: PA-001 PM-01, PA-002 PM-07, PA-003 PM-01, PA-004 PM-01, PA-005 PM-01, PA-006 PM-01, PA-007 PM-01, PA-008 PM-01, PA-009 PM-01, PA-010 PM-01, PA-011 PM-07, PA-012 PM-07, PA-013 PM-01, PA-014 PM-04, PA-015 PM-01, PA-016 PM-03, PA-017 PM-01, PA-018 PM-01, PA-019 PM-10, PA-020 PM-01, PA-021 PM-01, PA-022 PM-05
 ```
+
 ## Tasks (S28)
 
 Proposed tasks (PT ids) per milestone, written by eight workers (one per milestone or pair of milestones) and merged by script. A task is
@@ -2688,7 +3379,7 @@ milestone: PM-01 001-099, PM-02 100-199, PM-03 200-299, PM-04 400-499, PM-05 500
 decision, open an OPEN item or propose an ADR are proposals, not approvals. Task effort sums can differ from the S23 effort of the entry; the
 per-entry line shows both, and a feature score is the sum capped at 100 with the true sum shown.
 
-### PM-01 tasks: Finish the approved scope
+### PM-01 tasks: Selected register rows, built or part-built
 
 #### PF-002 Food diary with calorie and macro totals
 
@@ -2723,8 +3414,9 @@ per-entry line shows both, and a feature score is the sum capped at 100 with the
   helper in `src/domains/food/model/totals.ts`, and rows with the keys `food.day.macros.protein`, `.fat`,
   `.carbohydrate` and `.incomplete`. Numbers are shown in `ro-RO`; unknown nutrients read "unknown", never 0.
 - Out: No breakdown, percentages or chart (PF-022 tasks). No trainer view. No new table or dependency.
-- Areas touched: `src/domains/food/ui/FoodDaySummary.tsx` and `FoodDayScreen.tsx`; `src/domains/food/model/totals.ts`;
-  `src/domains/food/data/index.ts`; `src/platform/i18n/ro-food.ts`; new find-it test file under `tests/find-it/food/`.
+- Areas touched: `src/domains/food/ui/FoodDaySummary.tsx` and `FoodDayScreen.tsx`; `src/domains/food/model/totals.ts`
+  (new file); `src/domains/food/data/index.ts`; `src/platform/i18n/ro-food.ts`; new find-it test file under
+  `tests/find-it/food/`.
 - Acceptance criteria: (1) the day screen shows carbohydrate, protein and fat grams for a day with macros entered;
   (2) a day whose entries lack a macro shows the incomplete wording and no invented zero; (3) an empty day still shows
   "No entries" and no macro totals; (4) kcal and kJ lines stay separate and no combined figure appears; (5) every
@@ -3124,13 +3816,16 @@ Task effort sum: 28 (entry effort in S23: 28; sum capped at 100 for the feature 
 - In: Extends the export screen with a data-set choice (workouts, food) and a date range, explains what the file
   holds before download, and downloads the file of PT-022 through an authenticated read. Keys `export.food.*`.
 - Out: No email delivery. No printable report (F-037 is a separate entry). No measurements.
-- Areas touched: `src/domains/transfer/ui/ExportScreen.tsx`; `src/domains/transfer/data/`; `src/platform/i18n/
-  ro-transfer.ts`; new find-it tests under `tests/find-it/transfer/`.
+- Areas touched: `src/domains/strength/ui/ExportScreen.tsx` (existing file, mounted by
+  `src/app/screens-strength.tsx:8` (new file)); `src/domains/transfer/data/`; `src/platform/i18n/ro-transfer.ts`; new
+  find-it tests under `tests/find-it/transfer/`.
 - Acceptance criteria: (1) the person picks food and a date range and downloads a file; (2) an empty range shows an
   empty-history message and no empty file; (3) the scope text says what the file holds and excludes notes and other
   categories; (4) the workout export still works unchanged; (5) the screen works at phone and desktop width.
 - Tests: find-it (S2); existing T-194, T-195, T-157. New tests needed: find-it for the food choice and range.
 - Dependencies: PT-022; WP-061 and WP-062 (workout export, WP-062 blocked by OPEN-312); owner scope decision (item 7).
+  The export screen sits in the strength domain today, so a food choice on it may meet the domain-edge question PA-001
+  [VERIFY].
 - Serves: PF-049; As a client, I want to choose which of my data to export and for which dates, so that I take only
   what I need.
 - Effort: 5 (basis: 1 screen change, 1 key group, 1 test kind, 2 unknowns).
@@ -3488,8 +4183,8 @@ Task effort sum: 11 (entry effort in S23: 11; sum capped at 100 for the feature 
   ledger rows; the rest of what remains is not named [VERIFY]. Lands the browser tests, the retry of an unconfirmed
   finish if missing, and the backlog evidence.
 - Out: No cross-device draft and no offline finishing (ADR-010; OPEN-309). No change to the device store schema.
-- Areas touched: `src/platform/device-store/index.ts`, `src/domains/strength/data/draft-recovery.ts`,
-  `src/domains/strength/ui/ActiveWorkoutScreen.tsx`, `dialogs.tsx`; `e2e/draft-recovery.spec.ts`;
+- Areas touched: `src/platform/device-store/index.ts`, `src/domains/strength/data/draft-recovery.ts` (new file),
+  `src/domains/strength/ui/ActiveWorkoutScreen.tsx`, `dialogs.tsx`; `e2e/draft-recovery.spec.ts` (new file);
   `docs/backlog.md`; `docs/gaps.md`.
 - Acceptance criteria: (1) the same unfinished session returns after background and after process kill, with sets in
   order, original units and no duplicates (AC-F019-01, AC-F019-02); (2) a discarded draft stays gone; (3) the draft is
@@ -3573,7 +4268,7 @@ Task effort sum: 5 (entry effort in S23: 5; sum capped at 100 for the feature sc
 - In: Requests the Screen Wake Lock API while a rest countdown runs and releases it when the countdown ends or the page
   is hidden. Where the API is missing or refused, the countdown still works from the stored completion time.
 - Out: No sound or notification at the end (PT-049). No change to what trainers see (never rest taken).
-- Areas touched: `src/domains/strength/ui/RestTimerDialog.tsx` or the dialog in `dialogs.tsx`;
+- Areas touched: `src/domains/strength/ui/RestTimerDialog.tsx` (new file) or the dialog in `dialogs.tsx`;
   `src/domains/strength/model/rest-countdown.ts`; `src/platform/i18n/ro-strength.ts`; new unit and find-it tests.
 - Acceptance criteria: (1) while a countdown runs, the screen is held awake where supported; (2) the lock is released
   at the end, on stop and when the page is hidden; (3) with no support the countdown still shows the correct remaining
@@ -3625,7 +4320,7 @@ Task effort sum: 11 (entry effort in S23: 11; sum capped at 100 for the feature 
   a typed infeasible result, and equipment inputs saved owner-only. Updates the backlog row with evidence.
 - Out: No default bar mass or collar value (OPEN-306 only if a default is ever proposed). No equipment profiles by
   location (a separate entry).
-- Areas touched: `src/domains/strength/model/plates.ts`, `src/domains/strength/ui/PlatesDialog.tsx`,
+- Areas touched: `src/domains/strength/model/plates.ts`, `src/domains/strength/ui/PlatesDialog.tsx` (new file),
   `src/platform/i18n/ro-strength.ts`; `docs/backlog.md`.
 - Acceptance criteria: (1) a target assemblable from the confirmed plates shows plates per side with fewest plates;
   (2) a target that cannot be made shows the nearest lower and higher; (3) a target below the bar and collars shows the
@@ -3735,7 +4430,7 @@ Task effort sum: 5 (entry effort in S23: 5; sum capped at 100 for the feature sc
   compose box names its audience before Save. If the owner picks a private option for OPEN-323, that becomes a new
   task, not part of this one.
 - Out: No private option. No comments on drafts.
-- Areas touched: `src/domains/coaching/ui/CommentsPanel.tsx`; `src/platform/i18n/ro-coaching.ts`;
+- Areas touched: `src/domains/coaching/ui/CommentsPanel.tsx` (new file); `src/platform/i18n/ro-coaching.ts`;
   `tests/find-it/coaching/`; `docs/backlog.md`, `docs/gaps.md`.
 - Acceptance criteria: (1) the compose box names each trainer who can read it or "Only you"; (2) a draft session shows
   no comment control; (3) a comment is visible to the trainer while workouts are shared and denied after revocation;
@@ -4129,8 +4824,8 @@ Task effort sum: 19 (entry effort in S23: 19; sum capped at 100 for the feature 
 - Out: No change to how day totals are computed. No catalogue reference. No backfill of existing rows.
 - Areas touched: `supabase/migrations/<timestamp>_food_entry_food_reference.sql` (new file);
   `supabase/tests/food_entries.sql` (existing, extended); `src/domains/food/model/types.ts`;
-  `src/domains/food/data/index.ts`; `src/domains/food/ui/PersonalFoodScreen.tsx` and `RecipeScreen.tsx`;
-  `src/platform/i18n/ro-food.ts`; `docs/flow-04/contracts.md` (FoodEntry type).
+  `src/domains/food/data/index.ts`; `src/domains/food/ui/PersonalFoodScreen.tsx` (new file, created by PT-202) and
+  `RecipeScreen.tsx` (new file); `src/platform/i18n/ro-food.ts`; `docs/flow-04/contracts.md` (FoodEntry type).
 - Acceptance criteria: (1) existing entries and totals are unchanged after the migration; (2) an entry logged from a
   food keeps its stored inputs so later edits of the food do not change it (T-028 pattern); (3) a repeated tap with
   one operation id logs once; (4) the migration is additive and nullable and no applied migration is edited; (5) the
@@ -4431,7 +5126,8 @@ Task effort sum: 53 (entry effort in S23: 53; sum capped at 100 for the feature 
   through the food public index and joins them on the device; the food domain does not import strength.
 - Out: No new server function, no copy of workout data, no notification (the notification feature is separate).
 - Areas touched: `src/app/fuel-suggestions.ts` (new file); `src/domains/food/data/index.ts` and
-  `src/domains/strength/data/schedule.ts` (existing public reads); `tests/` (new unit test file).
+  `src/domains/strength/data/schedule.ts` (new file created by PT-218, read here); `tests/` (new unit
+  test file).
 - Acceptance criteria: (1) a moved session produces a suggestion only when a rule exists; (2) no suggestion appears
   when the owner has not supplied a rule; (3) the weekly cap is a parameter, not a constant; (4) the architecture test
   for boundaries still passes.
@@ -4497,7 +5193,7 @@ Task effort sum: 44 (entry effort in S23: 44; sum capped at 100 for the feature 
   range into list items, using the unit rule the owner supplies.
 - Out: No plan source (PT-234). No store sections. No package counts.
 - Areas touched: `supabase/migrations/<timestamp>_food_build_grocery_list.sql` (new file);
-  `supabase/tests/food_grocery.sql` (extended).
+  `supabase/tests/food_grocery.sql` (new file created by PT-225, extended here).
 - Acceptance criteria: (1) the same ingredient across two recipes is summed; (2) quantities in different unit kinds
   are not combined without the owner rule and appear as separate lines; (3) the function reads only the caller's rows;
   (4) with no recipes or entries it returns an empty list, not an error.
@@ -4579,7 +5275,7 @@ Task effort sum: 63 (entry effort in S23: 63; sum capped at 100 for the feature 
   existing entry rules.
 - Out: No new entry fields, no automatic logging.
 - Areas touched: `supabase/migrations/<timestamp>_food_plan_to_diary.sql` (new file);
-  `supabase/tests/food_meal_plans.sql` (extended).
+  `supabase/tests/food_meal_plans.sql` (new file created by PT-230, extended here).
 - Acceptance criteria: (1) a repeated call with the same operation id writes the entries once; (2) the entries follow
   the stored values of the plan item at that time; (3) an item with no usable values is refused with a typed error;
   (4) the day total updates.
@@ -4623,7 +5319,8 @@ Task effort sum: 63 (entry effort in S23: 63; sum capped at 100 for the feature 
 - In: Extends the build function of the grocery list with a plan id source and adds the action on the plan screen.
 - Out: No delivery, no sharing.
 - Areas touched: `supabase/migrations/<timestamp>_food_grocery_from_plan.sql` (new file);
-  `supabase/tests/food_grocery.sql` (extended); `src/domains/food/ui/PlanScreen.tsx`; `src/platform/i18n/ro-food.ts`.
+  `supabase/tests/food_grocery.sql` (new file created by PT-225, extended here); `src/domains/food/ui/PlanScreen.tsx`
+  (new file, created by PT-233); `src/platform/i18n/ro-food.ts`.
 - Acceptance criteria: (1) a plan with the same recipe on two days sums its ingredients per day; (2) a draft plan can
   be used as a source; (3) the unit rule of the owner is applied as in the diary source; (4) the action is absent when
   the grocery feature is disabled.
@@ -4645,7 +5342,7 @@ Task effort sum: 56 (entry effort in S23: 56; sum capped at 100 for the feature 
 - Out: No screen. No automatic locking rule beyond the explicit lock command; locking when prep or shopping starts is
   a later piece.
 - Areas touched: `supabase/migrations/<timestamp>_food_plan_swap.sql` (new file); `supabase/tests/food_meal_plans.sql`
-  (extended).
+  (new file created by PT-230, extended here).
 - Acceptance criteria: (1) a swap changes only the item's recipe reference; (2) a locked item is refused with the
   typed locked value; (3) the same operation id swaps once; (4) candidates come only from the caller's recipes; (5)
   the column is additive.
@@ -4661,9 +5358,9 @@ Task effort sum: 56 (entry effort in S23: 56; sum capped at 100 for the feature 
 - In: Adds swap and lock buttons to the plan screen with keys `food.plan.swap` and `food.plan.lock`, a picker of
   candidates, and the typed locked message.
 - Out: No new route.
-- Areas touched: `src/domains/food/ui/PlanScreen.tsx`; `src/domains/food/model/plan.ts`;
-  `src/domains/food/data/plans.ts`; `src/platform/i18n/ro-food.ts`; `tests/` (existing find-it file for the plan
-  screen, extended).
+- Areas touched: `src/domains/food/ui/PlanScreen.tsx` (new file, created by PT-233); `src/domains/food/model/plan.ts`
+  (new file, created by PT-232); `src/domains/food/data/plans.ts` (new file, created by PT-232);
+  `src/platform/i18n/ro-food.ts`; `tests/` (existing find-it file for the plan screen, extended).
 - Acceptance criteria: (1) a client swaps a dish and the item updates; (2) a locked item shows the typed message and
   no swap; (3) all text is typed keys; (4) works by keyboard and at phone and desktop width.
 - Tests: find-it (S2) extended; T-191, T-194, T-195, T-196, T-197, T-198 (accessibility, responsive, theme), T-216
@@ -4709,8 +5406,8 @@ Task effort sum: 25 (entry effort in S23: 25; sum capped at 100 for the feature 
 
 - In: Adds `prep.ts` in the food model that groups shared steps across recipes and portions batches in whole grams.
 - Out: No screen.
-- Areas touched: `src/domains/food/model/prep.ts` (new file); `src/domains/food/data/plans.ts`;
-  `src/domains/food/model/index.ts`; `tests/` (new unit test file).
+- Areas touched: `src/domains/food/model/prep.ts` (new file); `src/domains/food/data/plans.ts` (new file, created by
+  PT-232); `src/domains/food/model/index.ts`; `tests/` (new unit test file).
 - Acceptance criteria: (1) steps shared by two recipes are grouped once; (2) the ordering follows the owner rule and,
   before it is supplied, the stored position; (3) batch weights are whole grams; (4) typed errors for a plan with no
   recipes.
@@ -4724,9 +5421,9 @@ Task effort sum: 25 (entry effort in S23: 25; sum capped at 100 for the feature 
 - In: Adds `PrepSessionScreen` at `/food/prep` as a checklist, and a steps editor on the recipe screen so recipes can
   hold steps; keys `food.prep.*`. [VERIFY: the entry does not name the editor; the table needs a way to be filled.]
 - Out: No kitchen view, no timers.
-- Areas touched: `src/domains/food/ui/PrepSessionScreen.tsx` (new file); `src/domains/food/ui/RecipeScreen.tsx`;
-  `src/app/routes-food.ts`; `src/app/screens-food.tsx`; `src/app/features.ts`; `src/platform/i18n/ro-food.ts`;
-  `tests/` (new find-it file).
+- Areas touched: `src/domains/food/ui/PrepSessionScreen.tsx` (new file); `src/domains/food/ui/RecipeScreen.tsx` (new
+  file, created by PT-205); `src/app/routes-food.ts`; `src/app/screens-food.tsx`; `src/app/features.ts`;
+  `src/platform/i18n/ro-food.ts`; `tests/` (new find-it file).
 - Acceptance criteria: (1) a client adds steps to a recipe and sees the grouped session for a plan; (2) a plan with no
   steps shows an empty state; (3) works at phone and desktop width and by keyboard; (4) with the feature disabled the
   route is absent from the bundle.
@@ -4762,8 +5459,9 @@ Task effort sum: 42 (entry effort in S23: 42; sum capped at 100 for the feature 
 - In: Shows ingredient amounts, steps (if present) and calories and macros per portion on the recipe screen, and a log
   action that writes one entry of the recipe for one portion; keys `food.recipe.perPortion.*`, numbers in `ro-RO`.
 - Out: No library, no photo.
-- Areas touched: `src/domains/food/ui/RecipeScreen.tsx`; `src/domains/food/data/recipes.ts`;
-  `src/domains/food/model/recipe.ts`; `src/platform/i18n/ro-food.ts`; `tests/` (existing find-it file, extended).
+- Areas touched: `src/domains/food/ui/RecipeScreen.tsx` (new file, created by PT-205);
+  `src/domains/food/data/recipes.ts` (new file, created by PT-205); `src/domains/food/model/recipe.ts` (new file,
+  created by PT-204); `src/platform/i18n/ro-food.ts`; `tests/` (existing find-it file, extended).
 - Acceptance criteria: (1) a recipe shows per-portion energy and macros in `ro-RO`; (2) logging one portion writes one
   entry and the day total updates; (3) a retry logs once; (4) with the feature disabled nothing of it is in the
   bundle.
@@ -4850,8 +5548,8 @@ Task effort sum: 25 (entry effort in S23: 25; sum capped at 100 for the feature 
   adapter for share and revoke.
 - Out: No notification.
 - Areas touched: `src/domains/food/ui/ShareDialog.tsx` (new file); `src/domains/food/data/shares.ts` (new file);
-  `src/domains/food/ui/RecipeScreen.tsx`; `src/domains/food/ui/GroceryListScreen.tsx`; `src/platform/i18n/ro-food.ts`;
-  `tests/` (new find-it file).
+  `src/domains/food/ui/RecipeScreen.tsx` (new file, created by PT-205); `src/domains/food/ui/GroceryListScreen.tsx`
+  (new file, created by PT-228); `src/platform/i18n/ro-food.ts`; `tests/` (new find-it file).
 - Acceptance criteria: (1) the owner shares and revokes; (2) the dialog works by keyboard; (3) errors use typed keys;
   (4) with the feature disabled the dialog is absent from the bundle.
 - Tests: find-it (S2); T-191, T-194, T-195, T-196, T-197, T-198 (accessibility, responsive, theme), T-216 (ro-RO
@@ -4885,8 +5583,9 @@ Task effort sum: 7 (entry effort in S23: 7; sum capped at 100 for the feature sc
 
 ##### PT-249 Decide the plan entity, the file format and the new edge
 
-- In: Records the owner decision on the file format (a printed or saved PDF from the browser as the first choice, or a
-  built PDF or Word file) and writes the ADR for the plan types in coaching and the edge from transfer to coaching.
+- In: Records the owner decision on the file format under PO-057, with the options (a) a PDF or printout made by the
+  browser and (b) a built PDF or Word file, and no option preferred here, and writes the ADR for the plan types in
+  coaching and the edge from transfer to coaching.
 - Out: No code. Email and in-app chat delivery are out of the first slice (email needs a sender and a secret).
 - Areas touched: a proposed ADR file; `docs/flow-04/domains.md` (edge) and `docs/flow-04/contracts.md` [VERIFY].
 - Acceptance criteria: (1) the ADR names the plan and assignment types and the edge; (2) the format decision is
@@ -4984,9 +5683,9 @@ Task effort sum: 53 (entry effort in S23: 53; sum capped at 100 for the feature 
 - In: Adds `serving.ts` in the food model (energy for a named serving via energy per 100 g) and the serving controls
   on the personal food screen and in the log action; keys `food.serving.*`.
 - Out: No volume-to-weight conversion.
-- Areas touched: `src/domains/food/model/serving.ts` (new file); `src/domains/food/data/personal-foods.ts`;
-  `src/domains/food/ui/PersonalFoodScreen.tsx`; `src/platform/i18n/ro-food.ts`; `tests/` (new unit test and find-it
-  cases).
+- Areas touched: `src/domains/food/model/serving.ts` (new file); `src/domains/food/data/personal-foods.ts` (new file,
+  created by PT-202); `src/domains/food/ui/PersonalFoodScreen.tsx` (new file, created by PT-202);
+  `src/platform/i18n/ro-food.ts`; `tests/` (new unit test and find-it cases).
 - Acceptance criteria: (1) logging a named serving gives the same energy as logging its grams; (2) a serving is tied
   to one food; (3) typed errors for invalid grams; (4) with the feature disabled nothing of it is in the bundle.
 - Tests: new unit tests (S1) from T-044 and T-053; find-it (S2); T-191, T-194, T-195, T-196, T-197, T-198
@@ -5278,8 +5977,8 @@ Status: Not built; no register row. Follows PF-012 (meal slot) and PF-026 (goals
 - In: Adds `food/model` code for the per-slot comparison and the adapter calls for the new command and read. The
   slot total is compared against its target on the device; the total itself comes from the entries of that slot.
 - Out: No split rule; no change to goals files beyond additions; no rounding rule beyond the existing one.
-- Areas touched: `src/domains/food/model/goals.ts` and `data/goals.ts` (created by PT-404), `model/index.ts`,
-  `data/index.ts`; tests under `tests/domains/food`.
+- Areas touched: `src/domains/food/model/goals.ts` (new file, created by PT-404) and `data/goals.ts` (new file,
+  created by PT-404), `model/index.ts`, `data/index.ts`; tests under `tests/domains/food`.
 - Acceptance criteria: (1) A slot with no target shows no comparison. (2) The slot total counts only entries of
   that slot on their journal date (BR-010). (3) kJ days follow OPEN-301 as in PT-404. (4) Typed results for
   failures.
@@ -5292,7 +5991,7 @@ Status: Not built; no register row. Follows PF-012 (meal slot) and PF-026 (goals
 ##### PT-408 Add the per-meal target section and Romanian keys to the goals screen
 - In: Adds a per-slot section to the goals screen and to the day view, with the typed keys `food.mealTargets.*`.
 - Out: No new route; no suggestion of targets; no trainer display.
-- Areas touched: `src/domains/food/ui/GoalsScreen.tsx` (PT-405), `FoodDaySummary.tsx`;
+- Areas touched: `src/domains/food/ui/GoalsScreen.tsx` (new file, created by PT-405), `FoodDaySummary.tsx`;
   `src/platform/i18n/ro-food.ts`; new tests under `tests/find-it/food`.
 - Acceptance criteria: (1) Each slot shows its total against its target at phone and desktop width. (2) Setting a
   target saves once. (3) Text through `t()` and `ro-RO` (QG-07). (4) Disabled feature absent from the bundle
@@ -5330,8 +6029,8 @@ Status: Not built; no register row. Follows PF-026 (goals screen).
 - In: Adds `model/budget.ts` for remaining energy for the week and per remaining day, and the adapter calls for
   the new command and read.
 - Out: No carry-over rule beyond the owner's answer; no rounding rule beyond the existing display rule.
-- Areas touched: New file `src/domains/food/model/budget.ts`; `src/domains/food/data/goals.ts` (PT-404),
-  `model/index.ts`; tests under `tests/domains/food`.
+- Areas touched: New file `src/domains/food/model/budget.ts`; `src/domains/food/data/goals.ts` (new file, created by
+  PT-404), `model/index.ts`; tests under `tests/domains/food`.
 - Acceptance criteria: (1) Remaining per day is computed from the read result with the owner's rule. (2) Dates use
   the journal date, not the device zone (ADR-013). (3) Typed results for every failure.
 - Tests: Unit: new tests needed (remaining energy, week boundary).
@@ -5344,8 +6043,8 @@ Status: Not built; no register row. Follows PF-026 (goals screen).
 - In: Adds a weekly section to the goals screen with remaining energy for the week and per remaining day, dates in
   `ro-RO`, and the keys `food.budget.*`.
 - Out: No new route; no chart (PF-051); no trainer display.
-- Areas touched: `src/domains/food/ui/GoalsScreen.tsx` (PT-405); `src/platform/i18n/ro-food.ts`; new tests under
-  `tests/find-it/food`.
+- Areas touched: `src/domains/food/ui/GoalsScreen.tsx` (new file, created by PT-405);
+  `src/platform/i18n/ro-food.ts`; new tests under `tests/find-it/food`.
 - Acceptance criteria: (1) The person sets a budget and sees remaining energy. (2) Dates and numbers use `ro-RO`
   (QG-07, T-216). (3) Findable at phone and desktop width (QG-17). (4) Disabled feature absent from the bundle
   (T-201).
@@ -5500,17 +6199,18 @@ Status: Not built; register row F-025 (weekly check-in summary) is not selected.
   back on my habits.
 - Effort: 14 (1 screen, 1 route, 1 text key group, 2 test kinds, 2 unknowns)
 
-##### PT-420 Add the once-a-week recall sheet
-- In: Adds a recall sheet shown once a week when the app opens, with a dismiss action, using the summary data.
+##### PT-420 Add the periodic recall sheet
+- In: Adds a recall sheet shown when the app opens, at the interval set per owner decision PO-040, with a dismiss
+  action, using the summary data.
 - Out: No push or email reminder (PA-009 is separate); no unprompted notification.
 - Areas touched: New file under `src/app`; `src/platform/i18n`; the dismissal state follows the owner decision on
   the device store (PA-015); tests under `tests/find-it/app`.
-- Acceptance criteria: (1) The sheet appears at most once per week and can be dismissed. (2) It has a keyboard and
-  screen-reader path (T-191). (3) The dismissal state needs no new device store field unless PA-015 allows it. (4)
-  Text through `t()`.
+- Acceptance criteria: (1) The sheet appears no more often than the interval set per owner decision PO-040 and can be
+  dismissed. (2) It has a keyboard and screen-reader path (T-191). (3) The dismissal state needs no new device store
+  field unless PA-015 allows it. (4) Text through `t()`.
 - Tests: Find-it: T-191, T-194, T-196. New tests needed: find-it for first display and dismissal.
 - Dependencies: PT-419; PA-015; owner item: summary content.
-- Serves: `PF-052`; As a client, I want a short weekly look-back when I open the app, so that I notice my habits.
+- Serves: `PF-052`; As a client, I want a short look-back when I open the app, so that I notice my habits.
 - Effort: 8 (1 screen, 1 text key group, 1 device-store question, 1 test kind, 1 unknown)
 
 ##### PT-421 Add saving the summary as a picture
@@ -5990,9 +6690,9 @@ Task effort sum: 19 (entry effort in S23: 19; sum capped at 100 for the feature 
 - Areas touched: new files `src/domains/food/model/catalog.ts`, `src/domains/food/data/catalog.ts`; edits to
   `src/domains/food/model/index.ts`, `src/domains/food/data/index.ts`, `src/domains/food/index.ts`; new unit tests under
   `tests/`.
-- Acceptance criteria: (1) values use the shared decimal type, no float arithmetic; (2) a null column stays unknown, never
-  zero (BR-008); (3) the adapter imports the backend only through `src/platform/backend` (T-176, EN-5); (4) an empty
-  result is a typed value, not an exception (QG-15).
+- Acceptance criteria: (1) values use the shared decimal type, no float arithmetic; (2) a null column stays unknown,
+  never zero (BR-008); (3) the adapter imports the backend only through `src/platform/backend` (T-176, EN-5); (4) an
+  empty result is a typed value, not an exception (QG-15).
 - Tests: unit tests (stage S1) new for the mapper and the unknown handling; T-176, T-216. New tests needed: unit.
 - Dependencies: PT-500; PA-005 (type policy); stop condition 7.2 item 1 until the ADR is accepted.
 - Serves: PF-001. As a client, I want search results to show only the values the source gives, so that an unknown value
@@ -6008,10 +6708,10 @@ Task effort sum: 19 (entry effort in S23: 19; sum capped at 100 for the feature 
 - Areas touched: new `src/domains/food/ui/CatalogSearchScreen.tsx`; edits to `src/domains/food/ui/index.ts`,
   `src/platform/i18n/ro-food.ts`, `src/app/features.ts`, the food route and screen files in `src/app/`; new find-it
   tests.
-- Acceptance criteria: (1) a person types a name and sees matching foods in Romanian text; (2) picking a result opens the
-  entry form with the product's values and the person confirms before saving; (3) with the feature disabled the route is
-  absent from the bundle (T-201, QG-18); (4) the route works at 320 px with 24 px targets (T-195, T-196); (5) numbers
-  use ro-RO formatting (T-216).
+- Acceptance criteria: (1) a person types a name and sees matching foods in Romanian text; (2) picking a result opens
+  the entry form with the product's values and the person confirms before saving; (3) with the feature disabled the
+  route is absent from the bundle (T-201, QG-18); (4) the route works at 320 px with 24 px targets (T-195, T-196); (5)
+  numbers use ro-RO formatting (T-216).
 - Tests: find-it tests (stage S2) new; always-on interface tests T-191, T-194 to T-198, T-201, T-216. New tests needed:
   find-it.
 - Dependencies: PT-502; PF-002 (food diary, PM-01) for the entry form it opens; owner scope decision.
@@ -6024,8 +6724,8 @@ Task effort sum: 76 (entry effort in S23: 76; sum capped at 100 for the feature 
 #### PF-003 Barcode scanning
 
 ##### PT-504 Add the GTIN lookup function and index
-- In: Add a migration with an index on `food_catalog_products.gtin` and the read function `food_lookup_gtin(gtin)`, which
-  returns a product or a typed not-found value, under row-level security.
+- In: Add a migration with an index on `food_catalog_products.gtin` and the read function `food_lookup_gtin(gtin)`,
+  which returns a product or a typed not-found value, under row-level security.
 - Out: No camera, decoder or screen; no change to the catalog columns beyond the index; no write path.
 - Areas touched: new file `supabase/migrations/<timestamp>_food_gtin_lookup.sql`; new SQL tests in `supabase/tests/`.
 - Acceptance criteria: (1) a known code returns one product; (2) an unknown code returns the typed not-found value;
@@ -6048,7 +6748,8 @@ Task effort sum: 76 (entry effort in S23: 76; sum capped at 100 for the feature 
   telemetry denylist and licence check (T-180, QG-08); (3) a denied camera permission returns a typed value and a
   Romanian message, not an exception; (4) no frame or code value is logged (QG-05, T-181); (5) network APIs stay in the
   platform backend folder (T-176).
-- Tests: unit tests (S1) for the wrapper with a fake detector; T-176, T-178, T-180, T-181, T-201. New tests needed: unit.
+- Tests: unit tests (S1) for the wrapper with a fake detector; T-176, T-178, T-180, T-181, T-201. New tests needed:
+  unit.
 - Dependencies: PA-008 (origin rule; self-served wasm avoids a new origin); PA-014 only if a native shell were chosen
   (not part of this task); stop conditions 7.2 item 1 (new dependency review; ADR if loaded from outside).
 - Serves: PF-003. As a client, I want the phone camera to read a product barcode, so that I do not type the code.
@@ -6110,7 +6811,7 @@ Task effort sum: 59 (entry effort in S23: 59; sum capped at 100 for the feature 
   `food.nutriscore.unavailable`. The grade shows a letter and a text label, never colour alone.
 - Out: No formula unless the owner supplies it as a fact; no comparison view; no change to totals.
 - Areas touched: new `src/domains/food/model/nutriscore.ts`; edits to `src/domains/food/ui/FoodDaySummary.tsx`,
-  `CatalogSearchScreen.tsx`, `src/platform/i18n/ro-food.ts`; new unit and find-it tests.
+  `CatalogSearchScreen.tsx` (new file), `src/platform/i18n/ro-food.ts`; new unit and find-it tests.
 - Acceptance criteria: (1) a food with a grade shows letter and Romanian label; (2) a food with a missing input shows
   unavailable, never zero (BR-008); (3) the badge passes the contrast test in both themes (T-197, T-198); (4) the badge
   is not shown while the feature is off (T-201).
@@ -6142,8 +6843,8 @@ Task effort sum: 29 (entry effort in S23: 29; sum capped at 100 for the feature 
 - In: Add `src/domains/food/data/favourites.ts`, a star toggle with accessible names `food.favourite.add` and
   `food.favourite.remove` on the entry and search screens, and a favourites filter on the search screen.
 - Out: No tags with names, no sharing with a trainer, no sync across devices beyond the server read.
-- Areas touched: new `src/domains/food/data/favourites.ts`; edits to `CatalogSearchScreen.tsx`,
-  `FoodEntryScreen.tsx`, `src/platform/i18n/ro-food.ts`; find-it tests.
+- Areas touched: new `src/domains/food/data/favourites.ts`; edits to `CatalogSearchScreen.tsx` (new file, created by
+  PT-509), `FoodEntryScreen.tsx`, `src/platform/i18n/ro-food.ts`; find-it tests.
 - Acceptance criteria: (1) toggling shows the new state and survives a reload; (2) the filter lists only favourites;
   (3) the toggle has an accessible name in Romanian and a 24 px target (T-196); (4) a failed save shows a typed error,
   not a silent revert (QG-15).
@@ -6163,8 +6864,9 @@ Task effort sum: 24 (entry effort in S23: 24; sum capped at 100 for the feature 
 - Out: No screen, no data change, no grade comparison unless PF-006 ships.
 - Areas touched: new `src/domains/food/model/compare.ts`; export in `src/domains/food/model/index.ts`; unit tests under
   `tests/`.
-- Acceptance criteria: (1) differences are exact decimals; (2) an unknown value gives unknown, not zero (BR-008); (3) the
-  file imports nothing outside the food model (EN-4); (4) the compared fields are a typed list the owner can change.
+- Acceptance criteria: (1) differences are exact decimals; (2) an unknown value gives unknown, not zero (BR-008); (3)
+  the file imports nothing outside the food model (EN-4); (4) the compared fields are a typed list the owner can
+  change.
 - Tests: unit (S1) new; T-216. New tests needed: unit.
 - Dependencies: PF-004 (personal foods, PM-03), PT-502; owner choice of compared values.
 - Serves: PF-010. As a client, I want the difference between two foods computed exactly, so that I can trust the
@@ -6249,8 +6951,8 @@ Task effort sum: 26 (entry effort in S23: 26; sum capped at 100 for the feature 
 - Areas touched: new `src/domains/food/model/draft.ts`, `src/domains/food/ui/DescribeMealScreen.tsx`; edits to
   `src/platform/i18n/ro-food.ts`, `src/app/features.ts`, food routes; tests under `tests/`.
 - Acceptance criteria: (1) a person edits or removes any proposed line before saving; (2) nothing is saved before the
-  confirm step; (3) a line with unknown nutrients shows unknown (BR-008); (4) the saved entries carry the route `catalog`
-  or `manual` as set by PT-514; (5) the route is absent while off (T-201).
+  confirm step; (3) a line with unknown nutrients shows unknown (BR-008); (4) the saved entries carry the route
+  `catalog` or `manual` as set by PT-514; (5) the route is absent while off (T-201).
 - Tests: unit (S1) and find-it (S2) new; T-201, T-244 for the pending save; T-191, T-194 to T-198. New tests needed:
   unit, find-it.
 - Dependencies: PT-516, PT-514, PT-515; owner scope decision.
@@ -6275,17 +6977,19 @@ Task effort sum: 53 (entry effort in S23: 53; sum capped at 100 for the feature 
 #### PF-016 Food ratings
 
 ##### PT-519 Add the ratings table and command
-- In: Add a migration with `food_ratings` (client_id, food reference, rating smallint check 1 to 5, rated_at; unique per
-  client and food), owner-only row-level security, and the idempotent command `food_set_rating(reference, rating,
-  operation_id)` plus an owner read.
-- Out: No trainer read, no average across users, no screen, no decision on what the rating means (owner).
+- In: Add a migration with `food_ratings` (client_id, food reference, a rating value whose scale is set per owner
+  decision PO-042, rated_at; unique per client and food), owner-only row-level security, and the idempotent command
+  `food_set_rating(reference, rating, operation_id)` plus an owner read.
+- Out: No trainer read, no average across users, no screen, no decision on what the rating means or on its scale
+  (owner, PO-042).
 - Areas touched: new `supabase/migrations/<timestamp>_food_ratings.sql`; new SQL tests in `supabase/tests/`.
-- Acceptance criteria: (1) a rating of 1 to 5 is stored and a repeated operation id changes nothing more; (2) 0 and 6
-  are rejected as a typed invalid value, never clamped (QG-15, ADR-012); (3) another client and a trainer cannot read
-  the row (T-010, T-013); (4) the owning column is indexed (T-199).
+- Acceptance criteria: (1) a rating inside the scale set per owner decision PO-042 is stored and a repeated operation
+  id changes nothing more; (2) a value outside that scale is rejected as a typed invalid value, never clamped (QG-15,
+  ADR-012); (3) another client and a trainer cannot read the row (T-010, T-013); (4) the owning column is indexed
+  (T-199).
 - Tests: SQL (S3) new; always-on authorization and migration tests. New tests needed: SQL.
-- Dependencies: PF-004 (personal foods, PM-03), PT-500; PA-017; owner decision on what a rating means (taste or
-  health; to be recorded as an OPEN item); stop conditions 7.2 items 1, 4 and 7.
+- Dependencies: PF-004 (personal foods, PM-03), PT-500; PA-017; owner decision on what a rating means and on its scale
+  (PO-042; taste or health; to be recorded as an OPEN item); stop conditions 7.2 items 1, 4 and 7.
 - Serves: PF-016. As a client, I want to rate a food I logged, so that I remember how I judged it.
 - Effort: 16 (basis: 1 table, 1 function, 1 test kind, 3 unknowns).
 
@@ -6326,8 +7030,8 @@ Task effort sum: 34 (entry effort in S23: 34; sum capped at 100 for the feature 
 - In: Add a toggle with key `food.catalog.verifiedOnly` and a badge with key `food.catalog.verified` to
   `CatalogSearchScreen.tsx`, and pass the argument to the data adapter.
 - Out: No change to ranking, no trust claim beyond the stored value.
-- Areas touched: `src/domains/food/ui/CatalogSearchScreen.tsx`, `src/domains/food/data/catalog.ts`,
-  `src/platform/i18n/ro-food.ts`; find-it tests.
+- Areas touched: `src/domains/food/ui/CatalogSearchScreen.tsx` (new file, created by PT-503),
+  `src/domains/food/data/catalog.ts` (new file, created by PT-502), `src/platform/i18n/ro-food.ts`; find-it tests.
 - Acceptance criteria: (1) switching the toggle on shows only verified foods; (2) the badge has a text label, not colour
   alone (T-197); (3) the toggle state is visible to assistive technology; (4) absent while off (T-201).
 - Tests: find-it (S2) new; T-197, T-198, T-201. New tests needed: find-it.
@@ -6545,18 +7249,22 @@ Task effort sum: 49 (entry effort in S23: 49; sum capped at 100 for the feature 
 
 #### PF-085 Ad-free experience
 
-##### PT-536 Record the ad-free position and confirm the network tests cover it
-- In: Record in the docs that Ritm shows no advertising and that no ad network can be added under the network rule, and
-  confirm that the existing origin and telemetry tests already fail on an ad origin or package. Add a statement in the
-  privacy text only through the privacy and legal package.
-- Out: No code, no tier, no entitlement, no commerce folder, no monetisation choice.
+##### PT-536 Propose recording whether Ritm shows advertising and confirm the network tests cover an ad origin
+- In: Proposes, for the owner's decision (PO-063), whether Ritm shows advertising, and records the answer in the docs
+  only after the owner has given it. Confirms that the existing origin and telemetry tests already fail on an ad
+  origin or package, whatever the answer. A statement in the privacy text goes only through the privacy and legal
+  package.
+- Out: No code, no tier, no entitlement, no commerce folder, no monetisation choice, and no product stance written
+  before the owner decides.
 - Areas touched: docs only (a note in the documentation ledgers per the documentation skill); no file under `src/`.
-- Acceptance criteria: (1) the note names the rule and the tests that enforce it; (2) T-178 and T-180 are confirmed
-  passing on the head sha; (3) no source file changes.
+- Acceptance criteria: (1) the proposal for the owner's decision on advertising exists and names PO-063; (2) once the
+  owner has decided, the note names the rule and the tests that enforce it; (3) T-178 and T-180 are confirmed passing
+  on the head sha; (4) no source file changes.
 - Tests: no new tests; existing T-178, T-180, T-176 confirmed.
-- Dependencies: owner item: any monetisation choice (owner decision, not recorded as an id here); stop condition 7.2
-  item 7 for any tier.
-- Serves: PF-085. As a client, I want the app to show no advertising, so that my journal stays free of ads.
+- Dependencies: owner decision under PO-063 (monetisation, including advertising); stop condition 7.2 item 3, and item
+  7 for any tier.
+- Serves: PF-085. As a client, I want to know whether the app shows advertising, so that I know how my journal is
+  used.
 - Effort: 3 (basis: 1 unknown).
 
 Task effort sum: 3 (entry effort in S23: 3; sum capped at 100 for the feature score, true sum shown)
@@ -6589,8 +7297,8 @@ Task effort sum: 17 (entry effort in S23: 17; sum capped at 100 for the feature 
 - Out: No server-side engine, no image upload, no screen, no engine chosen by this task.
 - Areas touched: `package.json` and lockfile; a wrapper file under `src/platform/` (new folder or file, [VERIFY path]
   after the camera folder of PT-505); gap row if the engine is not chosen.
-- Acceptance criteria: (1) the dependency passes licence and telemetry checks (T-180, QG-08); (2) the build references no
-  third-party origin (T-178); (3) an image never leaves the device; (4) no recognised text is logged (T-181).
+- Acceptance criteria: (1) the dependency passes licence and telemetry checks (T-180, QG-08); (2) the build references
+  no third-party origin (T-178); (3) an image never leaves the device; (4) no recognised text is logged (T-181).
 - Tests: unit (S1) new for the wrapper; T-178, T-180, T-181. New tests needed: unit.
 - Dependencies: PT-505 (camera wrapper); PA-008 (origin rule); owner item: OCR engine and cost (no OPEN id found); stop
   conditions 7.2 items 1 and 3.
@@ -6620,7 +7328,8 @@ Task effort sum: 17 (entry effort in S23: 17; sum capped at 100 for the feature 
 - Acceptance criteria: (1) after a photo the form shows proposed values for editing; (2) saving needs an explicit
   confirm of energy and basis; (3) a refused camera shows a Romanian message and the manual form; (4) absent while off
   (T-201).
-- Tests: find-it (S2) and e2e (S5) new; T-044 stays passing; T-191, T-194 to T-198, T-201. New tests needed: find-it, e2e.
+- Tests: find-it (S2) and e2e (S5) new; T-044 stays passing; T-191, T-194 to T-198, T-201. New tests needed: find-it,
+  e2e.
 - Dependencies: PT-538, PT-539, PT-505; owner scope decision.
 - Serves: PF-110. As a client, I want to confirm the read values before saving, so that a wrong read never enters my
   journal.
@@ -6659,8 +7368,8 @@ Task effort sum: 39 (entry effort in S23: 39; sum capped at 100 for the feature 
 - In: Add a code field with keys `food.personalFood.code.*` on the personal food screen and make the scan path look in
   the client's own foods before the catalog.
 - Out: No change to the decoder, no catalog write, no shared codes between clients.
-- Areas touched: personal food screen files in `src/domains/food/ui/`; `BarcodeScanScreen.tsx` and
-  `src/domains/food/data/catalog.ts`; `src/platform/i18n/ro-food.ts`; find-it tests.
+- Areas touched: personal food screen files in `src/domains/food/ui/`; `BarcodeScanScreen.tsx` (new file) and
+  `src/domains/food/data/catalog.ts` (new file, created by PT-502); `src/platform/i18n/ro-food.ts`; find-it tests.
 - Acceptance criteria: (1) a scanned code matches the person's own food first; (2) with no own match the catalog is
   tried; (3) an invalid typed code shows a Romanian message; (4) absent while off (T-201).
 - Tests: find-it (S2) new; T-201. New tests needed: find-it.
@@ -7802,8 +8511,8 @@ Task effort sum: 20 (entry effort in S23: 20; sum capped at 100 for the feature 
   cannot keep access (the register's IC-2 concern).
 - Out: No resizing, no UI, no AI use of the photo (PF-007 reuses the table later).
 - Areas touched: New file `supabase/migrations/<timestamp>_food_meal_photo_commands.sql`; functions
-  `food_attach_photo`, `food_remove_photo`; extend `supabase/tests/food_meal_photos.sql`;
-  `supabase/tests/api_surface.sql` (new functions listed).
+  `food_attach_photo`, `food_remove_photo`; extend `supabase/tests/food_meal_photos.sql` (new file, created by
+  PT-700); `supabase/tests/api_surface.sql` (new functions listed).
 - Acceptance criteria: (1) Attaching with a repeated operation id returns the first result and creates one row; (2)
   removing a photo sets it deleted and needs the base revision, a stale revision returns a typed stale-revision error;
   (3) the signed read is refused after the owner revokes the nutrition grant; (4) no function logs a path, a value or
@@ -7896,7 +8605,7 @@ Task effort sum: 74 (entry effort in S23: 73; sum capped at 100 for the feature 
   keys such as `body.calc.title`, using the existing `ro-RO` number helpers. The calculator is stateless.
 - Out: No saved profile, no weight log link, no goal setting (PF-026 and PF-030 consume results later).
 - Areas touched: New file `src/domains/<name>/ui/BodyCalculatorScreen.tsx`; `src/domains/<name>/index.ts`; new route
-  file `src/app/routes-body.ts`; `src/app/screens-body.tsx`; new file `src/platform/i18n/ro-body.ts`;
+  file `src/app/routes-body.ts`; `src/app/screens-body.tsx` (new file); new file `src/platform/i18n/ro-body.ts`;
   `src/app/features.ts`; new file `tests/find-it/body-calculator.test.tsx`.
 - Acceptance criteria: (1) A person fills the inputs by role and label in Romanian and sees the results at phone and
   desktop width; (2) an invalid input shows its typed error message and nothing is clamped; (3) numbers use `ro-RO`
@@ -7953,8 +8662,8 @@ Task effort sum: 20 (entry effort in S23: 24; sum capped at 100 for the feature 
   `food_save_entry` (operation id, revision, typed errors, no silent clamping of values).
 - Out: No trainer read, no import from another app, no weight-based calorie targets (PF-030).
 - Areas touched: New file `supabase/migrations/<timestamp>_body_weight_commands.sql`; functions `body_save_weight`,
-  `body_set_weight_deleted`, `body_set_weight_goal`; extend `supabase/tests/body_weight.sql`;
-  `supabase/tests/api_surface.sql`.
+  `body_set_weight_deleted`, `body_set_weight_goal`; extend `supabase/tests/body_weight.sql` (new file, created by
+  PT-708); `supabase/tests/api_surface.sql`.
 - Acceptance criteria: (1) A repeated operation id returns the first result and writes one row; (2) a stale base
   revision returns a typed error with the current revision; (3) an out-of-range value returns a typed error and
   nothing is clamped; (4) no function writes a value into a log line.
@@ -7989,8 +8698,9 @@ Task effort sum: 20 (entry effort in S23: 24; sum capped at 100 for the feature 
   `body.weight.unit` and `body.goal.target`, routes in `src/app`, and `ro-RO` decimals.
 - Out: No chart library, no trainer view, no sharing.
 - Areas touched: New files `src/domains/body/ui/WeightScreen.tsx`, `src/domains/body/ui/WeightGoalScreen.tsx`;
-  `src/app/routes-body.ts`; `src/app/screens-body.tsx`; `src/platform/i18n/ro-body.ts`; `src/app/features.ts`; new
-  file `tests/find-it/body-weight.test.tsx`.
+  `src/app/routes-body.ts` (new file, created by PT-706); `src/app/screens-body.tsx` (new file, created by PT-706);
+  `src/platform/i18n/ro-body.ts` (new file, created by PT-706); `src/app/features.ts`; new file
+  `tests/find-it/body-weight.test.tsx`.
 - Acceptance criteria: (1) A person adds, edits, deletes a weight and sets a goal by role and Romanian text at phone
   and desktop width; (2) 37.5 shows as a `ro-RO` decimal with its unit; (3) a stale-revision conflict shows the
   conflict panel; (4) the feature is absent from the bundle when off.
@@ -8028,7 +8738,7 @@ Task effort sum: 62 (entry effort in S23: 66; sum capped at 100 for the feature 
   two functions and the owner's reads.
 - Out: No UI, no unit conversion, no trend maths beyond ordering by date.
 - Areas touched: New files `src/domains/body/model/measurement.ts`, `src/domains/body/data/measurement.ts`;
-  `src/domains/body/index.ts`; new file `tests/domains/body/measurement-model.test.ts`.
+  `src/domains/body/index.ts` (new file, created by PT-707); new file `tests/domains/body/measurement-model.test.ts`.
 - Acceptance criteria: (1) Each kind maps to a message key and no label is hard-coded; (2) invalid values give typed
   errors, nothing is clamped; (3) the model imports only the kernel (EN-4); (4) typed server errors map to message
   keys.
@@ -8043,8 +8753,9 @@ Task effort sum: 62 (entry effort in S23: 66; sum capped at 100 for the feature 
   `body.measure.value`, routes and the find-it test.
 - Out: No chart, no body photo, no sharing.
 - Areas touched: New files `src/domains/body/ui/MeasurementListScreen.tsx`,
-  `src/domains/body/ui/MeasurementEntryScreen.tsx`; `src/app/routes-body.ts`; `src/app/screens-body.tsx`;
-  `src/platform/i18n/ro-body.ts`; new file `tests/find-it/body-measurements.test.tsx`.
+  `src/domains/body/ui/MeasurementEntryScreen.tsx`; `src/app/routes-body.ts` (new file, created by PT-706);
+  `src/app/screens-body.tsx` (new file, created by PT-706); `src/platform/i18n/ro-body.ts` (new file, created by
+  PT-706); new file `tests/find-it/body-measurements.test.tsx`.
 - Acceptance criteria: (1) A person adds, edits and deletes a measurement by role and Romanian text; (2) values show
   in `ro-RO` format; (3) the screens meet the accessibility scan in both themes; (4) the feature is absent from the
   bundle when off.
@@ -8156,8 +8867,8 @@ Task effort sum: 50 (entry effort in S23: 53; sum capped at 100 for the feature 
   the owner and never to a trainer.
 - Out: No reminders, no export format, no deletion cascade (PA-013 decides it).
 - Areas touched: New file `supabase/migrations/<timestamp>_health_cycle_commands.sql`; functions
-  `health_save_cycle_entry`, `health_set_cycle_entry_deleted`; `supabase/tests/health_cycle.sql`;
-  `supabase/tests/api_surface.sql`.
+  `health_save_cycle_entry`, `health_set_cycle_entry_deleted`; `supabase/tests/health_cycle.sql` (new file, created by
+  PT-719); `supabase/tests/api_surface.sql`.
 - Acceptance criteria: (1) A repeated operation id writes one row; (2) a stale revision returns a typed error; (3) no
   function body or log line carries a cycle value; (4) the function derives the actor from the session with a fixed
   search path.
@@ -8173,7 +8884,7 @@ Task effort sum: 50 (entry effort in S23: 53; sum capped at 100 for the feature 
   functions and the owner read.
 - Out: No prediction logic, no medical claim.
 - Areas touched: New files `src/domains/health/model/cycle.ts`, `src/domains/health/data/cycle.ts`;
-  `src/domains/health/index.ts`; new file `tests/domains/health/cycle-model.test.ts`.
+  `src/domains/health/index.ts` (new file, created by PT-718); new file `tests/domains/health/cycle-model.test.ts`.
 - Acceptance criteria: (1) Invalid events return typed errors; (2) typed server errors map to message keys; (3) the
   model imports only the kernel (EN-4); (4) no value is logged.
 - Tests: unit (S1): new tests; T-176; architecture tests.
@@ -8188,8 +8899,9 @@ Task effort sum: 50 (entry effort in S23: 53; sum capped at 100 for the feature 
   routes and the find-it test.
 - Out: No sharing with a trainer, no cross-link to food entries.
 - Areas touched: New files `src/domains/health/ui/CycleEntryScreen.tsx`,
-  `src/domains/health/ui/CycleHistoryScreen.tsx`; `src/app/routes-health.ts`; `src/app/screens-health.tsx`;
-  `src/platform/i18n/ro-health.ts`; `src/app/features.ts`; new file `tests/find-it/health-cycle.test.tsx`.
+  `src/domains/health/ui/CycleHistoryScreen.tsx`; `src/app/routes-health.ts` (new file); `src/app/screens-health.tsx`
+  (new file); `src/platform/i18n/ro-health.ts` (new file); `src/app/features.ts`; new file
+  `tests/find-it/health-cycle.test.tsx`.
 - Acceptance criteria: (1) A person adds, edits and deletes a cycle entry by role and Romanian text at phone and
   desktop width; (2) the history list shows only the person's own entries; (3) the screens meet the accessibility scan
   in both themes; (4) the feature is absent from the bundle when off.
@@ -8226,7 +8938,8 @@ Task effort sum: 54 (entry effort in S23: 54; sum capped at 100 for the feature 
   read whose issue re-checks the owner, so no long-lived link exists.
 - Out: No upload code, no trainer read, no face or content analysis.
 - Areas touched: New file `supabase/migrations/<timestamp>_body_progress_photo_commands.sql`; function
-  `body_register_photo`; `supabase/tests/body_progress_photos.sql`; `supabase/tests/api_surface.sql`.
+  `body_register_photo`; `supabase/tests/body_progress_photos.sql` (new file, created by PT-723);
+  `supabase/tests/api_surface.sql`.
 - Acceptance criteria: (1) Registering a path outside the caller's folder returns a typed error; (2) a repeated
   operation id writes one row; (3) the signed read expires and is not reissued for another person; (4) no path or file
   name reaches a log.
@@ -8241,8 +8954,8 @@ Task effort sum: 54 (entry effort in S23: 54; sum capped at 100 for the feature 
   door and then registers the row, plus the model with typed errors.
 - Out: No new image library, no new network origin, no camera API beyond the browser file input.
 - Areas touched: New files `src/domains/body/model/progress-photo.ts`, `src/domains/body/data/progress-photo.ts`;
-  `src/platform/backend/index.ts` (storage call added inside the door); `src/platform/media/resize.ts` (reused); new
-  file `tests/domains/body/progress-photo-model.test.ts`.
+  `src/platform/backend/index.ts` (storage call added inside the door); `src/platform/media/resize.ts` (reused, new
+  file, created by PT-702); new file `tests/domains/body/progress-photo-model.test.ts`.
 - Acceptance criteria: (1) Upload code lives only under the backend door (EN-5); (2) a failed upload leaves no
   registered row; (3) typed errors cover size, type and network failure; (4) no dependency is added.
 - Tests: unit (S1): new tests; T-176, T-178, T-180.
@@ -8257,8 +8970,9 @@ Task effort sum: 54 (entry effort in S23: 54; sum capped at 100 for the feature 
   `body.photo.add` and `body.photo.delete`, routes and the find-it test.
 - Out: No before-and-after comparison tool, no sharing.
 - Areas touched: New files `src/domains/body/ui/PhotoTimelineScreen.tsx`,
-  `src/domains/body/ui/PhotoCaptureScreen.tsx`; `src/app/routes-body.ts`; `src/app/screens-body.tsx`;
-  `src/platform/i18n/ro-body.ts`; `src/app/features.ts`; new file `tests/find-it/body-photos.test.tsx`.
+  `src/domains/body/ui/PhotoCaptureScreen.tsx`; `src/app/routes-body.ts` (new file, created by PT-706);
+  `src/app/screens-body.tsx` (new file, created by PT-706); `src/platform/i18n/ro-body.ts` (new file, created by
+  PT-706); `src/app/features.ts`; new file `tests/find-it/body-photos.test.tsx`.
 - Acceptance criteria: (1) A person adds and deletes a photo by role and Romanian text at phone and desktop width; (2)
   the timeline shows only the person's own photos; (3) the screens meet the accessibility scan in both themes; (4) the
   feature is absent from the bundle when off.
@@ -8311,7 +9025,7 @@ Task effort sum: 71 (entry effort in S23: 73; sum capped at 100 for the feature 
 - Out: No reminders, no export format, no deletion cascade (PA-013 decides it). No foreign key to `food_entries`.
 - Areas touched: New file `supabase/migrations/<timestamp>_health_digestion_entries_commands.sql`; functions
   `health_save_digestion_entry` and `health_set_digestion_entry_deleted`;
-  `supabase/tests/health_digestion_entries.sql`; `supabase/tests/api_surface.sql`.
+  `supabase/tests/health_digestion_entries.sql` (new file, created by PT-728); `supabase/tests/api_surface.sql`.
 - Acceptance criteria: (1) A repeated operation id writes one row; (2) a stale revision returns a typed error with the
   current revision; (3) an invalid value returns a typed error and nothing is clamped; (4) the function derives the
   actor from the session with a fixed search path.
@@ -8327,8 +9041,8 @@ Task effort sum: 71 (entry effort in S23: 73; sum capped at 100 for the feature 
   names are typed keys so no copy is in code.
 - Out: No UI, no interpretation or advice text, no medical claim.
 - Areas touched: New files `src/domains/health/model/digestion_entries.ts`,
-  `src/domains/health/data/digestion_entries.ts`; `src/domains/health/index.ts`; new file
-  `tests/domains/health/digestion_entries-model.test.ts`.
+  `src/domains/health/data/digestion_entries.ts`; `src/domains/health/index.ts` (new file, created by PT-718); new
+  file `tests/domains/health/digestion_entries-model.test.ts`.
 - Acceptance criteria: (1) Invalid input returns a typed error; (2) typed server errors map to message keys; (3) the
   model imports only the kernel files (EN-4); (4) no value is logged.
 - Tests: unit (S1): new tests; T-176; architecture tests; T-216 for decimals.
@@ -8344,8 +9058,9 @@ Task effort sum: 71 (entry effort in S23: 73; sum capped at 100 for the feature 
 - Out: No sharing with a trainer. No link to a food entry (it would need a health-to-food edge, EN-8 and a PA-001
   decision).
 - Areas touched: New files `src/domains/health/ui/DigestionEntriesScreen.tsx` and its history list;
-  `src/app/routes-health.ts`; `src/app/screens-health.tsx`; `src/platform/i18n/ro-health.ts`; `src/app/features.ts`;
-  new file `tests/find-it/health-digestion-entries.test.tsx`.
+  `src/app/routes-health.ts` (new file, created by PT-722); `src/app/screens-health.tsx` (new file, created by
+  PT-722); `src/platform/i18n/ro-health.ts` (new file, created by PT-722); `src/app/features.ts`; new file
+  `tests/find-it/health-digestion-entries.test.tsx`.
 - Acceptance criteria: (1) A person adds, edits and deletes an entry by role and Romanian text at phone and desktop
   width; (2) the history shows only the person's own entries; (3) the screens meet the accessibility scan in both
   themes; (4) the feature is absent from the bundle when off.
@@ -8383,7 +9098,7 @@ Task effort sum: 49 (entry effort in S23: 49; sum capped at 100 for the feature 
   revision, granted to the owner only.
 - Out: No reminders (they depend on the delivery decision PA-009 and F-009), no medical formula, no deletion cascade.
 - Areas touched: New file `supabase/migrations/<timestamp>_health_medication_commands.sql`; functions
-  `health_save_dose`, `health_save_side_effect`; `supabase/tests/health_medication.sql`;
+  `health_save_dose`, `health_save_side_effect`; `supabase/tests/health_medication.sql` (new file, created by PT-732);
   `supabase/tests/api_surface.sql`.
 - Acceptance criteria: (1) A repeated operation id writes one row; (2) a stale revision returns a typed error; (3) an
   invalid dose returns a typed error and nothing is clamped; (4) no medication name or dose reaches a log.
@@ -8398,7 +9113,8 @@ Task effort sum: 49 (entry effort in S23: 49; sum capped at 100 for the feature 
 - In: Adds the pure model (dose, side effect, typed errors) and the adapter for the functions and the owner read.
 - Out: No estimated-level calculation and no advice text.
 - Areas touched: New files `src/domains/health/model/medication.ts`, `src/domains/health/data/medication.ts`;
-  `src/domains/health/index.ts`; new file `tests/domains/health/medication-model.test.ts`.
+  `src/domains/health/index.ts` (new file, created by PT-718); new file
+  `tests/domains/health/medication-model.test.ts`.
 - Acceptance criteria: (1) Invalid doses give typed errors; (2) typed server errors map to message keys; (3) the model
   imports only the kernel (EN-4); (4) no value is logged.
 - Tests: unit (S1): new tests; T-176; architecture tests; T-216.
@@ -8413,8 +9129,9 @@ Task effort sum: 49 (entry effort in S23: 49; sum capped at 100 for the feature 
   and `health.sideEffect.kind`, routes and the find-it test.
 - Out: No reminders, no estimated medication level, no sharing with a trainer.
 - Areas touched: New files `src/domains/health/ui/DoseEntryScreen.tsx`, `src/domains/health/ui/DoseHistoryScreen.tsx`;
-  `src/app/routes-health.ts`; `src/app/screens-health.tsx`; `src/platform/i18n/ro-health.ts`; `src/app/features.ts`;
-  new file `tests/find-it/health-medication.test.tsx`.
+  `src/app/routes-health.ts` (new file, created by PT-722); `src/app/screens-health.tsx` (new file, created by
+  PT-722); `src/platform/i18n/ro-health.ts` (new file, created by PT-722); `src/app/features.ts`; new file
+  `tests/find-it/health-medication.test.tsx`.
 - Acceptance criteria: (1) A person logs a dose and a side effect by role and Romanian text at phone and desktop
   width; (2) the history shows only the person's own entries; (3) the screens meet the accessibility scan in both
   themes; (4) the feature is absent from the bundle when off.
@@ -8453,8 +9170,8 @@ Task effort sum: 54 (entry effort in S23: 56; sum capped at 100 for the feature 
   and never to a trainer. Each returns typed errors and no value reaches a log line.
 - Out: No reminders, no export format, no deletion cascade (PA-013 decides it). No foreign key to food tables.
 - Areas touched: New file `supabase/migrations/<timestamp>_health_metric_entries_commands.sql`; functions
-  `health_save_metric` and `health_set_metric_deleted`; `supabase/tests/health_metric_entries.sql`;
-  `supabase/tests/api_surface.sql`.
+  `health_save_metric` and `health_set_metric_deleted`; `supabase/tests/health_metric_entries.sql` (new file, created
+  by PT-736); `supabase/tests/api_surface.sql`.
 - Acceptance criteria: (1) A repeated operation id writes one row; (2) a stale revision returns a typed error with the
   current revision; (3) an invalid value returns a typed error and nothing is clamped; (4) the function derives the
   actor from the session with a fixed search path.
@@ -8470,7 +9187,8 @@ Task effort sum: 54 (entry effort in S23: 56; sum capped at 100 for the feature 
   names are typed keys so no copy is in code.
 - Out: No UI, no interpretation or advice text, no medical claim.
 - Areas touched: New files `src/domains/health/model/metric_entries.ts`, `src/domains/health/data/metric_entries.ts`;
-  `src/domains/health/index.ts`; new file `tests/domains/health/metric_entries-model.test.ts`.
+  `src/domains/health/index.ts` (new file, created by PT-718); new file
+  `tests/domains/health/metric_entries-model.test.ts`.
 - Acceptance criteria: (1) Invalid input returns a typed error; (2) typed server errors map to message keys; (3) the
   model imports only the kernel files (EN-4); (4) no value is logged.
 - Tests: unit (S1): new tests; T-176; architecture tests; T-216 for decimals.
@@ -8485,8 +9203,9 @@ Task effort sum: 54 (entry effort in S23: 56; sum capped at 100 for the feature 
   `health.metric.level`, routes in `src/app` and the find-it test.
 - Out: No sharing with a trainer. The link to what the person ate is a date join in the screen, not a foreign key.
 - Areas touched: New files `src/domains/health/ui/MetricEntriesScreen.tsx` and its history list;
-  `src/app/routes-health.ts`; `src/app/screens-health.tsx`; `src/platform/i18n/ro-health.ts`; `src/app/features.ts`;
-  new file `tests/find-it/health-metric-entries.test.tsx`.
+  `src/app/routes-health.ts` (new file, created by PT-722); `src/app/screens-health.tsx` (new file, created by
+  PT-722); `src/platform/i18n/ro-health.ts` (new file, created by PT-722); `src/app/features.ts`; new file
+  `tests/find-it/health-metric-entries.test.tsx`.
 - Acceptance criteria: (1) A person adds, edits and deletes an entry by role and Romanian text at phone and desktop
   width; (2) the history shows only the person's own entries; (3) the screens meet the accessibility scan in both
   themes; (4) the feature is absent from the bundle when off.
@@ -8528,7 +9247,7 @@ Task effort sum: 49 (entry effort in S23: 49; sum capped at 100 for the feature 
 - Out: No change to the trainer path, no food-library sharing (it needs the reusable-foods table, F-012, not built).
 - Areas touched: New file `supabase/migrations/<timestamp>_consent_friend_read.sql`; `private.can_read` (extended or a
   sibling function, per PA-010); functions `consent_request_friend`, `consent_accept_friend`; extend
-  `supabase/tests/consent_friends.sql`; `supabase/tests/authorization_four_states.sql`.
+  `supabase/tests/consent_friends.sql` (new file, created by PT-740); `supabase/tests/authorization_four_states.sql`.
 - Acceptance criteria: (1) A friend reads only the categories the client shared and only after acceptance; (2) the
   four access states of the matrix hold for a friend, and denied equals not found; (3) revoking a grant stops the next
   read; (4) every new function sets a fixed search path and takes the actor from the session.
@@ -8563,7 +9282,8 @@ Task effort sum: 49 (entry effort in S23: 49; sum capped at 100 for the feature 
 - Out: No sharing of the person's own food library and no reusable-foods table (that is PF-004 and F-012).
 - Areas touched: New file `supabase/migrations/<timestamp>_food_copy_from_shared.sql`; function
   `food_copy_from_shared`; `supabase/tests/food_entries.sql`; `src/domains/food/data/index.ts`;
-  `src/domains/food/index.ts`; `src/app/screens-consent.tsx`; new file `tests/find-it/friend-copy-meal.test.tsx`.
+  `src/domains/food/index.ts`; `src/app/screens-consent.tsx` (new file, created by PT-742); new file
+  `tests/find-it/friend-copy-meal.test.tsx`.
 - Acceptance criteria: (1) Copying works only for a meal the caller may read under the friend predicate; (2) the copy
   is a new entry owned by the caller with its own operation id and revision; (3) an unshared meal returns the same
   response as a missing one; (4) no meal content reaches a log.
@@ -8602,7 +9322,8 @@ Task effort sum: 46 (entry effort in S23: 42; sum capped at 100 for the feature 
   counterpart so a member writes only where `can_write` is set. Both decisions stay in the database.
 - Out: No change to the trainer path or the friend path, no screens.
 - Areas touched: New file `supabase/migrations/<timestamp>_consent_circle_predicate.sql`; `private.can_read` and a new
-  `private.can_write`; extend `supabase/tests/consent_circles.sql`; `supabase/tests/authorization_cross_domain.sql`.
+  `private.can_write`; extend `supabase/tests/consent_circles.sql` (new file, created by PT-744);
+  `supabase/tests/authorization_cross_domain.sql`.
 - Acceptance criteria: (1) A member with read only cannot write and a member without a grant reads nothing; (2) the
   existing trainer and client tests still pass unchanged; (3) denied equals not found; (4) both functions set a fixed
   search path.
@@ -8619,8 +9340,8 @@ Task effort sum: 46 (entry effort in S23: 42; sum capped at 100 for the feature 
   as a unique-window check inside the function.
 - Out: No live countdown between devices, no reminders (PF-092), no push.
 - Areas touched: New file `supabase/migrations/<timestamp>_consent_circle_commands.sql`; functions
-  `consent_create_circle`, `consent_invite_member`, `feeding_log_event`; extend `supabase/tests/consent_circles.sql`;
-  `supabase/tests/api_surface.sql`.
+  `consent_create_circle`, `consent_invite_member`, `feeding_log_event`; extend `supabase/tests/consent_circles.sql`
+  (new file, created by PT-744); `supabase/tests/api_surface.sql`.
 - Acceptance criteria: (1) A repeated operation id returns the first result; (2) a second event inside the
   double-entry window returns a typed error, the window length being an owner value [VERIFY]; (3) every event shows
   who recorded it; (4) no child data reaches a log.
@@ -8651,8 +9372,8 @@ Task effort sum: 46 (entry effort in S23: 42; sum capped at 100 for the feature 
   find-it tests.
 - Out: No live countdown, no reminders, no sharing outside the circle.
 - Areas touched: New files `src/domains/consent/ui/CircleScreen.tsx`, `src/domains/consent/ui/FeedingEventScreen.tsx`;
-  `src/app/routes.ts`; `src/app/screens-consent.tsx`; `src/platform/i18n/ro-security.ts`; `src/app/features.ts`; new
-  file `tests/find-it/circle.test.tsx`.
+  `src/app/routes.ts`; `src/app/screens-consent.tsx` (new file, created by PT-742);
+  `src/platform/i18n/ro-security.ts`; `src/app/features.ts`; new file `tests/find-it/circle.test.tsx`.
 - Acceptance criteria: (1) A caregiver logs an event and sees who recorded each entry by role and Romanian text at
   phone and desktop width; (2) an invited member sees only what the role allows; (3) the screens meet the
   accessibility scan in both themes; (4) the feature is absent from the bundle when off.
@@ -8706,7 +9427,7 @@ Task effort sum: 90 (entry effort in S23: 90; sum capped at 100 for the feature 
   typed errors and no post text in logs.
 - Out: No notifications for replies (PF-092), no moderation tooling.
 - Areas touched: New file `supabase/migrations/<timestamp>_community_commands.sql`; the three functions; extend
-  `supabase/tests/community.sql`; `supabase/tests/api_surface.sql`.
+  `supabase/tests/community.sql` (new file, created by PT-750); `supabase/tests/api_surface.sql`.
 - Acceptance criteria: (1) A repeated operation id writes one row; (2) an author edits or deletes only their own post;
   (3) a report records the reporter and the post; (4) no post body reaches a log.
 - Tests: SQL (S3): new tests; T-017, T-018, T-020, T-186, T-203, T-204, T-181, T-013.
@@ -8721,7 +9442,8 @@ Task effort sum: 90 (entry effort in S23: 90; sum capped at 100 for the feature 
   functions and the member reads.
 - Out: No UI, no hosted forum client, no new origin.
 - Areas touched: New files `src/domains/community/model/post.ts`, `src/domains/community/data/posts.ts`;
-  `src/domains/community/index.ts`; new file `tests/domains/community/post-model.test.ts`.
+  `src/domains/community/index.ts` (new file, created by PT-749); new file
+  `tests/domains/community/post-model.test.ts`.
 - Acceptance criteria: (1) An invalid or over-long post returns a typed error and nothing is clamped; (2) typed server
   errors map to message keys; (3) the model imports only the kernel (EN-4); (4) the adapter makes no call outside the
   backend door.
@@ -8737,8 +9459,8 @@ Task effort sum: 90 (entry effort in S23: 90; sum capped at 100 for the feature 
   `community.report.send`, routes and the find-it test.
 - Out: No anonymous viewing, no push, no search.
 - Areas touched: New files `src/domains/community/ui/TopicListScreen.tsx`, `src/domains/community/ui/PostScreen.tsx`;
-  `src/app/routes-community.ts`; `src/app/screens-community.tsx`; `src/platform/i18n/ro-community.ts`;
-  `src/app/features.ts`; new file `tests/find-it/community.test.tsx`.
+  `src/app/routes-community.ts` (new file); `src/app/screens-community.tsx` (new file);
+  `src/platform/i18n/ro-community.ts` (new file); `src/app/features.ts`; new file `tests/find-it/community.test.tsx`.
 - Acceptance criteria: (1) A member posts, replies and reports by role and Romanian text at phone and desktop width;
   (2) a signed-out visitor reaches no post; (3) the screens meet the accessibility scan in both themes; (4) the
   feature is absent from the bundle when off.
@@ -8779,7 +9501,7 @@ Task effort sum: 68 (entry effort in S23: 73; sum capped at 100 for the feature 
   approval, no fridge photo.
 - Areas touched: New folder `supabase/functions/ai-guidance` [VERIFY path under the repo tree]; new file
   `supabase/migrations/<timestamp>_coaching_save_ai_guidance.sql`; function `coaching_save_ai_guidance`;
-  `supabase/config.toml`; extend `supabase/tests/coaching_ai.sql`.
+  `supabase/config.toml`; extend `supabase/tests/coaching_ai.sql` (new file, created by PT-754).
 - Acceptance criteria: (1) The function refuses a person who has not opted in; (2) with a failing provider the call
   returns a typed error and writes no row; (3) the secret appears nowhere in `src/`, `dist/` or the logs; (4) no
   journal content is logged by the function.
@@ -8882,7 +9604,7 @@ Task effort sum: 69 (entry effort in S23: 69; sum capped at 100 for the feature 
   visibility in the deny-by-default style of `can_read`.
 - Out: No journal read, no moderation, no push.
 - Areas touched: New file `supabase/migrations/<timestamp>_social_commands.sql`; the three functions and the
-  predicate; extend `supabase/tests/social.sql`; `supabase/tests/api_surface.sql`.
+  predicate; extend `supabase/tests/social.sql` (new file, created by PT-760); `supabase/tests/api_surface.sql`.
 - Acceptance criteria: (1) A request needs acceptance before any visibility applies; (2) leaving a group removes the
   member's access at once; (3) denied equals not found; (4) every function sets a fixed search path and takes the
   actor from the session.
@@ -8896,7 +9618,8 @@ Task effort sum: 69 (entry effort in S23: 69; sum capped at 100 for the feature 
 - In: Adds the pure model (friendship state, group, role, visibility, typed errors) and the adapter.
 - Out: No UI.
 - Areas touched: New files `src/domains/social/model/friendship.ts`, `src/domains/social/data/social.ts`;
-  `src/domains/social/index.ts`; new file `tests/domains/social/friendship-model.test.ts`.
+  `src/domains/social/index.ts` (new file, created by PT-759); new file
+  `tests/domains/social/friendship-model.test.ts`.
 - Acceptance criteria: (1) Invalid transitions return typed errors; (2) typed server errors map to message keys; (3)
   the model imports only the kernel (EN-4); (4) no value is logged.
 - Tests: unit (S1): new tests; T-176; architecture tests.
@@ -8910,8 +9633,8 @@ Task effort sum: 69 (entry effort in S23: 69; sum capped at 100 for the feature 
   and `social.group.join`, routes and the find-it test.
 - Out: No chat, no challenges, no public group directory.
 - Areas touched: New files `src/domains/social/ui/FriendsListScreen.tsx`, `src/domains/social/ui/GroupScreen.tsx`;
-  `src/app/routes-social.ts`; `src/app/screens-social.tsx`; `src/platform/i18n/ro-social.ts`; `src/app/features.ts`;
-  new file `tests/find-it/social.test.tsx`.
+  `src/app/routes-social.ts` (new file); `src/app/screens-social.tsx` (new file); `src/platform/i18n/ro-social.ts`
+  (new file); `src/app/features.ts`; new file `tests/find-it/social.test.tsx`.
 - Acceptance criteria: (1) A person requests, accepts and removes a friend and joins and leaves a group by role and
   Romanian text at phone and desktop width; (2) the screens meet the accessibility scan in both themes; (3) a
   not-found group looks like a denied one; (4) the feature is absent from the bundle when off.
@@ -8958,8 +9681,9 @@ Task effort sum: 72 (entry effort in S23: 75; sum capped at 100 for the feature 
 - Tests: SQL (S3): new tests; T-017, T-018, T-020, T-186, T-203, T-204, T-189 and T-227 (blocked by OD-5 in the
   matrix).
 - Dependencies: PA-011; PA-013 (one deletion rule); PA-007 for the job runtime; the retention period is an owner value
-  (OPEN-314); OD-5; stop conditions 7.2 item 2 (deletes user data), item 3 and item 4. PF-088 (account deletion) is a
-  PF-level dependency whose milestone is outside this file [VERIFY].
+  (OPEN-314); OD-5; stop conditions 7.2 item 2 (deletes user data), item 3 and item 4. PF-088 (account deletion,
+  PM-09) is a later extension, no dependency: this task purges abandoned anonymous accounts only; how it shares the
+  deletion rule PA-013 with PF-088 is [VERIFY].
 - Serves: PF-096. As a client, I want to start using the app before I register an account, so that I can try it
   without giving an email first.
 - Effort: 14 (1 flag, 1 job, 1 policy change, 3 SQL test kinds, 2 unknowns)
@@ -8972,8 +9696,8 @@ Task effort sum: 72 (entry effort in S23: 75; sum capped at 100 for the feature 
   OPEN-313).
 - Areas touched: `src/domains/identity/data/index.ts`; `src/domains/identity/ui/SignInForm.tsx`;
   `src/domains/identity/ui/AccountPanel.tsx`; new file `supabase/migrations/<timestamp>_identity_link_email.sql`;
-  `src/platform/i18n/ro-security.ts`; extend `tests/find-it/guest-start.test.tsx`;
-  `supabase/tests/identity_anonymous.sql`.
+  `src/platform/i18n/ro-security.ts`; extend `tests/find-it/guest-start.test.tsx` (new file, created by PT-764);
+  `supabase/tests/identity_anonymous.sql` (new file, created by PT-765).
 - Acceptance criteria: (1) A guest links an email with the one-time code and keeps all rows; (2) a wrong or expired
   code returns the same typed error as sign-in; (3) an email already in use returns a typed error; (4) no email or
   code reaches a log.
@@ -9359,7 +10083,8 @@ Task effort sum: 26 (entry effort in S23: 25; sum capped at 100 for the feature 
 - In: Adds the adapter calls for saving a weekly weight, proposing, accepting and declining a target, through the one
   backend door.
 - Out: No screen, no scheduling.
-- Areas touched: `data/index.ts` of the body-data domain folder; its `index.ts`; new test under `tests/domains/`.
+- Areas touched: `data/index.ts` (new file) of the body-data domain folder; its `index.ts`; new test under
+  `tests/domains/`.
 - Acceptance criteria: (1) each call returns a typed result; (2) a repeated operation id returns the first result; (3)
   only the backend door is used (EN-5); (4) a denied read looks like a missing one (T-187).
 - Tests: unit (new); T-176, T-187.
@@ -9463,9 +10188,9 @@ Task effort sum: 24 (entry effort in S23: 22; sum capped at 100 for the feature 
 ##### PT-827 Add the report model and date-range screen
 - In: Adds the read model that groups values by date and the screen to pick a range and read the report.
 - Out: No charts (PF-051), no trainer sharing.
-- Areas touched: body-data domain folder (`model/report.ts`, `ui/ReportScreen.tsx`, `data/index.ts`);
-  `src/platform/i18n/` (keys `body.report.title`, `body.report.range`); new tests under `tests/domains/` and
-  `tests/find-it/`.
+- Areas touched: body-data domain folder (`model/report.ts` (new file), `ui/ReportScreen.tsx` (new file),
+  `data/index.ts` (new file, created by PT-820)); `src/platform/i18n/` (keys `body.report.title`,
+  `body.report.range`); new tests under `tests/domains/` and `tests/find-it/`.
 - Acceptance criteria: (1) the range input validates start before end with a typed error; (2) values use `ro-RO`
   formatting; (3) an empty range shows a Romanian empty state; (4) 320 CSS px, both themes.
 - Tests: unit and find-it (new); T-191, T-194 to T-198, T-216, T-201.
@@ -9477,8 +10202,8 @@ Task effort sum: 24 (entry effort in S23: 22; sum capped at 100 for the feature 
 - In: Adds the print and file download of the report built on the device with the browser print function and a Blob
   download, with key `body.report.download`.
 - Out: No server file, no new library, no email.
-- Areas touched: `ui/ReportScreen.tsx` of the body-data domain; the shared print and download helper of PF-053 if it
-  exists, else a new helper file in the same folder; new tests.
+- Areas touched: `ui/ReportScreen.tsx` (new file, created by PT-827) of the body-data domain; the shared print and
+  download helper of PF-053 if it exists, else a new helper file in the same folder; new tests.
 - Acceptance criteria: (1) the downloaded file contains exactly the rows of the range; (2) no network request is made;
   (3) the file has no data of another account; (4) the file name carries no personal data.
 - Tests: unit (new) and find-it (new); T-176, T-181, T-216.
@@ -9510,8 +10235,9 @@ Task effort sum: 29 (entry effort in S23: 29; sum capped at 100 for the feature 
 - In: Adds the parse step that turns pasted or typed itemised ingredient lines into proposed ingredient rows with
   per-serving nutrition from the per 100 g calculation, and the builder screen where the client confirms each row.
 - Out: No dictation, no automatic acceptance of matches, no steps view.
-- Areas touched: `src/domains/food/ui/RecipeScreen.tsx` (screen of PF-004); `src/domains/food/model/energy.ts` (reads);
-  new file `src/domains/food/model/recipe-lines.ts`; `src/platform/i18n/ro-food.ts` (keys `food.recipe.*`); new tests.
+- Areas touched: `src/domains/food/ui/RecipeScreen.tsx` (screen of PF-004, new file, created by PT-205);
+  `src/domains/food/model/energy.ts` (reads); new file `src/domains/food/model/recipe-lines.ts`;
+  `src/platform/i18n/ro-food.ts` (keys `food.recipe.*`); new tests.
 - Acceptance criteria: (1) an unrecognised line is kept as unresolved, not guessed; (2) per-serving values are computed
   by the existing rule with no rounding beyond it; (3) the client confirms each row before saving; (4) strings come from
   typed keys.
@@ -9525,8 +10251,8 @@ Task effort sum: 29 (entry effort in S23: 29; sum capped at 100 for the feature 
 - In: Adds a dictate control on the recipe screen that fills ingredient text lines through the speech wrapper of PT-806,
   confirmed by the client like typed lines.
 - Out: No new speech wrapper, no recording storage.
-- Areas touched: `src/domains/food/ui/RecipeScreen.tsx`; `src/platform/i18n/ro-food.ts` (key `food.recipe.dictate`); new
-  find-it test.
+- Areas touched: `src/domains/food/ui/RecipeScreen.tsx` (new file, created by PT-205); `src/platform/i18n/ro-food.ts`
+  (key `food.recipe.dictate`); new find-it test.
 - Acceptance criteria: (1) on an unsupported browser the control states it in Romanian and typing still works; (2)
   dictated text is not logged; (3) no outside speech origin appears in the build.
 - Tests: find-it (new); T-176, T-178, T-181, T-191, T-194.
@@ -9711,7 +10437,8 @@ Task effort sum: 35 (entry effort in S23: 39; sum capped at 100 for the feature 
   keys. The first version applies no adjustment: it records the state and shows a Romanian note that the target is
   entered by hand.
 - Out: No automatic adjustment (its rule is an owner item with no id found [VERIFY]), no new nutrition numbers.
-- Areas touched: `src/domains/food/model/goals.ts` and `src/domains/food/ui/GoalsScreen.tsx` (both created by PF-026);
+- Areas touched: `src/domains/food/model/goals.ts` (new file, created by PT-404) and
+  `src/domains/food/ui/GoalsScreen.tsx` (both created by PF-026, new file, created by PT-405);
   `src/platform/i18n/ro-food.ts`; new tests under `tests/domains/food/` and `tests/find-it/food/`.
 - Acceptance criteria: (1) the toggle persists through the goal command; (2) the target value is unchanged by the
   toggle; (3) the note appears whenever the toggle is on; (4) strings come from typed keys.
@@ -9988,7 +10715,7 @@ Task effort sum: 100 (entry effort in S23: 100; sum capped at 100 for the featur
 - Tests: SQL tests (S3) T-017, T-018, T-020, T-186, T-203, T-204; T-020 updated by the owner decision on public reads;
   new tests needed: SQL, unit.
 - Dependencies: PT-1006; PF-026 (PM-04, macro targets), PF-061 and PF-070 (PM-06, generated plan), PF-086, PF-087;
-  PA-001, PA-005, PA-011; a food-plan read from commerce is a forbidden edge, so stop conditions 1 and 3.
+  PA-001, PA-005, PA-011; a food-plan read from commerce is an edge outside the V1 TypeScript matrix, so stop conditions 1 and 3.
 - Serves: `PF-060`; As a client, I want to preview the first day's meals and the week's calorie and macro targets
   before I pay or start a trial, so that I see the plan fits me.
 - Effort: 19 (1 table, 1 function, 1 policy set, 2 test kinds, 2 unknowns)
@@ -10199,8 +10926,8 @@ Task effort sum: 29 (entry effort in S23: 29; sum capped at 100 for the feature 
   and `commerce_provider_events` (provider event id as primary key, received time) and
   `commerce_apply_provider_event`, so a repeated provider notification grants one entitlement.
 - Out: No webhook endpoint (next task), no checkout, no feature gating (the PRO entry).
-- Areas touched: New migration under `supabase/migrations/`; `src/domains/commerce/{model,data}`; SQL tests under
-  `supabase/tests/`.
+- Areas touched: New migration under `supabase/migrations/`; `src/domains/commerce/{model,data}` (new file, created by
+  PT-1015); SQL tests under `supabase/tests/`.
 - Acceptance criteria: (1) The same provider event id twice changes the state once. (2) A client role cannot write
   either table. (3) An account reads only its own entitlement. (4) Trial and period dates are stored as instants and
   shown in the person's zone (ADR-013 rule) [VERIFY]. (5) The function sets a fixed search path.
@@ -10235,7 +10962,7 @@ Task effort sum: 29 (entry effort in S23: 29; sum capped at 100 for the feature 
   feature, and the client call that opens the checkout. A two-week trial that starts on first use of a Pro feature is
   the entry's description; the mechanism that fits Ritm is [VERIFY].
 - Out: No price invented, no card data handled in the app, no refund flow.
-- Areas touched: `src/domains/commerce/{data,model}`; the server function folder from the previous task;
+- Areas touched: `src/domains/commerce/{data,model}` (new file); the server function folder from the previous task;
   `src/platform/backend` (the one network door); content-security-policy origins in the build config [VERIFY].
 - Acceptance criteria: (1) The checkout origin is added only through the decided boundary and appears in the built
   content-security policy. (2) Starting a trial changes the entitlement only after the provider event arrives. (3) No
@@ -10264,15 +10991,16 @@ Task effort sum: 29 (entry effort in S23: 29; sum capped at 100 for the feature 
   start easily and pay only when I decide to.
 - Effort: 13 (3 screens, 1 text key group, 2 test kinds, 1 unknown)
 
-##### PT-1023 Add the two-week notification re-prompt
+##### PT-1023 Add the notification re-prompt
 
-- In: Adds a re-prompt for notifications every two weeks, built on the reminder preferences that the reminder entry
-  introduces.
+- In: Adds a re-prompt for notifications at the interval set per owner decision PO-063 (the competitor's interval is
+  not a Ritm rule), built on the reminder preferences that the reminder entry introduces.
 - Out: No new delivery channel, no scheduler of its own.
 - Areas touched: `src/domains/identity/ui` and `src/app` (a small prompt component); `src/platform/i18n` keys
   `reminders.*` or `onboarding.*` [VERIFY].
-- Acceptance criteria: (1) The prompt appears no more than once per two weeks. (2) A decline is remembered. (3) It
-  uses the reminder preferences, with no journal content in a message. (4) Romanian typed keys.
+- Acceptance criteria: (1) The prompt appears no more often than the interval set per owner decision PO-063. (2) A
+  decline is remembered. (3) It uses the reminder preferences, with no journal content in a message. (4) Romanian
+  typed keys.
 - Tests: find-it tests (S2) with T-191, T-194, T-195, T-196, T-197, T-198, T-216; new tests needed: find-it, unit for
   the interval rule.
 - Dependencies: PF-092 tasks (PM-01, the reminder preferences); PT-1018; PA-009 (delivery); stop condition 1 if
@@ -10365,8 +11093,8 @@ Task effort sum: 40 (entry effort in S23: 40; sum capped at 100 for the feature 
   uuid, p_feature text)`, and `commerce_get_my_entitlement()` for the client. Which features are gated is an owner
   decision and stays data.
 - Out: No gating of any existing write yet (next task), no ad removal (Ritm has no advertisements), no checkout.
-- Areas touched: New migration under `supabase/migrations/`; `src/domains/commerce/{model,data}`; SQL tests under
-  `supabase/tests/`.
+- Areas touched: New migration under `supabase/migrations/`; `src/domains/commerce/{model,data}` (new file, created by
+  PT-1015); SQL tests under `supabase/tests/`.
 - Acceptance criteria: (1) The check is decided in the database and the client never decides. (2) The gate table is
   data, with no feature hard-coded in code. (3) The read returns only the caller's entitlement. (4) The function sets
   a fixed search path and derives the actor from the session. (5) No client write grant.
@@ -10399,8 +11127,8 @@ Task effort sum: 40 (entry effort in S23: 40; sum capped at 100 for the feature 
 - In: Adds upgrade prompts in the screens of gated features that read `commerce_get_my_entitlement()` and show or hide
   the prompt, keys `pro.*`.
 - Out: No gating decision in the client; no ad slot.
-- Areas touched: `src/domains/commerce/ui`; hooks in the screens of the gated features through `src/app` composition;
-  keys `pro.*`.
+- Areas touched: `src/domains/commerce/ui` (new file, created by PT-1016); hooks in the screens of the gated features
+  through `src/app` composition; keys `pro.*`.
 - Acceptance criteria: (1) The prompt appears only when the database says the entitlement is missing. (2) Changing the
   entitlement removes it on the next read. (3) Romanian typed keys. (4) Accessibility and responsive checks pass.
 - Tests: find-it tests (S2) with T-191, T-194, T-195, T-196, T-197, T-198, T-216; new tests needed: find-it.
@@ -10432,7 +11160,7 @@ Task effort sum: 56 (entry effort in S23: 56; sum capped at 100 for the feature 
 - In: Adds tests and a small read-path check that the single `commerce_entitlements` row per account is visible from
   any signed-in device and is checked in the database. No store-specific logic is added while Ritm stays one web app.
 - Out: No store purchase, no receipt validation, no `source` column (only if a native shell is added later).
-- Areas touched: `supabase/tests/` (new files); `tests/` (new unit); `src/domains/commerce/data`.
+- Areas touched: `supabase/tests/` (new files); `tests/` (new unit); `src/domains/commerce/data` (new file).
 - Acceptance criteria: (1) Two sessions of one account read the same entitlement. (2) A second account reads none of
   it. (3) The check is made in the database. (4) A web purchase unlocks every device without further code.
 - Tests: SQL tests (S3) T-010, T-187; unit (S1); new tests needed: SQL, unit.
@@ -10578,7 +11306,7 @@ Task effort sum: 17 (entry effort in S23: 17; sum capped at 100 for the feature 
 ##### PT-1041 Add accept, which creates a coaching invitation through the consent function
 
 - In: Adds the accept command; accepting calls the consent function that creates the invitation of F-020, never a
-  direct write to the invitation table. Discovery importing consent is a forbidden edge, so the edge needs the
+  direct write to the invitation table. Discovery importing consent is an edge outside the V1 TypeScript matrix, so the edge needs the
   decision first.
 - Out: No direct table write across domains, no new relationship kind.
 - Areas touched: Migration under `supabase/migrations/`; SQL tests; the existing consent invitation function (read,
@@ -10616,7 +11344,7 @@ Task effort sum: 27 (entry effort in S23: 27; sum capped at 100 for the feature 
   The response deadline is shown, not enforced.
 - Out: No scheduler, no payment, no chat channel.
 - Areas touched: New migration under `supabase/migrations/`; SQL tests under `supabase/tests/`;
-  `src/domains/commerce/model`.
+  `src/domains/commerce/model` (new file).
 - Acceptance criteria: (1) The offer stores the three typed fields. (2) A trainer edits only their own offers. (3)
   Row-level security and no client write grant. (4) The migration is additive.
 - Tests: SQL tests (S3) T-017, T-018, T-020, T-186, T-203, T-204; new tests needed: SQL, unit.
@@ -10645,7 +11373,8 @@ Task effort sum: 27 (entry effort in S23: 27; sum capped at 100 for the feature 
 - In: Adds the offer page and purchase confirmation, keys `commerce.async.*`, and a Playwright flow from offer to
   invitation.
 - Out: No call booking.
-- Areas touched: `src/domains/commerce/ui`; `e2e/` (new spec); keys in `src/platform/i18n`.
+- Areas touched: `src/domains/commerce/ui` (new file, created by PT-1016); `e2e/` (new spec); keys in
+  `src/platform/i18n`.
 - Acceptance criteria: (1) The offer shows period, channel and response time. (2) The e2e flow reaches an invitation.
   (3) Romanian typed keys. (4) Accessibility checks pass.
 - Tests: find-it tests (S2) with T-191, T-194, T-195, T-196, T-197, T-198, T-216; e2e smoke (S5); new tests needed:
@@ -10694,7 +11423,8 @@ Task effort sum: 15 (entry effort in S23: 15; sum capped at 100 for the feature 
 
 - In: Adds the course page, the lesson list and the lesson player screen, keys `commerce.course.*`.
 - Out: No lesson authoring tool, no progress tracking.
-- Areas touched: `src/domains/commerce/ui`; routes under `src/app/routes`; keys in `src/platform/i18n`.
+- Areas touched: `src/domains/commerce/ui` (new file, created by PT-1016); routes under `src/app/routes`; keys in
+  `src/platform/i18n`.
 - Acceptance criteria: (1) A purchased course lists its published lessons. (2) A person without the entitlement sees
   no lesson. (3) Romanian typed keys. (4) Accessibility and responsive checks pass.
 - Tests: find-it tests (S2) with T-191, T-194, T-195, T-196, T-197, T-198, T-216; T-201; new tests needed: find-it.
@@ -10708,7 +11438,8 @@ Task effort sum: 15 (entry effort in S23: 15; sum capped at 100 for the feature 
 - In: Connects the provider event to the course entitlement, using the event id as the operation id so a repeat
   changes nothing.
 - Out: No refund handling.
-- Areas touched: SQL functions in a new migration under `supabase/migrations/`; `src/domains/commerce/data`.
+- Areas touched: SQL functions in a new migration under `supabase/migrations/`; `src/domains/commerce/data` (new file,
+  created by PT-1032).
 - Acceptance criteria: (1) A confirmed payment grants access once. (2) A repeated event does nothing. (3) A failed
   payment grants none. (4) The grant is decided in the database.
 - Tests: SQL (S3) T-187, T-186; new tests needed: SQL, unit.
@@ -10739,7 +11470,8 @@ Task effort sum: 56 (entry effort in S23: 56; sum capped at 100 for the feature 
 
 - In: Extends the signed read of the course task to return a video the person holds a licence for.
 - Out: No second bucket layout.
-- Areas touched: SQL function in a new migration under `supabase/migrations/`; `src/domains/commerce/data`.
+- Areas touched: SQL function in a new migration under `supabase/migrations/`; `src/domains/commerce/data` (new file,
+  created by PT-1032).
 - Acceptance criteria: (1) A licence holder gets a signed read. (2) A person without a licence gets none. (3) Denied
   and not-found look alike.
 - Tests: SQL (S3) T-017, T-187; new tests needed: SQL.
@@ -10752,7 +11484,8 @@ Task effort sum: 56 (entry effort in S23: 56; sum capped at 100 for the feature 
 
 - In: Adds a library of owned videos and a player screen, keys `commerce.video.*`.
 - Out: No purchase button logic beyond the plan screens.
-- Areas touched: `src/domains/commerce/ui`; routes under `src/app/routes`; keys in `src/platform/i18n`.
+- Areas touched: `src/domains/commerce/ui` (new file, created by PT-1016); routes under `src/app/routes`; keys in
+  `src/platform/i18n`.
 - Acceptance criteria: (1) The library lists only owned videos. (2) The player opens after payment is confirmed. (3)
   Romanian typed keys. (4) Accessibility and responsive checks pass.
 - Tests: find-it tests (S2) with T-191, T-194, T-195, T-196, T-197, T-198, T-216; T-201; new tests needed: find-it.
@@ -11413,24 +12146,24 @@ listed for the question; a question with no task is needed by PM-01 because the 
 
 | PRK id | Risk | Cause (evidence) | Effect on the plan | Likelihood and impact | Mitigation proposed | Owner or stop condition | Existing RISK id |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| PRK-001 | No milestone lies fully inside the approved scope, so most of the plan cannot start without an owner scope decision. | S27 scope reading: no milestone has every entry selected; PM-02, PM-04, PM-06 and PM-10 hold no selected entry. Of the 143 entries 18 are selected, 8 mixed, 62 not selected and 55 not in the register (script); the scope manifest selects 27 of the 90 register features. Hard rule Scope in `CLAUDE.md`; stop condition 7.2 item 7. | PM-01 holds 19 entries (15 selected, 4 mixed, effort 288); 7 more selected or mixed entries sit in later milestones (PF-011, PF-017, PF-019, PF-067, PF-078, PF-079, PF-088). Every other entry needs a scope decision first; 185 of 461 tasks name an owner selection or scope decision (script). | Likelihood high: the register selects 27 of 90 features and the plan lists 143 entries. Impact high: 117 entries cannot be built without a decision of class C5. | PO-010 in one pass before PM-01 closes; until then start only tasks of selected entries (for example PT-001 and PT-002 serve F-017, owner confirmation noted in PT-002); keep the 7.2 item 7 line in every task. | Owner; stop condition 7.2 item 7 | none found |
-| PRK-002 | The research basis is unverified in many places, so a competitor fact may be wrong when an entry is built. | The index of `docs/research/competitor-research.md` (lines 2081-2090) reports 330 [VERIFY] tags in chapters 2 to 10; 196 tags sit in 114 of the 143 entries of `ritm-feature-proposals.md`; 105 of the 461 tasks carry [VERIFY] (script). The goal rule "No assumptions" keeps each tag. | 114 of 143 entries rest on at least one unverified fact. In the S23 rubric each tag adds an unknown, so effort scores of those entries carry uncertainty; a wrong fact changes the entry and the tasks of its milestone, not the milestone order. | Likelihood high: the tags exist by construction. Impact medium: each is local to one entry unless a decision rests on it (PT-100, PT-248). | Verify or close each [VERIFY] before its task starts; never carry a competitor value into a Ritm rule (PT-003 treats the competitor's 7 days as not a Ritm rule); PO-050 and PO-051 let the owner close entries whose store wording names no capability. | Owner; stop condition 7.2 item 4 | none found |
+| PRK-001 | No milestone lies fully inside the approved scope, so most of the plan cannot start without an owner scope decision. | S27 scope reading: no milestone has every entry selected; PM-02, PM-03, PM-04, PM-06, PM-07, PM-08 and PM-10 hold no selected or mixed entry. Of the 143 entries 12 are selected, 5 mixed, 71 not selected (9 of them with a selected nearest register row, because the capability itself is not named) and 55 not in the register (script); the scope manifest selects 27 of the 90 register features. Hard rule Scope in `CLAUDE.md`; stop condition 7.2 item 7. | PM-01 holds 19 entries whose nearest register row is selected and that are built or partly built (12 selected, 3 mixed, 4 not selected with a selected nearest row; effort 288), not the approved scope finished: 2 selected or mixed entries (PF-011, PF-088) and 5 entries with a selected nearest row (PF-017, PF-019, PF-067, PF-078, PF-079) sit in later milestones, and the S27 table of selected register features shows which of the 27 features have entries after PM-01. Every other entry needs a scope decision first; 185 of 461 tasks name an owner selection or scope decision (script). | Likelihood high: the register selects 27 of 90 features and the plan lists 143 entries. Impact high: 126 entries (71 not selected, 55 not in the register) cannot be built without a decision of class C5. | PO-010 in one pass before PM-01 closes; until then start only the PM-01 tasks that name no open decision (PT-046, PT-047, PT-048, PT-050; S27 prerequisites) and prepare the others, for example PT-001 and PT-002 serve F-017 but PT-001 waits for PA-005 and PA-017 before merging and PT-002 for an owner confirmation; keep the 7.2 item 7 line in every task. | Owner; stop condition 7.2 item 7 | none found |
+| PRK-002 | The research basis is unverified in many places, so a competitor fact may be wrong when an entry is built. | The index of `docs/research/competitor-research.md` (lines 2081-2090) reports 330 [VERIFY] tags in chapters 2 to 10; 196 tags sit in 114 of the 143 entries of `ritm-feature-proposals.md`; 106 of the 461 tasks carry [VERIFY] (script). The goal rule "No assumptions" keeps each tag. | 114 of 143 entries rest on at least one unverified fact. In the S23 rubric each tag adds an unknown, so effort scores of those entries carry uncertainty; a wrong fact changes the entry and the tasks of its milestone, not the milestone order. | Likelihood high: the tags exist by construction. Impact medium: each is local to one entry unless a decision rests on it (PT-100, PT-248). | Verify or close each [VERIFY] before its task starts; never carry a competitor value into a Ritm rule (PT-003 treats the competitor's 7 days as not a Ritm rule); PO-050 and PO-051 let the owner close entries whose store wording names no capability. | Owner; stop condition 7.2 item 4 | none found |
 | PRK-003 | Competitor sources contradict each other, so an entry may copy one side of a conflict. | The same index reports 27 conflict lines over the seven sources (chapters 2 to 10); chapter 12 part B lists the sections. The entries were derived from those chapters. | Which entries rest on a conflict line is not mapped by any script [VERIFY]; the number of affected PF entries and milestones is not determined. | Likelihood medium: 27 conflict lines over seven sources. Impact low: a conflict changes the wording or a threshold of one entry. | Before an entry is selected, read its conflict lines in chapter 12 part B and record the reading chosen as an owner decision; a script that maps conflict lines to PF ids is a possible S30 addition (not built here). | Owner; stop condition 7.2 item 4 | none found |
-| PRK-004 | ADR volume and review load: the entries need many architecture decisions before their first table or function. | S25 script output: 99 entries mark "creates" an ADR, 22 "cites", 22 "no"; S26 proposes 22 candidates (PA-001 to PA-022); 121 entries depend on ED-05. A change of class C4 needs the owner or a human reviewer through an ADR (`change-management.md` section 3) and QG-24 blocks merge when a model, data, schema or network change cites no ADR. The next free number is ADR-023. | PM-01 alone lists 15 candidates before it starts; every entry marked "creates" meets stop condition 7.2 item 1 and halts its task until the ADR exists. If the marks stand, 99 ADR files are written; under another reading the count falls (not determined). | Likelihood high: the marks follow the reading the S22 overview used. Impact high: the ADR queue sits before the first migration of layer 0. | PO-001 as the first owner question (PA-005); one ADR per area if the owner agrees; the decision tasks PT-008, PT-020, PT-024, PT-032 and PT-039 come first in PM-01. | Owner or human reviewer (C4); stop condition 7.2 item 1 | none found |
-| PRK-005 | Entries assume domain edges that the domain table forbids, and a wrong edge costs a new migration. | ED-01: 48 entries depend on it (28 in layers 0 and 1); PF-049, PF-120, PF-121, PF-037, PF-061, PF-060, PF-090, PF-134, PF-139 and PF-073 assume forbidden edges. `docs/flow-04/domains.md` lists the allowed edges and EN-8 checks foreign keys between domains; applied migrations are never edited (QG-10), so the first migration of a new domain fixes its edge (inference of S25, not a measured cost). | Layer 0 and 1 entries wait for PA-001; the tasks PT-020, PT-216, PT-229, PT-245 and PT-249 only settle an edge or a boundary. | Likelihood high: 48 entries assume an edge. Impact medium: a wrong edge is fixed by a new migration and a matrix row, not by editing an applied one. | PO-002 first; if no edge is added, compose cross-domain screens in `src/app` (ED-01 option c); where an edge is added, change `domains.md` and the architecture test in the same change (ADR-022). | Owner; stop condition 7.2 item 1 | none found |
-| PRK-006 | The legal basis for health data is undecided, and a large share of the plan waits for it. | ADR-021 is Proposed (owner decision required, `ADR-000-index.md` register row) and OD-5 is open; ED-12: 18 entries depend on it (14 in layers 0 and 1). 52 tasks cite OD-5 (PM-07 18, PM-08 17, PM-09 7, PM-01 5, PM-10 3, PM-05 1, PM-06 1; script). | PM-07 and PM-08 hold 31 entries and 1477 of 5052 effort; selected entries PF-017 and PF-078 sit in PM-08 and PM-07 behind it. | Likelihood high: ADR-021 is Proposed today. Impact high: no schema for those entries should be built before it (S25 ED-12). | Schedule neither PM-07 nor PM-08 before OD-5 is decided; the ADR index recommends synthetic data only until then; use the record-only tasks PT-812 and PT-839 and ask PO-008. | Owner (OD-5); stop conditions 7.2 items 3 and 4 | RISK-002, RISK-016, RISK-020 |
+| PRK-004 | ADR volume and review load: the entries need many architecture decisions before their first table or function. | S25 script output: 99 entries mark "creates" an ADR, 22 "cites", 22 "no"; S26 proposes 22 candidates (PA-001 to PA-022); 121 entries depend on ED-05. A change of class C4 needs the owner or a human reviewer through an ADR (`change-management.md` section 3) and QG-24 blocks merge when a model, data, schema or network change cites no ADR. The next free number is ADR-023. | The entries of PM-01 name 15 candidates (S27), each of which gates the tasks that name it in their Dependencies, so only the 4 tasks that name none (PT-046, PT-047, PT-048, PT-050) can start without a decision; every entry marked "creates" meets stop condition 7.2 item 1 and halts its task until the ADR exists. If the marks stand, 99 ADR files are written; under another reading the count falls (not determined). | Likelihood high: the marks follow the reading the S22 overview used. Impact high: the ADR queue sits before the first migration of layer 0. | PO-001 as the first owner question (PA-005); one ADR per area if the owner agrees; the decision tasks PT-008, PT-020, PT-024, PT-032 and PT-039 come first in PM-01. | Owner or human reviewer (C4); stop condition 7.2 item 1 | none found |
+| PRK-005 | Entries assume domain edges that are not in the V1 TypeScript matrix, and a wrong edge costs a new migration. | ED-01: 48 entries depend on it (28 in layers 0 and 1); PF-049, PF-120, PF-121, PF-037, PF-061, PF-060, PF-090, PF-134, PF-139 and PF-073 assume edges outside the V1 TypeScript matrix (`domains.md:89-90`: the change that first needs an edge adds it). `docs/flow-04/domains.md` lists the allowed edges and EN-8 checks foreign keys between domains; applied migrations are never edited (QG-10), so the first migration of a new domain fixes its edge (inference of S25, not a measured cost). | Layer 0 and 1 entries wait for PA-001; the tasks PT-020, PT-216, PT-229, PT-245 and PT-249 only settle an edge or a boundary. | Likelihood high: 48 entries assume an edge. Impact medium: a wrong edge is fixed by a new migration and a matrix row, not by editing an applied one. | PO-002 first; if no edge is added, compose cross-domain screens in `src/app` (ED-01 option c); where an edge is added, change `domains.md` and the architecture test in the same change (ADR-022). | Owner; stop condition 7.2 item 1 | none found |
+| PRK-006 | The legal basis for health data is undecided, and a large share of the plan waits for it. | ADR-021 is Proposed (owner decision required, `ADR-000-index.md` register row) and OD-5 is open; ED-12: 18 entries depend on it (14 in layers 0 and 1). 52 tasks cite OD-5 (PM-07 18, PM-08 17, PM-09 7, PM-01 5, PM-10 3, PM-05 1, PM-06 1; script). | PM-07 and PM-08 hold 31 entries and 1477 of 5052 effort; entries PF-017 and PF-078, whose nearest register row is selected, sit in PM-08 and PM-07 behind it. | Likelihood high: ADR-021 is Proposed today. Impact high: no schema for those entries should be built before it (S25 ED-12). | Schedule neither PM-07 nor PM-08 before OD-5 is decided; the ADR index recommends synthetic data only until then; use the record-only tasks PT-812 and PT-839 and ask PO-008. | Owner (OD-5); stop conditions 7.2 items 3 and 4 | RISK-002, RISK-016, RISK-020 |
 | PRK-007 | Finishing a workout offline reverses an accepted ADR and changes the device store. | ADR-010 keeps offline finishing (F-059) not built; decision D-317 refuses a Finish with no connection; OPEN-309 keeps it open. PF-125 (tasks PT-444 and PT-445) queues the finish; ED-15: 11 entries touch the device store, which is at version 1, so each added field is a schema change (7.2 item 1). | PM-04 holds PF-125; PF-116, PF-117 and PF-118 add draft fields in the same milestone and wait on PA-015. | Likelihood medium: OPEN-309 says keep D-317 until F-059 is approved. Impact medium: a device-store schema change and an ADR that reverses ADR-010. | Keep D-317 until the owner approves F-059 (OPEN-309 recommendation); decide PA-015 before PT-444; keep the draft fields of PF-116 to PF-118 separate from the queue. | Owner (scope); stop conditions 7.2 items 1 and 7 | RISK-006 |
 | PRK-008 | Effort scores are relative, so the totals are mistaken for time or cost. | S23 rubric: relative weights per factor; no factor for content authoring, legal review or owner waiting time. S27 sums 5052 over 143 entries; the 461 tasks sum to 5046 (script), and per milestone the entry and task sums differ for PM-01 (288 against 283), PM-04 (486 against 480), PM-07 (936 against 924) and PM-08 (541 against 558). | A milestone share (PM-07 19 percent, PM-05 15 percent) is not a duration. Work that carries no score, such as the content of PT-015 or the legal step of OD-5, is outside every total. | Likelihood medium: totals invite conversion. Impact medium: a wrong plan length or cost is read from a relative scale. | Use scores to order and compare only; before any estimate, compare the score of the first delivered tasks (for example PT-001 at 4 and PT-002 at 6) with the real size of their pull requests, and let the owner decide whether to measure. | Owner | none found |
-| PRK-009 | A few entries are single points: one decision or entry blocks many others. | S24 most needed: PF-034 (16 dependents, PM-01), PF-004 (15, PM-03), PF-076 (12, PM-01), PF-001 (11, PM-05), PF-057 (10, PM-03), PF-026 (9, PM-04), PF-087 (9, PM-09), PF-132 (9, PM-09). Dependents sit in the same milestone or later (S27 rule, script-asserted). | PF-034 is mixed (F-061 not selected) and PF-076 needs OD-5 and a specialist decision; PF-001 waits for OPEN-322; PF-004 and PF-057 sit in PM-03 (1 selected, 2 mixed, 15 outside). A "no" or a delay on one of them leaves its dependents without a start. | Likelihood medium: several of the eight wait for an owner decision. Impact high: 16, 15, 12 and 11 entries hang on the first four. | Decide scope for these eight first (PO-010, PO-012, PO-058); split tasks so the selected part of PF-034 ships alone (PT-009 and PT-013 already carry the owner-selection line). | Owner; stop conditions 7.2 items 3 and 7 | none found |
+| PRK-009 | A few entries are single points: one decision or entry blocks many others. | S24 most needed: PF-034 (16 dependents, PM-01), PF-004 (15, PM-03), PF-076 (12, PM-01), PF-001 (11, PM-05), PF-057 (10, PM-03), PF-026 (9, PM-04), PF-087 (9, PM-09), PF-132 (9, PM-09). Dependents sit in the same milestone or later (S27 rule, script-asserted). | PF-034 is mixed (F-061 not selected) and PF-076 needs OD-5 and a specialist decision; PF-001 waits for OPEN-322; PF-004 and PF-057 sit in PM-03 (0 selected, 0 mixed, 18 outside, 3 of them with a selected nearest row). A "no" or a delay on one of them leaves its dependents without a start. | Likelihood medium: several of the eight wait for an owner decision. Impact high: 16, 15, 12 and 11 entries hang on the first four. | Decide scope for these eight first (PO-010, PO-012, PO-058); split tasks so the selected part of PF-034 ships alone (PT-009 and PT-013 already carry the owner-selection line). | Owner; stop conditions 7.2 items 3 and 7 | none found |
 | PRK-010 | Provider accounts, plans and spend are owner actions that gate server-side and outbound entries. | OA-01 appears in 13 tasks and OA-06 in 4 (script); OD-1 and OD-2 are accepted but the accounts and payment remain owner actions (S26). ED-07: 11 entries need server code (none exists today); ED-09: 7 need a scheduler or notification path; PM-05 (21 entries, 774) and PM-06 (13 entries, 427) are the provider milestones. | Tasks PT-032, PT-501, PT-550, PT-553 and the commerce tasks wait for a credential, an account or a plan; a plan change can also touch quotas and backups. | Likelihood high: no server function exists today. Impact high: PM-05 and PM-06 carry 1201 of 5052 effort. | PO-017, PO-064 and PO-060 as owner questions before PM-05; keep every outside call behind the single network door (EN-5) and the server-held secret path chosen by PA-007; read plan limits before choosing a plan. | Owner; stop condition 7.2 item 3 | RISK-001, RISK-004, RISK-005, RISK-016 |
 | PRK-011 | The catalogue provider and its licence are undecided, so food search, barcode and their dependents cannot start. | OPEN-322 (provider and rights) is open; PF-001 is a hard prerequisite of 11 entries (S24). S20 records Open Food Facts (ODbL database, 15 product reads per minute per IP) and USDA FoodData Central (public domain, key required); Romanian coverage is [VERIFY]. 12 tasks cite OPEN-322 (script). | PM-05 starts with PT-500 and PT-501; PF-003, PF-006, PF-008, PF-010, PF-011, PF-013, PF-016, PF-018, PF-020 wait. Coverage of Romanian products is unknown. | Likelihood high: the item is open and blocks by register classification. Impact high: eleven entries depend on PF-001. | Ask PO-058 with the S20 table as evidence; keep PT-500 free of any provider name until answered; a Romanian coverage check is an evidence task for the owner. | Owner; stop conditions 7.2 items 3 and 4 | none found |
 | PRK-012 | New runtime origins and dependencies conflict with the one-network-door rule and the dependency rules. | ED-08: 32 entries depend on it, 16 name an origin as an option; EN-5 allows requests only under `src/platform/backend`; QG-08 requires exact pins, licence and telemetry check per dependency and no telemetry package. S20 verified `stripe` 23.3.0, `web-push` 4.0.0 (MPL-2.0), `@anthropic-ai/sdk` 1.20.0 and `zxing-wasm` 3.1.9 (default `.wasm` from a CDN to be overridden). | Tasks that call a provider (PT-625, PT-801, PT-1020, PT-914) are stop condition 7.2 item 1 and may not start before PA-008 is decided. | Likelihood high: 16 entries name an origin. Impact high: a request outside the door fails EN-5. | Decide PA-008 first (one rule for a provider origin); where a library defaults to a CDN, override it as the S20 note says; review each dependency under QG-08 in its task. | Owner or human reviewer; stop condition 7.2 item 1 | RISK-009, RISK-012 |
 | PRK-013 | User-posted content, anonymous use and children's data create duties the repository does not state. | ED-11: 8 entries need a public or anonymous route class; ADR-009 denies by default and QG-13 denies anonymous access. Tasks PT-744, PT-750, PT-760 and PT-1000 name moderation, hosting duty and a child's data as unknown legal facts. | PM-07 (PF-080, PF-081, PF-084, PF-096) and PM-09 (PF-059) are blocked on facts the plan may not invent (7.2 item 4). | Likelihood high: the duties are unnamed in the entries. Impact high: a public surface or a child profile without a basis is a legal exposure the owner holds. | Ask PO-004, PO-005 and PO-006; build no public route, post table or dependent profile before the answers; keep QG-13 anonymous-denied tests unchanged. | Owner and a legal source; stop conditions 7.2 items 3 and 4 | none found |
 | PRK-014 | Letting a trainer read a new data kind widens the consent promise. | ED-10: 24 entries depend on it (20 in layers 0 and 1); the consent category constant has two values today. PA-020 asks whether a new data kind is a new consent category or covered by the derived-data clause; 7 entries carry the trainer-read variant. | Each new data kind (goals, water, activity, measurements) needs an authorization ADR before a trainer path exists; a wrong default exposes data the client did not share (QG-13). | Likelihood medium: 7 entries carry the variant. Impact high: disclosure to a trainer cannot be undone (OPEN-304 rationale). | Default every new kind to owner-only (PA-010 option b, PA-020 option a); add a trainer path only through an ADR; keep the four-access-state tests in front of every new table. | Owner or human reviewer; stop condition 7.2 item 1 | none found (RISK-009 is adjacent) |
-| PRK-015 | CI instability slows the 461 pull requests the plan implies. | Reported for this goal's own pull request and not re-observed in this step: a transient apt-repository 403 and one flaky end-to-end timeout, both on a docs-only pull request. No rate was measured and the two events are not generalised. QG-20 requires a quarantine record for a test that fails and then passes without a code change. | One task is one pull request (S28 rule), so any per-run flake meets 461 runs; this is arithmetic, not a measured rate. | Likelihood medium: two events on one pull request give no rate. Impact medium: reruns and a quarantine record per flake. | Rerun once and record under QG-20; keep authorization tests out of any quarantine (QG-20); treat an apt 403 as an environment fault (7.2 item 5), not a code fault. | Team; stop condition 7.2 item 5 | RISK-018 |
-| PRK-016 | Tasks that only record an owner decision look like delivered work in the counts. | Script of this section: 22 tasks have a title that decides, records, raises, settles or proposes (19 whose In line opens that way); 10 of the 22 sit in PM-03. Examples: PT-003, PT-008, PT-024, PT-100, PT-207, PT-249, PT-839. | PM-03 task counts and effort overstate code delivered; each such task waits on the owner, not on the team, and the following tasks of its entry wait on it. | Likelihood high: 22 exist. Impact medium: milestone progress is misread and the owner queue is hidden. | Report decision tasks separately from code tasks; batch them into one owner session per milestone from the PO table below; record each answer as a decision under `change-management.md` (class C3, C4 or C5). | Owner; stop condition 7.2 item 3 | RISK-016 |
-| PRK-017 | Domain, legal or provider facts the repository does not hold block many tasks, and a default would be an invented fact. | Facts rule (`CLAUDE.md`, 7.2 item 4): 65 questions below name an unresolved fact or decision, 45 tasks use the "to be opened" family of phrases (script). Examples: energy per gram, reference intakes, formulas, allergen source, recipe rights. | Needed-by counts of the PO table: PM-01 13, PM-02 4, PM-03 9, PM-04 7, PM-05 11, PM-06 8, PM-07 7, PM-08 4, PM-09 2. | Likelihood high: the questions exist in the entries. Impact medium: each blocks its own tasks; a default would break the Facts rule. | Raise the PO items in batches ahead of each milestone; keep an unknown value unknown and typed (QG-15); never fill a task with a plausible default. | Owner; stop condition 7.2 item 4 | none found |
-| PRK-018 | Selected entries land behind unselected or legal gates, so approved scope arrives late. | S27 scope reading: PF-017 (selected) is in PM-08 by a hard need; PF-078 (selected) is in PM-07; PF-088 (mixed) is in PM-09 because its membership screen reads PF-090 (the S24 edge is [VERIFY]); PF-019, PF-067 and PF-079 sit in PM-03. | Approved-scope features move to milestones whose gate is OD-5 or the deferred commerce domain. | Likelihood medium: seven selected or mixed entries are placed outside PM-01. Impact medium: delivery order differs from the approved scope order. | Ask PO-011; re-run the S27 assignment after the owner scope decision; split an entry when its selected part has no hard need on the gate. | Owner; stop condition 7.2 item 7 | none found (RISK-016 is adjacent) |
+| PRK-015 | CI instability slows the 461 pull requests the plan implies. | Observations from this goal's own pull request, verifiable through the GitHub Actions API and not generalised: (a) run 48883036772, job 150329928676 (S5 e2e) failed in the step 'Install the Playwright browser (Chromium)' with exit code 100 because the runner's apt source packages.microsoft.com answered 403 (Forbidden) and 'is no longer signed'; (b) run 48893459272 attempt 1, job 150366031734 (S5 e2e) failed one test, `e2e/invite-accept-read.spec.ts:39` (a 30 s locator.click timeout) with 99 passed, and attempt 2 of the same run succeeded; (c) every other red `verify` on the pull request was a run cancelled by the concurrency rule when a newer push arrived (jobs show `cancelled`). Both causes were outside the changed files (the pull request changes documents only). No rate was measured. QG-20 requires a quarantine record for a test that fails and then passes without a code change. | One task is one pull request (S28 rule), so any per-run flake meets 461 runs; this is arithmetic, not a measured rate. | Likelihood medium: two failures (a, b) on one pull request give no rate. Impact medium: reruns and a quarantine record per flake. | Rerun once and record under QG-20; keep authorization tests out of any quarantine (QG-20); treat an apt 403 as an environment fault (7.2 item 5), not a code fault. | Team; stop condition 7.2 item 5 | RISK-018 |
+| PRK-016 | Tasks that only record an owner decision look like delivered work in the counts. | Script of this section: 22 tasks have a title that decides, records, raises, settles or proposes (20 whose In line opens that way); 10 of the 22 sit in PM-03. Examples: PT-003, PT-008, PT-024, PT-100, PT-207, PT-249, PT-839. | PM-03 task counts and effort overstate code delivered; each such task waits on the owner, not on the team, and the following tasks of its entry wait on it. | Likelihood high: 22 exist. Impact medium: milestone progress is misread and the owner queue is hidden. | Report decision tasks separately from code tasks; batch them into one owner session per milestone from the PO table below; record each answer as a decision under `change-management.md` (class C3, C4 or C5). | Owner; stop condition 7.2 item 3 | RISK-016 |
+| PRK-017 | Domain, legal or provider facts the repository does not hold block many tasks, and a default would be an invented fact. | Facts rule (`CLAUDE.md`, 7.2 item 4): 65 questions below name an unresolved fact or decision, 45 tasks use the "to be opened" family of phrases (script). Examples: energy per gram, reference intakes, formulas, allergen source, recipe rights. | Needed-by counts of the PO table: PM-01 12, PM-02 4, PM-03 9, PM-04 7, PM-05 11, PM-06 8, PM-07 7, PM-08 4, PM-09 3. | Likelihood high: the questions exist in the entries. Impact medium: each blocks its own tasks; a default would break the Facts rule. | Raise the PO items in batches ahead of each milestone; keep an unknown value unknown and typed (QG-15); never fill a task with a plausible default. | Owner; stop condition 7.2 item 4 | none found |
+| PRK-018 | Entries of selected register rows land behind unselected or legal gates, so approved scope arrives late. | S27 scope reading, revised marking: PF-011 (mixed) is in PM-05 by a hard need; PF-088 (mixed) is in PM-09 because its membership screen reads PF-090 (the S24 edge is [VERIFY]). Five entries whose nearest register row is selected, where the capability itself is not named, sit in later milestones: PF-017 in PM-08 by a hard need, PF-078 in PM-07, PF-019, PF-067 and PF-079 in PM-03; their milestones were assigned with the earlier marking and are kept (S27 note for the owner). | Features of selected register rows (F-001, F-002, F-014, F-017, F-018, F-021, F-032, F-090) have entries in milestones whose gate is OD-5, a provider decision or the deferred commerce domain. | Likelihood medium: two selected or mixed entries and five entries with a selected nearest row are placed outside PM-01. Impact medium: delivery order differs from the approved scope order. | Ask PO-011; read the S27 table of selected register features; re-run the S27 assignment after the owner scope decision; split an entry when its selected part has no hard need on the gate. | Owner; stop condition 7.2 item 7 | none found (RISK-016 is adjacent) |
 | PRK-019 | The plan's own ids are not validated by CI and were written in parallel, so they can drift from the repository. | PF, PT, PA, PM, PO and PRK are not families of `scripts/check-refs.mjs` or `scripts/check-ids.mjs`; uniqueness is by script in this goal (S30). S28 was written by eight workers and merged by script. | If the owner adopts items, ids must map to real F, WP and ADR numbers, which are never renumbered or reused (`change-management.md` section 2). | Likelihood medium: no automatic check exists. Impact low: an id clash is found by the S30 script before adoption. | Keep the S30 uniqueness script in the goal report; map each adopted id through a C5 record (`change-management.md` section 7). | Owner (C5) | RISK-008 |
 | PRK-020 | SQL tests cannot run in this environment, so most migration tasks are verified only in CI. | S01 observed that the Docker daemon is not reachable here (`context.md` section 1); CLAUDE.md says SQL tests then run in CI only (D-714). 153 of 461 tasks touch `supabase/migrations` and 159 list SQL tests (script). | Feedback on RLS and policy tasks arrives per CI run, not per edit; PM-03 to PM-08 are table-heavy. | Likelihood high: observed. Impact medium: slower feedback; the checks still run in CI. | Use a Docker-capable environment for migration milestones; keep CI as the source of truth; do not weaken a check to get a pass. | Team; stop condition 7.2 item 5 | RISK-018 |
 
@@ -11446,16 +12179,16 @@ keep citing them.
 | PO id | Question | Why it blocks (PF, PA, PT, PM ids) | Options if known | Owner or evidence needed | Existing OPEN id it overlaps | Needed by milestone |
 | --- | --- | --- | --- | --- | --- | --- |
 | PO-001 | Reading of stop condition 7.2 item 1 (S22 questions Q1 and Q2): does a new type for an additive table need its own ADR, and does "contract type" mean a TypeScript type or any contract entry? | PA-005, PA-016, PA-017, PA-018; 121 entries (ED-05); 97 tasks cite PA-005 (first PT-001) | (a) an ADR per entry that creates a type (99 entries) and a cite for 22; (b) one ADR per area; (c) "not additive" also qualifies a contract type (ED-05) | Owner reading; the answer goes into `operating-model.md` or `change-management.md` [VERIFY which file] | none found | PM-01 |
-| PO-002 | Reading of stop condition 7.2 item 1 (S22 question Q3): is a domain edge that `domains.md` forbids an ADR trigger by itself? | PA-001; 48 entries (ED-01, 28 in layers 0 and 1); PT: PT-020, PT-216, PT-229, PT-245, PT-249 (PF: PF-037, PF-049, PF-057, PF-073, PF-079) | (a) keep the ADR-022 rule per entry; (b) one ADR for the new domains and edges; (c) compose in `src/app`, no edge; (d) change a domain table row (ED-01) | Owner reading | none found | PM-01 |
+| PO-002 | Reading of stop condition 7.2 item 1 (S22 question Q3): is a domain edge that is not in the V1 TypeScript matrix of `domains.md:83-87` an ADR trigger by itself? | PA-001; 48 entries (ED-01, 28 in layers 0 and 1); PT: PT-020, PT-216, PT-229, PT-245, PT-249 (PF: PF-037, PF-049, PF-057, PF-073, PF-079) | (a) keep the ADR-022 rule per entry; (b) one ADR for the new domains and edges; (c) compose in `src/app`, no edge; (d) change a domain table row (ED-01) | Owner reading | none found | PM-01 |
 | PO-003 | Is a native or hybrid shell (for example a store app or a watch companion) in scope at all? | PA-014; PF-036, PF-039, PF-091, PF-126 (ED-14); PT: PT-413, PT-414 | (a) PWA and file import only; (b) a Capacitor shell with a health plugin; (c) a separate watch companion; (d) none (ED-14) | Owner scope decision | none found (OPEN-309 is offline finishing only) | PM-04 |
 | PO-004 | Is signed-out or anonymous use wanted, in which form, and which service guards it against abuse? | PA-011; PF-029, PF-059, PF-060, PF-081, PF-084, PF-096, PF-132, PF-133 (ED-11); PT: PT-765, PT-767 | (a) static signed-out pages; (b) published-only views for the anonymous role; (c) anonymous sign-in; (d) none (ED-11) | Owner; abuse-protection service and spend are owner actions (7.2 item 3) | none found | PM-07 |
 | PO-005 | Who moderates user-posted content, and what legal duties does hosting it create for Ritm? | PA-011; PF-059, PF-081; PT: PT-750, PT-1000, PT-1004 | not stated in the entries | Owner and a legal source; a legal duty is not stated by the plan (7.2 item 4) | none found | PM-07 |
 | PO-006 | Is feeding a child in scope, how is a child's data processed, and what may friends see under which privacy and child-protection rules? | PA-010, PA-001, PA-012, OD-5; PF-080, PF-084; PT: PT-744, PT-760 | not stated in the entries | Owner and a legal source (7.2 items 3 and 4) | none found | PM-07 |
 | PO-007 | Is social sharing between athletes (a friend relationship kind) in scope? | PA-010, PA-012; PF-078; PT: PT-740 | not stated in the entries | Owner scope decision (7.2 item 7) | none found | PM-07 |
-| PO-008 | Which of the new data kinds count as data concerning health under the OD-5 decision (fasting, weight, measurements, cycle, medication, photos, a grocery list sent out, a stored place or link)? | PA-012; ED-12 (18 entries); PT: PT-624, PT-715, PT-823, PT-826, PT-900, PT-906, PT-909 (PF: PF-042, PF-046, PF-050, PF-072, PF-135, PF-137, PF-138) | (a) health data with explicit-consent flows; (b) non-health data; (c) keep such data out (ED-12) | Owner with a legal source; the classification is a legal fact and is not given here | none found (OD-5 is the decision this question feeds; RISK-002 and RISK-020 are the existing risks) | PM-06 |
+| PO-008 | Which of the new data kinds count as data concerning health under the OD-5 decision (fasting, weight, measurements, cycle, medication, photos, a grocery list sent out, a stored place or link)? | PA-012; ED-12 (18 entries); PT: PT-624, PT-715, PT-823, PT-826, PT-900, PT-906, PT-909 (PF: PF-042, PF-046, PF-050, PF-072, PF-135, PF-137, PF-138) | (a) health data with explicit-consent flows; (b) non-health data; (c) keep such data out (ED-12) | Owner with a legal source; the classification is a legal fact and is not given here | OPEN-314 overlaps in the legal basis for processing and retention (`docs/flow-03/decisions.md:90`); OPEN-316 (pilot metric definitions, F-013, `docs/flow-03/decisions.md:92`) is adjacent because a pilot event for a health-kind entry depends on this classification [VERIFY the overlap]; OD-5 is the decision this question feeds; RISK-002 and RISK-020 are the existing risks | PM-06 |
 | PO-009 | Does a signed-URL read from private file storage count as a new runtime origin, and is the Files clause of ADR-021 accepted? | PA-008, PA-007; ED-06 (8 entries); ADR-021 Proposed; PT: PT-627, PT-629, PT-701 (PF: PF-009, PF-097) | not stated in the entries | Owner reading; evidence: the Supabase Storage access-control page opened in S20 and the ADR-021 text | none found | PM-06 |
-| PO-010 | Which entries that the approved scope does not select does the owner select (62 not selected, 55 not in the register, the unselected part of 8 mixed entries)? | all milestones; 185 tasks name an owner selection or scope decision (first PT-002); 7.2 item 7 | select, defer or reject per entry (change-management section 7 options) | Owner (class C5 of `change-management.md`) | none found | PM-01 |
-| PO-011 | Is the membership screen of PF-088 split from its deletion and privacy part, so that the selected part stays out of the deferred commerce milestones? | PF-088, PF-090; PM-09 placement (S27 scope reading, [VERIFY the edge]); PT: PT-1024, PT-1025, PT-1026, PT-1027 | split the entry or keep it whole | Owner scope decision; the S24 edge to PF-090 is to be re-checked | none found | PM-01 |
+| PO-010 | Which entries that the approved scope does not select does the owner select (71 not selected, 55 not in the register, the unselected part of 5 mixed entries)? | all milestones; 185 tasks name an owner selection or scope decision (first PT-002); 7.2 item 7 | select, defer or reject per entry (change-management section 7 options) | Owner (class C5 of `change-management.md`) | none found | PM-01 |
+| PO-011 | Is the membership screen of PF-088 split from its deletion and privacy part, so that the selected part stays out of the deferred commerce milestones? | PF-088, PF-090; PM-09 placement (S27 scope reading, [VERIFY the edge]); PT: PT-1024, PT-1025, PT-1026, PT-1027 | split the entry or keep it whole | Owner scope decision; the S24 edge to PF-090 is to be re-checked | none found | PM-09 |
 | PO-012 | Is a specialist position (a second kind of position in an accepted relationship) in scope? | PA-010, PA-004; PF-076 (12 entries need it); PT: PT-024 | not stated beyond "a `kind` on `consent_relationships`" | Owner scope decision; OD-5 for the legal basis (7.2 items 1 and 3) | none found (OPEN-317, OPEN-318 and OPEN-325 are about ending a connection) | PM-01 |
 | PO-013 | Which formula gives a calorie-burn estimate for activity entries? | PF-034; PT: PT-008 | not stated; the task lists the estimate as an OPEN item, not designed | Owner supplies the source (7.2 item 4) | none found | PM-01 |
 | PO-014 | How many days may a repeat run, and does it show a preview and need a confirm (the competitor's 7 is not a Ritm rule)? | PA-005; PF-014; PT: PT-003 | not stated | Owner decision (7.2 item 3) | none found | PM-01 |
@@ -11484,9 +12217,9 @@ keep citing them.
 | PO-037 | Which scale records perceived effort on a set? | PF-118; PT: PT-439, PT-441 | not stated | Owner choice | none found | PM-04 |
 | PO-038 | Which meal slots exist, and what is the split rule for per-meal targets? | PA-004, PA-016; PF-012, PF-032; PT: PT-400, PT-406 | not stated | Owner choice | none found (OPEN-302 is the late-entry prompt) | PM-04 |
 | PO-039 | When does a week start, and what carries over in the flexible weekly calorie budget? | PF-033; PT: PT-409, PT-410 | not stated | Owner supplies the rule | none found | PM-04 |
-| PO-040 | What does the weekly summary contain, and what is its scope? | PF-052; PT: PT-419, PT-420, PT-421, PT-422 | not stated | Owner choice; F-025 selection for the trainer table | none found | PM-04 |
+| PO-040 | What does the weekly summary contain, what is its scope, and how often is the recall sheet shown? | PF-052; PT: PT-419, PT-420, PT-421, PT-422 | not stated | Owner choice; F-025 selection for the trainer table | none found | PM-04 |
 | PO-041 | Which values does the food comparison compare? | PF-010; PT: PT-512 | not stated | Owner choice | none found | PM-05 |
-| PO-042 | What does a food rating mean (taste or health)? | PA-017; PF-016; PT: PT-519, PT-520 | (a) taste; (b) health | Owner decision | none found | PM-05 |
+| PO-042 | What does a food rating mean (taste or health), and which scale does it use? | PA-017; PF-016; PT: PT-519, PT-520 | (a) taste; (b) health; the scale is also an owner choice and no value is proposed here | Owner decision | none found | PM-05 |
 | PO-043 | What is the source and formula of the Nutri-Score grade? | PA-016, PA-017, OPEN-322; PF-006; PT: PT-508, PT-509 | not stated | Owner supplies the source and formula (7.2 item 4) | none found | PM-05 |
 | PO-044 | Which source field maps to the verified-foods quality flag? | PA-016, PA-017, OPEN-322; PF-018; PT: PT-521 | not stated | Owner confirms the source field | none found | PM-05 |
 | PO-045 | Which nutrients does micronutrient tracking list? | PA-016, PA-021; PF-020; PT: PT-523 | not stated | Owner supplies the list (7.2 item 4) | none found | PM-05 |
@@ -11507,7 +12240,7 @@ keep citing them.
 | PO-060 | Which recognition or guidance provider, at what cost, with which credential, content-safety review and processing basis? | PA-007, PA-008, PA-012, OD-5; PF-007, PF-082; PT: PT-755, PT-757, PT-801 | not stated; `@anthropic-ai/sdk` 1.20.0 was verified in S20, no provider was chosen | Owner (credential, expenditure, 7.2 item 3); legal source for the processor | none found | PM-07 |
 | PO-061 | Which grocery-delivery provider, account and spend, and which privacy basis for the list sent out? | PA-007, PA-008, OD-5; PF-072, PF-054; PT: PT-624, PT-625 | not stated | Owner (7.2 item 3) | none found | PM-06 |
 | PO-062 | What is the reviewer and correction process for catalogue issue reports? | PF-097; PT: PT-627, PT-632 | not stated | Owner | none found | PM-06 |
-| PO-063 | Does Ritm charge, what is sold, at what price and trial length, and what does a paid tier unlock? | PF-085, PF-083, PF-086, PF-087, PF-090, PF-091; PT: PT-536, PT-1014, PT-1015, PT-1019, PT-1021, PT-1028, PT-1029, PT-1032 | not stated | Owner (7.2 items 3 and 7) | none found | PM-05 |
+| PO-063 | Does Ritm charge, what is sold, at what price and trial length, and what does a paid tier unlock, does Ritm show advertising (PT-536), and at which interval is a notification re-prompt shown (PT-1023)? | PF-085, PF-083, PF-086, PF-087, PF-090, PF-091; PT: PT-536, PT-1014, PT-1015, PT-1019, PT-1021, PT-1028, PT-1029, PT-1032 | not stated | Owner (7.2 items 3 and 7) | none found | PM-05 |
 | PO-064 | Which payment provider, account, spend and webhook arrangement? | PA-007, PA-008, OA-01; PF-087, PF-140, PF-137, PF-143; PT: PT-1019, PT-1020, PT-1046, PT-906, PT-913, PT-914 | not stated; `stripe` 23.3.0 was verified in S20, no provider was chosen | Owner (credential, expenditure, 7.2 item 3) | none found (OA-01 is the provider account action) | PM-09 |
 | PO-065 | What are the marketplace scope and commercial rules (published trainer profiles, offers, response times, bundles, booking time-zone semantics, a stored place for in-person offers)? | PA-019, PA-001, OD-5; PF-132, PF-135, PF-138, PF-139, PF-142; PT: PT-900, PT-909, PT-911, PT-1035, PT-1043, PT-1044 | not stated | Owner (7.2 items 3 and 7); legal source for published personal data | none found | PM-09 |
 
@@ -11576,7 +12309,7 @@ prop = open(PROP).read().split('\n')
 sel = collections.Counter()
 for l in prop:
     c = cells(l) if l.startswith('| PF-') else None
-    if c and len(c) > 8: sel[c[6].split(':')[0]] += 1
+    if c and len(c) > 8: sel[c[6].split(':')[0].split(' (')[0]] += 1
 print('entries by scope column', dict(sel), '| total', sum(sel.values()))
 ents = {}
 for i, l in enumerate(prop):
@@ -11651,19 +12384,19 @@ print('S26 owner-question rows', len(rows), '| rows with a missing carrier:', pr
 
 ```text
 tasks 461 | phrase family 45 | literal "to be opened" (whitespace normalised) 8
-owner-decision tasks: by title 22 | by In line 19 | by title in PM-03 10
-tasks citing: OD-5 52 [('PM-07', 18), ('PM-08', 17), ('PM-09', 7), ('PM-01', 5), ('PM-10', 3), ('PM-05', 1), ('PM-06', 1)] | PA-005 97 | OA-01 13 | OA-06 4 | OPEN-322 12 | [VERIFY] 105 | supabase/migrations 153 | SQL tests 159 | owner selection or scope decision 185
+owner-decision tasks: by title 22 | by In line 20 | by title in PM-03 10
+tasks citing: OD-5 52 [('PM-07', 18), ('PM-08', 17), ('PM-09', 7), ('PM-01', 5), ('PM-10', 3), ('PM-05', 1), ('PM-06', 1)] | PA-005 97 | OA-01 13 | OA-06 4 | OPEN-322 12 | [VERIFY] 106 | supabase/migrations 153 | SQL tests 159 | owner selection or scope decision 185
 task effort total 5046 | per milestone [('PM-01', 283), ('PM-02', 87), ('PM-03', 707), ('PM-04', 480), ('PM-05', 774), ('PM-06', 427), ('PM-07', 924), ('PM-08', 558), ('PM-09', 654), ('PM-10', 152)]
-entries by scope column {'not selected': 62, 'selected': 18, 'not in register': 55, 'mixed': 8} | total 143
+entries by scope column {'not selected': 71, 'selected': 12, 'not in register': 55, 'mixed': 5} | total 143
 entries 143 | with [VERIFY] 114 | tags 196
 PO rows 65 | PRK rows 20
 flagged or owner-decision tasks without a PO: none (0)
 PO cells that cite a PT id that does not exist: none
-PO rows by milestone needed: [('PM-01', 13), ('PM-02', 4), ('PM-03', 9), ('PM-04', 7), ('PM-05', 11), ('PM-06', 8), ('PM-07', 7), ('PM-08', 4), ('PM-09', 2)]
+PO rows by milestone needed: [('PM-01', 12), ('PM-02', 4), ('PM-03', 9), ('PM-04', 7), ('PM-05', 11), ('PM-06', 8), ('PM-07', 7), ('PM-08', 4), ('PM-09', 3)]
 proposed ids 85 | duplicates: none
-files other than the plan file with a PRK or PO id: none
+files other than the plan file with a PRK or PO id: ['goals/ritm-feature-plan.state.json']
 registers read: highest OPEN OPEN-404 | highest RISK RISK-023 | OD ['OD-1', 'OD-2', 'OD-3', 'OD-4', 'OD-5'] | OA ids 14
-OPEN cited 15 | not in the register: none
+OPEN cited 16 | not in the register: none
 RISK cited 14 | not in the register: none
 OD cited 3 | not in the register: none
 OA cited 2 | not in the register: none

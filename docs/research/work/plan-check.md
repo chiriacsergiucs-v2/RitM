@@ -16,7 +16,10 @@ Script-checked invariants of `docs/research/ritm-implementation-plan.md` and `do
 | every PF entry has at least one task | PASS | checked per entry |
 | no PT dependency is unknown | PASS | 0 |
 | no PT dependency points to a later milestone | PASS | 0 |
+| no PF id in a task Dependencies belongs to a later milestone unless the bullet says "later extension, no dependency" | PASS | 0 unmarked, 1 marked [('PT-765', 'PF-088')] |
+| every path in Areas touched exists or is marked new or [VERIFY] | PASS | 1456 paths, 0 unmarked and missing [] |
 | PA milestone = earliest milestone of its entries | PASS | 22 candidates, 0 mismatches [] |
+| needed-by milestone of every PO row = lowest milestone among its tasks | PASS | 0 mismatches [] |
 | PA ids unique | PASS | 22 |
 | PRK ids unique | PASS | 20 |
 | PO ids unique | PASS | 65 |
@@ -27,7 +30,7 @@ Failed checks: 0.
 ## Script
 
 ```python
-import re,collections,subprocess
+import re,collections,subprocess,os,fnmatch
 R='/home/user/RitM/'
 P=open(R+'docs/research/ritm-implementation-plan.md').read()
 prop=open(R+'docs/research/ritm-feature-proposals.md').read()
@@ -93,6 +96,52 @@ for pid,b in tasks.items():
         elif pt_pm[q]>pt_pm[pid]: later.append((pid,q))
 chk('no PT dependency is unknown',not unk,f'{len(unk)}')
 chk('no PT dependency points to a later milestone',not later,f'{len(later)}')
+
+# (i) a PF id in a task's Dependencies that belongs to a later milestone must be marked as a later extension
+later_pf=[];marked_pf=[]
+for pid,b in tasks.items():
+    dn=' '.join(re.search(r'- Dependencies:(.*?)(?=\n- Serves:)',b,re.S).group(1).split())
+    for q in sorted(set(re.findall(r'PF-\d+',dn))):
+        if pf_pm[q]>pt_pm[pid]:
+            (marked_pf if 'later extension, no dependency' in dn else later_pf).append((pid,q))
+chk('no PF id in a task Dependencies belongs to a later milestone unless the bullet says "later extension, no dependency"',not later_pf,f'{len(later_pf)} unmarked, {len(marked_pf)} marked {marked_pf}')
+# (ii) every path in Areas touched exists in the repository or is marked new / [VERIFY] in its segment of the bullet
+FILES=set(subprocess.run(['git','ls-files'],cwd=R,capture_output=True,text=True).stdout.split('\n'))
+DIRS=set()
+for f in FILES:
+    p=os.path.dirname(f)
+    while p: DIRS.add(p); p=os.path.dirname(p)
+BASE={os.path.basename(f) for f in FILES}
+ROOTS=('src/','supabase/','docs/','tests/','e2e/','scripts/','.claude/','.github/','public/','goals/')
+def resolve(s,ctx):
+    s=s.strip().rstrip(',.:;)')
+    if '<' in s:
+        rx=re.compile('^'+'[^/]*'.join(re.escape(x) for x in re.split(r'<[^>]*>',s))+'$')
+        return any(rx.match(f) for f in FILES)
+    if '*' in s or '{' in s:
+        s=re.sub(r'\{[^}]*\}','*',s)
+        if '/' not in s: return any(fnmatch.fnmatch(os.path.basename(f),s) for f in FILES)
+        return any(fnmatch.fnmatch(f,s) for f in FILES) or any(fnmatch.fnmatch(d,s.rstrip('/')) for d in DIRS)
+    s2=s.rstrip('/')
+    if s2 in FILES or s2 in DIRS: return True
+    if not s2.startswith(ROOTS):
+        if '/' not in s2 and s2 in BASE: return True
+        for d in set(re.findall(r'src/domains/([\w\-]+)',ctx)):
+            if 'src/domains/%s/%s'%(d,s2) in FILES or 'src/domains/%s/%s'%(d,s2) in DIRS: return True
+        for pre in ('src/','src/app/','src/platform/','tests/','supabase/'):
+            if pre+s2 in FILES or pre+s2 in DIRS: return True
+    return False
+npaths=0;badpath=[]
+for pid,b in tasks.items():
+    a=' '.join(re.search(r'- Areas touched:(.*?)(?=\n- Acceptance criteria:)',b,re.S).group(1).split())
+    a=re.sub(r'(?<=/)\s+','',a)
+    for seg in a.split(';'):
+        for m in re.finditer(r'`([^`]+)`',seg):
+            sp=m.group(1).strip()
+            if ' ' in sp or not (('/' in sp) or re.search(r'\.(tsx?|mjs|json|sql|md|yml|yaml|css|html|js)$',sp)): continue
+            npaths+=1
+            if not resolve(sp,a) and not re.search(r'\bnew\b|\[VERIFY',seg,re.I): badpath.append((pid,sp))
+chk('every path in Areas touched exists or is marked new or [VERIFY]',not badpath,f'{npaths} paths, {len(badpath)} unmarked and missing {badpath[:5]}')
 # PA
 pa_sec=P[P.index('## ADR candidates (S26)'):ms]
 pa_rows=[l for l in pa_sec.split('\n') if re.match(r'\| PA-\d+ \| ',l) and l.count('|')>=9]
@@ -102,6 +151,20 @@ for l in pa_rows:
     pfs=re.findall(r'PF-\d+',c[4]); mil=re.search(r'PM-(\d+)',c[6])
     if not pfs or not mil or int(mil.group(1))!=min(pf_pm[p] for p in pfs): bad_pa.append(c[0])
 chk('PA milestone = earliest milestone of its entries',not bad_pa,f'{len(pa_rows)} candidates, {len(bad_pa)} mismatches {bad_pa[:5]}')
+pt_pmx={}
+for x in re.split(r'\n(?=### PM-\d+ tasks)',tsec)[1:]:
+    k=re.match(r'### (PM-\d+)',x).group(1)
+    for t in re.findall(r'^##### (PT-\d+) ',x,re.M): pt_pmx[t]=k
+# F8 rule: the needed-by milestone of a PO row is the lowest milestone among its tasks (PM-01 when it lists none)
+so=P[P.index('\n## Risks and OPEN items'+' (S29)'):P.index('\n### Script'+' (S29)')]
+bad_po=[]
+for l in so.split('\n'):
+    if l.startswith('| PO-'):
+        c=l.split(' | ')
+        pts=sorted(set(re.findall(r'PT-\d+',c[2])))
+        need=min([pt_pmx[t] for t in pts if t in pt_pmx] or ['PM-01'])
+        if need!=c[-1].strip(' |'): bad_po.append((c[0][2:],c[-1].strip(' |'),need))
+chk('needed-by milestone of every PO row = lowest milestone among its tasks',not bad_po,f'{len(bad_po)} mismatches {bad_po[:5]}')
 # provisional ids unique and not in repo
 def ids(pref,txt): return re.findall(rf'^\| ({pref}-\d+) \|',txt,re.M)
 pa_l=[l.split('|')[1].strip() for l in pa_rows]
