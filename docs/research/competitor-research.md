@@ -1676,14 +1676,518 @@ flags.
 
 ## Chapter 12. Sources index, conflicts and [VERIFY] index
 
-Status: reserved, pending, step S12
+Status: content added, step S12
 
 <!-- SLOT: sources-index BEGIN -->
-Empty slot: sources index, built from the sources of chapters 2 to 10.
+Sources index for chapters 2 to 10. Counted with the rules of `docs/research/work/baseline.md` (a URL is an `http://`
+or `https://` link; a cite is a bracketed number such as `[12]`, `[O3]` or `[WC4]`). Chapter 1, chapter 11 and this
+chapter are not counted. Built by the script at the end of this slot.
+
+| Measure | Count |
+| --- | --- |
+| URL occurrences in chapters 2 to 10 | 200 |
+| Distinct URLs | 125 |
+| Bracket cites in chapters 2 to 10 | 856 |
+| Cite groups (chapter and label) | 48 |
+
+### Sources index — A. URLs by source
+
+One row per distinct URL, in order of first appearance. "Cited in" lists each chapter and heading that holds the URL,
+with the count when above 1. The Count column is the number of occurrences over chapters 2 to 10.
+
+| Source URL | Count | Cited in |
+| --- | --- | --- |
+| https://apps.apple.com/ro/app/eat-track/id1482365282 | 3 | 2: Eat & Track (S.R.L.): A. Identity; 2: Eat & Track (S.R.L.): G. Sources; 3: Store disambiguation: Disambiguation table (report) |
+| https://play.google.com/store/apps/details?id=ro.eatntrack.eatntrack | 3 | 2: Eat & Track (S.R.L.): A. Identity; 2: Eat & Track (S.R.L.): G. Sources; 3: Store disambiguation: Disambiguation table (report) |
+| https://eatntrack.ro/ | 1 | 2: Eat & Track (S.R.L.): A. Identity |
+| https://apps.apple.com/ro/developer/eat-track-s-r-l/id1331085856 | 2 | 2: Eat & Track (S.R.L.): A. Identity; 2: Eat & Track (S.R.L.): G. Sources |
+| https://eatntrack.ro/mobileapp | 1 | 2: Eat & Track (S.R.L.): G. Sources |
+| https://apps.apple.com/us/app/eat-track/id1482365282 | 1 | 2: Eat & Track (S.R.L.): G. Sources |
+| https://eatntrack.ro/descopera-platforma | 1 | 2: Eat & Track (S.R.L.): G. Sources |
+| https://eatntrack.ro/blog | 1 | 2: Eat & Track (S.R.L.): G. Sources |
+| https://eatntrack.ro | 1 | 2: Eat & Track (S.R.L.): G. Sources |
+| https://apps.apple.com/ro/app/eat-track/id1482365282?see-all=reviews&platform=iphone | 1 | 2: Eat & Track (S.R.L.): G. Sources |
+| https://appwisp.com/app/android/ro.eatntrack.eatntrack | 1 | 2: Eat & Track (S.R.L.): G. Sources |
+| https://appshunter.io/ios/app/eat-and-track/id1482365282 | 1 | 2: Eat & Track (S.R.L.): G. Sources |
+| https://apps.apple.com/app/id1482365282 | 1 | 2: Eat & Track (S.R.L.): G. Sources |
+| https://apps.apple.com/ro/app/1482365282?l=ro&see-all=reviews&platform=iphone | 1 | 2: Eat & Track (S.R.L.): G. Sources |
+| https://eat-and-track-calculator-calor.en.uptodown.com/android | 1 | 2: Eat & Track (S.R.L.): G. Sources |
+| https://play.google.com/store/apps/details?id=ro.eatntrack.eatntrack&hl=ro | 1 | 2: Eat & Track (S.R.L.): G. Sources |
+| https://play.google.com/store/apps/details?id=ro.eatntrack.eatntrack&hl=en_GB | 1 | 2: Eat & Track (S.R.L.): G. Sources |
+| https://play.google.com/store/apps/details?id=ro.eatntrack.eatntrack&hl=fr | 1 | 2: Eat & Track (S.R.L.): G. Sources |
+| https://play.google.com/store/apps/details?id=ro.eatntrack.eatntrack&hl=it | 1 | 2: Eat & Track (S.R.L.): G. Sources |
+| https://play.google.com/store/apps/details?id=ro.eatntrack.eatntrack&hl=ca | 1 | 2: Eat & Track (S.R.L.): G. Sources |
+| https://play.google.com/store/apps/details?id=ro.eatntrack.eatntrack&hl=sw | 1 | 2: Eat & Track (S.R.L.): G. Sources |
+| https://play.google.com/store/apps/details?id=ro.eatntrack.eatntrack&hl=es_GT | 1 | 2: Eat & Track (S.R.L.): G. Sources |
+| https://play.google.com/store/apps/details?id=ro.eatntrack.eatntrack&hl=af | 1 | 2: Eat & Track (S.R.L.): G. Sources |
+| https://play.google.com/store/apps/details?id=ro.eatntrack.eatntrack&hl=lt | 1 | 2: Eat & Track (S.R.L.): G. Sources |
+| https://play.google.com/store/apps/details?id=ro.eatntrack.eatntrack&hl=et | 1 | 2: Eat & Track (S.R.L.): G. Sources |
+| https://play.google.com/store/apps/details?id=ro.eatntrack.eatntrack&hl=de_AT | 1 | 2: Eat & Track (S.R.L.): G. Sources |
+| https://play.google.com/store/apps/details?id=ro.eatntrack.eatntrack&hl=es_PR | 1 | 2: Eat & Track (S.R.L.): G. Sources |
+| https://apps.apple.com/us/app/eat-track/id1482365282?see-all=customers-also-bought-apps&platform=iphone | 1 | 2: Eat & Track (S.R.L.): G. Sources |
+| https://apps.apple.com/us/app/eat-and-track/id6794081322 | 2 | 3: Store disambiguation: Disambiguation table (report); 4: Eat and Track (Campbell Ventures): A. Identity |
+| https://play.google.com/store/apps/details?id=co.getmero.mobile | 4 | 3: Store disambiguation: Disambiguation table (report); 5: Mero: Macro Meal Planner: G. Sources (report) (x2); 5: Mero: Macro Meal Planner: A. Identity (our research) |
+| https://apps.apple.com/us/app/mero-macro-meal-planner/id6782189959 | 6 | 3: Store disambiguation: Disambiguation table (report); 5: Mero: Macro Meal Planner: A. Identity; 5: Mero: Macro Meal Planner: G. Sources (report) (x2); 5: Mero: Macro Meal Planner: A. Identity (our research); 5: Mero: Macro Meal Planner: G. Sources (our research) |
+| https://play.google.com/store/apps/details?id=com.meroAahar.meroAahar | 4 | 3: Store disambiguation: Disambiguation table (report); 6: Mero Aahar: A. Identity; 6: Mero Aahar: G. Sources (report) (x2) |
+| https://play.google.com/store/apps/details?id=com.probstit.novabooker&hl=en | 2 | 3: Store disambiguation: Excluded homonyms: sources (report, section G and works cited) (x2) |
+| https://play.google.com/store/apps/details?id=ro.mero.pro.app&hl=ro | 2 | 3: Store disambiguation: Excluded homonyms: sources (report, section G and works cited) (x2) |
+| https://apps.apple.com/ro/app/mero-program%C4%83ri-online/id1411473472 | 2 | 3: Store disambiguation: Excluded homonyms: sources (report, section G and works cited) (x2) |
+| https://play.google.com/store/apps/details?id=com.gpc.mero | 2 | 3: Store disambiguation: Excluded homonyms: sources (report, section G and works cited) (x2) |
+| https://apps.apple.com/fi/app/1554148874?see-all=customers-also-bought-apps&platform=iphone | 2 | 3: Store disambiguation: Excluded homonyms: sources (report, section G and works cited) (x2) |
+| https://apps.apple.com/ro/app/eat-and-track/id6794081322?l=ro&platform=tv | 4 | 4: Eat and Track (Campbell Ventures): G. Sources (report) (x4) |
+| https://apps.apple.com/se/app/eat-and-track/id6794081322?l=en-GB&platform=ipad | 2 | 4: Eat and Track (Campbell Ventures): G. Sources (report) (x2) |
+| https://apps.apple.com/ch/app/eat-and-track/id6794081322?l=it&platform=mac | 2 | 4: Eat and Track (Campbell Ventures): G. Sources (report) (x2) |
+| https://apps.apple.com/us/app/eat-and-track/id6794081322?l=pt-BR&platform=vision | 1 | 4: Eat and Track (Campbell Ventures): G. Sources (report) |
+| https://apps.apple.com/si/app/eat-and-track/id6794081322?l=sl | 2 | 4: Eat and Track (Campbell Ventures): G. Sources (report) (x2) |
+| https://apps.apple.com/hr/app/eat-and-track/id6794081322?l=hr | 2 | 4: Eat and Track (Campbell Ventures): G. Sources (report) (x2) |
+| https://apps.apple.com/de/app/eat-and-track/id6794081322 | 1 | 4: Eat and Track (Campbell Ventures): G. Sources (report) |
+| https://apps.apple.com/vn/app/eat-and-track/id6794081322 | 1 | 4: Eat and Track (Campbell Ventures): G. Sources (report) |
+| https://apps.apple.com/ga/app/eat-and-track/id6794081322 | 1 | 4: Eat and Track (Campbell Ventures): G. Sources (report) |
+| https://apps.apple.com/ro/developer/campbell-ventures-llc/id6794081324 | 1 | 4: Eat and Track (Campbell Ventures): G. Sources (report) |
+| https://apps.apple.com/sa/app/eat-and-track/id6794081322 | 1 | 4: Eat and Track (Campbell Ventures): G. Sources (report) |
+| https://apps.apple.com/tt/app/eat-and-track/id6794081322 | 2 | 4: Eat and Track (Campbell Ventures): G. Sources (report) (x2) |
+| https://apps.apple.com/us/app/eat-and-track/id6794081322?l=pt-BR | 1 | 4: Eat and Track (Campbell Ventures): G. Sources (report) |
+| https://apps.apple.com/uz/developer/campbell-ventures-llc/id6794081324?l=ru | 2 | 4: Eat and Track (Campbell Ventures): G. Sources (report) (x2) |
+| https://apps.apple.com/ci/developer/campbell-ventures-llc/id6794081324 | 2 | 4: Eat and Track (Campbell Ventures): G. Sources (report) (x2) |
+| https://www.appbrain.com/appstore/finn-ai-workout-planner/ios-6773068394 | 2 | 4: Eat and Track (Campbell Ventures): G. Sources (report) (x2) |
+| https://www.appbrain.com/appstore/still-mood-tracker-journal/ios-6808931398 | 2 | 4: Eat and Track (Campbell Ventures): G. Sources (report) (x2) |
+| https://apps.apple.com/be/developer/campbell-ventures-llc/id6794081324?l=nl&platform=iphone | 2 | 4: Eat and Track (Campbell Ventures): G. Sources (report) (x2) |
+| https://getmero.co/ | 3 | 5: Mero: Macro Meal Planner: A. Identity; 5: Mero: Macro Meal Planner: G. Sources (report) (x2) |
+| https://play.google.com/store/apps/details?id=co.getmero.mobile. | 1 | 5: Mero: Macro Meal Planner: A. Identity |
+| https://apps.apple.com/hk/app/6782189959?l=en-GB&see-all=customers-also-bought-apps&platform=iphone | 1 | 5: Mero: Macro Meal Planner: G. Sources (report) |
+| https://apps.apple.com/in/app/mero-macro-meal-planner/id6782189959?l=gu&platform=ipad | 2 | 5: Mero: Macro Meal Planner: G. Sources (report) (x2) |
+| https://apps.apple.com/nz/app/6782189959?see-all=customers-also-bought-apps&platform=mac | 1 | 5: Mero: Macro Meal Planner: G. Sources (report) |
+| https://apps.apple.com/nz/app/6782189959?see-all=customers-also-bought-apps&platform=vision | 2 | 5: Mero: Macro Meal Planner: G. Sources (report) (x2) |
+| https://apps.apple.com/za/app/6782189959?see-all=customers-also-bought-apps&platform=ipad | 2 | 5: Mero: Macro Meal Planner: G. Sources (report) (x2) |
+| https://play.google.com/store/apps/details?id=co.getmero.mobile&hl=ro | 2 | 5: Mero: Macro Meal Planner: G. Sources (report) (x2) |
+| https://play.google.com/store/apps/details?id=co.getmero.mobile&hl=ca | 2 | 5: Mero: Macro Meal Planner: G. Sources (report) (x2) |
+| https://play.google.com/store/apps/details?id=co.getmero.mobile&hl=or | 2 | 5: Mero: Macro Meal Planner: G. Sources (report) (x2) |
+| https://play.google.com/store/apps/details?id=co.getmero.mobile&hl=as | 2 | 5: Mero: Macro Meal Planner: G. Sources (report) (x2) |
+| https://play.google.com/store/apps/details?id=co.getmero.mobile&hl=af | 2 | 5: Mero: Macro Meal Planner: G. Sources (report) (x2) |
+| https://play.google.com/store/apps/details?id=co.getmero.mobile&hl=ln | 2 | 5: Mero: Macro Meal Planner: G. Sources (report) (x2) |
+| https://play.google.com/store/apps/details?id=co.getmero.mobile&hl=pt | 2 | 5: Mero: Macro Meal Planner: G. Sources (report) (x2) |
+| https://apps.apple.com/us/app/mero-performance-meal-planner/id6782189959 | 2 | 5: Mero: Macro Meal Planner: G. Sources (report) (x2) |
+| https://apps.apple.com/ae/app/mero-macro-meal-planner/id6782189959 | 1 | 5: Mero: Macro Meal Planner: G. Sources (report) |
+| https://www.reddit.com/r/alphaandbetausers/comments/1xpwd7h/mero_a_macro_meal_planner_that_plans_your_whole/ | 2 | 5: Mero: Macro Meal Planner: G. Sources (report) (x2) |
+| https://apps.apple.com/ca/app/mero-macro-meal-planner/id6782189959 | 1 | 5: Mero: Macro Meal Planner: G. Sources (report) |
+| https://www.reddit.com/r/AppBusiness/comments/1xcoael/meal_planning_changed_my_life_so_i_built_an_app/ | 2 | 5: Mero: Macro Meal Planner: G. Sources (report) (x2) |
+| https://getmero.co/macro-meal-planner | 3 | 5: Mero: Macro Meal Planner: G. Sources (report) (x3) |
+| https://www.reddit.com/r/triathlon/comments/1xtc2wf/wednesday_selfpromotion_brand_introduction_and/ | 3 | 5: Mero: Macro Meal Planner: G. Sources (report) (x3) |
+| https://getmero.co/terms | 3 | 5: Mero: Macro Meal Planner: G. Sources (report) (x3) |
+| https://getmero.co/support | 2 | 5: Mero: Macro Meal Planner: G. Sources (report) (x2) |
+| https://getmero.co/privacy | 3 | 5: Mero: Macro Meal Planner: G. Sources (report) (x3) |
+| https://getmero.co/consumer-health-data | 3 | 5: Mero: Macro Meal Planner: G. Sources (report) (x3) |
+| https://apps.apple.com/sg/app/mero-macro-meal-planner/id6782189959 | 1 | 5: Mero: Macro Meal Planner: G. Sources (report) |
+| https://play.google.com/store/apps/details?id=co.getmero.mobile&hl=sq | 2 | 5: Mero: Macro Meal Planner: G. Sources (report) (x2) |
+| https://getmero.co/data-deletion | 2 | 5: Mero: Macro Meal Planner: G. Sources (report) (x2) |
+| https://getmero.co/myfitnesspal-alternative-for-athletes | 2 | 5: Mero: Macro Meal Planner: G. Sources (report) (x2) |
+| https://apps.apple.com/us/app/mero-performance-meal-planner/id6782189959?see-all=reviews&platform=iphone | 1 | 5: Mero: Macro Meal Planner: G. Sources (report) |
+| https://www.getmero.co | 1 | 5: Mero: Macro Meal Planner: A. Identity (our research) |
+| https://itunes.apple.com/search?term=Mero&entity=software&country=us&limit=50 | 1 | 5: Mero: Macro Meal Planner: G. Sources (our research) |
+| https://play.google.com/store/search?q=Mero&c=apps&hl=en | 1 | 5: Mero: Macro Meal Planner: G. Sources (our research) |
+| https://www.getmero.co/ | 1 | 5: Mero: Macro Meal Planner: G. Sources (our research) |
+| https://play.google.com/store/apps/details?id=co.getmero.mobile&hl=en_US | 1 | 5: Mero: Macro Meal Planner: G. Sources (our research) |
+| https://mero-website-cf.pages.dev/ | 2 | 5: Mero: Macro Meal Planner: G. Sources (our research) (x2) |
+| https://www.saashub.com/mero | 2 | 5: Mero: Macro Meal Planner: G. Sources (our research) (x2) |
+| https://www.betterlaunch.co/product/mero | 1 | 5: Mero: Macro Meal Planner: G. Sources (our research) |
+| https://www.getmero.co/macro-meal-planner | 1 | 5: Mero: Macro Meal Planner: G. Sources (our research) |
+| https://appgoblin.info/apps/com.gpc.mero | 1 | 5: Mero: Macro Meal Planner: G. Sources (our research) |
+| https://play.google.com/store/apps/details?id=com.meroAahar.meroAahar&hl=ro | 2 | 6: Mero Aahar: G. Sources (report) (x2) |
+| https://play.google.com/store/apps/developer?id=softech+Foundation&hl=am | 2 | 6: Mero Aahar: G. Sources (report) (x2) |
+| https://apps.apple.com/us/app/myfitnesspal-calorie-counter/id341232718 | 2 | 7: MyFitnessPal: A. Identity; 7: MyFitnessPal: G. Sources |
+| https://play.google.com/store/apps/details?id=com.myfitnesspal.android | 2 | 7: MyFitnessPal: A. Identity; 7: MyFitnessPal: G. Sources |
+| https://www.myfitnesspal.com | 1 | 7: MyFitnessPal: A. Identity |
+| https://www.myfitnesspal.com/premium | 1 | 7: MyFitnessPal: G. Sources |
+| https://www.myfitnesspal.com/premium-plus | 1 | 7: MyFitnessPal: G. Sources |
+| https://www.myfitnesspal.com/ | 1 | 7: MyFitnessPal: G. Sources |
+| https://support.myfitnesspal.com/hc/en-us/articles/34889191368077-What-s-the-difference-between-Free-Premium-and-Premium | 1 | 7: MyFitnessPal: G. Sources |
+| https://support.myfitnesspal.com/hc/en-us/articles/34347930588557-Premium | 1 | 7: MyFitnessPal: G. Sources |
+| https://blog.myfitnesspal.com/barcode-scan-moving-to-myfitnesspal-premium/ | 1 | 7: MyFitnessPal: G. Sources |
+| https://www.myfitnesspal.com/pricing | 1 | 7: MyFitnessPal: G. Sources |
+| https://apps.apple.com/app/id946099227 | 2 | 8: YAZIO: A. Identity; 8: YAZIO: G. Sources |
+| https://play.google.com/store/apps/details?id=com.yazio.android | 2 | 8: YAZIO: A. Identity; 8: YAZIO: G. Sources |
+| https://www.yazio.com/en | 2 | 8: YAZIO: A. Identity; 8: YAZIO: G. Sources |
+| https://www.yazio.com/en/pro | 1 | 8: YAZIO: F. Gaps and [VERIFY] |
+| https://help.yazio.com/hc/en-us/articles/360000592809-Why-do-I-have-to-pay-for-YAZIO-PRO | 1 | 8: YAZIO: G. Sources |
+| https://nutrola.app/en/blog/yazio-free-vs-pro-what-do-you-actually-get | 1 | 8: YAZIO: G. Sources |
+| https://www.trustpilot.com/review/yazio.com?page=5 | 1 | 8: YAZIO: G. Sources |
+| https://apps.apple.com/us/app/yazio-calorie-counter-diet/id946099227 | 1 | 8: YAZIO: G. Sources |
+| https://apps.apple.com/RO/app/id946099227 | 1 | 8: YAZIO: G. Sources |
+| https://play.google.com/store/apps/details?id=com.yazio.android&hl=en | 1 | 8: YAZIO: G. Sources |
+| https://nutriscan.app/blog/posts/yazio-pricing-2026-free-vs-pro-what-pro-unlocks-33b26f8fc7 | 1 | 8: YAZIO: G. Sources |
+| https://apps.apple.com/us/app/lose-it-calorie-counter/id297368629 | 2 | 9: Lose It!: A. Identity; 9: Lose It!: G. Sources |
+| https://play.google.com/store/apps/details?id=com.fitnow.loseit | 2 | 9: Lose It!: A. Identity; 9: Lose It!: G. Sources |
+| https://apps.apple.com/gb/app/lose-it-calorie-counter/id297368629 | 1 | 9: Lose It!: G. Sources |
+| https://www.loseit.com/ | 1 | 9: Lose It!: G. Sources |
+| https://www.loseit.com/premium/ | 1 | 9: Lose It!: G. Sources |
+| https://nutriscan.app/blog/posts/lose-it-pricing-2026-free-vs-premium-2b4e921555 | 1 | 9: Lose It!: G. Sources |
+| https://www.apptweak.com/en/reports/most-downloaded-health-fitness-apps; | 1 | 10: Ranking rationale: How the three apps were chosen |
+
+### Sources index — B. Bracket cites by chapter and label
+
+Each cite label points to the numbered entry in the "G. Sources" or works-cited list of the same chapter; the same
+number in two chapters can name two different sources. Format: label x count, in label order.
+
+| Chapter | Cites | Groups | Labels with counts |
+| --- | --- | --- | --- |
+| Ch 2 | 250 | 11 | [1] x105, [2] x82, [3] x10, [4] x11, [5] x3, [6] x5, [7] x8, [8] x8, [9] x6, [10] x8, [11] x4 |
+| Ch 3 | 2 | 2 | [O2] x1, [O11] x1 |
+| Ch 4 | 0 | 0 | none |
+| Ch 5 | 189 | 11 | [O1] x70, [O2] x4, [O3] x23, [O4] x7, [O5] x37, [O6] x8, [O7] x9, [O8] x18, [O9] x5, [O10] x2, [O11] x6 |
+| Ch 6 | 0 | 0 | none |
+| Ch 7 | 150 | 9 | [1] x31, [2] x49, [3] x1, [4] x21, [5] x36, [6] x2, [7] x5, [8] x4, [9] x1 |
+| Ch 8 | 123 | 10 | [1] x55, [2] x1, [3] x22, [4] x7, [5] x18, [6] x1, [7] x3, [8] x2, [9] x1, [10] x13 |
+| Ch 9 | 142 | 5 | [1] x57, [2] x17, [3] x8, [4] x1, [5] x59 |
+| Ch 10 | 0 | 0 | none |
+
+Rerun: save the script below as `s12-index.mjs`, then from the repository root run `node s12-index.mjs sources` and
+`node s12-index.mjs conflicts`; the output is the content of the two slots of this chapter (without this note).
+
+```js
+// Usage: node s12-index.mjs sources|conflicts [file]
+// Reads chapters 2 to 10 of the unified research file (from "## Chapter 2." up to "## Chapter 11.") and prints the
+// Markdown for one slot of chapter 12. Counting rules are those of docs/research/work/baseline.md.
+import { readFileSync } from 'node:fs';
+
+const mode = process.argv[2];
+const file = process.argv[3] || 'docs/research/competitor-research.md';
+const lines = readFileSync(file, 'utf8').split('\n');
+
+// headings outside fences; chapter ranges
+let inFence = false;
+const heads = [];
+lines.forEach((raw, i) => {
+  if (/^\s*```/.test(raw)) inFence = !inFence;
+  if (inFence) return;
+  const h = /^(#{1,6})\s+(.*\S)\s*$/.exec(raw);
+  if (h) heads.push({ n: i + 1, level: h[1].length, text: h[2] });
+});
+const chapters = heads.filter((h) => h.level === 2 && /^Chapter \d+\./.test(h.text));
+const chNum = (h) => Number(/^Chapter (\d+)\./.exec(h.text)[1]);
+const chOf = (ln) => {
+  let cur = 0;
+  for (const c of chapters) if (c.n <= ln) cur = chNum(c);
+  return cur;
+};
+const secOf = (ln) => {
+  let cur = null;
+  for (const h of heads) if (h.n <= ln) cur = h;
+  return cur;
+};
+const short = (t) => t.replace(/ — /, ': ').replace(/\|/g, '/');
+const CH = {
+  2: 'Ch 2',
+  3: 'Ch 3',
+  4: 'Ch 4',
+  5: 'Ch 5',
+  6: 'Ch 6',
+  7: 'Ch 7',
+  8: 'Ch 8',
+  9: 'Ch 9',
+  10: 'Ch 10',
+};
+const inScope = (ln) => {
+  const c = chOf(ln);
+  return c >= 2 && c <= 10;
+};
+const esc = (s) => s.replace(/\|/g, '\\|');
+const plural = (n, w) => `${n} ${w}`;
+
+if (mode === 'sources') {
+  const urlRe = /https?:\/\/[^\s)>\]|`]+/g;
+  const citeRe = /\[(?:O?\d+|WC\d+)\]/g;
+  const urls = new Map(); // url -> {count, where: Map(label -> n)}
+  const cites = new Map(); // chapter -> Map(label -> n)
+  let urlTotal = 0;
+  let citeTotal = 0;
+  lines.forEach((raw, i) => {
+    const ln = i + 1;
+    if (!inScope(ln)) return;
+    const ch = chOf(ln);
+    const sec = secOf(ln);
+    const label = `${ch}: ${short(sec.text)}`;
+    for (const u of raw.match(urlRe) || []) {
+      urlTotal++;
+      const e = urls.get(u) || { count: 0, where: new Map(), firstCh: ch, first: ln };
+      e.count++;
+      e.where.set(label, (e.where.get(label) || 0) + 1);
+      urls.set(u, e);
+    }
+    for (const c of raw.match(citeRe) || []) {
+      citeTotal++;
+      const m = cites.get(ch) || new Map();
+      m.set(c, (m.get(c) || 0) + 1);
+      cites.set(ch, m);
+    }
+  });
+  const out = [];
+  out.push(
+    `Sources index for chapters 2 to 10. Counted with the rules of \`docs/research/work/baseline.md\` (a URL is an ` +
+      `\`http://\` or \`https://\` link; a cite is a bracketed number such as \`[12]\`, \`[O3]\` or \`[WC4]\`). ` +
+      `Chapter 1, chapter 11 and this chapter are not counted. Built by the script at the end of this slot.`,
+  );
+  out.push('');
+  out.push('| Measure | Count |');
+  out.push('| --- | --- |');
+  out.push(`| URL occurrences in chapters 2 to 10 | ${urlTotal} |`);
+  out.push(`| Distinct URLs | ${urls.size} |`);
+  let citeGroups = 0;
+  for (const m of cites.values()) citeGroups += m.size;
+  out.push(`| Bracket cites in chapters 2 to 10 | ${citeTotal} |`);
+  out.push(`| Cite groups (chapter and label) | ${citeGroups} |`);
+  out.push('');
+  out.push('### Sources index — A. URLs by source');
+  out.push('');
+  out.push(
+    'One row per distinct URL, in order of first appearance. "Cited in" lists each chapter and heading that holds the ' +
+      'URL, with the count when above 1. The Count column is the number of occurrences over chapters 2 to 10.',
+  );
+  out.push('');
+  out.push('| Source URL | Count | Cited in |');
+  out.push('| --- | --- | --- |');
+  for (const [u, e] of [...urls.entries()].sort((a, b) => a[1].first - b[1].first)) {
+    const where = [...e.where.entries()].map(([l, n]) => (n > 1 ? `${l} (x${n})` : l)).join('; ');
+    out.push(`| ${esc(u)} | ${e.count} | ${esc(where)} |`);
+  }
+  out.push('');
+  out.push('### Sources index — B. Bracket cites by chapter and label');
+  out.push('');
+  out.push(
+    'Each cite label points to the numbered entry in the "G. Sources" or works-cited list of the same chapter; the ' +
+      'same number in two chapters can name two different sources. Format: label x count, in label order.',
+  );
+  out.push('');
+  out.push('| Chapter | Cites | Groups | Labels with counts |');
+  out.push('| --- | --- | --- | --- |');
+  const keyOf = (l) => {
+    const m = /^\[(O|WC)?(\d+)\]$/.exec(l);
+    return [m[1] || '', Number(m[2])];
+  };
+  for (const ch of Object.keys(CH).map(Number)) {
+    const m = cites.get(ch) || new Map();
+    let tot = 0;
+    for (const v of m.values()) tot += v;
+    const items = [...m.entries()]
+      .sort((a, b) => {
+        const ka = keyOf(a[0]);
+        const kb = keyOf(b[0]);
+        return ka[0] === kb[0] ? ka[1] - kb[1] : ka[0] < kb[0] ? -1 : 1;
+      })
+      .map(([l, n]) => `${l} x${n}`);
+    out.push(`| ${CH[ch]} | ${tot} | ${m.size} | ${items.join(', ') || 'none'} |`);
+  }
+  console.log(out.join('\n'));
+} else if (mode === 'conflicts') {
+  const secs = new Map(); // heading line -> {ch, sec, verify, conflict}
+  const notes = [];
+  const tot = {}; // by chapter group
+  const bucket = (ch) => (ch === 1 ? '1' : ch >= 2 && ch <= 10 ? String(ch) : ch === 11 ? '11' : 'later');
+  lines.forEach((raw, i) => {
+    const ln = i + 1;
+    const ch = chOf(ln);
+    const v = (raw.match(/\[VERIFY\]/g) || []).length;
+    const c = /conflict/i.test(raw) ? 1 : 0;
+    const b = bucket(ch);
+    tot[b] = tot[b] || { v: 0, c: 0 };
+    tot[b].v += v;
+    tot[b].c += c;
+    if (ch < 2 || ch > 10) return;
+    const sec = secOf(ln);
+    if (v || c) {
+      const e = secs.get(sec.n) || { ch, sec, v: 0, c: 0 };
+      e.v += v;
+      e.c += c;
+      secs.set(sec.n, e);
+    }
+    if (c) {
+      const m = /conflict/i.exec(raw);
+      const from = Math.max(0, m.index - 70);
+      const to = Math.min(raw.length, m.index + 90);
+      let frag = raw.slice(from, to).replace(/\s+/g, ' ').trim();
+      // cut to whole words
+      if (from > 0) frag = frag.replace(/^\S*\s/, '');
+      if (to < raw.length) frag = frag.replace(/\s\S*$/, '');
+      notes.push({ ch, sec, ln, frag: (from > 0 ? '... ' : '') + frag + (to < raw.length ? ' ...' : '') });
+    }
+  });
+  const out = [];
+  out.push(
+    'Conflicts and `[VERIFY]` index for chapters 2 to 10. A `[VERIFY]` count is the number of literal `[VERIFY]` tags; ' +
+      'a conflict count is the number of lines that contain the word "conflict" in any case (the rules of ' +
+      '`docs/research/work/baseline.md`). A section is a heading line plus the lines up to the next heading of any level. ' +
+      'No conflict is resolved here. Built by `node` and the script in the sources slot above (mode `conflicts`).',
+  );
+  out.push('');
+  out.push('### Conflicts and VERIFY index — A. Reconciliation with the baseline');
+  out.push('');
+  out.push(
+    'The baseline totals (330 tags and 27 conflict lines over both source files) are compared with the counts in this ' +
+      'file, by chapter group. The counts of this section are taken from the file as it stands when the script runs.',
+  );
+  out.push('');
+  out.push('| Part of the file | VERIFY tags | Conflict lines |');
+  out.push('| --- | --- | --- |');
+  const g = (k) => tot[k] || { v: 0, c: 0 };
+  let sv = 0;
+  let sc = 0;
+  for (let k = 2; k <= 10; k++) {
+    sv += g(String(k)).v;
+    sc += g(String(k)).c;
+  }
+  out.push(`| Chapter 1 (overview, copied source introduction) | ${g('1').v} | ${g('1').c} |`);
+  out.push(`| Chapters 2 to 10 (sum of the rows in part B) | ${sv} | ${sc} |`);
+  out.push(`| Chapter 11 (cross-app tables, copies of chapter content) | ${g('11').v} | ${g('11').c} |`);
+  out.push('| Baseline total, both source files (`docs/research/work/baseline.md`, grand totals) | 330 | 27 |');
+  out.push(`| Difference, chapters 2 to 10 minus baseline | ${sv - 330} | ${sc - 27} |`);
+  out.push('');
+  out.push('### Conflicts and VERIFY index — B. Sections with VERIFY tags or conflict lines');
+  out.push('');
+  out.push(
+    'One row per heading section of chapters 2 to 10 that holds at least one tag or conflict line. "Where" is the ' +
+      'chapter and heading; "Pointer" is the first line of the section in `docs/research/competitor-research.md` at the ' +
+      'time of the build (use the heading text to find it after later edits).',
+  );
+  out.push('');
+  out.push('| Where | VERIFY tags | Conflict lines | Pointer |');
+  out.push('| --- | --- | --- | --- |');
+  for (const e of [...secs.values()].sort((a, b) => a.sec.n - b.sec.n)) {
+    out.push(`| ${esc(`${e.ch}: ${short(e.sec.text)}`)} | ${e.v} | ${e.c} | line ${e.sec.n} |`);
+  }
+  out.push(`| Sum, chapters 2 to 10 | ${sv} | ${sc} | ${secs.size} sections |`);
+  out.push('');
+  out.push('### Conflicts and VERIFY index — C. The conflict lines');
+  out.push('');
+  out.push(
+    'Each conflict line of chapters 2 to 10, as a short verbatim fragment around the word "conflict" ("..." marks a ' +
+      'cut). The full text is at the line named in the pointer. None is resolved here.',
+  );
+  out.push('');
+  out.push('| No. | Where | Line | Fragment |');
+  out.push('| --- | --- | --- | --- |');
+  notes.forEach((n, k) => {
+    out.push(`| ${k + 1} | ${esc(`${n.ch}: ${short(n.sec.text)}`)} | ${n.ln} | ${esc(n.frag)} |`);
+  });
+  console.log(out.join('\n'));
+}
+```
 <!-- SLOT: sources-index END -->
 
 <!-- SLOT: conflicts-verify-index BEGIN -->
-Empty slot: conflicts and [VERIFY] index, built from chapters 2 to 10.
+Conflicts and `[VERIFY]` index for chapters 2 to 10. A `[VERIFY]` count is the number of literal `[VERIFY]` tags; a
+conflict count is the number of lines that contain the word "conflict" in any case (the rules of
+`docs/research/work/baseline.md`). A section is a heading line plus the lines up to the next heading of any level. No
+conflict is resolved here. Built by `node` and the script in the sources slot above (mode `conflicts`).
+
+### Conflicts and VERIFY index — A. Reconciliation with the baseline
+
+The baseline totals (330 tags and 27 conflict lines over both source files) are compared with the counts in this file,
+by chapter group. The counts of this section are taken from the file as it stands when the script runs.
+
+| Part of the file | VERIFY tags | Conflict lines |
+| --- | --- | --- |
+| Chapter 1 (overview, copied source introduction) | 5 | 2 |
+| Chapters 2 to 10 (sum of the rows in part B) | 330 | 27 |
+| Chapter 11 (cross-app tables, copies of chapter content) | 48 | 8 |
+| Baseline total, both source files (`docs/research/work/baseline.md`, grand totals) | 330 | 27 |
+| Difference, chapters 2 to 10 minus baseline | 0 | 0 |
+
+### Conflicts and VERIFY index — B. Sections with VERIFY tags or conflict lines
+
+One row per heading section of chapters 2 to 10 that holds at least one tag or conflict line. "Where" is the chapter
+and heading; "Pointer" is the first line of the section in `docs/research/competitor-research.md` at the time of the
+build (use the heading text to find it after later edits).
+
+| Where | VERIFY tags | Conflict lines | Pointer |
+| --- | --- | --- | --- |
+| 2: Chapter 2. Eat & Track (EAT & TRACK S.R.L.) | 2 | 0 | line 132 |
+| 2: Eat & Track (S.R.L.): A. Identity | 1 | 0 | line 142 |
+| 2: Eat & Track (S.R.L.): B. Feature inventory | 39 | 3 | line 163 |
+| 2: Eat & Track (S.R.L.): C. Change timeline | 6 | 1 | line 234 |
+| 2: Eat & Track (S.R.L.): D. User appraisal of new features | 4 | 0 | line 273 |
+| 2: Eat & Track (S.R.L.): E. Feature tree of user stories | 2 | 0 | line 302 |
+| 2: Eat & Track (S.R.L.): F. Gaps and [VERIFY] items | 8 | 3 | line 403 |
+| 2: Eat & Track (S.R.L.): Review (C3) | 2 | 0 | line 473 |
+| 3: Chapter 3. Store disambiguation | 2 | 0 | line 483 |
+| 3: Store disambiguation: Disambiguation table (report) | 1 | 0 | line 497 |
+| 3: Store disambiguation: Closing statement of the report | 1 | 0 | line 506 |
+| 4: Chapter 4. Eat and Track (Campbell Ventures LLC) | 1 | 0 | line 532 |
+| 4: Eat and Track (Campbell Ventures): A. Identity | 1 | 0 | line 540 |
+| 4: Eat and Track (Campbell Ventures): B. Feature inventory | 35 | 0 | line 556 |
+| 4: Eat and Track (Campbell Ventures): C. Change timeline | 11 | 0 | line 580 |
+| 4: Eat and Track (Campbell Ventures): D. User appraisal of new features | 1 | 0 | line 596 |
+| 4: Eat and Track (Campbell Ventures): E. Feature tree of user stories | 6 | 0 | line 600 |
+| 4: Eat and Track (Campbell Ventures): F. Gaps and [VERIFY] items | 5 | 0 | line 655 |
+| 4: Eat and Track (Campbell Ventures): G. Sources (report) | 1 | 0 | line 665 |
+| 5: Chapter 5. Mero: Macro Meal Planner | 1 | 1 | line 708 |
+| 5: Mero: Macro Meal Planner: B. Feature inventory | 7 | 0 | line 732 |
+| 5: Mero: Macro Meal Planner: C. Change timeline | 1 | 0 | line 755 |
+| 5: Mero: Macro Meal Planner: D. User appraisal of new features | 3 | 0 | line 773 |
+| 5: Mero: Macro Meal Planner: E. Feature tree of user stories | 7 | 0 | line 803 |
+| 5: Mero: Macro Meal Planner: F. Gaps and [VERIFY] items | 7 | 2 | line 849 |
+| 5: Mero: Macro Meal Planner: Our research (our own web search, not from the report) | 1 | 1 | line 949 |
+| 5: Mero: Macro Meal Planner: A. Identity (our research) | 3 | 0 | line 957 |
+| 5: Mero: Macro Meal Planner: B. Feature inventory (our research) | 11 | 1 | line 970 |
+| 5: Mero: Macro Meal Planner: C. Change timeline (our research) | 3 | 1 | line 996 |
+| 5: Mero: Macro Meal Planner: D. User appraisal of new features (our research) | 1 | 0 | line 1016 |
+| 5: Mero: Macro Meal Planner: F. Gaps and [VERIFY] items (our research) | 10 | 1 | line 1070 |
+| 6: Chapter 6. Mero Aahar | 2 | 0 | line 1109 |
+| 6: Mero Aahar: A. Identity | 6 | 0 | line 1117 |
+| 6: Mero Aahar: B. Feature inventory | 1 | 0 | line 1127 |
+| 6: Mero Aahar: C. Change timeline | 1 | 0 | line 1131 |
+| 6: Mero Aahar: D. User appraisal of new features | 1 | 0 | line 1135 |
+| 6: Mero Aahar: E. Feature tree of user stories | 1 | 0 | line 1139 |
+| 6: Mero Aahar: F. Gaps and [VERIFY] items | 3 | 0 | line 1143 |
+| 7: MyFitnessPal: A. Identity | 2 | 0 | line 1170 |
+| 7: MyFitnessPal: B. Feature inventory | 30 | 0 | line 1180 |
+| 7: MyFitnessPal: E. Feature tree | 16 | 0 | line 1220 |
+| 7: MyFitnessPal: F. Gaps and [VERIFY] | 1 | 0 | line 1281 |
+| 8: YAZIO: A. Identity | 2 | 0 | line 1312 |
+| 8: YAZIO: B. Feature inventory | 12 | 2 | line 1323 |
+| 8: YAZIO: E. Feature tree | 5 | 2 | line 1356 |
+| 8: YAZIO: F. Gaps and [VERIFY] | 4 | 3 | line 1413 |
+| 8: YAZIO: G. Sources | 1 | 0 | line 1427 |
+| 9: Lose It!: A. Identity | 3 | 0 | line 1448 |
+| 9: Lose It!: B. Feature inventory | 36 | 2 | line 1458 |
+| 9: Lose It!: E. Feature tree | 8 | 1 | line 1488 |
+| 9: Lose It!: F. Gaps and [VERIFY] | 8 | 2 | line 1552 |
+| 10: Ranking rationale: How the three apps were chosen | 2 | 1 | line 1587 |
+| 10: Ranking rationale: Review status | 1 | 0 | line 1606 |
+| Sum, chapters 2 to 10 | 330 | 27 | 53 sections |
+
+### Conflicts and VERIFY index — C. The conflict lines
+
+Each conflict line of chapters 2 to 10, as a short verbatim fragment around the word "conflict" ("..." marks a cut).
+The full text is at the line named in the pointer. None is resolved here.
+
+| No. | Where | Line | Fragment |
+| --- | --- | --- | --- |
+| 1 | 2: Eat & Track (S.R.L.): B. Feature inventory | 165 | ... App Store description [1] and the website [2] disagree in places; conflicts are noted. "First seen" = first dated source; for most features no launch date ... |
+| 2 | 2: Eat & Track (S.R.L.): B. Feature inventory | 188 | ... Store) or 350+ (site) meal ideas fitting the calorie limit. Counts conflict \| PRO \| both (Android `[VERIFY]`) \| unknown \| active \| [1][2] \| |
+| 3 | 2: Eat & Track (S.R.L.): B. Feature inventory | 205 | ... report; "active by 29 Nov 2026" is the report's Google Play date. Conflicting values (food database size, meal-idea count, PRO feature set, Nutri-Score ... |
+| 4 | 2: Eat & Track (S.R.L.): C. Change timeline | 268 | ... Our iOS row 1.12.9 has the same date; see F for the Android date conflict \| per report G #21 \| |
+| 5 | 2: Eat & Track (S.R.L.): F. Gaps and [VERIFY] items | 409 | 5. App Store description [1] and website [2] conflict: meal-idea count (300+ vs 350+), sync providers (Apple Health/Fitbit vs ... |
+| 6 | 2: Eat & Track (S.R.L.): F. Gaps and [VERIFY] items | 418 | Conflicts and differences with the report (per report, App 1B, A-F; both values kept, ... |
+| 7 | 2: Eat & Track (S.R.L.): F. Gaps and [VERIFY] items | 427 | 20. Differences that are not conflicts: the report found no PRO price or trial terms (ours has App Store IAP prices ... |
+| 8 | 5: Chapter 5. Mero: Macro Meal Planner | 714 | ... report and our research are not merged into one another, and their conflicts are listed in F. |
+| 9 | 5: Mero: Macro Meal Planner: F. Gaps and [VERIFY] items | 861 | **Conflicts between the report and our research on this app (added by us; both values ... |
+| 10 | 5: Mero: Macro Meal Planner: F. Gaps and [VERIFY] items | 863 | ... a launch-page date of October 5, 2026 [O7] (ours already flags this conflict). |
+| 11 | 5: Mero: Macro Meal Planner: Our research (our own web search, not from the report) | 951 | ... Note: this research and the report disagree in several places; see "Conflicts with our research" in F above. |
+| 12 | 5: Mero: Macro Meal Planner: B. Feature inventory (our research) | 994 | ... stay subscribed", 7 days free for eligible new subscribers [O5]. Conflicting: SaaSHub snippet says $9.99/month [O9]; an early-access page said no free ... |
+| 13 | 5: Mero: Macro Meal Planner: C. Change timeline (our research) | 998 | ... Product Hunt-style launch page gives October 5, 2026 [O7], which conflicts with a Sep 21 first release [O1], so years and dates need checking [VERIFY]. ... |
+| 14 | 5: Mero: Macro Meal Planner: F. Gaps and [VERIFY] items (our research) | 1078 | - [VERIFY] Price conflict: $1/$6 [O1][O5] vs $9.99/month [O9]; trial conflict [O5][O6][O9]. |
+| 15 | 8: YAZIO: B. Feature inventory | 1337 | ... plans, meal-timing reminders; 6:1 appears only on the website [3] \| Conflict: store [1] lists 16:8 and 5:2 as free; Nutrola [5] says Free is 16:8 and 14:10, ... |
+| 16 | 8: YAZIO: B. Feature inventory | 1338 | ... \| 2,900+ recipes (listing), 3,000+ (web), filters, cooking mode \| Conflict [VERIFY]: store [1] lists 2,900+ recipes and meal planning/grocery list as ... |
+| 17 | 8: YAZIO: E. Feature tree | 1392 | ... and meal-timing reminders, so that I keep a fasting routine. [Conflict: store [1] lists 16:8 and 5:2 free; Nutrola [5] says only 16:8 and 14:10 are ... |
+| 18 | 8: YAZIO: E. Feature tree | 1396 | ... cooking mode and a grocery list, so that I cook to my goal. [Conflict: store [1] free, Nutrola [5] Pro] [iOS, web mention] [1][3][4][5] [VERIFY] |
+| 19 | 8: YAZIO: F. Gaps and [VERIFY] | 1418 | ... fasting, recipes, grocery list, data export, nutrition coach is conflicting or unconfirmed; [5] and [10] are competitor pages and are used only as a flag. |
+| 20 | 8: YAZIO: F. Gaps and [VERIFY] | 1419 | - Fasting conflict: store [1] lists 16:8 and 5:2 as free; Nutrola [5] says Free is 16:8 and 14:10, ... |
+| 21 | 8: YAZIO: F. Gaps and [VERIFY] | 1420 | - Recipes conflict: store [1] lists 2,900+ recipes and meal planning/grocery list as free; Nutrola ... |
+| 22 | 9: Lose It!: B. Feature inventory | 1464 | ... database ([5] says 47M+; vendor figure [VERIFY]) \| Free per [5]; conflict: store [1] and GB listing [2] list "Barcode scanner and database search" under ... |
+| 23 | 9: Lose It!: B. Feature inventory | 1486 | ... in [1] [VERIFY]. [5] states $79.99/yr and Lifetime $299.99, which conflicts with [1] [VERIFY]. No official pricing page could be read. |
+| 24 | 9: Lose It!: E. Feature tree | 1501 | ... store [1] and GB listing [2] list database search under Premium: conflict VERIFY] [iOS; others VERIFY] [1][2][5] |
+| 25 | 9: Lose It!: F. Gaps and [VERIFY] | 1558 | - Unresolved conflict: food database search is listed under Premium ("Barcode scanner and database ... |
+| 26 | 9: Lose It!: F. Gaps and [VERIFY] | 1561 | - Price conflict: [1] US IAP list ($39.99 and $79.99 Premium; Lifetime $49.99-$59.99) versus [5] ... |
+| 27 | 10: Ranking rationale: How the three apps were chosen | 1600 | conflicting). |
 <!-- SLOT: conflicts-verify-index END -->
 
 ## Chapter 13. Catalogue
