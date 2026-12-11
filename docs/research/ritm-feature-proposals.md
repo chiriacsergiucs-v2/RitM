@@ -252,8 +252,8 @@ Evidence bullet.
 
 ## Entries
 
-Per PF entry (steps S19 and S20): the plain explanation, the technical summary and the possible implementation. Later steps add
-new-feature evidence, dependencies and conflicts, and effort to each entry. Entries tagged `[VERIFY]` carry a fact that could not be
+Per PF entry (steps S19 to S22): the plain explanation, the technical summary, the possible implementation, and the dependencies, conflicts and needs-ADR mark. Later steps add
+effort to each entry (step S23). Entries tagged `[VERIFY]` carry a fact that could not be
 traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catalogue. Measurement has no PF entry.
 
 #### PF-001 Food database and food search
@@ -278,6 +278,20 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   Romanian coverage of either is [VERIFY]. UI: route `/food/search` with keys such as `food.catalog.search.label` in
   `ro-food.ts`. No new npm dependency; needs ADR (new data source and licence terms, a secret for USDA, a server-side
   import job) and blocked by owner item: catalog provider, usage rights and cost (register row F-005).
+- Dependencies: Base entry, no other PF is needed; PF-003, PF-006, PF-008, PF-010, PF-011, PF-013 and PF-018 read or
+  extend the same CatalogProduct table, so they follow it. Register: F-005 (`feature-register.md:15`, depends
+  on F-001), blocked by OPEN-322 (food catalog provider and its rights, owner-level). Prerequisites that are not
+  features: a new food migration, a server-side bulk-import job (the snapshot lists no edge functions), and the
+  Supabase plan and storage limits of ADR-005 and OD-1 for a large table [VERIFY size and cost].
+- Conflicts: Scope: F-005 is blocked and not selected (`feature-register.md:15`), so building it is outside the
+  approved scope (operating-model 7.2 items 3 and 7). ADR-006 says Edge Functions are used "only where SQL cannot do
+  the work", which the import job must justify, and ADR-015 deploys no server function for a disabled feature. Facts:
+  the Open Food Facts and USDA licence terms and the Romanian coverage are untraced and must become an OPEN item (7.2
+  item 4); a USDA key would be a server-held secret, never in the client, repository, build or CI logs (QG-12).
+  Authorization and Network: no conflict if clients read only through `food_search_catalog` over the SDK (EN-5) and
+  the table has RLS and no client write grant (EN-8).
+- Needs ADR: yes: 7.2 item 1 (new CatalogProduct type and read function in the contracts, and a server-side import
+  that reaches outside origins with a secret); owner item: OPEN-322 (provider, rights, cost), USDA key if chosen.
 
 #### PF-002 Food diary with calorie and macro totals
 
@@ -297,6 +311,17 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   get no aggregate (BR-025). UI: macro rows in the day summary with keys `food.day.macros.protein`,
   `food.day.macros.fat`, `food.day.macros.carbohydrate` and `food.day.macros.incomplete`, numbers in `ro-RO`. No new
   dependency; no ADR, because the change is an additive view.
+- Dependencies: Needs F-006 (`feature-register.md:16`, depends on F-001, F-004, F-003, F-013), F-014 (`:24`) and F-017
+  (`:27`, depends on F-014); the snapshot shows WP-031, WP-032 and WP-033 as Partially done. It shares the day summary
+  and the `food_day_macro_totals` view with PF-022, and PF-024, PF-026 and PF-033 read the same daily totals. No OD or
+  OPEN item is needed for macro grams.
+- Conflicts: Scope: F-017 is selected, but its register row does not name macro totals, so the macro rows extend a
+  selected feature (7.2 item 7, owner to confirm). BR-008 ("Never turn unknown nutrients into zero"; energy is never
+  recomputed from macros) agrees with the entry's incomplete count, and the trainer-aggregate ban (BR-025, ADR-009)
+  agrees with its owner-only view. The domains.md rule that day totals come from SQL views only is respected. No other
+  rule hit.
+- Needs ADR: no: an additive view is not a 7.2 item 1 trigger, but QG-24 still requires the change to cite an ADR (for
+  example ADR-006); a new day-totals type in contracts.md [VERIFY, contracts.md not read]. No owner item.
 
 #### PF-003 Barcode scanning
 
@@ -318,6 +343,19 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   served from the app's own origin through `prepareZXingModule` overrides, or it adds a new origin and needs ADR.
   Route `/food/scan`, keys `food.scan.*`; blocked by owner item: catalog provider (F-005 and F-015), and the pilot
   device check chooses the decoder per ADR-002.
+- Dependencies: Needs PF-001 (CatalogProduct and the indexed GTIN column the scan resolves against) and manual label
+  entry F-014 as the fallback. Register: F-015 (`feature-register.md:25`, depends on F-005, F-014, F-013); F-027
+  and F-035 depend on F-015 (`:37`, `:45`). Prerequisites: OPEN-322, the pilot device check that picks the decoder
+  (ADR-002), and a new `src/platform/camera/` folder.
+- Conflicts: Scope: F-015 is blocked and not selected (7.2 items 3 and 7). Network: the default zxing-wasm build loads
+  its .wasm file from a jsDelivr CDN, an unlisted origin against the Network rule and ADR-018's meta CSP "listing only
+  the backend origin" (the entry itself says it must be self-served; a loader that calls `fetch` outside
+  `src/platform/backend` would also fail EN-5 [VERIFY]). QG-08: barcode-detector and zxing-wasm are new dependencies
+  and need purpose, licence and telemetry check with exact pins (ADR-004). ADR-002 allows `getUserMedia` with a
+  bundled decoder, so camera use agrees, but `src/platform/camera/` is not in the repository tree of domains.md.
+- Needs ADR: no for a self-served decoder (7.2 item 1 not triggered; the QG-08 dependency review and a tree update of
+  domains.md per ADR-022 apply); yes if the decoder is loaded from an outside origin (network boundary). Owner
+  item: OPEN-322.
 
 #### PF-004 Custom foods and recipes creation
 
@@ -340,6 +378,18 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   never clamped. UI: routes `/food/foods` and `/food/recipes`, keys `food.personalFood.*` and `food.recipe.*`. No new
   dependency; no ADR for additive tables, but the FoodEntry contract changes if entries gain a food reference, which
   needs ADR (contract type).
+- Dependencies: Register: F-012 (`feature-register.md:22`, depends on F-006) and F-042 (`:52`, depends
+  on F-012, F-017); F-028, F-030 and F-044 depend on F-012 (`:38`, `:40`, `:54`). PF-005, PF-008, PF-010 and PF-016
+  reference personal foods, and PF-001 supplies the catalog foods a recipe ingredient may point to; PF-020 adds
+  nutrient columns to the same table. Prerequisites: WP-031 (food journal entry model, Partially done) and a new
+  migration.
+- Conflicts: Scope: F-012 and F-042 are conditional and not selected (7.2 item 7). ADR-009 names a client's entries in
+  nutrition or workouts as the resources, so a trainer read of personal foods is a new resource type [VERIFY]; the
+  register reason for F-042 lists open decisions (`feature-register.md:341`). BR-002 (no basis preselected) and BR-004
+  (mass and volume never crossed) must hold for per-100 g values and batch weights. The entry itself says the
+  FoodEntry contract changes if entries gain a food reference.
+- Needs ADR: yes: 7.2 item 1 (FoodEntry contract type changes when an entry references a food); the new tables alone
+  are additive.
 
 #### PF-005 Saved (custom) meals
 
@@ -357,6 +407,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   id returns the first result (ADR-010). Reads are owner-only under row-level security. UI: a `Save as meal` action on
   the day view and a picker screen at `/food/meals`, keys `food.savedMeal.*`. No new dependency; no ADR (additive
   tables); the register has no row named for it, so the owner confirms the scope against F-038 and F-012.
+- Dependencies: PF-004 (a saved meal's lines are label values like personal foods) and PF-012 and PF-014 (same day
+  view and add flow). Register: no row is named for it; the closest are F-038 (`feature-register.md:48`, depends
+  on F-017) and F-012 (`:22`, depends on F-006). Prerequisite: the owner confirms the scope against F-038 and F-012,
+  and meal groups are undefined (KA-069).
+- Conflicts: Scope: no register row, F-038 and F-012 are conditional and not selected (7.2 item 7). Facts: "meal
+  group" is never defined (KA-069), so what a saved meal is stays an OPEN item (7.2 item 4). BR-014 makes a copy a
+  draft "saved only on explicit Save"; the entry's `food_log_saved_meal` writes several rows in one step, a different
+  action that needs its own rule [VERIFY]. ADR-010 (idempotent commands) agrees with the entry.
+- Needs ADR: no: additive tables and functions (QG-24 still wants an ADR cited, for example ADR-006). No OD, but the
+  owner confirms scope and defines the meal group (OPEN item).
 
 #### PF-006 Nutri-Score display
 
@@ -375,6 +435,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   security. UI: a grade letter with a text label (never colour alone), keys `food.nutriscore.grade` and
   `food.nutriscore.unavailable`. No new dependency; depends on the catalog of the food-database entry above, so needs
   ADR together with it, and the licence of imported grades follows that source (Open Food Facts, ODbL).
+- Dependencies: PF-001 (grade columns sit on `food_catalog_products`) or PF-004 (personal foods); PF-020 and PF-019
+  supply the sugars, saturated fat, sodium and fibre columns if the grade is computed in Ritm, and PF-010 may compare
+  grades. Register: no row. Prerequisites: OPEN-322 for the catalog, the grade formula and its version (not opened),
+  and the licence of imported grades.
+- Conflicts: Scope: no register row (7.2 item 7). Facts: the Nutri-Score formula was not opened, so computing it in
+  Ritm would use an unverified nutrition fact (7.2 item 4). BR-008 applies: a grade with a missing input must show
+  "unavailable", never treat the input as zero. Text: the entry's Romanian keys through `t()` agree with QG-07.
+- Needs ADR: yes: it rides on the catalog ADR of PF-001 (7.2 item 1: new model type and data source). Owner
+  item: OPEN-322 and a new OPEN item for the formula.
 
 #### PF-007 AI calorie estimation from meal photos
 
@@ -397,6 +466,19 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   Estimates are shown with a visible `estimate` label, keys `food.estimate.*`, and the photo never enters logs
   (QG-05). No new npm dependency, but needs ADR: new network origin to the provider, a server-held secret, a storage
   bucket, and personal data leaving the database; blocked by owner item: provider choice, cost and privacy basis.
+- Dependencies: PF-009 (the photo table and storage it reuses), PF-013 (the draft-entry idea and confirmation step),
+  PF-001 (food matching) and PF-011 (the entry route check). Register: no calorie-estimate row; nearest F-043
+  (`feature-register.md:53`, depends on F-005, F-017) and F-034 (`:44`, depends on F-017, F-021). Prerequisites: a
+  recognition provider and its account (not chosen), a server function (none exists), a storage bucket, and OD-5 for
+  the privacy basis.
+- Conflicts: Scope: not selected, no register row (7.2 item 7). Network: a recogniser is a new origin outside the one
+  network door (QG-08, ADR-016 "No third-party analytics, error reporter or tracking pixel", EN-5), and its key must
+  be server-held (QG-12). ADR-021 (Proposed): "Files: no private files in V1; if added, permission-checked delivery
+  and stripped location metadata", and processor agreements are owner and FLOW 06 matters; ADR-009 bars long-lived
+  bearer links for files. Logs: the photo must never reach logs (QG-05); Facts: accuracy and the provider are
+  unverified (7.2 item 4).
+- Needs ADR: yes: 7.2 item 1 (network boundary and new origin; authorization on media). Owner item: provider choice,
+  cost, credential and the privacy basis (OD-5).
 
 #### PF-008 Favourites and favourite-food tagging
 
@@ -414,6 +496,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   accessible name `food.favourite.add` and `food.favourite.remove` and a filter on the search screen. No new
   dependency; no ADR for the additive table; blocked by owner item: it depends on a catalog or personal foods existing
   (register F-029, blocked via F-005).
+- Dependencies: PF-001 or PF-004 (a catalog or personal food to reference), PF-018 (same search screen filter).
+  Register: F-029 (`feature-register.md:39`, depends on F-005, F-014; blocked). Prerequisite: OPEN-322 through F-005.
+- Conflicts: Scope: F-029 is blocked and not selected (7.2 items 3 and 7). Authorization: the favourites table is
+  owner-only under RLS (EN-8), which agrees with ADR-009; a trainer read would need the nutrition grant and is a
+  consent question. No other rule hit: the command is idempotent (ADR-010) and the accessible names go through `t()`
+  (QG-07).
+- Needs ADR: no: additive table and function (QG-24 still wants an ADR cited). Owner item: OPEN-322 through its
+  dependency.
 
 #### PF-009 Meal photos in the diary
 
@@ -434,6 +524,20 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   metadata; no dependency is needed for that. UI: keys `food.photo.*`, route `/food/entry/:id/photo`. Needs ADR (a new
   storage surface and authorization on media; private media delivery and location handling are open in the register);
   no new npm package.
+- Dependencies: Register: F-034 (`feature-register.md:44`, depends on F-017, F-021; conditional). PF-007 reuses the
+  photo table, and PF-044 reuses the storage bucket machinery and `src/platform/media/`. Prerequisites: a storage
+  surface (none exists in the snapshot), the open decisions on private media delivery and location metadata that the
+  register lists for F-034 (`feature-register.md:335`; no OPEN id for them found in docs/flow-03/decisions.md),
+  and OD-5.
+- Conflicts: Authorization and ADR-009: private files are served "through a permission-checked request, never a
+  long-lived bearer link"; the register's IC-2 (`feature-register.md:396`) calls presigned links that check consent
+  only at issue incompatible with revocation, which the entry's short-lived signed read hits unless issue is
+  re-checked or access can be invalidated. ADR-021: "no private files in V1; if added, permission-checked delivery and
+  stripped location metadata" (the canvas re-encode agrees). Scope: F-034 is not selected (7.2 item 7); Logs: no photo
+  data in logs (QG-05). The storage host being the backend origin of ADR-018's CSP and the backup scope under ADR-020
+  are [VERIFY].
+- Needs ADR: yes: 7.2 item 1 (authorization on media delivery; network and CSP for storage requests). Owner item: OD-5
+  (personal data) and the plan and cost under OD-1 [VERIFY].
 
 #### PF-010 Food and nutrition comparison
 
@@ -448,6 +552,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   appears. API: two plain reads under row-level security. UI: route `/food/compare`, keys `food.compare.*`, and the
   numbers in `ro-RO`. No new dependency. It needs foods to exist, so it follows the food-database or personal-foods
   entries; no ADR; which values are compared and whether a grade is included is an owner choice [VERIFY].
+- Dependencies: PF-001 and PF-004 (foods must exist to compare); PF-006 if a grade is shown. Register: no row. No OD
+  or OPEN item; the compared values are an owner choice.
+- Conflicts: Scope: no register row (7.2 item 7). BR-008 applies: a difference with an unknown value must show
+  unknown, not zero. The pure `model/compare.ts` agrees with EN-4, numbers use `ro-RO` (QG-07), and no table or origin
+  is added. No other rule hit.
+- Needs ADR: no: no data model, contract or origin change. No owner item beyond choosing the compared values.
 
 #### PF-011 Search, previous-meal and manual-entry logging
 
@@ -466,6 +576,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   route, and a read `food_recent_entries(limit)` lists previous meals under row-level security. UI: tabs on one screen
   with keys `food.add.search`, `food.add.recent` and `food.add.manual`. No new dependency; the FoodEntry contract
   changes, so needs ADR (contract type); the search path is blocked by owner item: catalog provider (F-005).
+- Dependencies: PF-001 (search path), with F-014 (`feature-register.md:24`), F-032 (`:42`, depends on F-017) and F-005
+  (`:15`, blocked). PF-014 shares the copy action, PF-005 and PF-012 share the add screen. Prerequisites: OPEN-322 for
+  search, and a new migration to allow a `catalog` route (applied migrations are never edited).
+- Conflicts: Migrations: the route check change must be a new forward migration that keeps the previous client working
+  for one release (QG-10). Scope: F-014 and F-032 are selected, but the search path rests on F-005, not selected and
+  blocked (7.2 item 7). BR-009 stores the entry route (manual, energy-only, copy), so a new route changes the
+  FoodEntry model, and the meal slot list is undefined (KA-069); ADR-010 agrees with the idempotent save.
+- Needs ADR: yes: 7.2 item 1 (FoodEntry contract type). Owner item: OPEN-322 for the search path.
 
 #### PF-012 Meal category reassignment and entry timestamps
 
@@ -484,6 +602,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   value. UI: a slot selector and a time field, keys `food.entry.slot.*` and `food.entry.time`. No new dependency; the
   FoodEntry contract changes, so needs ADR (contract type); the slot list and the day attribution of times are owner
   facts [VERIFY] (register F-036).
+- Dependencies: Register: F-036 (`feature-register.md:46`, depends on F-017) for time, F-038 (`:48`, depends on F-017)
+  nearest to category. PF-032 reuses the `meal_slot` column, and PF-011 and PF-005 share the add and day screens.
+  Prerequisites: OPEN-302 and ADR-013 for day attribution, and the slot list (KA-069).
+- Conflicts: Scope: F-036 and F-038 are conditional and not selected (7.2 item 7). Facts: the register reason
+  for F-036 says journal-day attribution is open (`feature-register.md:336`) and KA-069 says meal categories are
+  undefined, so a time that crosses midnight and the slot list are OPEN items (7.2 item 4). BR-010 (an entry counts on
+  its journal date only) and BR-011 (a corrected date moves exactly once) must hold; the entry says so. ADR-010
+  stale-revision handling agrees.
+- Needs ADR: yes: 7.2 item 1 (FoodEntry contract type). Owner item: OPEN-302 and the slot list.
 
 #### PF-013 Natural-language text meal description logging
 
@@ -502,6 +629,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   secret. UI: route `/food/describe`, an editable draft list, keys `food.describe.*`, and a required confirm step. No
   new dependency for the SQL route; needs ADR if any outside matcher is used (new origin and secret, QG-08, QG-12),
   and the text stays out of logs (QG-05); blocked by owner item: catalog provider (register F-043 depends on F-005).
+- Dependencies: PF-001 (matching against catalog products); PF-015 reuses its draft list and matching function; PF-011
+  shares the entry route. Register: F-043 (`feature-register.md:53`, depends on F-005, F-017; blocked).
+  Prerequisites: OPEN-322, and a Romanian-capable Postgres text search configuration [VERIFY].
+- Conflicts: Scope: F-043 is blocked and not selected (7.2 items 3 and 7). Network and Secrets: an outside language
+  model adds an origin and a secret (QG-08, QG-12, ADR-016 no third-party service); the SQL-only variant avoids both.
+  Logs: the description is journal content that must stay out of logs (QG-05), including provider function logs
+  (ADR-016) [VERIFY]. BR-008: a draft line with unknown nutrients must show them as unknown.
+- Needs ADR: no for the SQL-only matcher (additive, QG-24 cites an ADR); yes for an outside matcher (7.2 item 1
+  network boundary and credential). Owner item: OPEN-322.
 
 #### PF-014 Quick add and multi-day repeat logging
 
@@ -519,6 +655,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   result on retry, so a double tap never duplicates (ADR-010). UI: a date multi-picker, keys `food.repeat.*`, with a
   visible count of rows created. No new dependency; no ADR, because the table is unchanged; the maximum number of days
   is a Ritm choice for the owner, the competitor's 7 days is not a rule [VERIFY].
+- Dependencies: Register: F-033 (`feature-register.md:43`, depends on F-017) and F-032 (`:42`, depends on F-017), both
+  selected; WP-035 and WP-034 are Partially done. PF-011 shares the copy action and PF-005 the add flow. No OD or OPEN
+  item; the day limit is an owner choice.
+- Conflicts: BR-014 defines a copy as a draft "saved only on explicit Save", while `food_repeat_entry` writes several
+  rows in one command, so a preview and confirm or a rule change is needed. BR-013 requires the whole-portion
+  confirmation for an energy-only value. Scope: F-032 and F-033 are selected, but a multi-day repeat is not named in
+  the register (7.2 item 7, owner to confirm). Facts: the 7-day limit is a competitor's, not a Ritm rule.
+- Needs ADR: no: no table change; the new command is additive (QG-24 cites an ADR; contracts.md not read [VERIFY]). No
+  owner item.
 
 #### PF-015 Voice logging
 
@@ -535,6 +680,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   availability is [VERIFY]. UI: a microphone button with text alternative, keys `food.voice.start`, `food.voice.stop`
   and `food.voice.unsupported`, and the manual field always remains. No npm dependency; needs ADR (a vendor speech
   origin outside the one network door, QG-08, ADR-016), and the spoken text stays out of logs (QG-05).
+- Dependencies: PF-013 (same draft list and matching function), hence PF-001. Register: no row. Prerequisites: a new
+  `src/platform/speech/` folder and Romanian speech support, which is [VERIFY].
+- Conflicts: Network: browser SpeechRecognition may send audio to a vendor service, an origin outside the one network
+  door (QG-08, ADR-016, EN-5), and whether the CSP of ADR-018 governs it is [VERIFY]. ADR-021: audio is personal data
+  and processor agreements are open owner matters. Scope: no register row (7.2 item 7); Logs: spoken text stays out of
+  logs (QG-05); the new platform folder is not in the domains.md tree.
+- Needs ADR: yes: 7.2 item 1 (network boundary or new origin). Owner item: processor and privacy basis (OD-5) if audio
+  leaves the device.
 
 #### PF-016 Food ratings
 
@@ -550,6 +703,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   reference, rating, operation id)` and an owner read under row-level security. UI: five labelled radio buttons, keys
   `food.rating.label` and `food.rating.value`. What the rating means (taste or health) is an owner decision [VERIFY].
   No new dependency; no ADR for an additive table; it needs a food to exist, so it follows the foods entries.
+- Dependencies: PF-001 or PF-004 (a food to rate); PF-008 shares the unique-per-client food reference shape. Register:
+  no row (the deferred F-016 is OCR, not ratings). Prerequisite: the owner decides what a rating means.
+- Conflicts: Scope: no register row (7.2 item 7). Facts: whether the rating means taste or health is undecided (7.2
+  item 4). ADR-012 and QG-15: a rating outside 1 to 5 is a typed invalid value, never clamped, which the check
+  constraint supports. ADR-009: a rating on a catalog food is not an entry, so a trainer read is a consent question
+  [VERIFY].
+- Needs ADR: no: additive table and command (QG-24 cites an ADR). Owner item: the meaning of a rating.
 
 #### PF-017 Combined food, exercise and weight logging
 
@@ -575,6 +735,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   change, because consent_grant_versions allows only the categories workouts and nutrition, so a trainer view of
   weight needs a new category or a decision to keep weight private. Blocked by owner item: whether body weight is
   health data and who may see it is an owner and legal question that this plan does not answer.
+- Dependencies: PF-031 (weight entries), PF-034 (activity), and register F-017 (`feature-register.md:27`) and F-018
+  (`:28`), both selected; WP-045 (journal today composition) is In progress. Prerequisites: a new body domain or a
+  placement decision, a consent category decision, and OD-5.
+- Conflicts: ADR-009 and ADR-022: consent allows only the categories nutrition and workouts, and a new domain needs a
+  row in the domains.md matrix and the architecture test; EN-8 derives the owning domain from the table prefix. BR-025
+  and the coaching invariant bar a trainer aggregate over a client's entries. Scope: F-017 and F-018 are selected, but
+  weight is in no register row (7.2 item 7); Logs: QG-05. Facts: whether weight is health data is the ADR-021 Article
+  9 question, open under OD-5.
+- Needs ADR: yes: 7.2 item 1 (authorization: new consent category; data model: new domain per ADR-022). Owner
+  item: OD-5.
 
 #### PF-018 Verified-foods filter
 
@@ -590,6 +760,11 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   opened here documents no verified flag, so the field mapping is [VERIFY]. API: one more argument of the read
   function, executed under row-level security. UI: a toggle with keys `food.catalog.verifiedOnly` and a badge
   `food.catalog.verified`. No new dependency; no separate ADR beyond the catalog one.
+- Dependencies: PF-001 (search function and column); PF-008 shares the search screen. Register: F-005
+  (`feature-register.md:15`). Prerequisites: OPEN-322, and a field mapping for a quality flag that is not documented.
+- Conflicts: Scope: F-005 is not selected and blocked (7.2 items 3 and 7). Facts: the Open Food Facts page opened for
+  the entry documents no verified flag, so mapping one would invent a provider fact (7.2 item 4). No other rule hit.
+- Needs ADR: no: an additive column riding on the PF-001 ADR. Owner item: OPEN-322.
 
 #### PF-019 Nutrient analysis and in-depth food analysis
 
@@ -606,6 +781,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   security_invoker, owner only, and a typed incomplete count when values are missing. UI: a per-nutrient table for a
   day or range, keys `food.analysis.*`. Reference intake values are an outside fact that becomes an OPEN item and is
   not coded. No new dependency; needs ADR if the FoodEntry contract gains nutrient fields (contract type).
+- Dependencies: PF-002 and PF-022 (same entries and totals view), PF-020 (fibre, sugars, saturated fat and sodium
+  columns); PF-021 and PF-028 build on the same columns. Register: F-017 (`feature-register.md:27`, selected).
+  Prerequisite: an OPEN item for reference intake values.
+- Conflicts: Facts: reference intake values are an outside nutrition fact and must become an OPEN item, never coded
+  (7.2 item 4). Scope: F-017 is selected, but nutrient analysis is not in the register (7.2 item 7). BR-008 applies to
+  missing nutrients; QG-07 covers `ro-RO` formatting. The new nullable columns are additive (QG-10), but the FoodEntry
+  contract gains fields.
+- Needs ADR: yes: 7.2 item 1 (FoodEntry contract type). Owner item: OPEN item for reference values.
 
 #### PF-020 Micronutrient tracking
 
@@ -621,6 +804,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   `food_revise_entry` accept the optional values; totals extend the view of the nutrient-analysis entry. UI: an
   expandable `More nutrients` group, keys `food.nutrient.*`; units are typed and never converted silently. No new
   dependency; needs ADR (FoodEntry contract and model type change).
+- Dependencies: PF-019 (the analysis view it extends), PF-001 and PF-004 (same columns on catalog and personal foods);
+  PF-021, PF-028 and PF-006 depend on its columns. Register: no row (F-014, `feature-register.md:24`, records label
+  values). Prerequisite: the owner picks the nutrient list.
+- Conflicts: Scope: no register row (7.2 item 7). Facts: which nutrients and units are recorded is unknown (7.2 item
+  4); BR-003 keeps units as entered with no silent conversion, which the entry repeats. BR-008: unknown never becomes
+  zero. The entry itself says the FoodEntry contract and model change.
+- Needs ADR: yes: 7.2 item 1 (FoodEntry contract and model type, non-additive contract change). Owner item: the
+  nutrient list.
 
 #### PF-021 Net carbs mode
 
@@ -637,6 +828,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   write down, so it is an OPEN item and not coded here. UI: keys `food.netCarbs.toggle` and `food.netCarbs.label`. No
   new dependency; no ADR for the setting table, but the nutrient columns it needs carry the ADR of the micronutrient
   entry.
+- Dependencies: PF-020 (fibre and sugar alcohol columns), PF-022 (carbohydrate totals) and PF-002 (day summary); a new
+  `food_settings` table. Register: no row. Prerequisite: an OPEN item for the subtraction rule.
+- Conflicts: Facts: the net-carbohydrate rule is a domain fact the owner must write down (7.2 item 4). BR-008: a
+  missing fibre or sugar alcohol value must show unknown, never zero. ADR-015 allows "personal choices inside
+  features" and no other end-user configuration, so whether a stored toggle fits is [VERIFY]. Scope: no register row
+  (7.2 item 7).
+- Needs ADR: no: the settings table is additive, but it cannot ship before the ADR of PF-020 (contract type). Owner
+  item: OPEN item for the rule.
 
 #### PF-022 Macro totals and breakdown
 
@@ -653,6 +852,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   UI: a breakdown with grams and percentage of energy, keys `food.day.breakdown.*`, text in addition to any chart; a
   bar uses plain CSS or inline SVG. No new dependency; no ADR; the energy factors per gram are a domain fact for the
   owner and are [VERIFY] until written down.
+- Dependencies: PF-002 (same `food_day_macro_totals` view), F-017 (`feature-register.md:27`, selected; WP-033
+  Partially done); PF-019 and PF-026 reuse it. Prerequisite: the owner records the energy factor per gram of each
+  macro (OPEN item).
+- Conflicts: BR-008 says "Energy uses the declared value, never a macronutrient recomputation", which the entry's
+  percentage of energy from grams times factors would contradict as a displayed energy figure; BR-003 and D-302 allow
+  no kcal-kJ conversion, so a kJ entry has no percentage without OPEN-301. Facts: the factors are unrecorded (7.2 item
+  4). Scope: F-017 is selected, the breakdown is not named (7.2 item 7). BR-025 agrees with the owner-only view.
+- Needs ADR: no: additive view (QG-24 cites an ADR). Owner item: OPEN item for the factors, and OPEN-301 for kJ.
 
 #### PF-023 Advanced calorie tools (store wording)
 
@@ -665,6 +872,11 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   equals the nutrient-analysis entry, it lives in `src/domains/food/ui/AnalysisScreen.tsx` with the same model, view
   and keys. Until then no table, function or screen is proposed. No new dependency. It is an OPEN item for the owner
   (a domain fact must not be invented), and it carries no ADR trigger today.
+- Dependencies: PF-019 (the catalogue notes it may be the same feature). Register: no row. Prerequisite: an OPEN item
+  naming the capability.
+- Conflicts: Facts: the store wording names no capability, so any design would invent a domain fact (7.2 item 4).
+  Scope: no register row (7.2 item 7). The entry proposes no table, function or screen, so no other rule is hit.
+- Needs ADR: no: nothing is proposed to decide. Owner item: an OPEN item naming the capability must come first.
 
 #### PF-024 Insights and long-term trend analysis
 
@@ -680,6 +892,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   decimal type. UI: route `/food/trends` with a table and a sparkline drawn as inline SVG (no chart library), keys
   `food.trends.*`, dates in `ro-RO`. No new dependency; no ADR; the ranges and pattern rules are an owner choice
   [VERIFY], and a trainer view of the same data is a separate consent-checked read.
+- Dependencies: PF-002 and PF-022 (daily and macro series), F-017 (`feature-register.md:27`); PF-026 and PF-033 reuse
+  the series. Register: F-025 (`feature-register.md:35`, depends on F-021, F-022, F-017) is the trainer summary, the
+  nearest row. No OD or OPEN item; the ranges and pattern rules are owner choices.
+- Conflicts: Scope: the athlete trend view is in no register row, and F-025 is not selected (7.2 item 7). The entry's
+  trainer view of the same data would hit BR-025 and the coaching invariant that no count, total or average over a
+  client's entries is shown to a trainer. domains.md says device code never recomputes day totals; a moving average on
+  the device is a new derivative, whether it complies is [VERIFY]. QG-26: the range read needs an index on the owning
+  client.
+- Needs ADR: no: one additive read function and no model change (QG-24 cites an ADR). No owner item beyond the pattern
+  rules.
 
 #### PF-025 Advanced macros and health metrics
 
@@ -694,6 +916,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   placed here. Any metric table would be a new data category with owner-only read policies and no log content (QG-05).
   No new dependency. Needs ADR (new data category and its authorization); the list of metrics is an owner item and is
   [VERIFY].
+- Dependencies: PF-022 (the macro half), PF-048 and PF-041 (health and body metrics overlap), PF-031 (body data).
+  Register: no row. Prerequisites: a new data category and owning domain, and OD-5.
+- Conflicts: ADR-022 and EN-8: a metrics table needs an owning domain row in the matrix; ADR-009 and consent allow
+  only the categories nutrition and workouts. Scope: no register row (7.2 item 7). Facts: the metric list is unknown
+  (7.2 item 4), and health values are open under ADR-021 and OD-5; Logs: QG-05.
+- Needs ADR: yes: 7.2 item 1 (data model, authorization, new domain per ADR-022). Owner item: OD-5 and the metric
+  list.
 
 #### PF-026 Personalised calorie and macro goals
 
@@ -712,6 +941,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   the first version takes numbers typed by the client. UI: route `/food/goals`, keys `food.goals.*`. No new
   dependency; no ADR for an additive table; whether a trainer may set goals is undecided and would be an authorization
   change needing ADR [VERIFY].
+- Dependencies: PF-002 and PF-022 (daily totals for progress); PF-027 and PF-031 for a body-data calculator; PF-028,
+  PF-032 and PF-033 extend the same goals table and screen. Register: no row (F-011, `feature-register.md:21`, is
+  trainer-authored plans, not targets). Prerequisites: the owner's formula (OPEN item) and the question who may set
+  goals.
+- Conflicts: BR-003 and D-302 keep energy in kcal or kJ as entered with no conversion, while the entry stores
+  `energy_kcal`, so progress on a kJ day needs OPEN-301. BR-046 says trainers never edit a client's records; a
+  trainer-set goal would be a new write path (ADR-009, authorization). Facts: the calculator formula is unrecorded
+  (7.2 item 4). Scope: no register row (7.2 item 7).
+- Needs ADR: no for the first version (client-typed numbers, additive table); a trainer-set goal would trigger 7.2
+  item 1 (authorization). Owner item: the formula and the trainer question.
 
 #### PF-027 Body-stat calculators (BMR, BMI, TDEE and related)
 
@@ -737,6 +976,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   helpers. No new dependency, plain TypeScript. Blocked by owner item: the formulas and the activity factors are
   domain facts that this plan must not invent, so they become an OPEN item for the owner before any build. Needs ADR
   only if a profile with personal data is stored (new table and a new domain).
+- Dependencies: PF-029 reuses its pure functions; PF-026 and PF-030 consume its results, and PF-031 may supply the
+  weight input. Register: no row. Prerequisites: the formulas and activity factors (OPEN item for the owner), a
+  placement decision (new domain or food), and a profile table only if inputs are stored.
+- Conflicts: Facts: the BMR, BMI and TDEE formulas are domain facts the plan must not invent (7.2 item 4). ADR-012
+  and QG-15: inputs are never clamped silently. Scope: no register row (7.2 item 7). A new domain needs the ADR-022
+  matrix row; a stored profile holds personal data (QG-05) and may fall under OD-5.
+- Needs ADR: no for the stateless calculator (nothing stored); yes for a stored profile (7.2 item 1, new table and new
+  domain). Owner item: the formulas (OPEN item).
 
 #### PF-028 Custom nutrient targets and per-day goals
 
@@ -753,6 +1000,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   conversion. Progress needs matching nutrient values on entries, which come from the nutrient-column entries. UI:
   keys `food.targets.*`. No new dependency; no ADR for the additive table; it depends on the micronutrient columns,
   which need ADR.
+- Dependencies: PF-026 (the goals files it extends), PF-020 (nutrient columns that progress needs), PF-019 and PF-022;
+  PF-040 reuses its table for a water goal. Register: no row. Prerequisite: PF-020's ADR.
+- Conflicts: Scope: no register row (7.2 item 7). The `percent_energy` unit needs an energy factor and, for kJ
+  entries, a conversion that BR-003 and D-302 do not allow (OPEN-301); Facts: the factors are unrecorded (7.2 item 4).
+  The entry types units and converts nothing silently.
+- Needs ADR: no: its own table is additive, but it cannot ship before the ADR of PF-020. No owner item of its own.
 
 #### PF-029 Free web macro calculator with sample week
 
@@ -777,6 +1030,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   changes the route and authentication boundary, and any link from the page to an outside origin, or an indexing or
   sharing feature, is a network matter. Blocked by owner item: the macro formulas and the sample-week rules are
   unrecorded domain facts and stay OPEN.
+- Dependencies: PF-027 (the pure calculator functions) and PF-026 (macro targets). Register: no row; discovery
+  (deferred) is the nearest domain. Prerequisites: a public-route option in the route guard, and the formulas and
+  sample-week rules (OPEN items).
+- Conflicts: ADR-007 and ADR-009: one account type and deny by default; a signed-out route is a new unauthenticated
+  surface in the app shell. ADR-016 and the Network rule forbid analytics on such a page, and any link to an outside
+  origin hits ADR-018's CSP. Facts: the formulas are unrecorded (7.2 item 4). Scope: no register row (7.2 item 7).
+- Needs ADR: yes: 7.2 item 1 (authentication and authorization boundary). Owner item: OPEN items for formulas and
+  rules.
 
 #### PF-030 Weekly weight check-in and adaptive calorie targets
 
@@ -804,6 +1065,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   is a separate conditional feature. Needs ADR: new domain, a new consent category if a trainer may see weight, and
   the adjustment rule is a domain fact. Blocked by owner item: the adjustment rule and its limits are not in the
   register and stay OPEN; health sensitivity of weight is an owner question.
+- Dependencies: PF-031 (weight entries), PF-026 (targets) and PF-027; reminders would use F-009
+  (`feature-register.md:19`, depends on F-001). Register: F-025 (`feature-register.md:35`, depends
+  on F-021, F-022, F-017) is the nearest row. Prerequisites: a new domain, a consent decision, the adjustment rule
+  (OPEN item) and OD-5.
+- Conflicts: Scope: F-025 is conditional and not selected (7.2 item 7). The coaching invariant and BR-025 bar a total
+  or average over a client's entries for a trainer, so a trainer view of weight trends collides; ADR-009 allows only
+  two categories. Facts: the adjustment rule and limits are unrecorded (7.2 item 4). ADR-002: no feature may depend on
+  push.
+- Needs ADR: yes: 7.2 item 1 (authorization and a new domain). Owner item: OD-5 and the adjustment rule.
 
 #### PF-031 Weight logging and weight goal tracking
 
@@ -828,6 +1098,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   dependency. Needs ADR: new domain and a consent decision, since the category check allows only workouts and
   nutrition. Blocked by owner item: whether weight is health data under the privacy baseline (a proposed ADR with an
   owner decision pending) and whether a trainer may read it.
+- Dependencies: No other PF is needed; PF-017, PF-030, PF-041 and PF-048 share its body domain, and PF-027 may read
+  its weight. Register: no row. Prerequisites: a domain placement decision, a consent decision, and OD-5 (ADR-021 is
+  Proposed).
+- Conflicts: ADR-022 and EN-8: a `body_*` table needs an owning domain row; ADR-009: only two categories exist, so a
+  trainer read needs a new one. Scope: no register row (7.2 item 7). Errors (ADR-012): the entry stores the unit with
+  the value and converts nothing silently; QG-05: no weight values in logs. Facts: whether weight is health data is
+  the open Article 9 question.
+- Needs ADR: yes: 7.2 item 1 (new domain, consent category). Owner item: OD-5.
 
 #### PF-032 Meal-level calorie and macro targets
 
@@ -842,6 +1120,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   an owner read; the day view shows the slot total against its target on the device. UI: keys `food.mealTargets.*`. No
   new dependency; no ADR for the table; it depends on the slot column, which needs ADR (FoodEntry contract), and on
   the daily goals; the split of a daily goal over slots is an owner rule [VERIFY].
+- Dependencies: PF-026 (daily goals) and PF-012 (the `meal_slot` column). Register: no row. Prerequisite: the slot
+  list (KA-069) and the split rule.
+- Conflicts: Scope: no register row (7.2 item 7). Facts: how a daily goal splits over slots is an owner rule and meal
+  groups are undefined (KA-069). BR-003 and D-302 limit energy goals to the unit entered, as for PF-026.
+- Needs ADR: no: its own table is additive, but it cannot ship before PF-012's ADR (FoodEntry contract). No owner item
+  of its own.
 
 #### PF-033 Flexible weekly calorie budget
 
@@ -856,6 +1140,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   owner's `food_day_totals` for seven journal dates. UI: remaining energy for the week and per remaining day, keys
   `food.budget.*`, dates in `ro-RO`. The week start and the carry-over rule are owner facts [VERIFY]. No new
   dependency; no ADR.
+- Dependencies: PF-026 (goals screen) and PF-002 (day totals), F-017 (`feature-register.md:27`). Register: no row.
+  Prerequisite: the week start and carry-over rule from the owner.
+- Conflicts: Scope: no register row (7.2 item 7). BR-003, D-302 and BR-012 keep totals per unit with no kcal-kJ
+  conversion, so a weekly kcal budget on a kJ day needs OPEN-301. Facts: the carry-over rule is unrecorded (7.2 item
+  4).
+- Needs ADR: no: additive table and read function (QG-24 cites an ADR). Owner item: the week start and carry-over
+  rule.
 
 #### PF-034 Exercise, steps and activity logging
 
@@ -883,6 +1174,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   a domain fact that must become an OPEN item and is not invented here. A new sharing category for activity would be
   an authorization change and needs ADR; reusing the existing workout category does not. Selecting it is blocked by
   an owner scope decision, since steps and general activity are in no register row.
+- Dependencies: Register: F-018 (`feature-register.md:28`) and F-008 (`:18`), both selected, and F-061 (`:71`, depends
+  on F-021) for imported cardio; WP-041 and WP-042 are Partially done. PF-036 shares the activity concept, PF-017 the
+  combined view. Prerequisite: an owner scope decision for steps and general activity.
+- Conflicts: Scope: steps and activity are in no register row and F-061 is not selected (7.2 item 7). Facts: a
+  calorie-burn formula is a domain fact and is left out (7.2 item 4). domains.md says imported cardio stays outside
+  the strength-session denominator and BR-042 counts only confirmed sessions, so activity rows must stay apart
+  [VERIFY]. Reusing the workouts category is consistent with ADR-009.
+- Needs ADR: no: additive tables and functions on the existing workouts category; a new sharing category would trigger
+  7.2 item 1 (authorization). Owner item: scope decision.
 
 #### PF-035 Workout ideas and videos
 
@@ -907,6 +1207,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   native `<video>` element with files from the project's own storage would avoid any player library, which is
   [VERIFY] against the storage plan. The nearest existing capability is the exercise picker in `dialogs.tsx`; a link
   from an idea to the picker reuses `searchExercises`.
+- Dependencies: Register: F-007 (`feature-register.md:17`, depends on F-001), F-066 (`:76`, depends on F-010)
+  and F-070 (`:80`, depends on F-022), the last two not selected. The idea-to-exercise link reuses `searchExercises`.
+  Prerequisites: Romanian content someone must author and review, and for video a media origin or bucket.
+- Conflicts: Network: a hosted video or player needs a new media origin outside the one network door and ADR-018's CSP
+  (QG-08, EN-5); the register's reason for F-070 lists private file delivery as open (`feature-register.md:360`).
+  Facts: who writes the exercise content is unrecorded (7.2 item 4). Text: authored step texts go through `t()` and
+  copy review (ADR-014). Scope: no register row (7.2 item 7).
+- Needs ADR: no for the curated text slice (typed data, no table, no origin); yes for video (7.2 item 1, network
+  boundary). Owner item: who authors the content.
 
 #### PF-036 Health and fitness app and device sync
 
@@ -937,6 +1246,17 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   and a provider secret (needs ADR) and their terms are [VERIFY]. UI: an activity-source screen in `transfer/ui`
   with `activitySource.*` keys; imported values never go into logs. Blocked by the owner scope decision (conditional
   rows not selected).
+- Dependencies: Register: F-061 (`feature-register.md:71`, depends on F-021), F-062 (`:72`, depends on F-061), F-047
+  (`:57`, depends on F-018). PF-034 and PF-039 share activity and device ideas; the existing import wizard
+  (WP-060, WP-063, WP-064, Partially done) is reused. Prerequisites: an owner scope decision, ADR-002's later Android
+  shell for Health Connect, and provider accounts for any cloud API.
+- Conflicts: ADR-002: Health Connect is "not reachable from the web" and needs "Option C for Android only"; the
+  Capacitor path changes the platform, the device store (ADR-010), sign-in storage (ADR-007) and distribution. Network
+  and Secrets: Fitbit or Garmin cloud APIs add an origin and a provider secret (QG-12, EN-5). QG-08: `fit-file-parser`
+  and Capacitor are new dependencies. Scope: F-061 and F-062 are not selected (7.2 item 7); domains.md keeps imported
+  cardio outside the strength denominator.
+- Needs ADR: yes: 7.2 item 1 (platform and device store for Path B; network boundary for cloud APIs; Path A is
+  additive). Owner item: scope, store accounts and provider accounts [VERIFY costs].
 
 #### PF-037 Training schedule inputs and in-week overrides
 
@@ -962,6 +1282,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   and any rule that ties meals to training are nutrition facts that must not be invented and stay an OPEN item. A
   schedule that coaching can edit uses the consent predicate and is a new sharing surface, which needs ADR if it
   adds a category. Blocked by the owner scope decision, since F-010 and F-074 are not selected.
+- Dependencies: Register: F-010 (`feature-register.md:20`, depends on F-008) and F-074 (`:84`, depends on F-011);
+  PF-038 consumes the schedule, and F-009 (`:19`) would carry reminders. Prerequisite: the owner decides scope,
+  since F-010 and F-074 are not selected.
+- Conflicts: Scope: F-010 and F-074 are conditional and not selected (7.2 item 7). domains.md allows no
+  strength-to-food import in the V1 TypeScript matrix; composing in `src/app` is allowed, but a food-to-strength edge
+  would need an EN-1, EN-2 and EN-7 matrix change. Coaching-editable schedules are a new sharing surface
+  under ADR-009. Facts: meal rules tied to training are not invented (7.2 item 4).
+- Needs ADR: no for the athlete's own schedule (additive tables); yes for coaching edits (7.2 item 1 authorization) or
+  a new domain edge (ADR-022). Owner item: scope.
 
 #### PF-038 Carb-first fuel top-ups
 
@@ -979,6 +1308,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   joined on the device. UI: a card on the journal-today route, keys `food.fuel.*`. The carbohydrate timing guidance is
   a nutrition fact for the owner and is not coded; notifications would need the notification feature F-009. No new
   dependency; needs ADR (a cross-domain composition outside the dependency table, ADR-022).
+- Dependencies: PF-037 (the training schedule it reads); notifications would use F-009 (`feature-register.md:19`,
+  depends on F-001). Register: no row. Prerequisite: the owner supplies the carbohydrate timing rule.
+- Conflicts: Facts: the timing guidance is a nutrition fact and must not be invented (7.2 item 4). domains.md lets
+  `src/app` import every domain's `index.ts`, so the composition may already be allowed, which makes the entry's
+  cross-domain ADR trigger unconfirmed [VERIFY]. ADR-015 allows no end-user configuration beyond personal choices, so
+  client-written `food_fuel_rules` is [VERIFY]. Scope: no register row (7.2 item 7).
+- Needs ADR: yes, as the entry states (ADR-022 composition), though the trigger is unconfirmed [VERIFY]. Owner item:
+  the nutrition rule (OPEN item).
 
 #### PF-039 Watch, tablet and other device apps
 
@@ -1002,6 +1339,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   `src/platform/device-store` would be added. Which watch platform (Wear OS, watchOS) and which framework is
   possible is [VERIFY] and no package is named. UI: a typed `watch.*` key family for pairing and status, mapped in
   `src/app`. Blocked by an owner decision on whether native apps are in scope at all.
+- Dependencies: Register: F-047 (`feature-register.md:57`, depends on F-018); IC-1 (`feature-register.md:395`) says a
+  watch with a single-editor policy can act only through the phone. PF-036 shares the native-shell decision; WP-072
+  (responsive hardening, Partially done) and G-057 (two-pane layouts open) cover the tablet. Prerequisite: an owner
+  decision whether native apps are in scope.
+- Conflicts: ADR-002: the platform is an installable web app, so a native watch app is outside it; ADR-010 limits the
+  device draft store, and a queue entry type changes its schema. ADR-007: a watch sign-in path would be a second one.
+  Scope: F-047 is conditional and not selected (7.2 item 7); OPEN-308 keeps one active editor. A tablet needs no
+  change beyond QG-17 widths.
+- Needs ADR: yes: 7.2 item 1 (device store schema, platform and authentication). Owner item: native apps in or out of
+  scope.
 
 #### PF-040 Water tracking
 
@@ -1019,6 +1366,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   `food.water.total`, millilitres in `ro-RO`; a goal reuses the nutrient-target table. No new dependency; no ADR for
   an owner-only table; showing water to a trainer needs a consent category decision and so needs ADR (authorization).
   Reminders would depend on F-009.
+- Dependencies: PF-028 (a water goal reuses its table); reminders would use F-009 (`feature-register.md:19`). The
+  table mirrors `food_entries` (F-006, `feature-register.md:16`). Register: no row.
+- Conflicts: Scope: no register row (7.2 item 7). ADR-009 and consent: which category covers water is unstated and
+  only nutrition and workouts exist; ADR-002: no feature may depend on push for reminders. QG-07 covers millilitre
+  formatting. No other rule hit for an owner-only table.
+- Needs ADR: no for an owner-only table (additive); yes if a trainer may see water (7.2 item 1 authorization). No
+  owner item unless the trainer view is wanted.
 
 #### PF-041 Body measurements
 
@@ -1041,6 +1395,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   keys, so no copy is in code. No new dependency. Needs ADR: new domain, and a new consent category if the trainer may
   read it. Blocked by owner item: the set of measurement kinds and whether water or sleep belong here are open; the
   health-data status is an owner and legal question.
+- Dependencies: PF-031 (same body domain), PF-048 (possible merge), PF-025. Register: no row. Prerequisites: a
+  placement decision, the measurement kinds (OPEN item) and OD-5.
+- Conflicts: ADR-022 and EN-8: a new owning domain row is needed for `body_*` tables; ADR-009 allows only two
+  categories. Scope: no register row (7.2 item 7). Facts: the kinds are unrecorded (7.2 item 4); QG-05 keeps values
+  out of logs; ADR-021 (Proposed) leaves the health-data question open.
+- Needs ADR: yes: 7.2 item 1 (new domain, consent category). Owner item: OD-5 and the kinds list.
 
 #### PF-042 Intermittent fasting
 
@@ -1058,6 +1418,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   `food_revise_fast` with operation ids, and an owner read. UI: route `/food/fasting`, keys `food.fasting.*`,
   durations formatted in `ro-RO`. No new dependency; no ADR for the table; health wording and any claims are a legal
   fact and an OPEN item; reminders depend on F-009.
+- Dependencies: Register: F-036 (`feature-register.md:46`, depends on F-017) is not a timer; reminders would use F-009
+  (`feature-register.md:19`). PF-012 shares the entry time idea. Prerequisite: an OPEN item for health wording.
+- Conflicts: Scope: no register row (7.2 item 7). Facts: medical claims and health wording are a legal or domain fact
+  (7.2 item 4). ADR-013 stores UTC instants, so `started_at` agrees; commands stay online-first (Offline
+  rule, ADR-010). Whether fasting data falls under ADR-021's health question is [VERIFY].
+- Needs ADR: no: additive owner-only table (QG-24 cites an ADR). Owner item: OPEN item for wording.
 
 #### PF-043 Menstrual cycle tracking
 
@@ -1080,6 +1446,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   data-protection decision. Blocked by owner item: this is sensitive health data; whether Ritm may store it at all,
   the legal basis and the privacy baseline (proposed ADR with an owner decision pending) are owner and legal
   questions, and this plan states no legal fact.
+- Dependencies: PF-045, PF-047 and PF-048 share the new health domain. Register: no row. Prerequisites: OD-5
+  and OPEN-314 (account deletion, data export rights, retention, legal basis), and a domain decision.
+- Conflicts: ADR-021 (Proposed) leaves "whether Article 9 explicit consent applies" to the owner; ADR-022 and EN-8
+  need a new domain row; ADR-009 has no category for it. Scope: no register row (7.2 item 7). Logs: QG-05; Facts: no
+  legal claim is made (7.2 item 4).
+- Needs ADR: yes: 7.2 item 1 (new domain, data model, authorization). Owner item: OD-5 and OPEN-314.
 
 #### PF-044 Progress photos
 
@@ -1108,6 +1480,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   backend origin, the content security policy and the one-network-door check), a new domain, and storage limits and
   backup scope. Blocked by owner item: photos of a person are personal data and their legal treatment is an owner
   question.
+- Dependencies: Register: F-034 (`feature-register.md:44`, depends on F-017, F-021) is a meal photo, the only photo
+  row. PF-009 shares the bucket machinery and `src/platform/media/`; PF-031 and PF-041 share the body domain.
+  Prerequisites: OD-5, and the storage plan and cost under OD-1 [VERIFY].
+- Conflicts: ADR-009: files go "through a permission-checked request, never a long-lived bearer link", and IC-2
+  (`feature-register.md:396`) flags consent checked only at issue; the entry's time-limited signed link needs a
+  re-check. ADR-021: "no private files in V1; if added, permission-checked delivery and stripped location
+  metadata". ADR-020 backup scope for storage is [VERIFY]; ADR-022 needs a domain row; Scope: no register row.
+- Needs ADR: yes: 7.2 item 1 (authorization on media, network and CSP for storage, new domain). Owner item: OD-5.
 
 #### PF-045 Digestion and bowel monitoring
 
@@ -1129,6 +1509,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   A link to a food entry would cross from the health domain into food and must follow the allowed dependency
   direction. No new dependency. Needs ADR: new domain and a possible boundary change for the link to food. Blocked by
   owner item: sensitive health data whose acceptance and legal treatment are owner questions.
+- Dependencies: PF-043, PF-047 and PF-048 share the health domain; the optional link needs `food_entries` (F-006,
+  `feature-register.md:16`) and PF-002's day. Register: no row. Prerequisites: OD-5 and a domain decision.
+- Conflicts: EN-8: a foreign key between tables of different owning domains must follow an allowed edge, and no health
+  to food edge exists; the EN-7 matrix tables must change with it (ADR-022). ADR-021 leaves the health question
+  open; ADR-009 has no category. Scope: no register row (7.2 item 7); Logs: QG-05.
+- Needs ADR: yes: 7.2 item 1 (new domain and boundary, ADR-022). Owner item: OD-5.
 
 #### PF-046 GLP-1 three-meal plan mode
 
@@ -1144,6 +1530,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   and timing of meals is a nutrition and medical fact that the owner must supply and is [VERIFY]. UI: a plan option
   with keys `food.plan.variant.*`. No new dependency; needs ADR (a sensitive health data category and its
   authorization), and blocked by owner item: whether such data is permitted at all.
+- Dependencies: PF-061 (the training-aware plan it varies) and, through it, PF-057 (the plan tables); PF-047 shares
+  the medication data. Register: no row. Prerequisites: a meal plan existing, and OD-5.
+- Conflicts: ADR-021 (Proposed) leaves the Article 9 question to the owner, and a medication flag on
+  `food_plan_settings` is health data that ADR-009 does not categorise; QG-05 keeps it out of logs. Facts: the meal
+  count and timing is a medical fact the owner must supply (7.2 item 4). Scope: no register row (7.2 item 7).
+- Needs ADR: yes: 7.2 item 1 (new data category and authorization). Owner item: OD-5 and whether the data is
+  permitted.
 
 #### PF-047 GLP-1 medication logging
 
@@ -1167,6 +1560,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   calculation that this plan does not specify. Needs ADR: new domain, and reminders need the notification delivery
   decision (email-first, not built). Blocked by owner item: medication data is sensitive health data, its legal
   treatment and any medical formula are owner and OPEN items.
+- Dependencies: PF-046 and PF-043, PF-045 and PF-048 share the health domain; reminders would use F-009
+  (`feature-register.md:19`) and the notification preference in identity. Register: no row. Prerequisites: OD-5 and a
+  delivery decision.
+- Conflicts: ADR-021 leaves legal treatment to the owner, ADR-022 and EN-8 need a domain row, and ADR-009 has no
+  category. ADR-002: email first, "no feature may depend on push". Facts: the estimated medication level is a medical
+  calculation that must not be invented (7.2 item 4). Scope: no register row (7.2 item 7).
+- Needs ADR: yes: 7.2 item 1 (new domain, authorization). Owner item: OD-5 and the medical formula (OPEN item).
 
 #### PF-048 Mood, symptom and body metric tracking
 
@@ -1188,6 +1588,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   date join, not a foreign key, so no dependency on food is needed. No new dependency. Needs ADR: new domain and a
   consent decision for any trainer view. Blocked by owner item: sensitive health data, the list of kinds and its legal
   treatment are owner questions.
+- Dependencies: PF-041 and PF-025 (possible merge with body data), PF-043, PF-045 and PF-047 share the health domain;
+  the food link is a date join, not a foreign key. Register: no row. Prerequisites: OD-5 and the list of kinds.
+- Conflicts: ADR-022 and EN-8: a new owning domain row is needed; ADR-009 has no category for a trainer view. ADR-021
+  leaves the health question open; QG-05 keeps values out of logs. Facts: the kinds are unrecorded (7.2 item 4).
+  Scope: no register row (7.2 item 7).
+- Needs ADR: yes: 7.2 item 1 (new domain, consent decision). Owner item: OD-5 and the kinds list.
 
 #### PF-049 Data export
 
@@ -1211,6 +1617,18 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   would need ADR (secret, new origin, personal data in mail); a download keeps the one network door. UI: extend the
   export screen with a data-set choice and a date range, typed keys `export.food.*`. The date-limited printable
   report (F-037) is a separate row. Blocked by OPEN-312 for the format.
+- Dependencies: PF-053 (the food report F-037 reads the same food range), PF-050 and PF-031 (measurement export needs
+  stored measurements), PF-051 (same history series). Register: F-060 depends on F-018, F-037 depends on F-017.
+  Prerequisites: WP-061 (workout CSV export, partially done), WP-062 (format finalization, blocked by OPEN-312),
+  OPEN-314 (export rights, owner and legal).
+- Conflicts: The transfer row of `domains.md` lists food among its forbidden imports and scopes export to "the
+  signed-in client's own strength records", so a food export in `src/domains/transfer` collides with that invariant,
+  with EN-1 to EN-3 and with the EN-8 edge rule. An `.xlsx` library is a new dependency that QG-08 gates (purpose,
+  licence, telemetry check); e-mail delivery would add a secret and an origin against QG-12 and the one network door
+  (QG-08, ADR-016, EN-5). Scope: F-037 is not selected.
+- Needs ADR: yes: domain boundary (ADR-022: a new transfer-to-food edge must change `domains.md` and the matrix,
+  EN-7) and a contract type (WorkoutExportFile widened); e-mail would add network boundary and a secret. Owner item:
+  OPEN-312 (format) and OPEN-314.
 
 #### PF-050 Measurement report
 
@@ -1231,6 +1649,17 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   body.report.title, body.report.range, body.report.download, using the browser print function and Blob download, with
   no library. No new dependency. Needs ADR: new domain, and a boundary change if placed in transfer. Blocked by owner
   item: depends on whether and how measurements are stored (see body measurements), and on any trainer sharing rule.
+- Dependencies: PF-031 (the data must exist first), PF-051 (same series), PF-053 (same print and download action),
+  PF-049 (if placed in transfer). Register: no feature maps; nearest are F-037 (depends on F-017) and F-060 (depends on
+  F-018). Prerequisite: an owner decision on whether body measurements are stored at all.
+- Conflicts: The `measurement` domain in `domains.md` is pilot evidence, not body data, so the proposed body-data
+  domain is a domain that table does not have; ADR-022 says adding one means changing the dependency matrix. Placing
+  the report in transfer would make transfer depend on that domain, which its row forbids. ADR-009 defines resources as
+  entries in category nutrition or workouts only, so a trainer reading measurements would need a new category. Scope:
+  not in register.
+- Needs ADR: yes: new domain or boundary (ADR-022) and, if shared with a trainer, authorization (ADR-009). Owner item:
+  yes, whether measurements are stored, and OD-5 because body data may count as health data (OD-5 asks whether
+  journal data is data concerning health).
 
 #### PF-051 Progress charts and history graphs
 
@@ -1256,6 +1685,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   2026-12-11) were read in the npm registry; bundle size and React 19 fit are not checked [VERIFY]. Needs ADR: only if
   a library is added or a series for a trainer is shared, because the coaching invariant shows no count, total or
   average over a client's entries to a trainer; a chart for the client alone needs none.
+- Dependencies: PF-031 (body series, optional), PF-026 (progress toward goals needs goals), PF-050 (same series),
+  PF-024 (long-term trends), PF-034 (strength series). Register: F-017 depends on F-014, F-045 and F-018 supply the
+  workout dates and sets. Prerequisite: WP-045 (journal today composition) as the src/app pattern.
+- Conflicts: `domains.md` (Derived values) says day totals come from the SQL views and "device code ... never
+  recomputes them", so on-device weekly averages would collide with it. The coaching invariant shows a trainer "no
+  count, total or average over a client's entries" and ADR-009 allows no cached trainer aggregate, so a chart shared
+  with a trainer collides. A chart library is a QG-08 dependency (and QG-18 bundle report); axis text must go through
+  `t()` with `ro-RO` (QG-07); QG-16 asks for an accessible alternative. Scope: not in register.
+- Needs ADR: no for a client-only chart drawn without a library from existing views; yes if a trainer-facing series is
+  added (authorization, ADR-009) or a new read contract type is needed. No owner item found.
 
 #### PF-052 Weekly summary and recall
 
@@ -1280,6 +1719,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   a plain download as fallback, so no dependency. No new network origin. If the image is meant to be posted to
   others it falls under the Stories rules of the sharing-image entry. A cross-domain SQL view would need ADR; two
   single-domain views composed in the app would not. Blocked by an owner scope decision on the summary content.
+- Dependencies: PF-051 (same series), PF-077 (saving as a picture falls under the Stories rules), PF-002 and PF-022
+  (food totals), PF-034 (strength summary). Register: F-025 depends on F-021, F-022, F-017; F-026 depends on F-017 and
+  F-013. Prerequisite: an owner decision on the summary content.
+- Conflicts: The trainer-facing `coaching_weekly_checkins` runs into the coaching invariant (no count, total or
+  average shown to a trainer, BR-025) and ADR-009 (derived data computed at request time or not offered, no cached
+  aggregate). Domain edges: `discovery` may not import strength and `food` may not import strength, so the two-domain
+  summary must be composed in `src/app`, as the entry says. Scope: F-025 not selected.
+- Needs ADR: no for the athlete-only summary built from two single-domain views composed in `src/app`; yes for the
+  trainer-facing version (authorization, derived-data clause of ADR-009) or a cross-domain SQL view (ADR-022). Owner
+  item: yes, summary content and scope.
 
 #### PF-053 Downloadable progress reports
 
@@ -1296,6 +1745,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   `food.report.*`, `ro-RO` dates and numbers. No new dependency, since no PDF library is needed. No ADR for the
   nutrition-only report; adding workouts or weight is a cross-domain composition in `src/app` and a separate decision,
   and a file that leaves the app leaves access control, so the owner confirms what it may contain.
+- Dependencies: PF-049 (same export screen and range), PF-050 and PF-031 (weight and measurement parts), PF-051
+  (progress content). Register: F-037 depends on F-017. Prerequisite: OPEN-314 (export rights) for what a file may hold.
+- Conflicts: The `transfer` row records that downloaded copies "leave access control" and ADR-021 asks for in-app data
+  export; a report that mixes food, workouts and weight is a cross-domain composition, allowed only in `src/app`
+  (EN-1, EN-3). The nutrition-only report in `src/domains/food` fits the edges. A print stylesheet makes no request, so
+  the network door is untouched. Scope: F-037 not selected.
+- Needs ADR: no for the nutrition-only report (owner-only reads, no library); a combined report is a composition
+  decision for the owner and needs ADR only if a contract type is added. Owner item: yes, what the file may contain.
 
 #### PF-054 Grocery list from diary or plan
 
@@ -1312,6 +1769,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   `food_build_grocery_list(recipe ids or plan id)` that sums ingredient quantities; combining units is an owner rule
   [VERIFY]. UI: a checklist route `/food/grocery`, keys `food.grocery.*`. No new dependency; no ADR for owner-only
   tables; it depends on recipes or a plan existing, and any sharing or delivery is a separate entry.
+- Dependencies: PF-004 (recipes), PF-067 (ingredient quantities), PF-057 and PF-061 (a plan), PF-069 (library recipes),
+  PF-072 and PF-073 (delivery and sharing build on the list). Register: no feature maps; nearest are F-042 (depends on
+  F-012 and F-017) and F-012 (depends on F-006). Prerequisite: an owner rule for combining units, as an OPEN item.
+- Conflicts: The Facts rule ("never invent a domain ... fact; it becomes an OPEN item") and stop condition 4: the unit
+  combination rule is not in any source. ADR-010 keeps saves online-first, so checking items off in a shop without
+  connectivity is not designed. Scope: not in register.
+- Needs ADR: no for owner-only additive tables with named commands (ADR-006); none of the 7.2 item 1 triggers applies.
+  Owner item: yes, the unit rule (OPEN item to raise).
 
 #### PF-055 Recipe links to any URL
 
@@ -1328,6 +1793,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   and `food.recipe.openSource`. No new dependency; no ADR while only the string is stored. Importing the page content
   (register F-041) would be a fetch to an outside origin and needs ADR (QG-08, ADR-016), and it is blocked by owner
   item through F-005.
+- Dependencies: PF-004 (the Recipe entity), PF-058 (recipe builder screen), PF-067 (recipe screen). Register: F-041
+  depends on F-005 and F-042; F-042 depends on F-012 and F-017; F-005 is blocked.
+- Conflicts: Opening a stored address leaves the app origin; ADR-016 and QG-08 allow "no unlisted origin", which holds
+  only while the link is opened by user navigation and the app makes no request (whether the content security policy
+  of ADR-021 restricts navigation is [VERIFY]). Importing the page (F-041) would be a fetch outside the single door
+  (EN-5). A malformed URL must return a typed value (QG-15). Scope: F-041 not selected.
+- Needs ADR: no while only the string is stored; yes for page import (network boundary, new runtime origin). Owner
+  item: through F-005, which is blocked.
 
 #### PF-056 Meal ideas fitting the calorie limit
 
@@ -1342,6 +1815,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   function `food_meal_ideas(max_kcal)` under row-level security. UI: a list on the day view, keys `food.ideas.*`. The
   content source and its rights are an owner item and are not invented. No new dependency; no ADR for the read;
   blocked by owner item: where the meal ideas come from.
+- Dependencies: PF-026 (calorie target), PF-069 (library recipes), PF-004 and PF-067 (portion energy), PF-071 (shares
+  the filter arguments). Register: F-031 (scheduled food suggestions) depends on F-017. Prerequisite: an owner content
+  source for the ideas, as an OPEN item.
+- Conflicts: The Facts rule and stop condition 4: content provenance and rights cannot be invented. The remaining-energy
+  filter must come from the SQL day totals view and not be recomputed on the device (`domains.md`, Derived values).
+  Scope: not in register.
+- Needs ADR: no for the read function itself; it inherits the ADR need of PF-069. Owner item: yes, where the meal ideas
+  come from.
 
 #### PF-057 User-built weekly meal plan with drafts
 
@@ -1358,6 +1839,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   saved row) and `food_activate_plan`, each with operation id and revision, so no offline draft beyond ADR-010 is
   needed; an `Add to diary` command writes `food_entries` rows idempotently. UI: route `/food/plan`, keys
   `food.plan.*`. No new dependency; needs ADR (a new plan concept next to the coaching domain's plans, F-011).
+- Dependencies: PF-004 and PF-067 (the meals and recipes), PF-061, PF-062, PF-064 and PF-066 (they extend this plan),
+  PF-054 (list from the plan). Register: F-011 depends on F-002 and F-008; F-038 depends on F-017.
+- Conflicts: `domains.md` lists Plan and Assignment under coaching and gives food no plan entity, so a client-owned
+  plan in food adds a model type next to F-011 (stop condition 1). ADR-010 permits a draft only as an online saved
+  row, which the entry respects. Scope: F-011 not selected.
+- Needs ADR: yes: model or contract type (a plan concept in food next to coaching's Plan). No owner item found.
 
 #### PF-058 Recipe builder and dictation
 
@@ -1373,6 +1860,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   Data model: as in the custom-foods entry, plus a nullable `instructions` text column. API: `food_save_recipe` with
   operation id and revision. UI: keys `food.recipe.*` and `food.recipe.dictate`. No new npm dependency; the dictation
   part needs ADR (a vendor speech origin, see the voice entry), and the rest follows the custom-foods entry.
+- Dependencies: PF-004 (recipe screen), PF-015 (the speech wrapper), PF-067 (per-portion values), PF-065 and PF-068
+  (shared `food_recipe_steps`), PF-009 (photos on a recipe). Register: F-042 depends on F-012 and F-017; F-012 depends
+  on F-006.
+- Conflicts: Dictation through a vendor speech service is a new origin and sends voice, which is personal data, off
+  the device, against the network rule (QG-08, ADR-016, EN-5 allows requests only under `src/platform/backend`); ADR-002
+  names no speech service. A new `src/platform/speech/` folder is absent from the tree in `domains.md` (ADR-022). Scope:
+  F-042 not selected.
+- Needs ADR: yes for dictation (network boundary or new runtime origin, platform folder); no for the typed builder,
+  which follows PF-004. Owner item: no.
 
 #### PF-059 Community recipe feed, social interactions and badges
 
@@ -1397,6 +1893,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   reporting and deletion rules. Blocked by owner items: whether Ritm hosts public user content at all, who
   moderates, and the legal duties of a host, which are never invented here and become an OPEN item. Out of the
   approved scope today; the recipe feature it depends on (F-042) is itself not selected.
+- Dependencies: PF-004 and PF-067 (recipes to post), PF-081 and PF-084 (same user-content and social rules), PF-069
+  (recipe cards), PF-092 (reply notifications). Register: F-042 (depends on F-012, F-017) per the entry; discovery
+  F-076 depends on F-001. Prerequisites: OD-5 and an OPEN item for host duties.
+- Conflicts: Public or member-wide reads break ADR-009 (deny by default; resources are a client's own entries) and the
+  QG-13 "anonymous denied" test. The `discovery` row allows imports of food, measurement and identity only and has no
+  folder until selected; its invariant is that client journals stay private. User-generated content needs moderation
+  and legal duties that the Facts rule forbids inventing (stop condition 4). Scope: deferred domain, not in register.
+- Needs ADR: yes: authorization (public or member-wide reads). Owner item: yes, whether Ritm hosts user content, who
+  moderates, legal duties (OPEN item), OD-5.
 
 #### PF-060 Pre-subscription plan preview
 
@@ -1419,6 +1924,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   (plan_code, day_json) readable by the anonymous role. No new dependency. Blocked by owner items: what the paid
   offer is, whether Ritm sells plans at all, and the price or trial terms, none of which may be invented; it also
   depends on macro goals that are in no register row. Out of the approved scope today.
+- Dependencies: PF-061 and PF-070 (a generated plan to preview), PF-026 (macro targets), PF-087 and PF-086 (trial and
+  price), PF-096 (a visitor with no account). Register: F-081 depends on F-001 (deferred); F-082 depends on F-081.
+- Conflicts: A preview readable by a role that is not signed in collides with the authorization rule (CLAUDE.md,
+  ADR-009 deny by default, QG-13 "anonymous denied"). In `domains.md` commerce may import only discovery and identity,
+  so a commerce function reading food plans is a forbidden edge. Price and trial terms may not be invented (Facts).
+  Scope: commerce is deferred, so stop condition 7.
+- Needs ADR: yes for the real preview (authorization); no for the static sample day compiled into `src/app`. Owner
+  item: yes, the offer, price and trial terms (spending).
 
 #### PF-061 Training-aware weekly meal plan
 
@@ -1435,6 +1948,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   goals entry, a recipe set and a portion-scaling rule, none of which exist yet; the nutrition rule is an owner fact
   and is not coded. UI: keys `food.plan.training.*`. No new dependency; needs ADR (a cross-domain composition,
   ADR-022, and a new generator); blocked by owner item: nutrition rules and recipe source.
+- Dependencies: PF-057 (plan tables), PF-026 (targets), PF-037 (the training schedule), PF-004, PF-067 and PF-069
+  (recipe set), PF-062, PF-063, PF-064 and PF-070 (extend the generator). Register: F-010 depends on F-008; F-011
+  depends on F-002 and F-008. Prerequisite: owner nutrition rules and recipe source as OPEN items.
+- Conflicts: `domains.md` forbids food importing strength, so the join in `src/app/training-aware-plan.ts` through
+  `index.ts` is the only legal path (EN-3); a SQL generator that reads strength tables would break EN-8. The scaling
+  rule is a nutrition fact that the Facts rule forbids inventing (stop condition 4). Scope: not in register.
+- Needs ADR: yes: a cross-domain composition and a new generator (ADR-022, contract type). Owner item: yes, nutrition
+  rules and recipe source.
 
 #### PF-062 Selective meal-slot planning
 
@@ -1450,6 +1971,11 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   the selected pairs with operation id. UI: a grid of weekday by slot checkboxes with a text label, keys
   `food.plan.slots.*`. It needs the plan to exist and targets from the goals entry. No new dependency; no ADR beyond
   that of the plan; the baseline targets are an owner rule [VERIFY].
+- Dependencies: PF-061 and PF-057 (the plan it is an option of), PF-026 (baseline targets). Register: no feature maps;
+  F-011 is the nearest (depends on F-002 and F-008).
+- Conflicts: The baseline targets are a nutrition rule that the Facts rule keeps out of code (stop condition 4). Scope:
+  not in register. No domain, ADR or EN collision found for the additive slot column.
+- Needs ADR: no beyond the plan's (PF-057, PF-061). Owner item: yes, the baseline targets rule (OPEN item).
 
 #### PF-063 Allergy and cooking-routine filtering
 
@@ -1466,6 +1992,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   `food.plan.filters.*`. Allergy data is health data kept owner-only and out of logs (QG-05), and a wrong allergen tag
   is a safety risk, so correct tagging needs an owner or domain source and is [VERIFY]. No new dependency; needs ADR
   (health data category).
+- Dependencies: PF-061 (the generator), PF-056 (the ideas filter), PF-004 and PF-069 (recipes that hold allergen tags),
+  PF-071 (same `cook_minutes` column). Register: no feature maps. Prerequisites: OD-5 (health-data basis) and an OPEN
+  item for the allergen source.
+- Conflicts: A wrong allergen tag is a safety fact that the Facts rule forbids inventing (stop condition 4). Allergy
+  data may be health data; ADR-021 is Proposed and recommends synthetic data until OD-5 is decided. Logs must carry
+  none of it (QG-05). Scope: not in register.
+- Needs ADR: yes: health data category (ADR-021, OD-5). Owner item: yes (OD-5, allergen source).
 
 #### PF-064 Plan review and meal swapping
 
@@ -1481,6 +2014,11 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   idempotent and rejected with a typed locked value when the item is locked; the candidates come from a read function
   over the recipe set. UI: swap and lock buttons with keys `food.plan.swap` and `food.plan.lock`. No new dependency;
   no ADR beyond the plan's; it depends on a plan and a recipe set that do not exist yet.
+- Dependencies: PF-057 or PF-061 (a plan), PF-004 and PF-069 (the replacement set), PF-065 (locking when prep starts).
+  Register: no feature maps.
+- Conflicts: Swap and lock commands must be idempotent with operation ids (ADR-010, ADR-006), as the entry has them;
+  the locked case must be a typed value (QG-15). Scope: not in register. No other collision found.
+- Needs ADR: no beyond the plan's. No owner item found.
 
 #### PF-065 Batch-prep plan (Prep Session)
 
@@ -1496,6 +2034,11 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   recipe's cooked batch weight. API: a read function `food_prep_session(plan id)` merging ingredient quantities and
   steps. UI: a checklist route `/food/prep`, keys `food.prep.*`. The ordering of tasks is a domain rule for the owner
   [VERIFY]. No new dependency; no ADR beyond the plan's; it depends on a plan and recipes existing.
+- Dependencies: PF-057 and PF-061 (a plan), PF-004 and PF-067 (recipes), PF-068 (shares `food_recipe_steps`), PF-054
+  (merged ingredient quantities), PF-058 (instructions column). Register: F-042 depends on F-012 and F-017.
+- Conflicts: The task ordering rule is a domain fact that the Facts rule keeps out of code (stop condition 4). Scope:
+  not in register. No domain or ADR collision found for the additive step table.
+- Needs ADR: no beyond the plan's. Owner item: yes, the ordering rule (OPEN item).
 
 #### PF-066 Daily meal and training checklist
 
@@ -1518,6 +2061,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   plan.item.skipped. No new dependency. Needs ADR: new domain or a coaching boundary change, and a consent decision
   when a trainer authors the plan. Blocked by owner item: how planned meals are created is not recorded, and the
   trainer-authored plans row in the register is not selected.
+- Dependencies: PF-057 and PF-061 (planned meals), PF-037 and PF-034 (planned and performed workouts), PF-064. Register:
+  F-011 depends on F-002 and F-008; F-024 (planned vs performed) depends on F-011 and F-022. Prerequisite: WP-045
+  (journal today composition).
+- Conflicts: No domain owns a plan that spans food and strength; `domains.md` has no planning domain and food and
+  strength may not import each other, so a composed screen in `src/app` is the only legal place (ADR-022, EN-3). When a
+  trainer authors the plan, consent applies (ADR-009) and the coaching invariant on totals. Scope: F-011 not selected.
+- Needs ADR: yes: new domain or coaching boundary (ADR-022) and a consent decision. Owner item: yes, how planned meals
+  are created.
 
 #### PF-067 Recipes with calories and macros per portion
 
@@ -1534,6 +2085,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   security_invoker; the log action writes a `food_entries` row of the recipe for one portion. UI: keys
   `food.recipe.perPortion.*`, numbers in `ro-RO`. No new dependency; no ADR for additive tables; the FoodEntry
   contract changes if entries keep a recipe reference, which needs ADR (contract type).
+- Dependencies: PF-004 (recipe entity), PF-058 (builder), PF-069 (library), PF-065 and PF-068 (steps). Register: F-042
+  depends on F-012 and F-017; F-014 depends on F-001, F-006, F-004.
+- Conflicts: If a food entry keeps a recipe reference, the FoodEntry contract type changes (stop condition 1).
+  Per-portion values must come from a SQL view, as the entry proposes, not from device arithmetic (`domains.md`, Derived values).
+  Scope: F-042 not selected.
+- Needs ADR: yes if entries keep a recipe reference (contract type); otherwise no. No owner item found.
 
 #### PF-068 Kitchen Mode (step-by-step cooking view)
 
@@ -1550,6 +2107,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   use `setTimeout` on the device, so no network is needed. UI: large step text, keys `food.kitchen.*`, `ro-RO`
   durations. No new npm dependency; no ADR (a web platform API with no origin); it depends on structured steps on
   recipes.
+- Dependencies: PF-065 (the step table), PF-004, PF-067 and PF-058 (recipe and instructions), PF-069 (library recipes).
+  Register: F-042 depends on F-012 and F-017.
+- Conflicts: ADR-010 is online-first and designs no offline recipe reading, so a cooking view in a kitchen without
+  connectivity is not covered. The Wake Lock API needs no origin, so the network rule is not hit. Scope: not in
+  register.
+- Needs ADR: no (web platform API, no origin, no data change beyond PF-065). No owner item found.
 
 #### PF-069 In-app recipe library
 
@@ -1565,6 +2128,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   into `food_recipes`. API: a read function `food_search_library(query)` under row-level security. UI: route
   `/food/library`, keys `food.library.*`. No new dependency. Content provenance and rights are an owner item and are
   not invented; needs ADR (a new content import job and licence terms); blocked by owner item: the recipe source.
+- Dependencies: PF-004 (`food_recipes` it mirrors), PF-067, PF-065 and PF-068 (steps), PF-071 and PF-063 (filters and
+  tags), PF-056 (ideas read it). Register: F-044 depends on F-020 and F-012 (trainer templates only); F-042 depends on
+  F-012 and F-017. Prerequisite: an OPEN item for the content source and rights.
+- Conflicts: Content provenance and rights may not be invented (Facts, stop conditions 3 and 4). A table readable by
+  every signed-in user is a read shape outside the ADR-009 predicate [VERIFY whether that needs an exception]. A content
+  import job would add a secret or origin (QG-12, QG-08). Content in migrations stays forward-only (QG-10). Scope: not
+  in register.
+- Needs ADR: yes: content import job and licence terms (network boundary if it fetches, ADR-009 read shape). Owner
+  item: yes, the recipe source.
 
 #### PF-070 Goal-based custom meal plans
 
@@ -1582,6 +2154,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   route `/food/plan/new`, keys `food.plan.generate.*`. The rule engine, the recipe source and the goal rules are
   undefined and are owner facts. No new dependency; needs ADR (a generator, plus the plan concept); blocked by owner
   item: rules and recipe content.
+- Dependencies: PF-026 (goals), PF-057 and PF-061 (plan tables and generator), PF-069 (recipes), PF-075 (merge
+  candidate), PF-004. Register: F-044 depends on F-020 and F-012; F-011 depends on F-002 and F-008. Prerequisite: owner
+  goal rules and recipe content as OPEN items.
+- Conflicts: Automatic logging of planned meals must stay an explicit, confirmed, idempotent command (ADR-010); a silent
+  write to the journal would collide. Goal rules are nutrition facts (Facts rule, stop condition 4). Scope: not
+  selected.
+- Needs ADR: yes: a generator and the plan concept (model or contract type). Owner item: yes, rules and recipe content.
 
 #### PF-071 Budget and time-friendly meal options
 
@@ -1595,6 +2174,11 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   `food_meal_ideas`. Lives in the library and plan screens, keys `food.filter.time` and `food.filter.budget`. The cost
   scale is an owner choice, because Ritm holds no prices, and a cost per currency would be a fact that must not be
   invented [VERIFY]. No new dependency; no ADR beyond the recipe entries it builds on.
+- Dependencies: PF-069 (library columns), PF-056 (ideas arguments), PF-061 and PF-063 (shared `cook_minutes`), PF-004.
+  Register: no feature maps.
+- Conflicts: Ritm holds no prices, and a cost scale or a price per currency is a fact the Facts rule forbids inventing
+  (stop condition 4). Scope: not in register. The additive columns hit no domain or ADR rule.
+- Needs ADR: no beyond the recipe entries it builds on. Owner item: yes, the cost scale.
 
 #### PF-072 Grocery app syncing and delivery
 
@@ -1610,6 +2194,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   server function in a new folder `supabase/functions/` (none exists today) so no secret reaches the client. No new
   npm dependency; needs ADR (new origin, secret, personal data leaving the database; QG-08, QG-12, QG-05); blocked by
   owner item: provider choice and privacy basis.
+- Dependencies: PF-054 (the list to send), PF-073 (sharing the same list). Register: no feature maps. Prerequisites:
+  an owner provider choice and OD-5 for the privacy basis.
+- Conflicts: A grocery service is a new runtime origin against the network rule (QG-08, ADR-016, EN-5) and needs a
+  partner secret (QG-12, ADR-015 server-held secrets); `domains.md` states no other origin is contacted. Item names
+  leaving the database touch the logs and personal-data rules (QG-05). ADR-006 allows an Edge Function only where SQL
+  cannot do the work, with e-mail as its example. Availability in Romania is unknown (Facts). Scope: not in register.
+- Needs ADR: yes: network boundary or new runtime origin, secret. Owner item: yes, provider, privacy basis, spending.
 
 #### PF-073 Recipe and grocery list sharing
 
@@ -1624,6 +2215,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   ids, and reads that check the share in the database (QG-13). Consent today has pair relationships and per-category
   grants only, and recipes or lists are not one of its categories, so this is a new access rule. UI: a share dialog
   with keys `food.share.*`. No new dependency; needs ADR (authorization change and a new consent concept).
+- Dependencies: PF-054 (lists), PF-004, PF-067 and PF-069 (recipes), PF-078 and PF-084 (same person-to-person sharing
+  concept). Register: F-044 depends on F-020 and F-012; F-021 (per-category sharing) depends on F-002, F-003, F-020.
+- Conflicts: ADR-009 allows a read only for the owner or an accepted relationship with a granted category, so a
+  recipient read through `food_shares` is a second authorization path. The consent domain may not import food
+  (`domains.md`), and an EN-8 foreign key between food and consent tables must follow an allowed edge. QG-13 requires
+  the check in the database. Scope: not selected.
+- Needs ADR: yes: authorization and a new consent concept. No owner item found.
 
 #### PF-074 Meal Prep Mode and Diet Preference
 
@@ -1636,6 +2234,11 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   confirms it as a diet type for plans, it is the column `diet_type` on `food_plan_settings` with keys
   `food.plan.diet.*`; if it is batch prep, it is the batch-prep entry. No new dependency. It is an OPEN item for the
   owner, and the diet categories are a nutrition fact that must not be invented.
+- Dependencies: PF-065 (if it is batch prep), PF-061 and PF-057 (if it is a diet type for plans), PF-070. Register: no
+  feature maps. Prerequisite: an OPEN item naming the concrete need.
+- Conflicts: The capability is undescribed and diet categories are a nutrition fact; the Facts rule and stop condition 4
+  forbid inventing them. Scope: not in register.
+- Needs ADR: no, nothing is designed so no trigger applies yet. Owner item: yes, an OPEN item.
 
 #### PF-075 Weight-loss diet plans
 
@@ -1650,6 +2253,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   plan with an operation id. The diet advice content is a domain and legal fact that must be sourced and never
   invented, so the content is an OPEN item. No new dependency; needs ADR (the plan concept, a content import); blocked
   by owner item: reviewed plan content.
+- Dependencies: PF-070 (merge candidate), PF-057 and PF-061 (plans), PF-026 and PF-031 (goal and weight). Register: no
+  feature maps. Prerequisites: OD-5 and an OPEN item for reviewed plan content.
+- Conflicts: Diet advice is a domain and legal fact that the Facts rule forbids inventing (stop condition 4); it may
+  also be health-related content under ADR-021 (Proposed, OD-5). Loading plan content is an import job (QG-10 for
+  migrations, QG-12 if a secret). Scope: not in register.
+- Needs ADR: yes: the plan concept and a content import. Owner item: yes, reviewed content and OD-5.
 
 #### PF-076 Nutritionist or specialist collaboration
 
@@ -1676,6 +2285,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   one-network-door question that needs ADR, and a polling read under row-level security avoids it. UI: a thread
   screen in `coaching/ui` with `chat.*` keys. Feedback on a food day is a note type next to session notes. Blocked
   by owner items: whether specialists are in scope, the paid side (commerce) and the health-data legal basis (OD-5).
+- Dependencies: PF-079 (plan export), PF-057 and the coaching plans (F-011), PF-092 (message notifications), PF-078 and
+  PF-080 (other relationship kinds). Register: F-020 depends on F-002, F-001, F-003, F-013; F-021 depends on F-002,
+  F-003, F-020; F-090 depends on F-003, F-020, F-021, F-006, F-008; F-022 depends on F-018, F-021, F-090; F-071
+  (scheduled coaching message) depends on F-020 and F-009. Prerequisites: OD-5, WP-050, WP-051, WP-059.
+- Conflicts: ADR-007 says "trainer" is a position in an accepted relationship, not a capability or role, and ADR-009
+  limits resources to nutrition and workouts with the actions read and publish_note, so a specialist `kind` changes the
+  predicate (stop condition 1). Realtime delivery is a websocket outside the single door (EN-5 names WebSocket); polling
+  avoids it. The coaching invariant on totals still applies. Scope: F-020 and F-021 are selected for trainers only.
+- Needs ADR: yes: authorization and contract type; network boundary if realtime. Owner item: yes, OD-5, whether
+  specialists are in scope, the paid side.
 
 #### PF-077 Share a day or meal as an image
 
@@ -1699,6 +2318,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   list and a share button, typed keys `story.*`. A meal-level variant reads one food entry the same way, and because
   the person shares by their own action no consent check is involved. Blocked by an owner decision on the
   experiment (F-026 is conditional and not selected).
+- Dependencies: PF-052 (a summary image falls under the same rules), PF-002 (the diary day it draws), PF-009 (meal
+  photos). Register: F-026 depends on F-017 and F-013. Prerequisite: an owner decision on the Stories experiment.
+- Conflicts: The `discovery` row requires that "excluded Stories fields disappear from image and link; no journal
+  values in the URL", and allows importing food but not strength, so the image can hold food data only. The shared
+  image leaves access control by the person's own act (a transfer-style concern). `navigator.share` opens an operating
+  system sheet and makes no app request, so the network rule holds. Scope: F-026 conditional, not selected.
+- Needs ADR: no as designed (one additive settings table, no new origin); selecting the deferred discovery domain
+  creates its folder through ADR-015 and the matrix. Owner item: yes, the decision on F-026.
 
 #### PF-078 Friends' diary sharing
 
@@ -1721,6 +2348,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   shared-diary view in `consent/ui` and `food/ui` with typed keys `friends.*`. No new dependency. Blocked by owner
   items: whether social sharing between athletes is in scope at all, and the legal basis for sharing health-adjacent
   journals between private persons (OD-5), which is not invented here.
+- Dependencies: PF-084 (friend links, merge candidate), PF-073 (recipe and list sharing), PF-004 (reusable foods).
+  Register: F-021 depends on F-002, F-003, F-020; F-002 depends on F-001; F-012 depends on F-006; F-032 depends on
+  F-017. Prerequisite: OD-5.
+- Conflicts: ADR-007 (one account type, trainer is a position) and ADR-009 (actor is the client or an accepted
+  relationship with a granted category) have no friend relationship; adding one is an authorization change (stop
+  condition 1). The consent row forbids importing food, so copying a meal is composed in `src/app` (EN-3). Sharing
+  health-adjacent journals between private persons needs the OD-5 basis (Facts). Scope: friends not selected.
+- Needs ADR: yes: authentication or authorization (new relationship kind, contract type). Owner item: yes, whether
+  social sharing is in scope and OD-5.
 
 #### PF-079 Specialist plan export
 
@@ -1743,6 +2379,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   (needs ADR) and chat is the messaging table of the collaboration entry. An export of another person's data runs
   only under the consent predicate and the file leaves only by a download. UI: an export button on the plan screen
   with typed keys `planExport.*`. Blocked by an owner decision on the file format, as the register makes none.
+- Dependencies: PF-076 (a specialist), PF-057 and F-011 plans (nothing to export before they exist), PF-049 (export
+  builder), PF-053 (print report). Register: F-037 depends on F-017; F-090 depends on F-003, F-020, F-021, F-006, F-008;
+  F-011 depends on F-002 and F-008. Prerequisite: an owner decision on the file format.
+- Conflicts: The transfer row forbids importing coaching and food, yet the entry builds a plan file in
+  `src/domains/transfer` from `coaching_get_plan`; its invariant also scopes export to the client's own strength
+  records. `pdfmake` and `docx` are new dependencies for QG-08 (licence, telemetry, QG-18 bundle). E-mail would add a
+  secret and an origin (QG-12, EN-5). Reading another person's data needs consent (QG-13). Scope: F-037 not selected.
+- Needs ADR: yes: domain boundary (ADR-022 edge change) and, for e-mail, network boundary and a secret. Owner item: yes,
+  the file format.
 
 #### PF-080 Care Circle (child feeding and caregiver coordination)
 
@@ -1769,6 +2414,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   with `circle.*` keys. No new dependency identified. Blocked by owner items: the product is an athlete journal, so
   scope is the owner's call, and processing a child's data has legal consequences that this plan does not state and
   that become an OPEN item.
+- Dependencies: PF-078 and PF-084 (relationship extensions), PF-092 (feeding reminders), PF-076 (another relationship
+  kind). Register: F-002 depends on F-001; F-021 depends on F-002, F-003, F-020; F-003 depends on F-001 and F-002.
+  Prerequisites: OD-5 and an OPEN item for processing a child's data.
+- Conflicts: The Product line in CLAUDE.md is an athlete's nutrition and strength journal, and the Scope rule makes
+  anything else the owner's call. A child profile with no account breaks ADR-007 (one account type per person) and the
+  ADR-009 subject model. A live countdown needs push or realtime, an origin outside the single door (EN-5). Legal duties
+  for children may not be invented (Facts, stop condition 4). Scope: not in register.
+- Needs ADR: yes: authorization, data model (a new person kind) and network boundary. Owner item: yes, scope, OD-5,
+  legal OPEN item.
 
 #### PF-081 Community forum
 
@@ -1792,6 +2446,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   or member-wide reads), moderation and logging rules, and a new origin if hosted elsewhere. Blocked by owner item:
   moderation duty, user-generated content liability and the target market are owner and legal questions, which this
   plan does not answer.
+- Dependencies: PF-059 (same user-content and moderation rules), PF-084 (merge candidate), PF-092 (reply
+  notifications, F-009). Register: no feature maps; F-009 depends on F-001.
+- Conflicts: `domains.md` has no community domain; ADR-022 requires the matrix to change with a new one. Member-wide
+  reads break the ADR-009 deny-by-default model and the QG-13 anonymous-denied test. A hosted forum is a new origin
+  (QG-08, EN-5). Moderation and liability are legal facts that may not be invented (Facts, stop condition 4). Scope:
+  not in register.
+- Needs ADR: yes: new domain, authorization, and network boundary if hosted elsewhere. Owner item: yes, moderation duty
+  and liability (OPEN item).
 
 #### PF-082 AI nutrition coach and guidance
 
@@ -1818,6 +2480,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   screen and an opt-in sheet with `aiCoach.*` keys; advice text must be Romanian. Blocked by owner items: provider
   and spending, the legal basis for sending health-adjacent data to a processor (OD-5), and the content-safety
   review, none invented here.
+- Dependencies: PF-052 and PF-024 (weekly insights), PF-056 (meal ideas), PF-007 and PF-009 (photo input), PF-083
+  (content), PF-092 (delivery). Register: F-043 depends on F-005 and F-017; F-034 depends on F-017 and F-021; F-025
+  depends on F-021, F-022, F-017. Prerequisites: OD-5 and a provider and spending decision.
+- Conflicts: A provider is a new runtime origin (QG-08, ADR-016, EN-5) and `domains.md` says no other origin is
+  contacted; the provider key is a server secret (QG-12). Sending journal data off the backend collides with the
+  authorization rule (QG-13), with QG-05 (no journal content in logs) and with ADR-021 ("no ... profiling"). ADR-006
+  allows Edge Functions only where SQL cannot do the work. Advice must be Romanian via `t()` (QG-07). Scope: not in
+  register.
+- Needs ADR: yes: network boundary or new runtime origin, secret, authorization. Owner item: yes, provider, spending,
+  OD-5, content-safety review.
 
 #### PF-083 Nutrition coach content
 
@@ -1839,6 +2511,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   and whether a claim in it is a legal or medical statement are domain facts that must not be invented and become
   OPEN items, so this is blocked by an owner item. A reading list adds no new origin. Out of the approved scope
   today.
+- Dependencies: PF-069 (recipe-type content), PF-090 and PF-087 (if gated by entitlement), PF-082. Register: F-082
+  depends on F-081 (deferred). Prerequisite: an OPEN item for who writes and reviews the content.
+- Conflicts: Whether a claim is a legal or medical statement is a fact the Facts rule forbids inventing (stop condition
+  4). Gating through commerce would route through a deferred domain whose row allows only discovery and identity. The
+  typed content in `src/app` must use `t()` (QG-07). Scope: F-082 deferred and not selected.
+- Needs ADR: no for compiled-in typed content; yes if gated by an entitlement (authorization). Owner item: yes, content
+  authorship and review.
 
 #### PF-084 Friends and support groups
 
@@ -1863,6 +2542,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   relationship kind, and an authorization change, since the single predicate of the authorization model would gain a
   second path. Blocked by owner item: what friends may see of the journal, and the privacy and child-protection rules,
   are owner questions.
+- Dependencies: PF-078 (friends' diary, merge candidate), PF-081 and PF-059 (same community rules), PF-073. Register:
+  no feature maps.
+- Conflicts: A friend or group link is a relationship kind that ADR-007 and ADR-009 do not define, so the single
+  predicate gains a second path (stop condition 1). `domains.md` has no social domain; ADR-022 needs a matrix change.
+  Child-protection and privacy rules are legal facts (Facts). Scope: not in register.
+- Needs ADR: yes: new domain and authorization. Owner item: yes, what friends may see, privacy and child-protection
+  rules.
 
 #### PF-085 Ad-free experience
 
@@ -1880,6 +2566,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   API: none. UI: none; at most a statement in the privacy text under typed keys, which belongs to the privacy and
   legal package. No new dependency. Needs ADR only if ads or a tiered model are ever chosen (new origin, new domain,
   telemetry rule). Blocked by owner item: any monetisation choice is an owner decision.
+- Dependencies: PF-090 and PF-086 (a paid tier is the only place the benefit could sit), PF-087. Register: F-081 and
+  F-082 are the commerce rows (deferred). Prerequisite: an owner monetisation choice.
+- Conflicts: no conflict found: Ritm has no advertising and the network rule (CLAUDE.md, QG-08, ADR-016, EN-5)
+  excludes an ad network, so there is nothing to build; checked scope, authorization, secrets, logs, text, offline and
+  the domain edges.
+- Needs ADR: no, no code. Owner item: yes, any monetisation choice.
 
 #### PF-086 Pricing and plans (non-feature rows)
 
@@ -1903,6 +2595,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   network origin for checkout, a provider secret). Blocked by owner items: whether Ritm charges at all, the plans,
   the prices and the payment provider account and its costs (the register's notes list the provider and commercial
   rules as open). The catalogue itself marks these rows as not features.
+- Dependencies: PF-087, PF-090 and PF-091 (the subscription entries it prices), PF-060 (preview shows the offer).
+  Register: F-081 depends on F-001; the register notes (`feature-register.md`) mark the payment provider and commercial
+  rules as open. Prerequisite: OD-5 if personal billing data is stored.
+- Conflicts: Checkout is a new runtime origin (QG-08, ADR-016, EN-5) with a provider secret (QG-12). Amounts may not be
+  invented (Facts, stop conditions 3 and 4). In `domains.md` commerce may import only discovery and identity. Scope:
+  commerce deferred, so stop condition 7.
+- Needs ADR: yes when selected: network boundary, secret. Owner item: yes, whether Ritm charges, plans, prices,
+  provider account and cost.
 
 #### PF-087 Pro trial, subscriptions and onboarding walkthrough
 
@@ -1929,6 +2629,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   origins (hosted checkout, provider API), a webhook secret and signing key, Edge Functions, and a new authorization
   input. Blocked by owner items: price, trial length, provider account and spending; none is invented. The two-week
   notification re-prompt depends on the reminder entry.
+- Dependencies: PF-086 (plans), PF-090 and PF-091 (entitlement), PF-092 (the re-prompt), PF-096 (first-run state).
+  Register: F-081 depends on F-001; F-009 depends on F-001. Prerequisites: WP-026 (accounts and sign-in, partially
+  done) for the walkthrough flag.
+- Conflicts: Hosted checkout and the provider API are new origins (QG-08, ADR-016, EN-5); the webhook signing key is a
+  secret (QG-12); ADR-006 names e-mail as the example for an Edge Function, so a webhook function needs an explicit
+  decision. An entitlement becomes a new authorization input (ADR-009). `stripe` is a QG-08 dependency. Which trial
+  mechanism applies is unverified (Facts). Scope: F-081 deferred.
+- Needs ADR: yes: network boundary, secret, authorization. Owner item: yes, price, trial length, provider account,
+  spending.
 
 #### PF-088 Privacy controls, account deletion and membership screen
 
@@ -1953,6 +2662,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   pilot events need a retention rule that is a legal fact and an OPEN item, not invented here. An analytics opt-out
   has nothing to switch off because Ritm has no analytics, and the membership screen waits for the commerce entries.
   No new dependency. Blocked by owner items: retention and erasure rules (OD-5).
+- Dependencies: PF-049 (the data export right in ADR-021), PF-087 and PF-090 (the membership screen), PF-096 (purging
+  anonymous accounts). Register: F-021 depends on F-002, F-003, F-020; F-064 depends on F-021; F-001 has no
+  dependency; F-065 (end a connection, keep the journal) depends on F-020 and F-003. Prerequisites: OPEN-314 (account
+  deletion, export, retention), OD-5, WP-083 (privacy and legal implementation), WP-065.
+- Conflicts: Account deletion "deletes or rewrites user data", which is stop condition 2; changing delete rules is a
+  destructive migration that QG-10 says needs an ADR and a backup first. Removing the auth user needs an admin key, a
+  secret (QG-12; ADR-021 allows no service key in the client). ADR-021 is still Proposed, so retention is open. Scope:
+  F-064 not selected.
+- Needs ADR: yes: non-additive migration and authentication or authorization (privileged delete, secret). Owner item:
+  yes, OPEN-314, OD-5.
 
 #### PF-089 Priority customer support
 
@@ -1972,6 +2691,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   must not carry journal content or personal data by default (QG-05). No new dependency. Needs ADR if a form sends
   data to an outside support tool (new origin, personal data) or if tiers change authorization. Blocked by owner item:
   the support channel, response times and any paid tier are owner decisions.
+- Dependencies: PF-090 and PF-087 (a paid tier sets the priority), the account screen in identity (WP-026). Register:
+  no feature maps; F-081 and F-082 are the commerce rows.
+- Conflicts: A support message must carry no journal content or personal data by default (QG-05). A support form that
+  posts to an outside tool is a new origin (QG-08, ADR-016, EN-5); a `mailto:` link makes no request. Scope: not in
+  register.
+- Needs ADR: no for a `mailto:` line; yes for a form to an outside tool (network boundary) or tiers that change
+  authorization. Owner item: yes, channel, response times, any paid tier.
 
 #### PF-090 PRO subscription unlocking extras and removing ads
 
@@ -1994,6 +2720,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   choice left to the owner. It needs ADR: gating a write changes the authorization model of existing domains, and
   the checkout and webhook add origins, a secret and Edge Functions. Blocked by owner items: whether a paid tier
   exists, what it unlocks, the price and the provider account; none of it may be invented here.
+- Dependencies: PF-087 (entitlement and checkout), PF-091 (cross-device entitlement), PF-086 (plans), PF-085 (nothing to
+  remove). Register: F-081 depends on F-001; F-082 depends on F-081. Prerequisite: an owner decision on what is gated.
+- Conflicts: A gate inside write functions of food or strength calls into commerce, but `domains.md` forbids those
+  domains importing commerce and EN-8 checks cross-domain keys against allowed edges. A database entitlement check
+  changes the ADR-009 predicate (stop condition 1). Checkout and webhook add origins and a secret (QG-08, QG-12,
+  EN-5). Scope: commerce deferred.
+- Needs ADR: yes: authorization, network boundary, secret. Owner item: yes, paid tier, what it unlocks, price, provider
+  account.
 
 #### PF-091 Cross-platform Premium entitlement
 
@@ -2016,6 +2750,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   `membership.*`. No new dependency in the web-only case. It needs ADR when selected, for the same triggers as the
   subscription entry (origins, secret, authorization), and again if store billing is added. Blocked by owner items:
   whether a paid tier exists, the provider, and store accounts and fees.
+- Dependencies: PF-090 (the entitlement row), PF-087, PF-036 (a native shell would be device sync), PF-094 (web
+  access). Register: F-082 depends on F-081; F-081 depends on F-001. Prerequisite: an owner decision that a paid tier
+  exists.
+- Conflicts: ADR-002 makes Ritm a web app and defers any Android shell, so store billing and receipt validation would be
+  a new origin and a platform change (QG-08, EN-5). The entitlement check changes authorization as in PF-090. Scope:
+  F-082 deferred.
+- Needs ADR: yes: authorization, network boundary, and again if store billing is added. Owner item: yes, provider,
+  store accounts and fees.
 
 #### PF-092 Reminders
 
@@ -2043,6 +2785,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   web push needs an installed app [VERIFY]. A stored opt-in is not proof of eligibility, journals work without
   notifications, and water reminders need a water log that has no register row. Blocked by the owner scope decision
   and the email provider item (OD-2).
+- Dependencies: PF-040 (a water reminder needs a water log), PF-087 (its re-prompt depends on this), PF-066 (planned
+  meal prompts), PF-094 (service worker). Register: F-009 depends on F-001; F-040 depends on F-017 and F-009; F-056
+  depends on F-018. Prerequisites: OD-2 (e-mail provider), WP-029 (PWA, partially done).
+- Conflicts: ADR-002 allows push only as an opt-in for installed apps and says no feature may depend on push; ADR-008
+  fixes e-mail through an SMTP provider. Push-service origins and a VAPID private key are a new origin and a secret
+  (QG-08, QG-12, EN-5). A message must hold no journal content (QG-05). `web-push` is a QG-08 dependency. A scheduled
+  server job and an Edge Function do not exist yet. Scope: F-009 and F-040 not selected, F-056 selected.
+- Needs ADR: yes: network boundary or new runtime origin, secret. Owner item: yes, OD-2 and the scope decision.
 
 #### PF-093 Home-screen widget
 
@@ -2063,6 +2813,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   returned 404 on 2026-12-11, so every platform claim is [VERIFY]. No new dependency. Needs ADR: caching journal
   summaries in the service worker is an offline and data-at-rest change beyond ADR-010, and the content security
   policy may change.
+- Dependencies: PF-094 (the installed web app), PF-002 (journal-today data), WP-029 (service worker, partially done).
+  Register: no feature maps.
+- Conflicts: A widget showing journal data needs a cached summary in the service worker, which stores journal data at
+  rest on the device; ADR-010 is online-first and builds no offline reads, and the device store (version 1) holds only
+  drafts and pending commands (stop condition 1, device store schema). Platform support is unverified (Facts). Scope:
+  not in register.
+- Needs ADR: yes: device store schema and offline behaviour beyond ADR-010. Owner item: no.
 
 #### PF-094 Web app access
 
@@ -2082,6 +2839,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   keys only if new visible text appears. No new dependency. No ADR is needed unless desktop use changes the
   supported-device list, which is an owner and release-checklist item; the remaining work is a responsive and device
   check, not a feature.
+- Dependencies: PF-093 (shares the service worker), PF-091 (cross-device entitlement spans it). Register: no feature
+  maps. Prerequisites: WP-029 (partially done), WP-085 (device checks, blocked by OA-14), G-057 (two-pane layouts).
+- Conflicts: no conflict found: the access exists (ADR-002), the work left is layout and a device check, and I checked
+  scope, authorization, secrets, network, logs, text (QG-07), offline, errors, facts and the domain edges; QG-17 asks
+  for the desktop width.
+- Needs ADR: no; none of the 7.2 item 1 triggers applies. Owner item: the supported-device list (an owner and release
+  checklist item).
 
 #### PF-095 Personalisation (colours, customisable meals)
 
@@ -2104,6 +2868,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   dependency; light and dark are already CSS tokens. Needs ADR only for the device-store schema change if a setting is
   stored there (the store is at version 1) and for per-day goals, which are a separate item and not part of this
   entry.
+- Dependencies: PF-028 (per-day goals, separate), PF-005 (saved meals share the meal-group row), PF-092 (identity
+  preference record). Register: F-038 depends on F-017; F-009 holds the NotificationPreference entity. Prerequisite:
+  WP-025 (platform commands and device store, partially done).
+- Conflicts: A colour choice kept in the device store changes the device store schema (IndexedDB `ritm` version 1,
+  stop condition 1). ADR-015 says end users configure only personal choices inside features, so whether a theme choice
+  fits is [VERIFY]. Contrast stays under QG-16 and visible text under QG-07. Scope: not in register.
+- Needs ADR: yes if the choice is stored in the device store; no if kept in CSS tokens only. No owner item found.
 
 #### PF-096 Instant start without signup
 
@@ -2127,6 +2898,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   authentication change (ADR-007), abuse and cleanup rules, possibly a new origin, and the trainer-pair rules for an
   account with no email. Blocked by owner items: whether anonymous use is wanted, plus the privacy basis for data
   tied to no email (OD-5).
+- Dependencies: PF-088 (account deletion and purge of abandoned accounts), PF-060 (visitor with no account). Register:
+  F-001 has no dependency; F-003 depends on F-001 and F-002. Prerequisites: OD-5, WP-026 (accounts and sign-in,
+  partially done).
+- Conflicts: ADR-007 fixes sign-in as an e-mail one-time code with recovery by signing in again, which an anonymous
+  account without an e-mail cannot do; ADR-009 subjects are accounts. A CAPTCHA widget is a new script origin
+  (QG-08, EN-5). A purge job deletes user data (stop condition 2). Trainer invitations bind to an e-mail (D-318,
+  OPEN-313). Scope: not in register.
+- Needs ADR: yes: authentication (ADR-007) and a new origin for the CAPTCHA. Owner item: yes, whether anonymous use is
+  wanted and OD-5.
 
 #### PF-097 Report a missing or wrong catalog product from a failed scan
 
@@ -2161,6 +2941,19 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   descouraging calorie tracker"`. (c) Register rows F-027 (`feature-register.md:37`) and F-035
   (`feature-register.md:45`); no catalogue row names correcting a wrong match or reporting a catalog error (not
   recorded in the research).
+- Dependencies: PF-003 (the scan whose not-found or wrong result it handles; F-027 and F-035 both depend on F-015,
+  register lines 37 and 45), PF-001 (reuses food_search_catalog), PF-002 (the food entry that receives the picked
+  product). Register: F-027 depends on F-015; F-035 depends on F-015; F-015 depends on F-005, F-014, F-013 (line 25);
+  F-005 is blocked (line 15). Prerequisites: OPEN-322 (food catalog provider and its rights, owner), a new migration
+  for the report tables and a storage bucket (none in the snapshot).
+- Conflicts: Scope (CLAUDE.md Scope; operating-model 7.2 item 7): the entry is not selected, so building it adds a
+  feature outside the approved scope until the owner selects it. ADR-021 Files: "no private files in V1; if added,
+  permission-checked delivery and stripped location metadata", and the package photos are private files (ADR-021 is
+  Proposed, not accepted). Authorization (CLAUDE.md; QG-13): the reviewer read is "an operator path that is not
+  designed", so no database decision exists for it yet. Facts: who reviews and how a correction reaches the provider
+  is unknown and must become an OPEN item.
+- Needs ADR: yes. Triggers (7.2 item 1): a new storage surface and the reviewer authorization path. Owner item: yes,
+  OPEN-322 and the reviewer and provider correction process named by F-035.
 
 #### PF-098 Breastfeeding calorie setting
 
@@ -2183,6 +2976,17 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   calorie setting (01 Jan 2023), vegetarian/vegan filter and a quick-add widget (16 Dec 2022).`; the research log at
   line 469 counts `4 unmet requests recorded`. The sample is 10 reviews, so the source itself tags the conclusions
   `[VERIFY]` (line 292).
+- Dependencies: PF-026 (the goals setting it extends and the command food_set_goal), PF-063 (allergy data handled the
+  same owner-only way), PF-002 (the food journal day that the target applies to). Register: none, the entry has no
+  register row. Prerequisites: OD-5 (legal basis, including whether journal data is health data), an OPEN item for the
+  adjustment rule (no existing id found), a migration adding the column to goals that the snapshot lacks.
+- Conflicts: Scope (CLAUDE.md Scope; operating-model 7.2 item 7): the entry is not selected, so building it adds a
+  feature outside the approved scope until the owner selects it. Facts (CLAUDE.md Facts; 7.2 item 4): how much a
+  target changes for breastfeeding is a nutrition fact; the first version avoids it by applying no adjustment.
+  Authorization (ADR-009, QG-13): resources are the categories nutrition and workouts (the check constraint in the
+  consent migration allows only those two), so a trainer read of a life-stage setting would be a third category.
+- Needs ADR: no for the owner-only first version; yes if a trainer may read it (7.2 item 1, authorization: a new
+  category in the grant model of ADR-009). Owner item: yes, OD-5 and the source of the adjustment rule.
 
 #### PF-099 Pilot measurement event log
 
@@ -2212,6 +3016,19 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   (v1.0.7), Android, and Selective Meal Slots/Custom Targets (v1.0.8)`. (c) Register row F-013
   (`feature-register.md:23`, in the manifest); no catalogue row names pilot or usage measurement (not recorded in the
   research).
+- Dependencies: The journal commands of every domain write the events, so PF-002 and PF-034 (food and workout saves)
+  are the sources; PF-100 (session finished event) and PF-105 (invitation events) feed it. Register: F-013 depends on
+  F-001 (line 23); F-006, F-008, F-015 and F-020 depend on F-013. Prerequisites: WP-075 (event-write failure
+  behaviour), WP-092 (pilot readiness, blocked by OD-5, OPEN-304, OPEN-312, OPEN-316, OPEN-321), OPEN-316 (pilot
+  metric definitions) and OPEN-321 (pilot time zone and roster freeze).
+- Conflicts: ADR-016 Decision: events are written in the command transaction, and UI-only timings are "not by in-app
+  tracking"; a client call to record events would collide with that and with the one network door (EN-5, QG-08), which
+  the entry avoids. Authorization (ADR-007 "no capability", QG-13): an operator screen in the client needs a way to be
+  an operator, and the read functions are operator-only [VERIFY how that role is held]. Showing events to a client or
+  trainer is a new read audience (QG-13, QG-05).
+- Needs ADR: no for event recording through existing functions; yes if the operator screen or a client or trainer view
+  needs a client-reachable role (7.2 item 1, authorization). Owner item: yes, the blockers on WP-092 (OD-5, OPEN-304,
+  OPEN-312, OPEN-316, OPEN-321).
 
 #### PF-100 Workout draft recovery
 
@@ -2235,6 +3052,17 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
 - Evidence: (c) Register row F-019 (`feature-register.md:29`, in the manifest). Competitor gap: chapter line 178
   records only `Activities with estimated calories burned`, and the catalogue row CAT-034 (line 2272) is activity
   logging; no catalogue row names a workout in progress or a draft (not recorded in the research).
+- Dependencies: PF-034 (workout logging whose sets the draft holds; F-019 depends on F-018, register line 29), PF-109
+  (operation id and pending commands used by the finish command), PF-125 (the offline finish that would build on the
+  draft). Register: F-018 depends on F-008, F-007, F-004 (line 28). Prerequisites: WP-043 (workout draft recovery,
+  Partially done in the snapshot), WP-041 (session and set model with idempotent finish); OPEN-320 (whether
+  interrupted entries are recovered) and OPEN-308 (multiple active editors) are open in the decisions list.
+- Conflicts: no conflict found. The device-durable draft is what ADR-010 Decision allows ("same-device durable workout
+  draft"); the clauses "Not built: offline finishing (F-059) and cross-device draft recovery" bind any extension,
+  which the entry already flags. No scope, secret, network, log or Romanian-text collision: the draft stays on the
+  device.
+- Needs ADR: no for the same-device draft; yes if the draft follows the person across devices or its stored shape
+  changes (7.2 item 1, device store schema; ADR-010). Owner item: no.
 
 #### PF-101 Sheets CSV import
 
@@ -2259,6 +3087,18 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
 - Evidence: (c) Register row F-023 (`feature-register.md:33`, in the manifest). Competitor gap: the catalogue row
   CAT-049 `Data export` (chapter line 2297) and the Excel export at line 195 are the only data-transfer rows, and no
   row or line records an import (not recorded in the research).
+- Dependencies: PF-034 (exercise names and sessions the import writes; the V1 TypeScript edge is transfer to
+  strength), PF-049 (the export, F-060, is the reverse file path), PF-120 (undo of a batch, separate row F-053),
+  PF-104 (the barbell reconstruction helper is related). Register: F-023 depends on F-018 (line 33). Prerequisites:
+  WP-060, WP-063, WP-064 (Partially done in the snapshot), OPEN-306 (barbell load components in import), OPEN-310 and
+  OPEN-311 (exercise suggestions and source formats).
+- Conflicts: ADR-010 Revision: "only the workout draft is device-durable"; keeping the wizard state across a reload
+  (the ledger row the entry names) would store file content on the device outside that clause. Facts (7.2 item 4):
+  whether a load column is a total or plates per side is a load convention left to the owner (OPEN-306). Otherwise
+  parsing stays on the device with commit through SQL under row-level security (QG-13), so no network, secret or log
+  collision.
+- Needs ADR: no for the remaining screens; yes for persisting the wizard state (7.2 item 1, device store schema;
+  ADR-010). Owner item: yes, OPEN-306 for the total or plates-per-side choice.
 
 #### PF-102 Completed workout calendar
 
@@ -2276,6 +3116,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
 - Evidence: (c) Register row F-045 (`feature-register.md:55`, in the manifest); the register problem text is `Finding
   a specific past session is slow in a list` (`docs/flow-02/features.json`, F-045). Competitor gap: no catalogue row
   and no research line names a workout calendar (not recorded in the research).
+- Dependencies: PF-034 (the sessions shown on the grid; F-045 depends on F-018, register line 55). Register: F-018
+  depends on F-008, F-007, F-004. Prerequisites: WP-044 (completed workout calendar, Partially done in the snapshot);
+  ADR-013 journal dates (sessions use the same civil date fields); no OPEN item or owner decision found.
+- Conflicts: no conflict found. Checked: reads are the owner's own through the existing SQL view (QG-13), dates use
+  ro-RO (QG-07, ADR-014), no new origin, no migration, no offline behaviour.
+- Needs ADR: no. No trigger from 7.2 item 1 or ADR-022 applies (existing view, existing screen). Owner item: no.
 
 #### PF-103 Set-triggered rest timer
 
@@ -2296,6 +3142,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
 - Evidence: (c) Register row F-048 (`feature-register.md:58`, in the manifest); the register problem text is `Clients
   switch to a separate stopwatch` (`docs/flow-02/features.json`, F-048). Competitor gap: no catalogue row and no
   research line names a rest timer (not recorded in the research).
+- Dependencies: PF-034 (the set completion that starts the timer; F-048 depends on F-018, register line 58); PF-092
+  (Reminders, maps F-009) only for the optional end-of-rest notification. Register: F-018 depends on F-008, F-007,
+  F-004. Prerequisites: WP-046 (set-triggered rest timer, Partially done in the snapshot); the existing rest timers
+  table and function.
+- Conflicts: ADR-002 Decision: "web push only as an opt-in for installed apps; no feature may depend on push". The
+  sound or notification at rest end needs web push, a server secret (CLAUDE.md Secrets, QG-12) and a push-service
+  origin (CLAUDE.md Network, QG-08, EN-5); the entry leaves it out of the first version. Background timers are a
+  platform fact the entry marks [VERIFY]. No other collision.
+- Needs ADR: no for the first version; yes for the end-of-rest notification (7.2 item 1, network boundary and new
+  origin; ADR-002). Owner item: yes for that part (a push credential, 7.2 item 3).
 
 #### PF-104 Plate breakdown for a target load
 
@@ -2316,6 +3172,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
 - Evidence: (c) Register row F-051 (`feature-register.md:61`, in the manifest); the register problem text is `Clients
   calculate plates mentally` (`docs/flow-02/features.json`, F-051). Competitor gap: no catalogue row and no research
   line names plate arithmetic (not recorded in the research).
+- Dependencies: PF-034 (the load and set entities; F-051 depends on F-008, register line 61), PF-101
+  (reconstructBarbellTotal is related but separate), PF-119 (equipment profiles by location, separate row F-052, share
+  the equipment table). Register: F-008 depends on F-001, F-004, F-007, F-003, F-013. Prerequisites: WP-047 (plate
+  breakdown, Partially done in the snapshot); OPEN-306 (barbell load components).
+- Conflicts: no conflict found. The infeasible result is a typed value (QG-15, ADR-012). Facts (7.2 item 4): bar mass
+  and collar convention are load conventions; the entry makes the person confirm them and sets no default, which is
+  what keeps it clear of the Facts rule.
+- Needs ADR: no. No trigger applies while the bar and plates stay person-confirmed and the existing equipment table is
+  used. Owner item: only if a default bar or collar value is ever proposed (OPEN-306).
 
 #### PF-105 Pending coaching invitations
 
@@ -2335,6 +3200,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   onboarding several pairs lose track of invites` (`docs/flow-02/features.json`, F-067). Competitor gap: the
   specialist side of Eat & Track manages clients (chapter line 381) but no research line records an invitation list
   (not recorded in the research).
+- Dependencies: PF-076 (specialist collaboration, maps F-020; the invitation it lists), PF-108 (the read rule), PF-127
+  (a closed connection needs a new invitation). Register: F-067 depends on F-020 (line 77); F-020 depends on F-002,
+  F-001, F-003, F-013. Prerequisites: WP-053 (invitation expiry, blocked by OPEN-305), OPEN-305 (invitation expiry,
+  owner), OPEN-324 (recording a declined invitation).
+- Conflicts: no conflict found for the pending-only first version. Facts (7.2 item 4): the expiry length is unknown
+  and is OPEN-305, so showing expired state before the owner decides would invent it. Authorization: the list is
+  visible to the issuing trainer only, decided in SQL (QG-13).
+- Needs ADR: no. Owner item: yes, OPEN-305 for the expiry part (7.2 item 3).
 
 #### PF-106 Pinned trainer preparation note
 
@@ -2354,6 +3227,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   forget follow-ups before the next review` (`docs/flow-02/features.json`, F-068). Competitor gap: the specialist side
   of Eat & Track sends feedback and plans (chapter line 381) but no research line records a trainer-only note (not
   recorded in the research).
+- Dependencies: PF-076 (maps F-020 and F-022; the trainer side of a pair), PF-108 (the client must never read the
+  note), PF-107 (the same coaching panel area of the session screen). Register: F-068 depends on F-020 (line 78).
+  Prerequisites: WP-056 (pinned preparation note, Partially done in the snapshot); OPEN-401 (upper bound on note text,
+  no bound yet).
+- Conflicts: no conflict found. Checked: the note text never goes to logs (QG-05); the client read is denied in SQL
+  (QG-13); the length bound, when set, is a forward-only migration (QG-10).
+- Needs ADR: no. Owner item: yes, OPEN-401 for the length bound.
 
 #### PF-107 Client comments on workout sessions
 
@@ -2375,6 +3255,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   explain substitutions outside Ritm` (`docs/flow-02/features.json`, F-069). Competitor gap: Eat & Track lets a client
   choose a specialist and message them (chapter line 377), but no research line records a comment on a single workout
   (not recorded in the research).
+- Dependencies: PF-034 (the completed workout the comment belongs to) and PF-076 (maps F-021, the workout grant it
+  follows), PF-106 (shares the coaching slot of the session screen), PF-108 (read rule). Register: F-069 depends on
+  F-018, F-021 (line 79); F-021 depends on F-002, F-003, F-020. Prerequisites: WP-057 (client comments, Partially done
+  in the snapshot); OPEN-401 (text bound), OPEN-323 (private per-comment option), OPEN-304 (history depth of a grant,
+  which lists F-069).
+- Conflicts: no conflict found. Checked: reads go through the workout-category predicate (ADR-009, QG-13); comment
+  text stays out of logs (QG-05); the panel is composed in src/app, which the domain notes allow, so no forbidden
+  import.
+- Needs ADR: no. Owner item: yes, OPEN-401, OPEN-323 and OPEN-304.
 
 #### PF-108 Server-side authorization on every protected request
 
@@ -2398,6 +3287,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   specialist platform lets the nutritionist `see each client's food journal and progress` (chapter line 381) and Mero
   has `no in-app coach portal` (line 805); no research line records how a competitor limits what a coach may read (not
   recorded in the research).
+- Dependencies: Every entry with a trainer or cross-person read needs it: PF-076 (specialist read) and PF-097 (report
+  reads) are named in its text, and PF-105, PF-106, PF-107, PF-115, PF-126, PF-127 and PF-134 rest on it. Register:
+  F-003 depends on F-001, F-002 (line 13); F-002 depends on F-001. Prerequisites: none beyond the existing SQL
+  (row-level security, the can_read function) and the SQL tests run in CI (QG-13).
+- Conflicts: no conflict found: the entry is the rule itself (CLAUDE.md Authorization, ADR-009, QG-13). Boundary: a
+  new consent category would collide with the two-category grant model, since the consent migration constrains
+  category to workouts and nutrition (ADR-009 Resources).
+- Needs ADR: no for the rule as it stands; yes for any new consent category (7.2 item 1, authorization). Owner item:
+  no.
 
 #### PF-109 Journal persistence and save confirmation
 
@@ -2421,6 +3319,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
 - Evidence: (c) Register row F-004 (`feature-register.md:14`, in the manifest). Competitor gap: no research line
   records how a competitor handles a timed-out or repeated save, and no review complains of duplicates or lost entries
   (not recorded in the research).
+- Dependencies: PF-100 (draft finish uses the same operation id), PF-099 (events are written in the command
+  transaction), PF-002 and PF-034 (the food and workout saves that use the runner). Register: F-004 depends on F-001
+  (line 14); F-006, F-008, F-014, F-018 depend on F-004. Prerequisites: WP-041 (session model with idempotent finish,
+  Partially done); ADR-010 and ADR-006 (operation ids).
+- Conflicts: ADR-010 Revision: "A food save with no connection is refused and stores nothing on the device; only the
+  workout draft is device-durable" (pending commands are persisted, per its D-427 note); moving the pending save out
+  of the mounted form must stay inside that pattern. Offline rule (CLAUDE.md Offline): no offline finishing, which the
+  entry keeps. No other collision found.
+- Needs ADR: no for the work described; yes if the fix changes the device store schema (7.2 item 1) [VERIFY whether
+  the persisted pendingCommands store already covers the open ledger row]. Owner item: no.
 
 #### PF-110 OCR of the nutrition table
 
@@ -2438,6 +3346,17 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   `food.labelScan.*` through `t()`. Blocked by owner item: OCR engine and cost.
 - Evidence: The deferred register row F-016 (`feature-register.md:26`); related complaint at chapter line 287, `"9 out
   of 10 products are not available at scan"`, when a catalog misses a product.
+- Dependencies: PF-003 (camera handling is shared), PF-002 (fills the manual label form of F-014), PF-097 (the
+  failed-scan fallback is its natural entry point [VERIFY]). Register: F-016 depends on F-014 (line 26); F-014 depends
+  on F-001, F-006, F-004. Prerequisites: an OCR engine and its cost (owner, no OPEN id found); the register places OCR
+  behind measuring catalog misses (register line 305).
+- Conflicts: Scope (CLAUDE.md Scope; operating-model 7.2 item 7): the entry is not selected, so building it adds a
+  feature outside the approved scope until the owner selects it. Network (CLAUDE.md Network; QG-08, ADR-016, EN-5): a
+  server OCR engine is a new origin with personal data in transit, and a device engine is a new dependency that must
+  state purpose, licence and telemetry (QG-08). Facts: which engine and whether the image leaves the device is not
+  recorded. Logs (QG-05): image text and codes must not be logged.
+- Needs ADR: yes if the engine runs on a server (7.2 item 1, network boundary and new origin); no for a device-side
+  engine beyond the dependency check. Owner item: yes, engine choice and cost (7.2 item 3).
 
 #### PF-111 Planned vs performed
 
@@ -2455,6 +3374,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   `coaching.compare.*`. No new dependency; no ADR of its own, but it inherits the plan entities' ADR.
 - Evidence: The conditional register row F-024 (`feature-register.md:34`); the research records no trainer comparison
   of plan and performance (not recorded in the research).
+- Dependencies: PF-079 (names the plan tables), PF-057 and PF-070 (map F-011, trainer-authored plans), PF-076 (maps
+  F-022 and the trainer read), PF-034 (the performed session). Register: F-024 depends on F-011, F-022 (line 34);
+  F-011 depends on F-002, F-008; F-022 depends on F-018, F-021, F-090. Prerequisites: the plan entities of F-011,
+  which the snapshot lacks (a migration).
+- Conflicts: Scope (CLAUDE.md Scope; operating-model 7.2 item 7): the entry is not selected, so building it adds a
+  feature outside the approved scope until the owner selects it. Boundary: coaching may import strength and consent
+  (domains.md allowed list), so the comparison itself fits; the plan tables are new model types. Authorization: the
+  read is under the workout grant (QG-13).
+- Needs ADR: no of its own; it inherits the ADR the plan entities need (7.2 item 1, new model or contract types).
+  Owner item: no.
 
 #### PF-112 Manual code for a personal food
 
@@ -2471,6 +3400,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   ADR.
 - Evidence: The conditional register row F-028 (`feature-register.md:38`); related complaint at chapter line 287,
   `Scan camera doesn t work`.
+- Dependencies: PF-004 (personal food screen; maps F-012), PF-003 (the scan path looks in own foods first), PF-001
+  (the catalog fallback). Register: F-028 depends on F-012 (line 38); F-012 depends on F-006; F-015 behind PF-003 is
+  blocked. Prerequisites: an additive migration for the code column; OPEN-322 only for the scan path.
+- Conflicts: Scope (CLAUDE.md Scope; operating-model 7.2 item 7): the entry is not selected, so building it adds a
+  feature outside the approved scope until the owner selects it. Typed errors (QG-15): an invalid code is a typed
+  error, as the entry says. No facts issue: the check-digit rule is a validation of the code format [VERIFY the exact
+  formats accepted].
+- Needs ADR: no. The column is additive and no boundary is crossed. Owner item: no (OPEN-322 only if the scan path is
+  built).
 
 #### PF-113 Save a measured household serving for one food
 
@@ -2486,6 +3424,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   Keys `food.serving.*`. No new dependency and no ADR; the density rule stays an owner item.
 - Evidence: The conditional register row F-030 (`feature-register.md:40`); the research records no saved serving (not
   recorded in the research).
+- Dependencies: PF-004 (personal food screen; maps F-012), PF-002 (energy per 100 g in the day totals). Register:
+  F-030 depends on F-012 (line 40); F-012 depends on F-006. Prerequisites: an additive migration (table
+  food_personal_servings); the conversion rule needs an OPEN item (no existing id found).
+- Conflicts: Scope (CLAUDE.md Scope; operating-model 7.2 item 7): the entry is not selected, so building it adds a
+  feature outside the approved scope until the owner selects it. Facts (CLAUDE.md Facts; 7.2 item 4): a
+  volume-to-weight conversion needs a density, which is a nutrition fact that must not be invented; the entry stores
+  only a person-weighed serving, which avoids it.
+- Needs ADR: no. Owner item: yes if a density or conversion rule is wanted (an OPEN item for the source).
 
 #### PF-114 Scheduled food suggestions
 
@@ -2502,6 +3448,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   dependency and no ADR.
 - Evidence: The conditional register row F-031 (`feature-register.md:41`); the problem text is `Routine meals are
   re-entered daily` (`docs/flow-02/features.json`); related request for easier entry at chapter line 298.
+- Dependencies: PF-002 (the day view and totals the suggestion card sits on; F-031 depends on F-017, register line
+  41), PF-014 (copy and quick add maps F-032, an alternative entry path), PF-004 (routine templates resemble personal
+  foods). Register: F-017 depends on F-014. Prerequisites: two additive tables; ADR-013 civil dates for the weekday
+  rule.
+- Conflicts: Scope (CLAUDE.md Scope; operating-model 7.2 item 7): the entry is not selected, so building it adds a
+  feature outside the approved scope until the owner selects it. Offline (CLAUDE.md Offline; ADR-010): confirm and
+  skip are online commands with operation ids, so no collision. Delivery is an in-app prompt, so no notification
+  origin.
+- Needs ADR: no. Owner item: no.
 
 #### PF-115 Mark a food journal day as reviewed
 
@@ -2518,6 +3473,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
 - Evidence: The conditional register row F-039 (`feature-register.md:49`); the problem text is `A trainer cannot tell
   a complete day from a partial one` (`docs/flow-02/features.json`); no research line records a completeness mark (not
   recorded in the research).
+- Dependencies: PF-002 (the food day it marks; F-039 depends on F-017, register line 49), PF-076 (maps F-021 and
+  F-090: the coach reads the mark under nutrition sharing), PF-108 (read rule). Register: F-017 depends on F-014.
+  Prerequisites: OPEN-303 (client-confirmed day completeness).
+- Conflicts: Scope (CLAUDE.md Scope; operating-model 7.2 item 7): the entry is not selected, so building it adds a
+  feature outside the approved scope until the owner selects it. Authorization (QG-13): the mark is read by another
+  person, so the can_read predicate must decide it, as the entry says. ADR-009 Derived data: "no cached trainer
+  aggregate exists in V1"; the mark compares revisions at read time, which keeps it a client status and not a stored
+  aggregate.
+- Needs ADR: no. Owner item: yes, OPEN-303 for what counts as complete.
 
 #### PF-116 Superset grouping
 
@@ -2534,6 +3498,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
 - Evidence: The conditional register row F-046 (`feature-register.md:56`); the problem text is `Alternating lifts are
   logged awkwardly` (`docs/flow-02/features.json`); no catalogue row names grouped sets (not recorded in the
   research).
+- Dependencies: PF-034 (sets and sessions; F-046 depends on F-018, register line 56), PF-117 and PF-118 (the same set
+  row), PF-100 (the device draft gains the field). Register: F-018 depends on F-008, F-007, F-004. Prerequisites: an
+  additive migration (group_id) and a change to the draft record of ADR-010.
+- Conflicts: Scope (CLAUDE.md Scope; operating-model 7.2 item 7): the entry is not selected, so building it adds a
+  feature outside the approved scope until the owner selects it. ADR-010 Draft store: the draft record gains a field,
+  which is a device store schema change.
+- Needs ADR: yes. Trigger (7.2 item 1): device store schema (the draft record). Owner item: no.
 
 #### PF-117 Mark a set as warm-up
 
@@ -2548,6 +3519,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   it too. Keys `strength.warmup.*`. No new dependency and no ADR.
 - Evidence: The conditional register row F-049 (`feature-register.md:59`); the problem text is `Preparatory sets
   confuse comparisons` (`docs/flow-02/features.json`); not recorded in the research.
+- Dependencies: PF-034 (sets), PF-116 and PF-118 (same set row), PF-123 (previous-set references are affected), PF-100
+  (the device draft stores the flag). Register: F-049 depends on F-018 (line 59). Prerequisites: an additive migration
+  (is_warmup); whether totals exclude warm-ups is open (no OPEN id found).
+- Conflicts: Scope (CLAUDE.md Scope; operating-model 7.2 item 7): the entry is not selected, so building it adds a
+  feature outside the approved scope until the owner selects it. ADR-010 Draft store: "the device draft stores it too"
+  changes the draft record. Facts (7.2 item 4): the default for totals is not recorded, so it must become an OPEN item
+  and not a default.
+- Needs ADR: yes. Trigger (7.2 item 1): device store schema (the draft record). Owner item: yes, the totals rule as an
+  OPEN item.
 
 #### PF-118 Record perceived effort on a set
 
@@ -2564,6 +3544,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   decision.
 - Evidence: The conditional register row F-050 (`feature-register.md:60`); the problem text is `Same load and reps can
   feel different` (`docs/flow-02/features.json`); not recorded in the research.
+- Dependencies: PF-034 (sets), PF-116 and PF-117 (same set row), PF-076 (the trainer session view reads it under the
+  workout grant). Register: F-050 depends on F-018 (line 60). Prerequisites: an additive migration (effort); the scale
+  choice (owner, no OPEN id found).
+- Conflicts: Scope (CLAUDE.md Scope; operating-model 7.2 item 7): the entry is not selected, so building it adds a
+  feature outside the approved scope until the owner selects it. Facts (7.2 item 4): the effort scale is not recorded
+  and must come from the owner; the entry does not default it. Typed errors (QG-15): out-of-range input is a typed
+  value, not clamped. If the draft carries the value, ADR-010 Draft store applies [VERIFY].
+- Needs ADR: no for the server column; yes if the draft record carries it (7.2 item 1, device store schema). Owner
+  item: yes, the scale.
 
 #### PF-119 Equipment profiles by training location
 
@@ -2580,6 +3569,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   functions; reads are owner-only. Keys `strength.location.*`. No new dependency; no ADR for additive tables.
 - Evidence: The conditional register row F-052 (`feature-register.md:62`); the problem text is `Clients alternate home
   and gym` (`docs/flow-02/features.json`); not recorded in the research.
+- Dependencies: PF-035 (exercise library, maps F-007), PF-104 (shares the equipment table), PF-034 (exercise picker).
+  Register: F-052 depends on F-007 (line 62); F-007 depends on F-001. Prerequisites: an additive migration (locations,
+  equipment_needed); OPEN-315 (seed content for the exercise library).
+- Conflicts: Scope (CLAUDE.md Scope; operating-model 7.2 item 7): the entry is not selected, so building it adds a
+  feature outside the approved scope until the owner selects it. Facts (7.2 item 4): which equipment each exercise
+  needs is data Ritm may not hold; it must become an OPEN item and not be guessed. No other collision found.
+- Needs ADR: no. Owner item: yes, the exercise-to-equipment source (an OPEN item) and OPEN-315.
 
 #### PF-120 Undo a workout import batch
 
@@ -2597,6 +3593,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
 - Evidence: The conditional register row F-053 (`feature-register.md:63`); the problem text is `A bad mapping is found
   after import` (`docs/flow-02/features.json`); the catalogue has no import row at all (chapter line 2297 is export
   only).
+- Dependencies: PF-101 (the import it undoes; F-053 depends on F-023, register line 63), PF-034 (sessions it
+  soft-deletes). Register: F-023 depends on F-018. Prerequisites: WP-060, WP-063, WP-064 (batch tables exist; no undo
+  function); a forward-only migration for transfer_undo_import.
+- Conflicts: Scope (CLAUDE.md Scope; operating-model 7.2 item 7): the entry is not selected, so building it adds a
+  feature outside the approved scope until the owner selects it. Boundary (domains.md forbidden imports, EN-8):
+  checking "a later note" means reading coaching tables from a transfer function, and transfer may not depend on
+  coaching. Authorization: owner-only under row-level security (QG-13).
+- Needs ADR: no if the note check is made without a transfer-to-coaching edge; yes if it needs that edge (ADR-022
+  boundary). Owner item: no.
 
 #### PF-121 Reassign exercise history
 
@@ -2612,6 +3617,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   table. Keys `strength.reassign.*`. No new dependency and no ADR.
 - Evidence: The conditional register row F-054 (`feature-register.md:64`); the problem text is `Sets saved under the
   wrong exercise distort history` (`docs/flow-02/features.json`); not recorded in the research.
+- Dependencies: PF-034 (sets and sessions), PF-035 (exercise library), PF-076 (trainer notes on the session, F-022).
+  Register: F-054 depends on F-018 (line 64). Prerequisites: a forward-only migration for strength_reassign_sets;
+  OPEN-307 (retaining earlier set values after a reviewed workout is corrected).
+- Conflicts: Scope (CLAUDE.md Scope; operating-model 7.2 item 7): the entry is not selected, so building it adds a
+  feature outside the approved scope until the owner selects it. Boundary (domains.md, EN-8): returning "the sessions
+  with notes" means strength reading coaching note tables, and strength may not depend on coaching. Facts: what
+  happens to a trainer note that names the old exercise is OPEN-307, not a default.
+- Needs ADR: no if the note flag comes through an allowed edge; yes if it needs a strength-to-coaching edge (ADR-022).
+  Owner item: yes, OPEN-307.
 
 #### PF-122 Estimated one-rep max
 
@@ -2626,6 +3640,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   numbers. No new dependency and no ADR; blocked by owner item: formula choice.
 - Evidence: The conditional register row F-055 (`feature-register.md:65`); the problem text is `Weight and reps
   changing together are hard to compare` (`docs/flow-02/features.json`); not recorded in the research.
+- Dependencies: PF-034 (stored sets). Register: F-055 depends on F-018 (line 65). Prerequisites: the formula choice
+  (owner, no OPEN id found); a version constant in model code.
+- Conflicts: Scope (CLAUDE.md Scope; operating-model 7.2 item 7): the entry is not selected, so building it adds a
+  feature outside the approved scope until the owner selects it. Facts (CLAUDE.md Facts; 7.2 item 4): the formula is a
+  sports-science choice and must not be invented; it needs an OPEN item. domains.md Derived values: device code never
+  recomputes day totals, but e1RM is a separate derived value, so no collision [VERIFY].
+- Needs ADR: no. Owner item: yes, the formula as an OPEN item.
 
 #### PF-123 Previous set reference by routine
 
@@ -2642,6 +3663,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   dependency and no ADR.
 - Evidence: The conditional register row F-057 (`feature-register.md:67`); the problem text is `The same lift in
   several routines gives a misleading previous value` (`docs/flow-02/features.json`); not recorded in the research.
+- Dependencies: PF-037 (training schedule inputs, maps F-010 routines), PF-034 (sets), PF-124 (shares the routine
+  entity), PF-117 (warm-up sets may count as previous). Register: F-057 depends on F-010, F-018 (line 67); F-010
+  depends on F-008 (line 20) and is conditional. Prerequisites: the routine entity (not in the snapshot); a migration
+  adding routine_id to sessions.
+- Conflicts: Scope (CLAUDE.md Scope; operating-model 7.2 item 7): the entry is not selected, so building it adds a
+  feature outside the approved scope until the owner selects it. No hard rule or accepted ADR collision found: the
+  read is owner-only (QG-13) and the migration is additive (QG-10).
+- Needs ADR: no for this entry; the routine entity it needs (F-010) is a new model type and may need its own ADR (7.2
+  item 1). Owner item: no.
 
 #### PF-124 Keep workout changes separate from the routine
 
@@ -2656,6 +3686,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   by a trainer with a typed not-allowed value. Keys `strength.routineKeep.*`. No new dependency and no ADR.
 - Evidence: The conditional register row F-058 (`feature-register.md:68`); the problem text is `Temporary changes can
   overwrite a routine` (`docs/flow-02/features.json`); not recorded in the research.
+- Dependencies: PF-123 (shares the routine entity), PF-037 (maps F-010), PF-057 and PF-070 (trainer-authored plans,
+  F-011, which the "authored by a trainer" refusal needs), PF-034. Register: F-058 depends on F-010 (line 68); F-010
+  depends on F-008. Prerequisites: the routine entity (not in the snapshot); a forward-only migration for
+  strength_update_routine_from_session.
+- Conflicts: Scope (CLAUDE.md Scope; operating-model 7.2 item 7): the entry is not selected, so building it adds a
+  feature outside the approved scope until the owner selects it. No hard rule or accepted ADR collision found.
+  Authorship of a routine is a column read by strength; reading coaching tables from strength would collide with
+  domains.md forbidden imports [VERIFY how authorship is stored].
+- Needs ADR: no. Owner item: no.
 
 #### PF-125 Finish a workout without connectivity
 
@@ -2673,6 +3712,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
 - Evidence: The conditional register row F-059 (`feature-register.md:69`); the problem text is `Gym connectivity
   outages` (`docs/flow-02/features.json`); ADR-010 in the snapshot (line 133) says offline finishing is not built; not
   recorded in the research.
+- Dependencies: PF-100 (the draft store it extends), PF-109 (pending commands and operation ids), PF-034 (the finish
+  command). Register: F-059 depends on F-018 (line 69). Prerequisites: OPEN-309 (finishing a workout offline, owner,
+  scope); WP-043 and WP-041 as the base.
+- Conflicts: Scope (CLAUDE.md Scope; operating-model 7.2 item 7): the entry is not selected, so building it adds a
+  feature outside the approved scope until the owner selects it. Offline (CLAUDE.md Offline): "offline finishing is
+  not built (ADR-010)". ADR-010 Decision: "Not built: offline finishing (F-059) and cross-device draft recovery"; its
+  Revision: a Finish with no connection "is refused ... and is not queued; queuing is F-059 (conditional, OPEN-309)".
+  The entry reverses this, extends the device store, and applies sharing before a trainer read after sync (QG-13).
+- Needs ADR: yes. Triggers (7.2 item 1): device store schema, and a reversal of an accepted ADR (ADR-010). Owner item:
+  yes, OPEN-309 (scope).
 
 #### PF-126 Per-activity detail visibility
 
@@ -2688,6 +3737,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   function in preview mode. Keys `transfer.visibility.*`. No new dependency; no ADR beyond that of the import entry.
 - Evidence: The conditional register row F-063 (`feature-register.md:73`); the problem text is `Clients want to share
   activity context without the precise start time` (`docs/flow-02/features.json`); not recorded in the research.
+- Dependencies: PF-036 (health and fitness sync; the table transfer_imported_activities and F-061), PF-034 (activity
+  logging also maps F-061), PF-108 (field-level filtering). Register: F-063 depends on F-061, F-003 (line 73); F-061
+  depends on F-021 (line 71). Prerequisites: the cardio import (F-061 to F-063), which ADR-002 says is not reachable
+  from the web.
+- Conflicts: Scope (CLAUDE.md Scope; operating-model 7.2 item 7): the entry is not selected, so building it adds a
+  feature outside the approved scope until the owner selects it. ADR-002 Decision: Health Connect (F-061 to F-063) is
+  "not reachable from the web" and, if adopted, requires "Option C for Android only", so the source entries need a
+  platform decision. Authorization: filtering happens in SQL (QG-13), which fits.
+- Needs ADR: no of its own; the prerequisite import (PF-036) needs an ADR for an Android shell (7.2 item 1; ADR-002).
+  Owner item: no.
 
 #### PF-127 End a coaching connection and keep the client journal
 
@@ -2704,6 +3763,17 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
 - Evidence: The conditional register row F-065 (`feature-register.md:75`); the problem text is `Coaching arrangements
   end` (`docs/flow-02/features.json`); not recorded in the research (Mero has no in-app coach portal, chapter line
   805).
+- Dependencies: PF-076 (maps F-020: the relationship), PF-108 (can_read must treat the ended state as deny), PF-105 (a
+  new connection needs a new invitation). Register: F-065 depends on F-020, F-003 (line 75). Prerequisites: OPEN-318
+  (ending a coaching connection), OPEN-325 (trainer-side removal of a client), OPEN-317 (note retention after a
+  relationship ends); a forward-only migration.
+- Conflicts: Scope (CLAUDE.md Scope; operating-model 7.2 item 7): the entry is not selected, so building it adds a
+  feature outside the approved scope until the owner selects it. Authorization (CLAUDE.md Authorization; ADR-009):
+  ADR-009 already says an ended relationship gives nothing, but the consent migration constrains relationship state to
+  accepted only, so a new state and a changed can_read are authorization changes. Migrations (QG-10): grants are
+  appended, not deleted, which fits.
+- Needs ADR: yes. Triggers (7.2 item 1): authorization (can_read) and a data-model state change. Owner item: yes,
+  OPEN-318, OPEN-325 and OPEN-317.
 
 #### PF-128 Scheduled coaching message
 
@@ -2721,6 +3791,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
 - Evidence: The conditional register row F-071 (`feature-register.md:81`); the problem text is `Trainers send manual
   reminders` (`docs/flow-02/features.json`); the specialist side of Eat & Track messages clients (chapter line 381)
   but no scheduling is recorded.
+- Dependencies: PF-092 (Reminders, maps F-009 notification delivery), PF-076 (maps F-020), PF-129 (shares the
+  scheduler and the email path). Register: F-071 depends on F-020, F-009 (line 81); F-009 depends on F-001.
+  Prerequisites: a scheduler (not in the snapshot), a message store, ADR-008 (email provider, owner-accepted).
+- Conflicts: Scope (CLAUDE.md Scope; operating-model 7.2 item 7): the entry is not selected, so building it adds a
+  feature outside the approved scope until the owner selects it. ADR-002: "email first; web push only as an opt-in". A
+  scheduled sender needs the backend scheduler, and no ADR defines one (ADR-016 names only an hourly CI check). Email
+  or push means a server secret (QG-12, ADR-015) and a delivery origin (CLAUDE.md Network). Logs (QG-05): the message
+  body must not be logged. Facts: scheduler plan and cost are not recorded [VERIFY].
+- Needs ADR: yes. Triggers (7.2 item 1): a new message type in contracts and a delivery channel or origin. Owner item:
+  yes, spending on a scheduler or plan (OD-1) and provider credentials (ADR-008, OD-2).
 
 #### PF-129 Daily coaching activity digest
 
@@ -2737,6 +3817,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   Keys `coaching.digest.*`. Needs ADR (a scheduled sender, a new template and personal data in mail).
 - Evidence: The conditional register row F-072 (`feature-register.md:82`); the problem text is `Trainers open each
   client journal separately` (`docs/flow-02/features.json`); not recorded in the research.
+- Dependencies: PF-092 (maps F-009), PF-076 (maps F-022 and F-090: the signed-in client list), PF-128 (shares the
+  scheduler and email path), PF-108. Register: F-072 depends on F-022, F-009 (line 82). Prerequisites: ADR-008 email
+  provider (owner-accepted, OD-2); the derived-summary rules of the register note (line 362).
+- Conflicts: Scope (CLAUDE.md Scope; operating-model 7.2 item 7): the entry is not selected, so building it adds a
+  feature outside the approved scope until the owner selects it. ADR-002 and ADR-008: email through the owner-accepted
+  provider with tracking off; a new template and a scheduled sender are not covered. QG-05: "no ... emails in any
+  log", so the sender path must not log addresses. ADR-021 minimize: the mail is generic by design. ADR-009 Derived
+  data: access is re-checked when the digest is built and opened, which fits.
+- Needs ADR: yes. Triggers (7.2 item 1): a scheduled sender and a new template with personal data in mail. Owner item:
+  yes, provider and template (OD-2, ADR-008).
 
 #### PF-130 Schedule a recurring client questionnaire
 
@@ -2752,6 +3842,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   content.
 - Evidence: The conditional register row F-073 (`feature-register.md:83`); the problem text is `Pre-review exchanges
   are ad hoc` (`docs/flow-02/features.json`); not recorded in the research.
+- Dependencies: PF-076 (maps F-020: the pair), PF-108 (read rule), PF-115 (another client-completed status read by the
+  trainer). Register: F-073 depends on F-020 (line 83). Prerequisites: the question content and author (owner, no OPEN
+  id found); two new tables.
+- Conflicts: Scope (CLAUDE.md Scope; operating-model 7.2 item 7): the entry is not selected, so building it adds a
+  feature outside the approved scope until the owner selects it. Authorization (ADR-009; QG-13): grants are per
+  category and the only categories are nutrition and workouts; questionnaire answers fit neither, so "reads follow
+  can_read" has no category to use. Facts: the questions are not recorded.
+- Needs ADR: yes. Trigger (7.2 item 1): authorization (a new consent category or another rule for answers). Owner
+  item: yes, question content.
 
 #### PF-131 Weekly workout adherence tags
 
@@ -2766,6 +3865,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   entities.
 - Evidence: The conditional register row F-075 (`feature-register.md:85`); the problem text is `Trainers with several
   clients pick whom to follow up` (`docs/flow-02/features.json`); not recorded in the research.
+- Dependencies: PF-057 and PF-070 (map F-011), PF-079 (names the plan and assignment entities), PF-076 (the client
+  list of a trainer, F-020 and F-090). Register: F-075 depends on F-011 (line 85); F-011 depends on F-002, F-008.
+  Prerequisites: the plan entities (not in the snapshot); one new tags table.
+- Conflicts: Scope (CLAUDE.md Scope; operating-model 7.2 item 7): the entry is not selected, so building it adds a
+  feature outside the approved scope until the owner selects it. No hard rule or accepted ADR collision found: the
+  tags are trainer-set and reads follow can_read (QG-13); the tag meaning is trainer-defined, so no domain fact is
+  invented.
+- Needs ADR: no; it inherits the ADR the plan entities need (7.2 item 1). Owner item: no.
 
 #### PF-132 Public trainer profile and offers
 
@@ -2781,6 +3888,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   blocked by owner items on marketplace scope.
 - Evidence: The deferred register row F-076 (`feature-register.md:86`); no catalogue row names a public profile,
   search or booking (not recorded in the research).
+- Dependencies: PF-088 (maps F-001, accounts), PF-134, PF-135 (later discovery rows use the profile). Register: F-076
+  depends on F-001 (line 86). Prerequisites: a discovery domain folder (deferred), a public route class, OD-5 (legal
+  basis for published personal data).
+- Conflicts: Scope (CLAUDE.md Scope; 7.2 item 7): not selected, and the register classifies it as deferred (phase 2 or
+  3 after the private pilot, register lines 306 to 319). Authorization (CLAUDE.md Authorization; ADR-009 deny by
+  default; QG-13 "anonymous denied"): a public read by anyone is the opposite of that test. ADR-022: a new domain
+  folder needs the matrix row and test together (the row exists in domains.md for deferred discovery). ADR-007: one
+  account type.
+- Needs ADR: yes. Triggers: a new domain (ADR-022) and authorization (7.2 item 1, a public read policy and route
+  class). Owner item: yes, marketplace scope and OD-5.
 
 #### PF-133 Search trainers by format and location
 
@@ -2794,6 +3911,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   index on format and area; no search engine is needed at pilot scale. Keys `discovery.search.*`. No new dependency (a
   map would add an origin and need ADR). Needs ADR with F-076.
 - Evidence: The deferred register row F-077 (`feature-register.md:87`); not recorded in the research.
+- Dependencies: PF-132 (the published profiles it searches; F-077 depends on F-076, register line 87). Register: F-076
+  depends on F-001. Prerequisites: PF-132 and its ADR.
+- Conflicts: Scope (CLAUDE.md Scope; 7.2 item 7): not selected, and the register classifies it as deferred (phase 2 or
+  3 after the private pilot, register lines 306 to 319). Authorization: an anonymous search conflicts with QG-13
+  "anonymous denied". Network (QG-08, EN-5): the entry notes a map would add an origin. Facts: place data and its
+  legal basis are not recorded (OD-5).
+- Needs ADR: yes, with PF-132 (7.2 item 1, authorization; new domain ADR-022). Owner item: yes, OD-5 and marketplace
+  scope.
 
 #### PF-134 Inquiries with accept or decline
 
@@ -2807,6 +3932,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   the two parties (QG-13). Acceptance creates a coaching invitation through the consent function, not by a direct
   table write. Keys `discovery.inquiry.*`. No new dependency. Needs ADR with F-076.
 - Evidence: The deferred register row F-078 (`feature-register.md:88`); not recorded in the research.
+- Dependencies: PF-132 (F-078 depends on F-076, register line 88), PF-076 (maps F-020, the invitation an accepted
+  inquiry creates), PF-105 (invitation list), PF-108. Register: F-076 depends on F-001. Prerequisites: PF-132 and its
+  ADR.
+- Conflicts: Scope (CLAUDE.md Scope; 7.2 item 7): not selected, and the register classifies it as deferred (phase 2 or
+  3 after the private pilot, register lines 306 to 319). Boundary (domains.md, EN-1, EN-8): discovery may import food,
+  measurement and identity only, and consent is on its forbidden list; "Acceptance creates a coaching invitation
+  through the consent function" crosses that edge.
+- Needs ADR: yes. Triggers: ADR-022 (a forbidden domain edge) and authorization (7.2 item 1). Owner item: no.
 
 #### PF-135 Availability, slot booking and rescheduling
 
@@ -2821,6 +3954,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   provider would add an origin and a secret and is not named [VERIFY]. Keys `discovery.booking.*`. Needs ADR
   (concurrency rule, time model and any provider).
 - Evidence: The deferred register row F-079 (`feature-register.md:89`); not recorded in the research.
+- Dependencies: PF-134 (F-079 depends on F-078, register line 89), PF-132, PF-136 (builds on its function). Register:
+  F-078 depends on F-076. Prerequisites: PF-134, a calendar provider (open, no OPEN id read), time zone semantics
+  (open per register line 309).
+- Conflicts: Scope (CLAUDE.md Scope; 7.2 item 7): not selected, and the register classifies it as deferred (phase 2 or
+  3 after the private pilot, register lines 306 to 319). ADR-013: "no date library in V1; the Temporal API or a
+  library is reconsidered when booking (F-079, deferred) is selected", and it keeps UTC instants plus a civil date. A
+  calendar provider is a new origin and secret (CLAUDE.md Network and Secrets; QG-08, QG-12, EN-5). Facts: provider
+  and zone rules are not recorded.
+- Needs ADR: yes. Triggers (7.2 item 1): the time model (ADR-013) and a network boundary if a provider is used. Owner
+  item: yes, provider and booking time-zone semantics.
 
 #### PF-136 Lead time and booking horizon for self-booking
 
@@ -2835,6 +3978,12 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   F-079.
 - Evidence: The deferred register row F-080 (`feature-register.md:90`); the problem text is `Short-notice requests
   leave too little preparation time` (`docs/flow-02/features.json`); not recorded in the research.
+- Dependencies: PF-135 (adds two columns to its availability table), PF-134 and PF-132 (upstream). Register: F-080
+  depends on F-079 (line 90). Prerequisites: PF-135 and its ADR.
+- Conflicts: Scope (CLAUDE.md Scope; 7.2 item 7): not selected, and the register classifies it as deferred (phase 2 or
+  3 after the private pilot, register lines 306 to 319). ADR-013: the lead time is measured against the instant, which
+  rests on the time model ADR-013 says is reconsidered for booking. No other collision found.
+- Needs ADR: yes, shared with PF-135 (the time model, ADR-013; 7.2 item 1). Owner item: no.
 
 #### PF-137 Live online session offer
 
@@ -2849,6 +3998,17 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   link is open; the second needs no provider. Keys `commerce.live.*`. No new dependency. Needs ADR (payments, new
   domain, any video service); blocked by owner items on commerce.
 - Evidence: The deferred register row F-083 (`feature-register.md:93`); not recorded in the research.
+- Dependencies: PF-135 and PF-132 (F-083 depends on F-079, F-076, register line 93), payment confirmation F-081 (maps
+  to PF-087, PF-090, PF-091; not in the register line but needed because the link is released after confirmed
+  payment). Register: F-079 depends on F-078; F-081 depends on F-001. Prerequisites: a payment provider account and
+  commercial rules (owner, register lines 311 to 313).
+- Conflicts: Scope (CLAUDE.md Scope; 7.2 item 7): not selected, and the register classifies it as deferred (phase 2 or
+  3 after the private pilot, register lines 306 to 319). Network and Secrets (CLAUDE.md; QG-08, QG-12, EN-5): a
+  video-call service or payment provider is a new origin and server credential; a trainer-pasted link needs neither.
+  ADR-022: commerce may import discovery and identity only (fits the booking link). Facts: the service is not
+  recorded.
+- Needs ADR: yes. Triggers: a new domain (ADR-022), payments and a network origin (7.2 item 1). Owner item: yes,
+  provider account and spending (7.2 item 3).
 
 #### PF-138 In-person training offer
 
@@ -2862,6 +4022,13 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   booking. Uses the booking function of F-079. Keys `commerce.inPerson.*`. No new dependency. Needs ADR with the
   commerce domain.
 - Evidence: The deferred register row F-084 (`feature-register.md:94`); not recorded in the research.
+- Dependencies: PF-135 and PF-132 (F-084 depends on F-079, F-076, register line 94), payment F-081 (PF-087, PF-090,
+  PF-091). Register: F-079 depends on F-078. Prerequisites: the commerce domain and payment rules (owner).
+- Conflicts: Scope (CLAUDE.md Scope; 7.2 item 7): not selected, and the register classifies it as deferred (phase 2 or
+  3 after the private pilot, register lines 306 to 319). Logs (QG-05): the stored place text must stay out of logs.
+  Facts: whether a trainer-entered address is personal data for a home-based trainer is not settled (OD-5) [VERIFY].
+  No other collision found.
+- Needs ADR: yes, with the commerce domain (ADR-022; payments). Owner item: yes, commercial rules and OD-5.
 
 #### PF-139 Asynchronous coaching offer
 
@@ -2875,6 +4042,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   via consent. No scheduler is needed for the first version; the response deadline is shown, not enforced. Keys
   `commerce.async.*`. No new dependency. Needs ADR with the commerce domain.
 - Evidence: The deferred register row F-085 (`feature-register.md:95`); not recorded in the research.
+- Dependencies: PF-132 (F-085 depends on F-076, register line 95), PF-076 (the coaching invitation it creates via
+  consent, F-020), PF-128 (the in-app channel it names has no entity; the closest is the message entry), payment F-081
+  (PF-087). Register: F-076 depends on F-001. Prerequisites: the commerce domain and payment rules (owner).
+- Conflicts: Scope (CLAUDE.md Scope; 7.2 item 7): not selected, and the register classifies it as deferred (phase 2 or
+  3 after the private pilot, register lines 306 to 319). Boundary (domains.md, EN-8): commerce may import discovery
+  and identity only and consent is forbidden, but "Purchase creates a coaching invitation for the period via consent".
+  A period-limited connection is also a new relationship state (ADR-009).
+- Needs ADR: yes. Triggers: ADR-022 (a forbidden domain edge), authorization (7.2 item 1) and payments. Owner item:
+  yes, commercial rules and acceptable response times.
 
 #### PF-140 Course with lessons
 
@@ -2889,6 +4065,16 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   new origin if a video host is used).
 - Evidence: The deferred register row F-086 (`feature-register.md:96`); the catalogue has coach content inside a
   subscription but no sale of a course by a trainer (not recorded in the research).
+- Dependencies: PF-132 (F-086 depends on F-082, F-076, register line 96), PF-083 (maps F-082, content library and
+  entitlements), PF-087 (maps F-081, payments), PF-141 (shares the private-storage read). Register: F-082 depends on
+  F-081 (line 92). Prerequisites: video storage, a payment provider, and OD-1 (plan; ADR-005 lists 1 GB file storage
+  on Free).
+- Conflicts: Scope (CLAUDE.md Scope; 7.2 item 7): not selected, and the register classifies it as deferred (phase 2 or
+  3 after the private pilot, register lines 306 to 319). ADR-021 Files: "no private files in V1; if added,
+  permission-checked delivery". Network (CLAUDE.md; QG-08, EN-5): a video host is a new origin. Authorization: signed
+  lesson reads must be decided in the database (QG-13). Facts: refund and expiry terms are not recorded.
+- Needs ADR: yes. Triggers (7.2 item 1): payments, private file storage and delivery, and a new origin if a host is
+  used. Owner item: yes, provider, storage plan (OD-1) and spending.
 
 #### PF-141 Standalone video purchase
 
@@ -2902,6 +4088,15 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   event id as the operation id, so repeats do nothing. Keys `commerce.video.*`. No new dependency. Needs ADR with
   F-086.
 - Evidence: The deferred register row F-087 (`feature-register.md:97`); not recorded in the research.
+- Dependencies: PF-140 (shares the storage read; F-087 depends on F-082, F-076, register line 97), PF-083 (maps
+  F-082), PF-087 (maps F-081, the payment confirmation that calls the grant), PF-132. Register: F-082 depends on
+  F-081. Prerequisites: payment provider and video storage (owner).
+- Conflicts: Scope (CLAUDE.md Scope; 7.2 item 7): not selected, and the register classifies it as deferred (phase 2 or
+  3 after the private pilot, register lines 306 to 319). Network (CLAUDE.md; EN-5): the provider event arrives as an
+  inbound call to a server function, a path no ADR defines. ADR-021 Files and QG-13 apply to the private media.
+  Idempotent grant by event id follows ADR-010.
+- Needs ADR: yes, with PF-140 (7.2 item 1: payments, private storage, network boundary). Owner item: yes, provider
+  account and spending.
 
 #### PF-142 Bundle (service + video package)
 
@@ -2915,6 +4110,14 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   No new dependency. Needs ADR with F-083 and F-086; it adds no new technology of its own.
 - Evidence: The deferred register row F-088 (`feature-register.md:98`); the problem text is `Trainers reuse materials
   after a session` (`docs/flow-02/features.json`); not recorded in the research.
+- Dependencies: PF-135 and PF-140/PF-141 (F-088 depends on F-079, F-082, register line 98), PF-137 and PF-138 (the
+  service offers a bundle references), PF-087 (maps F-081), PF-132. Register: F-082 depends on F-081; F-079 on F-078.
+  Prerequisites: calendar, payment and licensing together (register note line 318).
+- Conflicts: Scope (CLAUDE.md Scope; 7.2 item 7): not selected, and the register classifies it as deferred (phase 2 or
+  3 after the private pilot, register lines 306 to 319). Boundary: commerce may import discovery and identity only, so
+  a booking right from discovery fits, but the one-transaction purchase spans two domains' tables (EN-8) [VERIFY which
+  edge the SQL follows]. No other collision beyond those of its parents.
+- Needs ADR: yes, with PF-137 and PF-140 (7.2 item 1 and ADR-022). Owner item: yes, commercial rules and spending.
 
 #### PF-143 Direct checkout links for a specific offer
 
@@ -2929,6 +4132,21 @@ traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catal
   the payment provider is an external origin; the provider is not chosen, and `stripe` 23.3.0 (MIT) in the verified
   table is only an example of a candidate. Keys `commerce.link.*`. Needs ADR (payments, a new origin and secrets).
 - Evidence: The deferred register row F-089 (`feature-register.md:99`); not recorded in the research.
+- Dependencies: PF-132 (F-089 depends on F-081, F-076, register line 99), PF-137, PF-138, PF-139 (the offers a link
+  points to), PF-087 (maps F-081). Register: F-081 depends on F-001. Prerequisites: a hosted checkout and payment
+  provider (not chosen), the offer versioning of the commerce domain.
+- Conflicts: Scope (CLAUDE.md Scope; 7.2 item 7): not selected, and the register classifies it as deferred (phase 2 or
+  3 after the private pilot, register lines 306 to 319). Network and Secrets (CLAUDE.md; QG-08, QG-12, EN-5, ADR-021
+  CSP limiting connections to the backend origin): a hosted checkout is an external origin and the provider holds a
+  server secret. Facts: the provider is not chosen (the stripe package is only an example).
+- Needs ADR: yes. Triggers (7.2 item 1): payments, a new origin and secrets. Owner item: yes, provider account and
+  spending (7.2 item 3).
+
+## Dependencies, conflicts and ADR marks (S22 overview)
+
+Entries: 143. Needs ADR starts with yes: 77; starts with no: 66 (several no lines add a variant that would need one).
+Entries whose Conflicts bullet says no conflict found: 9. Every other entry names at least one rule, ADR clause or boundary.
+The parts were written by three workers over PF-001 to 048, 049 to 096 and 097 to 143. Domain-boundary findings that the workers flagged against `docs/flow-04/domains.md` forbidden imports (for example food export placed in transfer, a plan file built in transfer from coaching, commerce or discovery reaching consent) are inside the entries; the owner decides.
 
 ## Verified packages and sources (S20)
 

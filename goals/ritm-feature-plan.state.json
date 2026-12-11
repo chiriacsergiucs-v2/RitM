@@ -734,10 +734,10 @@
         "S21"
       ],
       "output": "docs/research/ritm-feature-proposals.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-11",
+      "notes": "dependencies, conflicts and needs-ADR added to all 143 entries by three parallel workers (PF-001..048, 049..096, 097..143), merged by orchestrator; recount: 143 complete entries, needs ADR yes 77, 9 say no conflict found, matches worker reports; domain-boundary and ADR-010 conflicts named in entries, not decided; some contract-type claims tagged VERIFY (contracts.md not read by part 1); C1-C3 pass",
       "substeps": []
     },
     {
