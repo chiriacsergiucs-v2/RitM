@@ -243,10 +243,10 @@ export function ActiveWorkoutScreen({ ctx }: { ctx: StrengthContext }): ReactEle
     setBusy(false);
     switch (outcome.kind) {
       case 'finished':
-        toast.show({ text: t('active.finished'), tone: 'ok' });
+        toast.show({ text: t('active.finished'), tone: 'ok' }, { afterNavigation: true });
         return nav.go(nav.session(outcome.sessionId), { replace: true });
       case 'already_confirmed':
-        toast.show({ text: t('active.alreadySaved'), tone: 'info' });
+        toast.show({ text: t('active.alreadySaved'), tone: 'info' }, { afterNavigation: true });
         return nav.go(nav.session(outcome.sessionId), { replace: true });
       case 'offline':
         return setMessage(t('active.offlineFinish'));
@@ -373,7 +373,7 @@ export function ActiveWorkoutScreen({ ctx }: { ctx: StrengthContext }): ReactEle
       })}
 
       {!frozen && current ? (
-        <section className="strength__form" aria-label={current.name}>
+        <section className="strength__form" aria-label={t('active.setForm', { exercise: current.name })}>
           <h2>{current.name}</h2>
           <SetFields
             values={form}

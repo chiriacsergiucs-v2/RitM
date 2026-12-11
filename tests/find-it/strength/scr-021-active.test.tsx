@@ -98,6 +98,22 @@ describe.each(WIDTHS)('SCR-021 at %i px', (width) => {
     expect(strength.draft?.sets.map((s) => [s.loadValue, s.loadUnit, s.reps])).toEqual([['37.5', 'kg', 8]]);
   });
 
+  test('G-112 the "Set 1 salvat" toast hides on the next action; "Renunță la antrenament" takes that tap', async () => {
+    const strength = fakeStrength();
+    startDraft(strength);
+    const { user } = renderStrength({ route: '/antrenamente/activ', width, strength });
+    await pick(user, 'Ramat cu bara');
+    await logSet(user, '30', '10');
+    const saved = t('active.setSavedAnnounce', {
+      n: '1',
+      summary: t('set.summary', { load: '30', unit: 'kg', reps: '10' }),
+    });
+    expect(await screen.findByText(saved)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: t('active.discard') }));
+    expect(await screen.findByText(t('active.discardConfirm'))).toBeTruthy();
+    expect(screen.queryByText(saved)).toBeNull();
+  });
+
   test('UIAC-SCR021-02 T-035 reps 0 and a negative load are refused with their messages; no set row appears', async () => {
     const strength = fakeStrength();
     startDraft(strength);
@@ -158,6 +174,19 @@ describe.each(WIDTHS)('SCR-021 at %i px', (width) => {
     ).toBeTruthy();
     expect(strength.draft).toBeNull();
     expect(strength.sessions.size).toBe(1);
+  });
+
+  test('G-113 the finish toast "Antrenament salvat" shows on SCR-022 after the replace navigation', async () => {
+    const strength = fakeStrength();
+    const row = strength.seedExercise('Ramat cu bara');
+    startDraft(strength, [{ exercise: row, load: '30', reps: 8 }]);
+    const { user } = renderStrength({ route: '/antrenamente/activ', width, strength });
+    await user.click(await screen.findByRole('button', { name: t('active.finish') }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: t('session.title', { date: '8 dec. 2026' }) }),
+    ).toBeTruthy();
+    // The toast is in the polite CMP-015 region (screens.md SCR-021: navigate with `replace`, then the toast).
+    expect(screen.queryByText(t('active.finished'))?.closest('[role="status"]')).toBeTruthy();
   });
 
   test('UIAC-SCR021-10 T-021 D-426 a lost answer freezes the draft; Retry resends the same id and payload; one session', async () => {

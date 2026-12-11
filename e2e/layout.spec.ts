@@ -159,7 +159,7 @@ test.describe('ui-tests.md browser checks signed in (local stack)', () => {
     await page.getByRole('textbox', { name: 'Repetări' }).fill('8');
     await page.getByRole('button', { name: 'Salvează setul' }).click();
     await expect(page.getByText('30 kg × 8').first()).toBeVisible();
-    // The toast that stays on its screen (the finish toast is dismissed by its own route change, G-113).
+    // An Undo toast stays on its screen until the next change (D-342).
     await page.getByRole('button', { name: 'Șterge setul' }).click();
     await expect(page.getByRole('status').getByText('Set șters')).toBeVisible();
     problems.push(...(await motionCheck(page)('toast')));

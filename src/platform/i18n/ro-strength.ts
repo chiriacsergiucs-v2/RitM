@@ -18,6 +18,8 @@ export const roStrength = {
   'workouts.unconfirmedStartBlocked': 'Poți începe alt antrenament după ce acesta este confirmat.',
   /** proposed here: the export link on SCR-020 (navigation.md lists RT-31 under the account). */
   'workouts.export': 'Exportă antrenamentele (CSV)',
+  /** proposed here (G-109, G-115): the name of the SCR-020 navigation landmark with the calendar and export links. */
+  'workouts.links': 'Alte pagini de antrenamente',
 
   'active.title': 'Antrenament în desfășurare',
   'active.addExercise': 'Adaugă exercițiu',
@@ -52,6 +54,8 @@ export const roStrength = {
   'active.unitRequired': 'Alege unitatea.',
   /** proposed here: an unreachable draft store at start (C-ST-04 storage_unavailable). */
   'active.storageUnavailable': 'Antrenamentul nu poate fi păstrat pe acest dispozitiv.',
+  /** proposed here (G-109, G-115): the SCR-021 set form region, distinct from the exercise block of the same name. */
+  'active.setForm': 'Set nou: {exercise}',
 
   'set.load': 'Greutate',
   'set.reps': 'Repetări',

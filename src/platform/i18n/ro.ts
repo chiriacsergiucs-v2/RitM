@@ -19,6 +19,8 @@ const roBase = {
   'nav.connections': 'Conexiuni',
   'nav.account': 'Cont',
   'nav.signIn': 'Intră în cont',
+  // Proposed here (G-109, G-115): the name of the CMP-003 navigation landmark, distinct from screen navigation.
+  'nav.primary': 'Navigare principală',
   'notFound.title': 'Pagina nu există.',
   'notFound.home': 'Mergi la jurnal',
   'action.back': 'Înapoi',

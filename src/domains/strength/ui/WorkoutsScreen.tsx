@@ -126,18 +126,20 @@ export function WorkoutsScreen({ ctx }: { ctx: StrengthContext }): ReactElement 
           </Button>
         </section>
       ) : null}
-      <nav className="strength__links">
-        {nav.calendar ? (
-          <a className="link" href={nav.href(nav.calendar())}>
-            {t('workouts.calendar')}
-          </a>
-        ) : null}
-        {nav.exportPath ? (
-          <a className="link" href={nav.href(nav.exportPath)}>
-            {t('workouts.export')}
-          </a>
-        ) : null}
-      </nav>
+      {nav.calendar || nav.exportPath ? (
+        <nav className="strength__links" aria-label={t('workouts.links')}>
+          {nav.calendar ? (
+            <a className="link link--standalone" href={nav.href(nav.calendar())}>
+              {t('workouts.calendar')}
+            </a>
+          ) : null}
+          {nav.exportPath ? (
+            <a className="link link--standalone" href={nav.href(nav.exportPath)}>
+              {t('workouts.export')}
+            </a>
+          ) : null}
+        </nav>
+      ) : null}
       <h2 ref={historyRef} tabIndex={-1}>
         {t('workouts.history')}
       </h2>

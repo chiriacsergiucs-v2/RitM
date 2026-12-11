@@ -125,9 +125,8 @@ test('T-079 a discarded draft is not offered after a relaunch', async ({ baseURL
   let { context, page } = await launch(profile, baseURL ?? '');
   await signIn(page, freshEmail('e2e-recover-discard'));
   await logSets(page, [{ load: '30', reps: '10' }]);
-  // With the keyboard: at 390 × 844 px the "Set 1 salvat" toast covers this button and takes the tap (G-112).
-  await page.getByRole('button', { name: 'Renunță la antrenament' }).focus();
-  await page.keyboard.press('Enter');
+  // A tap: the "Set 1 salvat" toast lets it through to the button and hides (G-112).
+  await page.getByRole('button', { name: 'Renunță la antrenament' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Renunță la antrenament' }).click();
   await expect(page).toHaveURL(/\/RitM\/antrenamente$/);
   await context.close();
