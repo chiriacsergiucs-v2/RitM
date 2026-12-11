@@ -282,10 +282,10 @@
         "S13"
       ],
       "output": "docs/research/work/raw-features.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-11",
+      "notes": "raw-features.md: 318 rows (B 172, E 146) across 6 sub-steps run in parallel; B and E counts recounted by orchestrator per chapter and agree; Mero Aahar has none (sections say Not documented); no duplicate ids; C1-C3 pass; format of tier cells differs per part, normalised in S15",
       "substeps": [
         {
           "id": "S14.eat-track-srl",
@@ -294,10 +294,10 @@
             "S13"
           ],
           "output": "docs/research/work/raw-features.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "part merged into raw-features.md"
         },
         {
           "id": "S14.eat-track-cv",
@@ -306,10 +306,10 @@
             "S13"
           ],
           "output": "docs/research/work/raw-features.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "part merged into raw-features.md"
         },
         {
           "id": "S14.mero",
@@ -318,10 +318,10 @@
             "S13"
           ],
           "output": "docs/research/work/raw-features.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "part merged into raw-features.md"
         },
         {
           "id": "S14.mfp",
@@ -330,10 +330,10 @@
             "S13"
           ],
           "output": "docs/research/work/raw-features.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "part merged into raw-features.md"
         },
         {
           "id": "S14.yazio",
@@ -342,10 +342,10 @@
             "S13"
           ],
           "output": "docs/research/work/raw-features.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "part merged into raw-features.md"
         },
         {
           "id": "S14.lose-it",
@@ -354,10 +354,10 @@
             "S13"
           ],
           "output": "docs/research/work/raw-features.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "part merged into raw-features.md"
         }
       ]
     },
