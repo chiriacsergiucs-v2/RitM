@@ -91,17 +91,20 @@ export function ExercisesScreen({ ctx }: { ctx: TransferContext }): ReactElement
             ];
             const unlinked = !current || current.kind === 'unlinked';
             return (
-              <li key={label} className="import__label" role="group" aria-label={label}>
-                <h3>{label}</h3>
-                <p>{pluralText(t('import.exRows', { n: String(count) }), count)}</p>
-                <ChoiceGroup<Choice>
-                  legend={label}
-                  appearance="radios"
-                  value={choiceOf(label)}
-                  options={options}
-                  onChange={(choice) => onChoice(label, choice)}
-                />
-                {unlinked ? <p className="field__hint">{t('import.exUnlinkedNote')}</p> : null}
+              <li key={label}>
+                {/* The group sits inside the list item so the list keeps its listitem children (axe `list`, G-110). */}
+                <div className="import__label" role="group" aria-label={label}>
+                  <h3>{label}</h3>
+                  <p>{pluralText(t('import.exRows', { n: String(count) }), count)}</p>
+                  <ChoiceGroup<Choice>
+                    legend={label}
+                    appearance="radios"
+                    value={choiceOf(label)}
+                    options={options}
+                    onChange={(choice) => onChoice(label, choice)}
+                  />
+                  {unlinked ? <p className="field__hint">{t('import.exUnlinkedNote')}</p> : null}
+                </div>
               </li>
             );
           })}

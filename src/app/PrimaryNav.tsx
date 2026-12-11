@@ -13,7 +13,7 @@ export interface PrimaryNavProps {
 
 export function PrimaryNav({ items, path }: PrimaryNavProps): ReactElement {
   return (
-    <nav className="nav">
+    <nav className="nav" aria-label={t('nav.primary')}>
       <ul className="nav__list">
         {items.map((item) => {
           const current = isCurrent(item.to, path);

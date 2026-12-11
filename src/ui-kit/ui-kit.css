@@ -53,6 +53,13 @@ a,
   color: var(--link);
 }
 
+/* A link on its own line, outside a sentence, is a pointer target: 44 px tall (A-10, SC 2.5.8, G-111). */
+.link--standalone {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+}
+
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
@@ -306,6 +313,12 @@ textarea.field__input {
   cursor: pointer;
 }
 
+/* A segment is at least a 44 × 44 px target, a one-letter unit included (A-10, G-111). */
+.choice--segmented .choice__option {
+  min-width: var(--target);
+  justify-content: center;
+}
+
 .choice--segmented .choice__option input {
   position: absolute;
   opacity: 0;
@@ -395,6 +408,11 @@ textarea.field__input {
   box-shadow: var(--shadow-2);
   color: var(--ink);
   background: var(--surface);
+  /* Only the toast's action takes a tap: a tap on the text reaches the control under it (G-112, SC 2.5.8). */
+  pointer-events: none;
+}
+
+.toast .btn {
   pointer-events: auto;
 }
 

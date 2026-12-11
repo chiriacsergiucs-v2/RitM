@@ -4,7 +4,7 @@ import { cleanup } from '@testing-library/react';
 import type { SaveFile } from '../../../src/domains/strength/index.ts';
 import type { IanaZone } from '../../../src/shared/time.ts';
 import type { FakeStrength } from '../fakes/strength.ts';
-import { CLIENT, renderApp, type RenderAppOptions } from '../setup.tsx';
+import { CLIENT, expectAccessible, renderApp, type RenderAppOptions } from '../setup.tsx';
 
 export const ZONE = 'Europe/Bucharest' as IanaZone;
 
@@ -19,8 +19,12 @@ export function renderStrength(options: RenderAppOptions & { strength: FakeStren
 
 /** Unmounts and lets a closing dialog's history step land (it would otherwise move the next test's route). */
 export async function resetStrength(): Promise<void> {
-  cleanup();
-  await new Promise((resolve) => setTimeout(resolve, 30));
+  try {
+    await expectAccessible(); // layer A before the unmount
+  } finally {
+    cleanup();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  }
 }
 
 export function setOnline(online: boolean): void {

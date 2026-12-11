@@ -51,7 +51,7 @@ export function FoodDaySummary(props: FoodDaySummaryProps): ReactElement {
       {load.kind === 'ready' && load.day.entries.length === 0 ? <EmptyState text={t('journal.food.empty')} /> : null}
       {load.kind === 'ready' ? <DayTotalsLines totals={load.day.totals} /> : null}
       <AddFoodMenu {...props} date={today} items={props.addItems} />
-      <a className="link" href={nav.href(nav.day(today))}>
+      <a className="link link--standalone" href={nav.href(nav.day(today))}>
         {t('journal.seeDay')}
       </a>
     </>

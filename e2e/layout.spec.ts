@@ -2,10 +2,19 @@
 // the FLOW 05 widths 390 and 1280 px, in the light and the dark theme, has an h1, no horizontal page scroll and the
 // theme's page background. Signed out every route is visited (most show sign-in); with the local stack the same pass
 // runs signed in, where it also checks T-196 target sizes (24 × 24 CSS px) on every route. T-195 (320 px) is
-// e2e/a11y-routes.spec.ts.
-import { expect, test, type Page } from '@playwright/test';
-import { MAILPIT, overflow, signInByKeyboard, smallTargets } from './support/a11y.ts';
+// e2e/a11y-routes.spec.ts. The ui-tests.md browser checks with no T id (G-083) follow, signed out on every route and
+// signed in with the local stack: A-10 targets of 44 × 44 px under `pointer: coarse` at 390 px, A-11 200 % zoom at
+// 1280 px (a 640 × 400 CSS px viewport at device scale 2) with no horizontal scroll, A-12 reduced motion (every
+// computed transition and animation lasts 0 s, the dialog and the toast included), and T-04 screenshots of seven
+// screens in light and dark at 390 and 1280 px, saved as files for the CI artifact (nothing is compared).
+import { mkdirSync } from 'node:fs';
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { MAILPIT, movingElements, overflow, signInByKeyboard, smallTargets } from './support/a11y.ts';
 import { ROUTE_PATHS } from './support/routes.ts';
+import { choose, freshEmail, signIn, signInHere } from './support/stack.ts';
+
+/** T-04 output; CI uploads it as the `theme-screens` artifact (.github/workflows/ci.yml, S5). */
+const SHOT_DIR = process.env.RITM_THEME_SHOTS_DIR ?? 'reports/theme-screens';
 
 const WIDTHS = [390, 1280] as const;
 const THEMES = ['light', 'dark'] as const;
@@ -51,5 +60,200 @@ test.describe('signed in (local stack)', () => {
     await signInByKeyboard(page, `layout-${Date.now().toString(36)}@example.test`);
     await expect(page).toHaveURL(/\/RitM\/jurnal$/);
     expect(await visitAll(page, true)).toEqual([]);
+  });
+});
+
+/** Visits every route and collects what `check` reports there. */
+async function eachRoute(page: Page, check: (where: string) => Promise<string[]>): Promise<string[]> {
+  const problems: string[] = [];
+  for (const path of ROUTE_PATHS) {
+    await page.goto(path.replace(/^\//, ''));
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+    problems.push(...(await check(path)));
+  }
+  return problems;
+}
+
+/** A-10: a phone with a touch screen at 390 px, where `pointer: coarse` matches (checked, so the test is not vacuous). */
+async function coarsePage(browser: Browser): Promise<Page> {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await page.goto('');
+  expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+  return page;
+}
+
+const coarseCheck = (page: Page) => async (path: string) =>
+  (await smallTargets(page, 44, true)).map((small) => `${path}: target ${small}`);
+
+/** A-11: 200 % browser zoom of a 1280 × 800 window is a 640 × 400 CSS px viewport at device scale 2. */
+async function zoomedPage(browser: Browser): Promise<Page> {
+  const context = await browser.newContext({ viewport: { width: 640, height: 400 }, deviceScaleFactor: 2 });
+  return context.newPage();
+}
+
+const zoomCheck = (page: Page) => async (path: string) => {
+  const over = await overflow(page);
+  return over > 0 ? [`${path}: ${over} px horizontal overflow at 200 % zoom`] : [];
+};
+
+const motionCheck = (page: Page) => async (path: string) =>
+  (await movingElements(page)).map((moving) => `${path}: ${moving}`);
+
+test('A-10 every route signed out at 390 px under pointer: coarse: no target under 44 × 44 px', async ({ browser }) => {
+  const page = await coarsePage(browser);
+  expect(await eachRoute(page, coarseCheck(page))).toEqual([]);
+});
+
+test('A-11 every route signed out at 1280 px with 200 % zoom: no horizontal scroll', async ({ browser }) => {
+  const page = await zoomedPage(browser);
+  expect(await eachRoute(page, zoomCheck(page))).toEqual([]);
+});
+
+test('A-12 every route signed out with reduced motion: every transition and animation lasts 0 s', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(await eachRoute(page, motionCheck(page))).toEqual([]);
+});
+
+test.describe('ui-tests.md browser checks signed in (local stack)', () => {
+  test.skip(!MAILPIT, 'needs the local stack: run through scripts/with-local-stack.mjs (CI S5)');
+
+  test('A-10 every route signed in at 390 px under pointer: coarse: no target under 44 × 44 px', async ({
+    browser,
+  }) => {
+    test.setTimeout(240_000);
+    const page = await coarsePage(browser);
+    await page.goto('');
+    await signInByKeyboard(page, freshEmail('coarse'));
+    await expect(page).toHaveURL(/\/RitM\/jurnal$/);
+    expect(await eachRoute(page, coarseCheck(page))).toEqual([]);
+  });
+
+  test('A-11 every route signed in at 1280 px with 200 % zoom: no horizontal scroll', async ({ browser }) => {
+    test.setTimeout(240_000);
+    const page = await zoomedPage(browser);
+    await signIn(page, freshEmail('zoom'));
+    expect(await eachRoute(page, zoomCheck(page))).toEqual([]);
+  });
+
+  test('A-12 every route, the exercise dialog and the "Set șters" toast signed in with reduced motion: nothing moves', async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signIn(page, freshEmail('motion'));
+    const problems = await eachRoute(page, motionCheck(page));
+
+    await page.goto('antrenamente');
+    await page.getByRole('button', { name: 'Începe antrenamentul' }).click();
+    await page.getByRole('button', { name: 'Adaugă exercițiu' }).click();
+    const picker = page.getByRole('dialog', { name: 'Alege exercițiul' });
+    await expect(picker).toBeVisible();
+    problems.push(...(await motionCheck(page)('dialog')));
+    await picker.getByRole('textbox', { name: 'Caută sau scrie un nume' }).fill('Ramat cu bara');
+    await picker.getByRole('button', { name: 'Creează „Ramat cu bara”' }).click();
+    await page.getByRole('textbox', { name: 'Greutate' }).fill('30');
+    await choose(page, 'Unitate', 'kg');
+    await page.getByRole('textbox', { name: 'Repetări' }).fill('8');
+    await page.getByRole('button', { name: 'Salvează setul' }).click();
+    await expect(page.getByText('30 kg × 8').first()).toBeVisible();
+    // An Undo toast stays on its screen until the next change (D-342).
+    await page.getByRole('button', { name: 'Șterge setul' }).click();
+    await expect(page.getByRole('status').getByText('Set șters')).toBeVisible();
+    problems.push(...(await motionCheck(page)('toast')));
+    expect(problems).toEqual([]);
+  });
+
+  test('T-04 seven screens in light and dark at 390 and 1280 px are saved as screenshots', async ({ browser }) => {
+    test.setTimeout(300_000);
+    mkdirSync(SHOT_DIR, { recursive: true });
+    const saved: string[] = [];
+    const capture = async (page: Page, screen: string): Promise<void> => {
+      await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+      for (const theme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme: theme });
+        for (const width of [390, 1280] as const) {
+          await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
+          const file = `${SHOT_DIR}/${screen}-${theme}-${width}.png`;
+          await page.screenshot({ path: file, fullPage: true, animations: 'disabled' });
+          saved.push(file);
+        }
+      }
+      await page.emulateMedia({ colorScheme: 'light' });
+      await page.setViewportSize({ width: 390, height: 844 });
+    };
+    const viewport = { width: 390, height: 844 };
+    const trainer = await (await browser.newContext({ viewport })).newPage();
+    const client = await (await browser.newContext({ viewport })).newPage();
+
+    // Trainer: an invitation for the client.
+    await signIn(trainer, freshEmail('t04-trainer'));
+    await trainer.goto('conexiuni/invita');
+    await trainer.getByLabel('Numele tău, așa cum îl vede clientul').fill('Alex');
+    await trainer.getByLabel('Etichetă privată pentru client').fill('Ana');
+    await trainer.getByRole('button', { name: 'Creează invitația' }).click();
+    const link = await trainer.getByLabel('Link de invitație').inputValue();
+
+    // Client: SCR-032, then accept with workouts shared.
+    await client.goto(link);
+    await signInHere(client, freshEmail('t04-client'));
+    await expect(client.getByRole('heading', { level: 1, name: 'Invitație de la Alex' })).toBeVisible();
+    await capture(client, 'SCR-032');
+    await client.getByRole('checkbox', { name: 'Partajez antrenamentele' }).check();
+    await client.getByRole('button', { name: 'Accept invitația' }).click();
+    await expect(client).toHaveURL(/\/RitM\/jurnal$/);
+
+    // Client: SCR-012 filled in, then SCR-011 with the entry.
+    await client.goto('mancare');
+    await expect(client).toHaveURL(/\/RitM\/mancare\/\d{4}-\d{2}-\d{2}$/);
+    const day = client.url();
+    await client.getByRole('button', { name: 'Adaugă mâncare' }).click();
+    await client.getByRole('link', { name: 'Introdu valorile de pe etichetă' }).click();
+    await client.getByRole('textbox', { name: 'Denumire (opțional)' }).fill('Iaurt natural');
+    await client.getByRole('textbox', { name: 'Valoarea energetică de pe etichetă' }).fill('60');
+    await choose(client, 'Unitate', 'kcal');
+    await choose(client, 'La ce se referă valoarea de pe etichetă', 'la 100 g');
+    await client.getByRole('textbox', { name: 'Porția mâncată' }).fill('150');
+    await expect(client.getByRole('status', { name: 'Energia porției' })).toHaveText('90 kcal');
+    await capture(client, 'SCR-012');
+    await client.getByRole('button', { name: 'Adaugă în jurnal' }).click();
+    await expect(client).toHaveURL(day);
+    await expect(client.getByText('Energie înregistrată 90 kcal · 1 intrare · acoperire neconfirmată')).toBeVisible();
+    await capture(client, 'SCR-011');
+
+    // Client: SCR-021 with one set, then finish.
+    await client.goto('antrenamente');
+    await client.getByRole('button', { name: 'Începe antrenamentul' }).click();
+    await client.getByRole('button', { name: 'Adaugă exercițiu' }).click();
+    const picker = client.getByRole('dialog', { name: 'Alege exercițiul' });
+    await picker.getByRole('textbox', { name: 'Caută sau scrie un nume' }).fill('Ramat cu bara');
+    await picker.getByRole('button', { name: 'Creează „Ramat cu bara”' }).click();
+    await client.getByRole('textbox', { name: 'Greutate' }).fill('37,5');
+    await choose(client, 'Unitate', 'kg');
+    await client.getByRole('textbox', { name: 'Repetări' }).fill('8');
+    await client.getByRole('button', { name: 'Salvează setul' }).click();
+    await expect(client.getByText('37,5 kg × 8').first()).toBeVisible();
+    await capture(client, 'SCR-021');
+    await client.getByRole('button', { name: 'Încheie antrenamentul' }).click();
+    await expect(client.getByRole('heading', { level: 1, name: /^Antrenament din / })).toBeVisible();
+
+    // Client: SCR-010 and SCR-033.
+    await client.goto('jurnal');
+    await capture(client, 'SCR-010');
+    await client.goto('conexiuni');
+    await client.getByRole('link', { name: /Alex/ }).click();
+    await expect(client.getByRole('heading', { level: 1, name: 'Partajare cu Alex' })).toBeVisible();
+    await capture(client, 'SCR-033');
+
+    // Trainer: SCR-044, the client's session.
+    await trainer.goto('conexiuni');
+    await trainer.getByRole('link', { name: /Ana/ }).click();
+    await trainer.getByRole('link', { name: /Ramat cu bara/ }).click();
+    await expect(trainer.getByText('37,5 kg × 8')).toBeVisible();
+    await capture(trainer, 'SCR-044');
+
+    expect(saved).toHaveLength(7 * 2 * 2);
   });
 });
