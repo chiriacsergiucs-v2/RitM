@@ -804,10 +804,10 @@
         "S26"
       ],
       "output": "docs/research/ritm-implementation-plan.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-11",
+      "notes": "10 milestones PM-01..PM-10 (entries 19,5,18,15,21,13,16,15,15,6; effort total 5052); orchestrator recount: 143 entries once, 0 backward hard edges, PA milestone column filled; no milestone fully inside approved scope (PM-01 is where selected entries sit: 15 selected and 4 mixed); PM-01 carries 15 of 22 ADR candidates because PA marks cover whole entries (reading note in plan); PM-02,04,06,10 hold no selected entry; PF-011, PF-017, PF-088 moved up for dependencies; C1-C3 pass",
       "substeps": []
     },
     {
@@ -822,7 +822,128 @@
       "commit": null,
       "date": null,
       "notes": null,
-      "substeps": []
+      "substeps": [
+        {
+          "id": "S28.PM-01",
+          "step": "Tasks (PT ids) for milestone PM-01",
+          "needs": [
+            "S27"
+          ],
+          "output": "docs/research/ritm-implementation-plan.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S28.PM-02",
+          "step": "Tasks (PT ids) for milestone PM-02",
+          "needs": [
+            "S27"
+          ],
+          "output": "docs/research/ritm-implementation-plan.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S28.PM-03",
+          "step": "Tasks (PT ids) for milestone PM-03",
+          "needs": [
+            "S27"
+          ],
+          "output": "docs/research/ritm-implementation-plan.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S28.PM-04",
+          "step": "Tasks (PT ids) for milestone PM-04",
+          "needs": [
+            "S27"
+          ],
+          "output": "docs/research/ritm-implementation-plan.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S28.PM-05",
+          "step": "Tasks (PT ids) for milestone PM-05",
+          "needs": [
+            "S27"
+          ],
+          "output": "docs/research/ritm-implementation-plan.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S28.PM-06",
+          "step": "Tasks (PT ids) for milestone PM-06",
+          "needs": [
+            "S27"
+          ],
+          "output": "docs/research/ritm-implementation-plan.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S28.PM-07",
+          "step": "Tasks (PT ids) for milestone PM-07",
+          "needs": [
+            "S27"
+          ],
+          "output": "docs/research/ritm-implementation-plan.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S28.PM-08",
+          "step": "Tasks (PT ids) for milestone PM-08",
+          "needs": [
+            "S27"
+          ],
+          "output": "docs/research/ritm-implementation-plan.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S28.PM-09",
+          "step": "Tasks (PT ids) for milestone PM-09",
+          "needs": [
+            "S27"
+          ],
+          "output": "docs/research/ritm-implementation-plan.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        },
+        {
+          "id": "S28.PM-10",
+          "step": "Tasks (PT ids) for milestone PM-10",
+          "needs": [
+            "S27"
+          ],
+          "output": "docs/research/ritm-implementation-plan.md",
+          "status": "pending",
+          "commit": null,
+          "date": null,
+          "notes": null
+        }
+      ]
     },
     {
       "id": "S29",
