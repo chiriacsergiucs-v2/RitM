@@ -254,7 +254,8 @@ Evidence bullet.
 
 Per PF entry (steps S19 to S22): the plain explanation, the technical summary, the possible implementation, and the dependencies, conflicts and needs-ADR mark. Later steps add
 effort to each entry (step S23). Entries tagged `[VERIFY]` carry a fact that could not be
-traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catalogue. Measurement has no PF entry.
+traced to the register, `docs/flow-04/domains.md`, the S17 snapshot or the catalogue. Measurement has one PF entry (the pilot measurement event log, PF-099); the plain-language and implementation sub-steps for the other
+domains are listed in the state file.
 
 #### PF-001 Food database and food search
 
@@ -4448,8 +4449,12 @@ Fitbit or Garmin client, any CAPTCHA widget. They are tagged [VERIFY] in the ent
 
 ## Considered, not added (S21)
 
-Candidates found in the evidence that are variants of an existing entry, or have no evidence beyond a register row, so
-no new PF entry was made. Nothing is excluded from the plan: the existing entry named in the last column carries it.
+These candidates were not added as new entries because the evidence rule of the goal was not met or they duplicate an existing entry (the
+removed candidate in the last row, "Explain what a training-week change did to the plan", had only a question as evidence, which its source calls
+not a complaint). The decision rests on the evidence rule, not on taste; the owner may overrule it at the approval sheet (step S32).
+
+Candidates found in the evidence that are variants of an existing entry, so no new PF entry was made (register-only features are
+now entries PF-110 onward). Nothing is excluded from the plan: the existing entry named in the last column carries it.
 
 | Candidate | Evidence | Covered by |
 | --- | --- | --- |
@@ -4989,7 +4994,7 @@ register features without a match: 47
 ```
 
 Step S21 check, run after the hand additions (rows PF-097 onward; PF-099 of the first S21 pass was retired and the later
-ids were renumbered). The script is kept at `/tmp/claude-0/s/748617228305/scratchpad/s21_check.py` and its source follows
+ids were renumbered). The script source follows (the scratchpad copy is not durable; the pasted source is the record)
 the output.
 
 ```text
