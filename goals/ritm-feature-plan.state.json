@@ -748,10 +748,10 @@
         "S22"
       ],
       "output": "docs/research/ritm-feature-proposals.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-11",
+      "notes": "effort 1-100 on all 143 entries (rubric with weights, script-computed, min 1 max 100; recount agrees); phase C review: C4 pass (96 of 96 catalogue features and 90 of 90 register features covered, all entries complete), C5 26 of 26 sampled entries supported incl. 13 npm packages and 4 service pages re-fetched; findings fixed: Needs ADR rule made consistent (three values, 121 yes: 99 creates and 22 cites, 22 no; 51 bullets changed), 10 stale OD-1/OD-2 statements corrected (OD-1..OD-4 accepted 2026-12-09, OD-5 open), measurement note, durable script note; not re-reviewed by a second reviewer. OWNER QUESTIONS for S32: does an additive table type need a new ADR or can it cite one; does contract type mean a TypeScript type or any contract entry; is a domain-edge change an ADR trigger",
       "substeps": []
     },
     {

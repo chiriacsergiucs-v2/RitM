@@ -280,10 +280,11 @@ domains are listed in the state file.
   `ro-food.ts`. No new npm dependency; needs ADR (new data source and licence terms, a secret for USDA, a server-side
   import job) and blocked by owner item: catalog provider, usage rights and cost (register row F-005).
 - Dependencies: Base entry, no other PF is needed; PF-003, PF-006, PF-008, PF-010, PF-011, PF-013 and PF-018 read or
-  extend the same CatalogProduct table, so they follow it. Register: F-005 (`feature-register.md:15`, depends
-  on F-001), blocked by OPEN-322 (food catalog provider and its rights, owner-level). Prerequisites that are not
+  extend the same CatalogProduct table, so they follow it. Register: F-005 (`feature-register.md:15`, depends on
+  F-001), blocked by OPEN-322 (food catalog provider and its rights, owner-level). Prerequisites that are not
   features: a new food migration, a server-side bulk-import job (the snapshot lists no edge functions), and the
-  Supabase plan and storage limits of ADR-005 and OD-1 for a large table [VERIFY size and cost].
+  Supabase plan and storage limits of ADR-005 (OD-1, accepted by the owner 2026-12-09; the provider account and
+  payment remain owner actions, OA-01) for a large table [VERIFY size and cost].
 - Conflicts: Scope: F-005 is blocked and not selected (`feature-register.md:15`), so building it is outside the
   approved scope (operating-model 7.2 items 3 and 7). ADR-006 says Edge Functions are used "only where SQL cannot do
   the work", which the import job must justify, and ADR-015 deploys no server function for a disabled feature. Facts:
@@ -323,8 +324,9 @@ domains are listed in the state file.
   recomputed from macros) agrees with the entry's incomplete count, and the trainer-aggregate ban (BR-025, ADR-009)
   agrees with its owner-only view. The domains.md rule that day totals come from SQL views only is respected. No other
   rule hit.
-- Needs ADR: no: an additive view is not a 7.2 item 1 trigger, but QG-24 still requires the change to cite an ADR (for
-  example ADR-006); a new day-totals type in contracts.md [VERIFY, contracts.md not read]. No owner item.
+- Needs ADR: yes, creates a new ADR (rule A: the additive view food_day_macro_totals returns a macro-totals row shape
+  that is not the energy-only DayTotals of contracts.md line 190, so it adds a type to contracts.md; the earlier
+  unread-contracts.md [VERIFY] is resolved by that line). No owner item.
 - Effort: 10 (basis: mostly built: remaining macro view and macro rows in the day summary; counted 1 table, 1 text key
   group, 1 domain-model file, 2 test kinds, 2 unknowns; built discount x0.4)
 
@@ -358,9 +360,10 @@ domains are listed in the state file.
   `src/platform/backend` would also fail EN-5 [VERIFY]). QG-08: barcode-detector and zxing-wasm are new dependencies
   and need purpose, licence and telemetry check with exact pins (ADR-004). ADR-002 allows `getUserMedia` with a
   bundled decoder, so camera use agrees, but `src/platform/camera/` is not in the repository tree of domains.md.
-- Needs ADR: no for a self-served decoder (7.2 item 1 not triggered; the QG-08 dependency review and a tree update of
-  domains.md per ADR-022 apply); yes if the decoder is loaded from an outside origin (network boundary). Owner
-  item: OPEN-322.
+- Needs ADR: yes, cites the ADR that PF-001 creates, and ADR-006 (rule B: the new read function food_lookup_gtin is
+  additive and returns the catalog type of PF-001, so no type of its own; the QG-08 dependency review and a tree
+  update of domains.md per ADR-022 apply); creates a new ADR (rule A) if the decoder is loaded from an outside origin
+  (network boundary). Owner item: OPEN-322.
 - Effort: 59 (basis: 1 function, 1 screen or route, 1 text key group, 1 domain-model file, 2 external services or
   libraries, 4 test kinds, 3 unknowns)
 
@@ -424,8 +427,9 @@ domains are listed in the state file.
   group" is never defined (KA-069), so what a saved meal is stays an OPEN item (7.2 item 4). BR-014 makes a copy a
   draft "saved only on explicit Save"; the entry's `food_log_saved_meal` writes several rows in one step, a different
   action that needs its own rule [VERIFY]. ADR-010 (idempotent commands) agrees with the entry.
-- Needs ADR: no: additive tables and functions (QG-24 still wants an ADR cited, for example ADR-006). No OD, but the
-  owner confirms scope and defines the meal group (OPEN item).
+- Needs ADR: yes, creates a new ADR (rule A: the new tables food_saved_meals and food_saved_meal_lines and two
+  commands add a SavedMeal type to contracts.md, as the rest timer, equipment and reminder tables each have a type at
+  contracts.md lines 230 to 239). No OD, but the owner confirms scope and defines the meal group (OPEN item).
 - Effort: 51 (basis: 2 tables, 2 functions, 1 screen or route, 1 text key group, 1 domain-model file, 3 test kinds, 2
   unknowns)
 
@@ -453,8 +457,9 @@ domains are listed in the state file.
 - Conflicts: Scope: no register row (7.2 item 7). Facts: the Nutri-Score formula was not opened, so computing it in
   Ritm would use an unverified nutrition fact (7.2 item 4). BR-008 applies: a grade with a missing input must show
   "unavailable", never treat the input as zero. Text: the entry's Romanian keys through `t()` agree with QG-07.
-- Needs ADR: yes: it rides on the catalog ADR of PF-001 (7.2 item 1: new model type and data source). Owner
-  item: OPEN-322 and a new OPEN item for the formula.
+- Needs ADR: yes, cites the catalog ADR that PF-001 creates (rule B: additive nullable columns on the catalog table;
+  the new model type and data source of 7.2 item 1 are created by that ADR, and it must name these columns before
+  PF-006 ships). Owner item: OPEN-322 and a new OPEN item for the formula.
 - Effort: 29 (basis: 1 table, 1 text key group, 1 domain-model file, 2 test kinds, 3 unknowns)
 
 #### PF-007 AI calorie estimation from meal photos
@@ -516,8 +521,8 @@ domains are listed in the state file.
   owner-only under RLS (EN-8), which agrees with ADR-009; a trainer read would need the nutrition grant and is a
   consent question. No other rule hit: the command is idempotent (ADR-010) and the accessible names go through `t()`
   (QG-07).
-- Needs ADR: no: additive table and function (QG-24 still wants an ADR cited). Owner item: OPEN-322 through its
-  dependency.
+- Needs ADR: yes, creates a new ADR (rule A: the new table food_favourites and the command food_set_favourite add a
+  Favourite type to contracts.md). Owner item: OPEN-322 through its dependency.
 - Effort: 24 (basis: 1 table, 1 function, 1 text key group, 1 test kind, 2 unknowns)
 
 #### PF-009 Meal photos in the diary
@@ -552,7 +557,8 @@ domains are listed in the state file.
   data in logs (QG-05). The storage host being the backend origin of ADR-018's CSP and the backup scope under ADR-020
   are [VERIFY].
 - Needs ADR: yes: 7.2 item 1 (authorization on media delivery; network and CSP for storage requests). Owner item: OD-5
-  (personal data) and the plan and cost under OD-1 [VERIFY].
+  (personal data) and the plan and cost under OD-1 (accepted by the owner 2026-12-09; the provider account and payment
+  remain owner actions, OA-01) [VERIFY].
 - Effort: 73 (basis: 1 table, 2 functions, 1 policy set, 1 screen or route, 1 text key group, 2 external services or
   libraries, 3 test kinds, 4 unknowns)
 
@@ -657,8 +663,10 @@ domains are listed in the state file.
   model adds an origin and a secret (QG-08, QG-12, ADR-016 no third-party service); the SQL-only variant avoids both.
   Logs: the description is journal content that must stay out of logs (QG-05), including provider function logs
   (ADR-016) [VERIFY]. BR-008: a draft line with unknown nutrients must show them as unknown.
-- Needs ADR: no for the SQL-only matcher (additive, QG-24 cites an ADR); yes for an outside matcher (7.2 item 1
-  network boundary and credential). Owner item: OPEN-322.
+- Needs ADR: yes, cites the catalog ADR of PF-001 and ADR-006 (rule B: the SQL-only matcher food_match_text is an
+  additive function over the catalog type; the draft list stays on the device and becomes entries only through the
+  existing command); creates a new ADR (rule A) for an outside matcher (7.2 item 1 network boundary and credential).
+  Owner item: OPEN-322.
 - Effort: 53 (basis: 1 table, 1 function, 1 screen or route, 1 text key group, 1 domain-model file, 1 device-store or
   offline change, 3 test kinds, 4 unknowns)
 
@@ -685,8 +693,9 @@ domains are listed in the state file.
   rows in one command, so a preview and confirm or a rule change is needed. BR-013 requires the whole-portion
   confirmation for an energy-only value. Scope: F-032 and F-033 are selected, but a multi-day repeat is not named in
   the register (7.2 item 7, owner to confirm). Facts: the 7-day limit is a competitor's, not a Ritm rule.
-- Needs ADR: no: no table change; the new command is additive (QG-24 cites an ADR; contracts.md not read [VERIFY]). No
-  owner item.
+- Needs ADR: yes, cites ADR-006 and ADR-010 (rule B: the new command food_repeat_entry is additive, takes a date list
+  and returns existing FoodEntry rows, so it adds a contract row as described at contracts.md line 21 but no type;
+  QG-24; the earlier unread-contracts.md [VERIFY] is resolved by that line). No owner item.
 - Effort: 20 (basis: 1 function, 1 screen or route, 1 text key group, 2 test kinds, 3 unknowns; partly built, discount
   x0.7)
 
@@ -735,7 +744,8 @@ domains are listed in the state file.
   item 4). ADR-012 and QG-15: a rating outside 1 to 5 is a typed invalid value, never clamped, which the check
   constraint supports. ADR-009: a rating on a catalog food is not an entry, so a trainer read is a consent question
   [VERIFY].
-- Needs ADR: no: additive table and command (QG-24 cites an ADR). Owner item: the meaning of a rating.
+- Needs ADR: yes, creates a new ADR (rule A: the new table food_ratings and the command food_set_rating add a Rating
+  type to contracts.md). Owner item: the meaning of a rating.
 - Effort: 34 (basis: 1 table, 1 function, 1 text key group, 1 test kind, 5 unknowns)
 
 #### PF-017 Combined food, exercise and weight logging
@@ -793,7 +803,8 @@ domains are listed in the state file.
   (`feature-register.md:15`). Prerequisites: OPEN-322, and a field mapping for a quality flag that is not documented.
 - Conflicts: Scope: F-005 is not selected and blocked (7.2 items 3 and 7). Facts: the Open Food Facts page opened for
   the entry documents no verified flag, so mapping one would invent a provider fact (7.2 item 4). No other rule hit.
-- Needs ADR: no: an additive column riding on the PF-001 ADR. Owner item: OPEN-322.
+- Needs ADR: yes, cites the catalog ADR of PF-001 (rule B: an additive column riding on that ADR; QG-24). Owner item:
+  OPEN-322.
 - Effort: 27 (basis: 1 table, 1 function, 1 text key group, 1 test kind, 3 unknowns)
 
 #### PF-019 Nutrient analysis and in-depth food analysis
@@ -867,7 +878,8 @@ domains are listed in the state file.
   missing fibre or sugar alcohol value must show unknown, never zero. ADR-015 allows "personal choices inside
   features" and no other end-user configuration, so whether a stored toggle fits is [VERIFY]. Scope: no register row
   (7.2 item 7).
-- Needs ADR: no: the settings table is additive, but it cannot ship before the ADR of PF-020 (contract type). Owner
+- Needs ADR: yes, creates a new ADR (rule A: the new table food_settings and the command food_set_settings add a
+  FoodSettings type to contracts.md; it also cannot ship before the ADR of PF-020, FoodEntry contract type). Owner
   item: OPEN item for the rule.
 - Effort: 41 (basis: 2 tables, 1 function, 1 text key group, 1 domain-model file, 2 test kinds, 3 unknowns)
 
@@ -893,7 +905,9 @@ domains are listed in the state file.
   percentage of energy from grams times factors would contradict as a displayed energy figure; BR-003 and D-302 allow
   no kcal-kJ conversion, so a kJ entry has no percentage without OPEN-301. Facts: the factors are unrecorded (7.2 item
   4). Scope: F-017 is selected, the breakdown is not named (7.2 item 7). BR-025 agrees with the owner-only view.
-- Needs ADR: no: additive view (QG-24 cites an ADR). Owner item: OPEN item for the factors, and OPEN-301 for kJ.
+- Needs ADR: no of its own (rule C: it defines no type, table, view or command; it reads the view
+  food_day_macro_totals that PF-002 creates, so it cannot ship before the ADR of PF-002). Owner item: OPEN item for
+  the factors, and OPEN-301 for kJ.
 - Effort: 13 (basis: 1 text key group, 1 domain-model file, 1 test kind, 3 unknowns; partly built, discount x0.7)
 
 #### PF-023 Advanced calorie tools (store wording)
@@ -936,8 +950,9 @@ domains are listed in the state file.
   client's entries is shown to a trainer. domains.md says device code never recomputes day totals; a moving average on
   the device is a new derivative, whether it complies is [VERIFY]. QG-26: the range read needs an index on the owning
   client.
-- Needs ADR: no: one additive read function and no model change (QG-24 cites an ADR). No owner item beyond the pattern
-  rules.
+- Needs ADR: yes, cites ADR-006 (rule B: the additive read function food_daily_series returns the existing DayTotals
+  shape of contracts.md line 190 per date, so it adds a contract row but no type; QG-24). No owner item beyond the
+  pattern rules.
 - Effort: 36 (basis: 1 function, 1 screen or route, 1 text key group, 1 domain-model file, 3 test kinds, 3 unknowns)
 
 #### PF-025 Advanced macros and health metrics
@@ -987,8 +1002,9 @@ domains are listed in the state file.
   `energy_kcal`, so progress on a kJ day needs OPEN-301. BR-046 says trainers never edit a client's records; a
   trainer-set goal would be a new write path (ADR-009, authorization). Facts: the calculator formula is unrecorded
   (7.2 item 4). Scope: no register row (7.2 item 7).
-- Needs ADR: no for the first version (client-typed numbers, additive table); a trainer-set goal would trigger 7.2
-  item 1 (authorization). Owner item: the formula and the trainer question.
+- Needs ADR: yes, creates a new ADR (rule A: the new table food_goals and the command food_set_goal add a Goal type to
+  contracts.md); a trainer-set goal would also trigger 7.2 item 1 (authorization). Owner item: the formula and the
+  trainer question.
 - Effort: 42 (basis: 1 table, 1 function, 1 screen or route, 1 text key group, 1 domain-model file, 3 test kinds, 3
   unknowns)
 
@@ -1046,7 +1062,8 @@ domains are listed in the state file.
 - Conflicts: Scope: no register row (7.2 item 7). The `percent_energy` unit needs an energy factor and, for kJ
   entries, a conversion that BR-003 and D-302 do not allow (OPEN-301); Facts: the factors are unrecorded (7.2 item 4).
   The entry types units and converts nothing silently.
-- Needs ADR: no: its own table is additive, but it cannot ship before the ADR of PF-020. No owner item of its own.
+- Needs ADR: yes, creates a new ADR (rule A: the new table food_nutrient_targets and its command add a NutrientTarget
+  type to contracts.md; it also cannot ship before the ADR of PF-020). No owner item of its own.
 - Effort: 27 (basis: 1 table, 1 function, 1 text key group, 1 domain-model file, 2 test kinds, 1 unknown)
 
 #### PF-029 Free web macro calculator with sample week
@@ -1171,8 +1188,8 @@ domains are listed in the state file.
   list (KA-069) and the split rule.
 - Conflicts: Scope: no register row (7.2 item 7). Facts: how a daily goal splits over slots is an owner rule and meal
   groups are undefined (KA-069). BR-003 and D-302 limit energy goals to the unit entered, as for PF-026.
-- Needs ADR: no: its own table is additive, but it cannot ship before PF-012's ADR (FoodEntry contract). No owner item
-  of its own.
+- Needs ADR: yes, creates a new ADR (rule A: the new table food_meal_targets and its command add a MealTarget type to
+  contracts.md; it also cannot ship before the ADR of PF-012, FoodEntry contract). No owner item of its own.
 - Effort: 30 (basis: 1 table, 1 function, 1 text key group, 1 domain-model file, 2 test kinds, 2 unknowns)
 
 #### PF-033 Flexible weekly calorie budget
@@ -1193,8 +1210,8 @@ domains are listed in the state file.
 - Conflicts: Scope: no register row (7.2 item 7). BR-003, D-302 and BR-012 keep totals per unit with no kcal-kJ
   conversion, so a weekly kcal budget on a kJ day needs OPEN-301. Facts: the carry-over rule is unrecorded (7.2 item
   4).
-- Needs ADR: no: additive table and read function (QG-24 cites an ADR). Owner item: the week start and carry-over
-  rule.
+- Needs ADR: yes, creates a new ADR (rule A: the new table food_weekly_budgets, its command and the read
+  food_week_progress add a WeeklyBudget type to contracts.md). Owner item: the week start and carry-over rule.
 - Effort: 39 (basis: 1 table, 2 functions, 1 text key group, 1 domain-model file, 2 test kinds, 3 unknowns)
 
 #### PF-034 Exercise, steps and activity logging
@@ -1230,8 +1247,9 @@ domains are listed in the state file.
   calorie-burn formula is a domain fact and is left out (7.2 item 4). domains.md says imported cardio stays outside
   the strength-session denominator and BR-042 counts only confirmed sessions, so activity rows must stay apart
   [VERIFY]. Reusing the workouts category is consistent with ADR-009.
-- Needs ADR: no: additive tables and functions on the existing workouts category; a new sharing category would trigger
-  7.2 item 1 (authorization). Owner item: scope decision.
+- Needs ADR: yes, creates a new ADR (rule A: the new table strength_activity_entries and three commands add an
+  ActivityEntry type to contracts.md); a new sharing category would also trigger 7.2 item 1 (authorization). Owner
+  item: scope decision.
 - Effort: 44 (basis: 1 table, 4 functions, 1 policy set, 1 screen or route, 1 text key group, 1 domain-model file, 3
   test kinds, 3 unknowns; partly built, discount x0.7)
 
@@ -1344,8 +1362,9 @@ domains are listed in the state file.
   strength-to-food import in the V1 TypeScript matrix; composing in `src/app` is allowed, but a food-to-strength edge
   would need an EN-1, EN-2 and EN-7 matrix change. Coaching-editable schedules are a new sharing surface
   under ADR-009. Facts: meal rules tied to training are not invented (7.2 item 4).
-- Needs ADR: no for the athlete's own schedule (additive tables); yes for coaching edits (7.2 item 1 authorization) or
-  a new domain edge (ADR-022). Owner item: scope.
+- Needs ADR: yes, creates a new ADR (rule A: the new tables strength_schedule_days and strength_schedule_overrides add
+  schedule types to contracts.md); coaching edits would also trigger 7.2 item 1 (authorization), and a new domain edge
+  needs the domains.md and EN-7 update (ADR-022). Owner item: scope.
 - Effort: 53 (basis: 2 tables, 3 functions, 1 screen or route, 1 text key group, 2 test kinds, 3 unknowns)
 
 #### PF-038 Carb-first fuel top-ups
@@ -1370,8 +1389,9 @@ domains are listed in the state file.
   `src/app` import every domain's `index.ts`, so the composition may already be allowed, which makes the entry's
   cross-domain ADR trigger unconfirmed [VERIFY]. ADR-015 allows no end-user configuration beyond personal choices, so
   client-written `food_fuel_rules` is [VERIFY]. Scope: no register row (7.2 item 7).
-- Needs ADR: yes, as the entry states (ADR-022 composition), though the trigger is unconfirmed [VERIFY]. Owner item:
-  the nutrition rule (OPEN item).
+- Needs ADR: yes, creates a new ADR (rule A: the new rule table food_fuel_rules adds a FuelRule type to contracts.md;
+  the ADR-022 composition in src/app is a separate point and is not a 7.2 item 1 trigger by itself; the earlier
+  unconfirmed-trigger [VERIFY] is resolved by the new type). Owner item: the nutrition rule (OPEN item).
 - Effort: 44 (basis: 1 table, 1 screen or route, 1 text key group, 1 domain-model file, 3 test kinds, 5 unknowns)
 
 #### PF-039 Watch, tablet and other device apps
@@ -1430,7 +1450,8 @@ domains are listed in the state file.
 - Conflicts: Scope: no register row (7.2 item 7). ADR-009 and consent: which category covers water is unstated and
   only nutrition and workouts exist; ADR-002: no feature may depend on push for reminders. QG-07 covers millilitre
   formatting. No other rule hit for an owner-only table.
-- Needs ADR: no for an owner-only table (additive); yes if a trainer may see water (7.2 item 1 authorization). No
+- Needs ADR: yes, creates a new ADR (rule A: the new table food_water_entries, the view food_water_day_totals and two
+  commands add a WaterEntry type to contracts.md); yes also if a trainer may see water (7.2 item 1 authorization). No
   owner item unless the trainer view is wanted.
 - Effort: 51 (basis: 2 tables, 2 functions, 1 screen or route, 1 text key group, 1 domain-model file, 3 test kinds, 2
   unknowns)
@@ -1486,7 +1507,8 @@ domains are listed in the state file.
 - Conflicts: Scope: no register row (7.2 item 7). Facts: medical claims and health wording are a legal or domain fact
   (7.2 item 4). ADR-013 stores UTC instants, so `started_at` agrees; commands stay online-first (Offline
   rule, ADR-010). Whether fasting data falls under ADR-021's health question is [VERIFY].
-- Needs ADR: no: additive owner-only table (QG-24 cites an ADR). Owner item: OPEN item for wording.
+- Needs ADR: yes, creates a new ADR (rule A: the new table food_fasts and three commands add a Fast type to
+  contracts.md). Owner item: OPEN item for wording.
 - Effort: 53 (basis: 1 table, 3 functions, 1 screen or route, 1 text key group, 1 domain-model file, 3 test kinds, 3
   unknowns)
 
@@ -1549,7 +1571,8 @@ domains are listed in the state file.
   question.
 - Dependencies: Register: F-034 (`feature-register.md:44`, depends on F-017, F-021) is a meal photo, the only photo
   row. PF-009 shares the bucket machinery and `src/platform/media/`; PF-031 and PF-041 share the body domain.
-  Prerequisites: OD-5, and the storage plan and cost under OD-1 [VERIFY].
+  Prerequisites: OD-5, and the storage plan and cost under OD-1 (accepted by the owner 2026-12-09; the provider
+  account and payment remain owner actions, OA-01) [VERIFY].
 - Conflicts: ADR-009: files go "through a permission-checked request, never a long-lived bearer link", and IC-2
   (`feature-register.md:396`) flags consent checked only at issue; the entry's time-limited signed link needs a
   re-check. ADR-021: "no private files in V1; if added, permission-checked delivery and stripped location
@@ -1806,9 +1829,10 @@ domains are listed in the state file.
   average shown to a trainer, BR-025) and ADR-009 (derived data computed at request time or not offered, no cached
   aggregate). Domain edges: `discovery` may not import strength and `food` may not import strength, so the two-domain
   summary must be composed in `src/app`, as the entry says. Scope: F-025 not selected.
-- Needs ADR: no for the athlete-only summary built from two single-domain views composed in `src/app`; yes for the
-  trainer-facing version (authorization, derived-data clause of ADR-009) or a cross-domain SQL view (ADR-022). Owner
-  item: yes, summary content and scope.
+- Needs ADR: yes, creates a new ADR (rule A: the new views food_week_totals and strength_week_summary return
+  week-summary row shapes that are not in contracts.md); the trainer-facing version also needs authorization
+  (derived-data clause of ADR-009) and a cross-domain SQL view would need ADR-022. Owner item: yes, summary content
+  and scope.
 - Effort: 63 (basis: 3 tables, 1 policy set, 2 screens or routes, 1 text key group, 1 external service or library, 2
   test kinds, 3 unknowns)
 
@@ -1858,8 +1882,9 @@ domains are listed in the state file.
 - Conflicts: The Facts rule ("never invent a domain ... fact; it becomes an OPEN item") and stop condition 4: the unit
   combination rule is not in any source. ADR-010 keeps saves online-first, so checking items off in a shop without
   connectivity is not designed. Scope: not in register.
-- Needs ADR: no for owner-only additive tables with named commands (ADR-006); none of the 7.2 item 1 triggers applies.
-  Owner item: yes, the unit rule (OPEN item to raise).
+- Needs ADR: yes, creates a new ADR (rule A: the new tables food_grocery_lists and food_grocery_items, two commands
+  and a build function add grocery types to contracts.md; none of the other 7.2 item 1 triggers applies). Owner item:
+  yes, the unit rule (OPEN item to raise).
 - Effort: 63 (basis: 2 tables, 3 functions, 1 screen or route, 1 text key group, 1 domain-model file, 3 test kinds, 4
   unknowns)
 
@@ -1884,8 +1909,9 @@ domains are listed in the state file.
   only while the link is opened by user navigation and the app makes no request (whether the content security policy
   of ADR-021 restricts navigation is [VERIFY]). Importing the page (F-041) would be a fetch outside the single door
   (EN-5). A malformed URL must return a typed value (QG-15). Scope: F-041 not selected.
-- Needs ADR: no while only the string is stored; yes for page import (network boundary, new runtime origin). Owner
-  item: through F-005, which is blocked.
+- Needs ADR: yes, cites the ADR that PF-004 creates (rule B: the additive source_url column on food_recipes, carried
+  by food_save_recipe); page import would be a network boundary and a new runtime origin (rule A). Owner item: through
+  F-005, which is blocked.
 - Effort: 22 (basis: 1 table, 1 text key group, 1 test kind, 3 unknowns)
 
 #### PF-056 Meal ideas fitting the calorie limit
@@ -1907,8 +1933,8 @@ domains are listed in the state file.
 - Conflicts: The Facts rule and stop condition 4: content provenance and rights cannot be invented. The remaining-energy
   filter must come from the SQL day totals view and not be recomputed on the device (`domains.md`, Derived values).
   Scope: not in register.
-- Needs ADR: no for the read function itself; it inherits the ADR need of PF-069. Owner item: yes, where the meal ideas
-  come from.
+- Needs ADR: yes, cites ADR-006 and the ADR that PF-069 creates (rule B: the new read function food_meal_ideas is
+  additive over the library recipe type). Owner item: yes, where the meal ideas come from.
 - Effort: 32 (basis: 1 function, 1 screen or route, 1 text key group, 1 domain-model file, 3 test kinds, 2 unknowns)
 
 #### PF-057 User-built weekly meal plan with drafts
@@ -1956,8 +1982,9 @@ domains are listed in the state file.
   the device, against the network rule (QG-08, ADR-016, EN-5 allows requests only under `src/platform/backend`); ADR-002
   names no speech service. A new `src/platform/speech/` folder is absent from the tree in `domains.md` (ADR-022). Scope:
   F-042 not selected.
-- Needs ADR: yes for dictation (network boundary or new runtime origin, platform folder); no for the typed builder,
-  which follows PF-004. Owner item: no.
+- Needs ADR: yes, creates a new ADR (rule A: dictation reaches a network boundary or new runtime origin, and adds a
+  platform folder); the typed builder alone cites the ADR that PF-004 creates (rule B: the additive instructions
+  column). Owner item: no.
 - Effort: 29 (basis: 1 table, 1 function, 1 text key group, 1 external service or library, 1 test kind, 1 unknown)
 
 #### PF-059 Community recipe feed, social interactions and badges
@@ -2069,7 +2096,9 @@ domains are listed in the state file.
   F-011 is the nearest (depends on F-002 and F-008).
 - Conflicts: The baseline targets are a nutrition rule that the Facts rule keeps out of code (stop condition 4). Scope:
   not in register. No domain, ADR or EN collision found for the additive slot column.
-- Needs ADR: no beyond the plan's (PF-057, PF-061). Owner item: yes, the baseline targets rule (OPEN item).
+- Needs ADR: yes, cites the ADR that PF-057 creates (rule B: an additive planned_slots column or child table on the
+  plan tables, carried by food_save_plan; the PF-061 generator has its own ADR). Owner item: yes, the baseline targets
+  rule (OPEN item).
 - Effort: 22 (basis: 1 table, 1 text key group, 1 test kind, 3 unknowns)
 
 #### PF-063 Allergy and cooking-routine filtering
@@ -2114,7 +2143,8 @@ domains are listed in the state file.
   Register: no feature maps.
 - Conflicts: Swap and lock commands must be idempotent with operation ids (ADR-010, ADR-006), as the entry has them;
   the locked case must be a typed value (QG-15). Scope: not in register. No other collision found.
-- Needs ADR: no beyond the plan's. No owner item found.
+- Needs ADR: yes, cites the ADR that PF-057 creates (rule B: the additive locked column on food_meal_plan_items and
+  two additive commands; QG-24). No owner item found.
 - Effort: 25 (basis: 1 table, 2 functions, 1 text key group, 1 test kind, 1 unknown)
 
 #### PF-065 Batch-prep plan (Prep Session)
@@ -2135,7 +2165,8 @@ domains are listed in the state file.
   (merged ingredient quantities), PF-058 (instructions column). Register: F-042 depends on F-012 and F-017.
 - Conflicts: The task ordering rule is a domain fact that the Facts rule keeps out of code (stop condition 4). Scope:
   not in register. No domain or ADR collision found for the additive step table.
-- Needs ADR: no beyond the plan's. Owner item: yes, the ordering rule (OPEN item).
+- Needs ADR: yes, creates a new ADR (rule A: the new table food_recipe_steps and the read function food_prep_session
+  add a RecipeStep type to contracts.md). Owner item: yes, the ordering rule (OPEN item).
 - Effort: 42 (basis: 1 table, 1 function, 1 screen or route, 1 text key group, 1 domain-model file, 3 test kinds, 3
   unknowns)
 
@@ -2191,7 +2222,9 @@ domains are listed in the state file.
 - Conflicts: If a food entry keeps a recipe reference, the FoodEntry contract type changes (stop condition 1).
   Per-portion values must come from a SQL view, as the entry proposes, not from device arithmetic (`domains.md`, Derived values).
   Scope: F-042 not selected.
-- Needs ADR: yes if entries keep a recipe reference (contract type); otherwise no. No owner item found.
+- Needs ADR: yes, creates a new ADR (rule A: the view food_recipe_nutrition returns a per-portion nutrition row shape
+  that is not in contracts.md, and the FoodEntry contract type changes if entries keep a recipe reference). No owner
+  item found.
 - Effort: 29 (basis: 2 tables, 1 text key group, 1 domain-model file, 2 test kinds, 1 unknown)
 
 #### PF-068 Kitchen Mode (step-by-step cooking view)
@@ -2284,7 +2317,8 @@ domains are listed in the state file.
   Register: no feature maps.
 - Conflicts: Ritm holds no prices, and a cost scale or a price per currency is a fact the Facts rule forbids inventing
   (stop condition 4). Scope: not in register. The additive columns hit no domain or ADR rule.
-- Needs ADR: no beyond the recipe entries it builds on. Owner item: yes, the cost scale.
+- Needs ADR: yes, cites the ADRs that PF-004 and PF-069 create (rule B: additive cook_minutes and cost_level columns
+  on the recipe tables and new arguments on existing read functions; QG-24). Owner item: yes, the cost scale.
 - Effort: 27 (basis: 1 table, 1 function, 1 text key group, 1 test kind, 3 unknowns)
 
 #### PF-072 Grocery app syncing and delivery
@@ -2438,7 +2472,8 @@ domains are listed in the state file.
   values in the URL", and allows importing food but not strength, so the image can hold food data only. The shared
   image leaves access control by the person's own act (a transfer-style concern). `navigator.share` opens an operating
   system sheet and makes no app request, so the network rule holds. Scope: F-026 conditional, not selected.
-- Needs ADR: no as designed (one additive settings table, no new origin); selecting the deferred discovery domain
+- Needs ADR: yes, creates a new ADR (rule A: the new table discovery_story_settings and the command
+  discovery_save_story_settings add a StorySettings type to contracts.md); selecting the deferred discovery domain
   creates its folder through ADR-015 and the matrix. Owner item: yes, the decision on F-026.
 - Effort: 47 (basis: 1 table, 1 function, 1 screen or route, 1 text key group, 1 domain-model file, 1 external service
   or library, 3 test kinds, 2 unknowns)
@@ -2504,8 +2539,10 @@ domains are listed in the state file.
   `src/domains/transfer` from `coaching_get_plan`; its invariant also scopes export to the client's own strength
   records. `pdfmake` and `docx` are new dependencies for QG-08 (licence, telemetry, QG-18 bundle). E-mail would add a
   secret and an origin (QG-12, EN-5). Reading another person's data needs consent (QG-13). Scope: F-037 not selected.
-- Needs ADR: yes: domain boundary (ADR-022 edge change) and, for e-mail, network boundary and a secret. Owner item: yes,
-  the file format.
+- Needs ADR: yes, creates a new ADR (rule A: the new tables coaching_plans and coaching_plan_assignments, the read
+  coaching_get_plan and the plan-file builder add plan types to contracts.md; the new transfer-to-coaching edge also
+  changes domains.md and the matrix per ADR-022 and EN-7), and for e-mail a network boundary and a secret. Owner item:
+  yes, the file format.
 - Effort: 53 (basis: 1 function, 1 screen or route, 1 text key group, 1 domain-model file, 2 external services or
   libraries, 3 test kinds, 3 unknowns)
 
@@ -2913,25 +2950,27 @@ domains are listed in the state file.
   `strength_exercise_reminders`, function `strength_save_reminder`, dialogs.tsx), not a scheduled notification.
   Reminders to log a meal or water need the identity NotificationPreference entity: a new additive table
   `identity_notification_preferences` (account_id, kind meal, water or workout, local_time, weekdays, channel,
-  enabled, revision) with commands `identity_save_notification_preference`, and a screen in
-  `src/domains/identity/ui` with keys `reminders.*`. Delivery must not put journal content in the message (QG-05),
-  and email-first is the stated platform choice (ADR-002, ADR-008): a scheduled database job (the `pg_cron`
-  extension, whose availability on the chosen plan is [VERIFY]) calls an Edge Function that sends through the
-  owner's SMTP provider; no new package is needed. Web push is optional: the npm package `web-push` (MPL-2.0, 4.0.0,
-  released 2026-11-06) would sign messages in an Edge Function, with a service-worker push handler in
-  `src/app/pwa/sw.js`; its use under the Deno runtime is [VERIFY]. Either path needs ADR: scheduled server work and
-  Edge Functions do not exist today, push adds browser push-service origins and a VAPID private key secret, and iOS
-  web push needs an installed app [VERIFY]. A stored opt-in is not proof of eligibility, journals work without
-  notifications, and water reminders need a water log that has no register row. Blocked by the owner scope decision
-  and the email provider item (OD-2).
+  enabled, revision) with commands `identity_save_notification_preference`, and a screen in `src/domains/identity/ui`
+  with keys `reminders.*`. Delivery must not put journal content in the message (QG-05), and email-first is the stated
+  platform choice (ADR-002, ADR-008): a scheduled database job (the `pg_cron` extension, whose availability on the
+  chosen plan is [VERIFY]) calls an Edge Function that sends through the owner's SMTP provider; no new package is
+  needed. Web push is optional: the npm package `web-push` (MPL-2.0, 4.0.0, released 2026-11-06) would sign messages
+  in an Edge Function, with a service-worker push handler in `src/app/pwa/sw.js`; its use under the Deno runtime is
+  [VERIFY]. Either path needs ADR: scheduled server work and Edge Functions do not exist today, push adds browser
+  push-service origins and a VAPID private key secret, and iOS web push needs an installed app [VERIFY]. A stored
+  opt-in is not proof of eligibility, journals work without notifications, and water reminders need a water log that
+  has no register row. Blocked by the owner scope decision and the email provider account and domain (OD-2 was
+  accepted by the owner 2026-12-09; the account and domain remain owner actions, OA-06).
 - Dependencies: PF-040 (a water reminder needs a water log), PF-087 (its re-prompt depends on this), PF-066 (planned
   meal prompts), PF-094 (service worker). Register: F-009 depends on F-001; F-040 depends on F-017 and F-009; F-056
-  depends on F-018. Prerequisites: OD-2 (e-mail provider), WP-029 (PWA, partially done).
+  depends on F-018. Prerequisites: OD-2 (e-mail provider, accepted by the owner 2026-12-09; the account and domain
+  remain owner actions, OA-06), WP-029 (PWA, partially done).
 - Conflicts: ADR-002 allows push only as an opt-in for installed apps and says no feature may depend on push; ADR-008
   fixes e-mail through an SMTP provider. Push-service origins and a VAPID private key are a new origin and a secret
   (QG-08, QG-12, EN-5). A message must hold no journal content (QG-05). `web-push` is a QG-08 dependency. A scheduled
   server job and an Edge Function do not exist yet. Scope: F-009 and F-040 not selected, F-056 selected.
-- Needs ADR: yes: network boundary or new runtime origin, secret. Owner item: yes, OD-2 and the scope decision.
+- Needs ADR: yes: network boundary or new runtime origin, secret. Owner item: yes, the scope decision and the e-mail
+  provider account and domain (OD-2 was accepted by the owner 2026-12-09; OA-06 remains).
 - Effort: 52 (basis: 1 table, 1 function, 1 screen or route, 1 text key group, 3 external services or libraries, 1
   device-store or offline change, 2 test kinds, 5 unknowns; partly built, discount x0.7)
 
@@ -3018,7 +3057,9 @@ domains are listed in the state file.
 - Conflicts: A colour choice kept in the device store changes the device store schema (IndexedDB `ritm` version 1,
   stop condition 1). ADR-015 says end users configure only personal choices inside features, so whether a theme choice
   fits is [VERIFY]. Contrast stays under QG-16 and visible text under QG-07. Scope: not in register.
-- Needs ADR: yes if the choice is stored in the device store; no if kept in CSS tokens only. No owner item found.
+- Needs ADR: yes, creates a new ADR (rule A: a stored colour choice changes the device store schema, and the new table
+  food_meal_labels adds a type to contracts.md); a colour choice kept in CSS tokens only needs none (rule C). No owner
+  item found.
 - Effort: 39 (basis: 1 table, 1 function, 1 screen or route, 1 text key group, 1 device-store or offline change, 2
   test kinds, 2 unknowns)
 
@@ -3134,8 +3175,10 @@ domains are listed in the state file.
   target changes for breastfeeding is a nutrition fact; the first version avoids it by applying no adjustment.
   Authorization (ADR-009, QG-13): resources are the categories nutrition and workouts (the check constraint in the
   consent migration allows only those two), so a trainer read of a life-stage setting would be a third category.
-- Needs ADR: no for the owner-only first version; yes if a trainer may read it (7.2 item 1, authorization: a new
-  category in the grant model of ADR-009). Owner item: yes, OD-5 and the source of the adjustment rule.
+- Needs ADR: yes, cites the ADR that PF-026 creates (rule B: the additive life_stage column on food_goals, written
+  through the command food_set_goal of PF-026); yes, creates a new ADR (rule A) if a trainer may read it (7.2 item 1,
+  authorization: a new category in the grant model of ADR-009). Owner item: yes, OD-5 and the source of the adjustment
+  rule.
 - Effort: 29 (basis: 1 table, 1 text key group, 1 domain-model file, 2 test kinds, 3 unknowns)
 
 #### PF-099 Pilot measurement event log
@@ -3176,9 +3219,10 @@ domains are listed in the state file.
   the entry avoids. Authorization (ADR-007 "no capability", QG-13): an operator screen in the client needs a way to be
   an operator, and the read functions are operator-only [VERIFY how that role is held]. Showing events to a client or
   trainer is a new read audience (QG-13, QG-05).
-- Needs ADR: no for event recording through existing functions; yes if the operator screen or a client or trainer view
-  needs a client-reachable role (7.2 item 1, authorization). Owner item: yes, the blockers on WP-092 (OD-5, OPEN-304,
-  OPEN-312, OPEN-316, OPEN-321).
+- Needs ADR: yes, cites ADR-016 (rule B: new pilot event types are added by forward-only migration and widen
+  PilotEventType at contracts.md lines 103 to 107; the operator screen reads the existing function and view); yes,
+  creates a new ADR (rule A) if the operator screen or a client or trainer view needs a client-reachable role (7.2
+  item 1, authorization). Owner item: yes, the blockers on WP-092 (OD-5, OPEN-304, OPEN-312, OPEN-316, OPEN-321).
 - Effort: 11 (basis: mostly built: remaining the operator screen over the existing read; counted 1 screen or route, 1
   text key group, 1 domain-model file, 2 test kinds, 3 unknowns; built discount x0.4)
 
@@ -3397,7 +3441,10 @@ domains are listed in the state file.
   no bound yet).
 - Conflicts: no conflict found. Checked: the note text never goes to logs (QG-05); the client read is denied in SQL
   (QG-13); the length bound, when set, is a forward-only migration (QG-10).
-- Needs ADR: no. Owner item: yes, OPEN-401 for the length bound.
+- Needs ADR: yes, cites ADR-012 (rule B: the length bound of OPEN-401 is a forward-only migration that adds an SQL
+  constraint, a schema change under QG-24; ADR-012 covers SQL constraints); it would create a new ADR (rule A) if
+  existing rows break the bound, because that migration is not additive. Owner item: yes, OPEN-401 for the length
+  bound.
 - Effort: 5 (basis: mostly built: remaining the panel; the length bound waits for an owner decision; counted 1 screen
   or route, 1 text key group, 1 test kind, 1 unknown; built discount x0.4)
 
@@ -3429,7 +3476,9 @@ domains are listed in the state file.
 - Conflicts: no conflict found. Checked: reads go through the workout-category predicate (ADR-009, QG-13); comment
   text stays out of logs (QG-05); the panel is composed in src/app, which the domain notes allow, so no forbidden
   import.
-- Needs ADR: no. Owner item: yes, OPEN-401, OPEN-323 and OPEN-304.
+- Needs ADR: yes, cites ADR-012 (rule B: the length bound of OPEN-401 is a forward-only migration that adds an SQL
+  constraint, a schema change under QG-24); the private option of OPEN-323 is not designed here and is not covered by
+  this mark. Owner item: yes, OPEN-401, OPEN-323 and OPEN-304.
 - Effort: 5 (basis: mostly built: remaining the compose box; the length bound and private option wait for owner
   decisions; counted 1 screen or route, 1 text key group, 1 test kind, 1 unknown; built discount x0.4)
 
@@ -3556,8 +3605,9 @@ domains are listed in the state file.
   feature outside the approved scope until the owner selects it. Boundary: coaching may import strength and consent
   (domains.md allowed list), so the comparison itself fits; the plan tables are new model types. Authorization: the
   read is under the workout grant (QG-13).
-- Needs ADR: no of its own; it inherits the ADR the plan entities need (7.2 item 1, new model or contract types).
-  Owner item: no.
+- Needs ADR: yes, cites ADR-006 and the ADR that PF-079 creates for the plan entities (rule B: the new read
+  coaching_get_plan_vs_session is additive over the plan types; the new pure function in model/ adds no type). Owner
+  item: no.
 - Effort: 25 (basis: 1 function, 1 screen or route, 1 text key group, 1 domain-model file, 3 test kinds)
 
 #### PF-112 Manual code for a personal food
@@ -3582,8 +3632,8 @@ domains are listed in the state file.
   feature outside the approved scope until the owner selects it. Typed errors (QG-15): an invalid code is a typed
   error, as the entry says. No facts issue: the check-digit rule is a validation of the code format [VERIFY the exact
   formats accepted].
-- Needs ADR: no. The column is additive and no boundary is crossed. Owner item: no (OPEN-322 only if the scan path is
-  built).
+- Needs ADR: yes, cites the ADR that PF-004 creates (rule B: the additive nullable column code on food_personal_foods,
+  carried by food_save_personal_food; QG-24). Owner item: no (OPEN-322 only if the scan path is built).
 - Effort: 27 (basis: 1 table, 1 function, 1 text key group, 1 domain-model file, 2 test kinds, 1 unknown)
 
 #### PF-113 Save a measured household serving for one food
@@ -3607,7 +3657,9 @@ domains are listed in the state file.
   feature outside the approved scope until the owner selects it. Facts (CLAUDE.md Facts; 7.2 item 4): a
   volume-to-weight conversion needs a density, which is a nutrition fact that must not be invented; the entry stores
   only a person-weighed serving, which avoids it.
-- Needs ADR: no. Owner item: yes if a density or conversion rule is wanted (an OPEN item for the source).
+- Needs ADR: yes, creates a new ADR (rule A: the new table food_personal_servings and the command food_save_serving
+  add a Serving type to contracts.md). Owner item: yes if a density or conversion rule is wanted (an OPEN item for the
+  source).
 - Effort: 27 (basis: 1 table, 1 function, 1 text key group, 1 domain-model file, 2 test kinds, 1 unknown)
 
 #### PF-114 Scheduled food suggestions
@@ -3633,7 +3685,8 @@ domains are listed in the state file.
   feature outside the approved scope until the owner selects it. Offline (CLAUDE.md Offline; ADR-010): confirm and
   skip are online commands with operation ids, so no collision. Delivery is an in-app prompt, so no notification
   origin.
-- Needs ADR: no. Owner item: no.
+- Needs ADR: yes, creates a new ADR (rule A: the new tables food_routine_items and food_suggestion_states and two
+  commands add routine and suggestion types to contracts.md). Owner item: no.
 - Effort: 44 (basis: 2 tables, 2 functions, 1 screen or route, 1 text key group, 1 domain-model file, 3 test kinds)
 
 #### PF-115 Mark a food journal day as reviewed
@@ -3659,7 +3712,8 @@ domains are listed in the state file.
   person, so the can_read predicate must decide it, as the entry says. ADR-009 Derived data: "no cached trainer
   aggregate exists in V1"; the mark compares revisions at read time, which keeps it a client status and not a stored
   aggregate.
-- Needs ADR: no. Owner item: yes, OPEN-303 for what counts as complete.
+- Needs ADR: yes, creates a new ADR (rule A: the new table food_day_reviews and the command food_set_day_reviewed add
+  a DayReview type to contracts.md). Owner item: yes, OPEN-303 for what counts as complete.
 - Effort: 34 (basis: 1 table, 2 functions, 1 screen or route, 1 text key group, 2 test kinds, 1 unknown)
 
 #### PF-116 Superset grouping
@@ -3732,8 +3786,9 @@ domains are listed in the state file.
   feature outside the approved scope until the owner selects it. Facts (7.2 item 4): the effort scale is not recorded
   and must come from the owner; the entry does not default it. Typed errors (QG-15): out-of-range input is a typed
   value, not clamped. If the draft carries the value, ADR-010 Draft store applies [VERIFY].
-- Needs ADR: no for the server column; yes if the draft record carries it (7.2 item 1, device store schema). Owner
-  item: yes, the scale.
+- Needs ADR: yes, creates a new ADR (rule A: the optional effort field widens the SetInput contract type at
+  contracts.md line 214, and the device store schema also changes if the draft record carries it). Owner item: yes,
+  the scale.
 - Effort: 22 (basis: 1 table, 1 text key group, 1 test kind, 3 unknowns)
 
 #### PF-119 Equipment profiles by training location
@@ -3757,7 +3812,9 @@ domains are listed in the state file.
 - Conflicts: Scope (CLAUDE.md Scope; operating-model 7.2 item 7): the entry is not selected, so building it adds a
   feature outside the approved scope until the owner selects it. Facts (7.2 item 4): which equipment each exercise
   needs is data Ritm may not hold; it must become an OPEN item and not be guessed. No other collision found.
-- Needs ADR: no. Owner item: yes, the exercise-to-equipment source (an OPEN item) and OPEN-315.
+- Needs ADR: yes, creates a new ADR (rule A: the new table strength_locations, location_id on equipment rows and
+  equipment_needed on exercises widen the Equipment type at contracts.md line 231 and add a Location type). Owner
+  item: yes, the exercise-to-equipment source (an OPEN item) and OPEN-315.
 - Effort: 53 (basis: 3 tables, 1 function, 1 screen or route, 1 text key group, 1 domain-model file, 3 test kinds, 2
   unknowns)
 
@@ -3784,8 +3841,9 @@ domains are listed in the state file.
   feature outside the approved scope until the owner selects it. Boundary (domains.md forbidden imports, EN-8):
   checking "a later note" means reading coaching tables from a transfer function, and transfer may not depend on
   coaching. Authorization: owner-only under row-level security (QG-13).
-- Needs ADR: no if the note check is made without a transfer-to-coaching edge; yes if it needs that edge (ADR-022
-  boundary). Owner item: no.
+- Needs ADR: yes, cites ADR-006 (rule B: the new function transfer_undo_import is additive and adds no type; QG-24);
+  the ADR-022 edge variant needs the domains.md and EN-7 update, which the repo texts do not class as a 7.2 item 1
+  trigger (owner question Q3). Owner item: no.
 - Effort: 10 (basis: 1 function, 1 text key group, 1 test kind)
 
 #### PF-121 Reassign exercise history
@@ -3809,8 +3867,9 @@ domains are listed in the state file.
   feature outside the approved scope until the owner selects it. Boundary (domains.md, EN-8): returning "the sessions
   with notes" means strength reading coaching note tables, and strength may not depend on coaching. Facts: what
   happens to a trainer note that names the old exercise is OPEN-307, not a default.
-- Needs ADR: no if the note flag comes through an allowed edge; yes if it needs a strength-to-coaching edge (ADR-022).
-  Owner item: yes, OPEN-307.
+- Needs ADR: yes, cites ADR-006 (rule B: the new function strength_reassign_sets is additive and adds no type; QG-24);
+  a strength-to-coaching edge (ADR-022) needs the domains.md and EN-7 update, which the repo texts do not class as a
+  7.2 item 1 trigger (owner question Q3). Owner item: yes, OPEN-307.
 - Effort: 22 (basis: 1 function, 1 screen or route, 1 text key group, 2 test kinds, 1 unknown)
 
 #### PF-122 Estimated one-rep max
@@ -3857,8 +3916,9 @@ domains are listed in the state file.
 - Conflicts: Scope (CLAUDE.md Scope; operating-model 7.2 item 7): the entry is not selected, so building it adds a
   feature outside the approved scope until the owner selects it. No hard rule or accepted ADR collision found: the
   read is owner-only (QG-13) and the migration is additive (QG-10).
-- Needs ADR: no for this entry; the routine entity it needs (F-010) is a new model type and may need its own ADR (7.2
-  item 1). Owner item: no.
+- Needs ADR: yes, cites ADR-006 and the ADR that the routine entity (F-010) creates (rule B: the new read function
+  strength_previous_set is additive and the routine_id column comes from the routine entry, whose new model type is a
+  rule A ADR of its own). Owner item: no.
 - Effort: 24 (basis: 1 table, 1 function, 1 text key group, 1 domain-model file, 2 test kinds)
 
 #### PF-124 Keep workout changes separate from the routine
@@ -3882,7 +3942,8 @@ domains are listed in the state file.
   feature outside the approved scope until the owner selects it. No hard rule or accepted ADR collision found.
   Authorship of a routine is a column read by strength; reading coaching tables from strength would collide with
   domains.md forbidden imports [VERIFY how authorship is stored].
-- Needs ADR: no. Owner item: no.
+- Needs ADR: yes, cites ADR-006 and the ADR that the routine entity (F-010) creates (rule B: the new function
+  strength_update_routine_from_session is additive over the routine type; QG-24). Owner item: no.
 - Effort: 20 (basis: 1 function, 1 text key group, 1 domain-model file, 2 test kinds, 1 unknown)
 
 #### PF-125 Finish a workout without connectivity
@@ -3935,8 +3996,9 @@ domains are listed in the state file.
   feature outside the approved scope until the owner selects it. ADR-002 Decision: Health Connect (F-061 to F-063) is
   "not reachable from the web" and, if adopted, requires "Option C for Android only", so the source entries need a
   platform decision. Authorization: filtering happens in SQL (QG-13), which fits.
-- Needs ADR: no of its own; the prerequisite import (PF-036) needs an ADR for an Android shell (7.2 item 1; ADR-002).
-  Owner item: no.
+- Needs ADR: yes, cites the ADR that PF-036 creates (rule B: the additive detail_level column on
+  transfer_imported_activities; QG-24); the prerequisite import needs an ADR for an Android shell only on its Path B
+  (7.2 item 1; ADR-002). Owner item: no.
 - Effort: 25 (basis: 1 table, 1 function, 1 screen or route, 1 text key group, 2 test kinds)
 
 #### PF-127 End a coaching connection and keep the client journal
@@ -3992,7 +4054,9 @@ domains are listed in the state file.
   or push means a server secret (QG-12, ADR-015) and a delivery origin (CLAUDE.md Network). Logs (QG-05): the message
   body must not be logged. Facts: scheduler plan and cost are not recorded [VERIFY].
 - Needs ADR: yes. Triggers (7.2 item 1): a new message type in contracts and a delivery channel or origin. Owner item:
-  yes, spending on a scheduler or plan (OD-1) and provider credentials (ADR-008, OD-2).
+  yes, spending on a scheduler or plan (OD-1 was accepted by the owner 2026-12-09; payment remains an owner action,
+  OA-01) and provider credentials (ADR-008; OD-2 was accepted the same day, and the account and domain remain owner
+  actions, OA-06).
 - Effort: 36 (basis: 1 table, 1 function, 1 text key group, 1 external service or library, 1 test kind, 3 unknowns)
 
 #### PF-129 Daily coaching activity digest
@@ -4019,7 +4083,8 @@ domains are listed in the state file.
   log", so the sender path must not log addresses. ADR-021 minimize: the mail is generic by design. ADR-009 Derived
   data: access is re-checked when the digest is built and opened, which fits.
 - Needs ADR: yes. Triggers (7.2 item 1): a scheduled sender and a new template with personal data in mail. Owner item:
-  yes, provider and template (OD-2, ADR-008).
+  yes, the template, and the provider account and domain (OD-2 was accepted by the owner 2026-12-09; OA-06 remains;
+  ADR-008).
 - Effort: 32 (basis: 1 table, 1 function, 1 text key group, 1 external service or library, 1 test kind, 2 unknowns)
 
 #### PF-130 Schedule a recurring client questionnaire
@@ -4067,7 +4132,8 @@ domains are listed in the state file.
   feature outside the approved scope until the owner selects it. No hard rule or accepted ADR collision found: the
   tags are trainer-set and reads follow can_read (QG-13); the tag meaning is trainer-defined, so no domain fact is
   invented.
-- Needs ADR: no; it inherits the ADR the plan entities need (7.2 item 1). Owner item: no.
+- Needs ADR: yes, creates a new ADR (rule A: the new table coaching_week_tags adds a WeekTag type to contracts.md).
+  Owner item: no.
 - Effort: 20 (basis: 1 table, 1 screen or route, 1 text key group, 2 test kinds)
 
 #### PF-132 Public trainer profile and offers
@@ -4272,14 +4338,15 @@ domains are listed in the state file.
   subscription but no sale of a course by a trainer (not recorded in the research).
 - Dependencies: PF-132 (F-086 depends on F-082, F-076, register line 96), PF-083 (maps F-082, content library and
   entitlements), PF-087 (maps F-081, payments), PF-141 (shares the private-storage read). Register: F-082 depends on
-  F-081 (line 92). Prerequisites: video storage, a payment provider, and OD-1 (plan; ADR-005 lists 1 GB file storage
-  on Free).
+  F-081 (line 92). Prerequisites: video storage, a payment provider, and the OD-1 plan (accepted by the owner
+  2026-12-09; payment remains an owner action, OA-01; ADR-005 lists 1 GB file storage on Free).
 - Conflicts: Scope (CLAUDE.md Scope; 7.2 item 7): not selected, and the register classifies it as deferred (phase 2 or
   3 after the private pilot, register lines 306 to 319). ADR-021 Files: "no private files in V1; if added,
   permission-checked delivery". Network (CLAUDE.md; QG-08, EN-5): a video host is a new origin. Authorization: signed
   lesson reads must be decided in the database (QG-13). Facts: refund and expiry terms are not recorded.
 - Needs ADR: yes. Triggers (7.2 item 1): payments, private file storage and delivery, and a new origin if a host is
-  used. Owner item: yes, provider, storage plan (OD-1) and spending.
+  used. Owner item: yes, provider, storage plan (OD-1 was accepted by the owner 2026-12-09; payment remains an owner
+  action, OA-01) and spending.
 - Effort: 56 (basis: 3 tables, 1 function, 1 policy set, 1 text key group, 2 external services or libraries, 1 test
   kind, 1 unknown)
 
@@ -4354,9 +4421,208 @@ domains are listed in the state file.
 
 ## Dependencies, conflicts and ADR marks (S22 overview)
 
-Entries: 143. Needs ADR starts with yes: 77; starts with no: 66 (several no lines add a variant that would need one).
+Rule for the `- Needs ADR:` bullet (added in the review fix of 2026-12-11; it applies to all 143 entries). It is built
+only from texts read in this session. Quoted wording first.
+
+- `docs/flow-07/operating-model.md` lines 218 to 219, stop condition 7.2 item 1: "the change needs an ADR (a model or
+-   contract type in `contracts.md`, the data model or a migration that is not additive, the device store schema, the
+-   network boundary or a new runtime origin, authentication or authorization)".
+- `docs/flow-06/quality-gates.md` line 57, QG-24: "a model, data, schema or network change cites or creates an ADR".
+-   Merge is blocked when it fails, with no exceptions.
+- `docs/flow-07/change-management.md` lines 39 and 41: class C2 "Design inside an ADR" lists "query shape inside a
+-   contract" and needs the reviewer and an impact list; class C4 "Architecture" is "Anything that is a stop condition
+-   in `operating-model.md` §7.2" and needs a "New ADR (next number from the ADR-000 index)".
+- `docs/flow-04/contracts.md` line 21 (a contract is a command, query, model, device or auth entry), line 190 (the
+-   energy-only `DayTotals` type) and lines 230 to 239 (each strength table has its own type: `RestTimer`,
+-   `Equipment`, `Reminder`); `docs/flow-04/adr/ADR-006-api-style.md` line 39: "The second FLOW 04 pass lists each
+-   command and query as a contract with inputs, outputs and errors."
+- `docs/flow-04/domains.md` lines 89 to 90: "A domain edge that is not a V1 TypeScript edge is added to the matrix by
+-   the change that first needs it, with EN-7 checking that it is also a domain edge."
+
+Reading adopted. The repo texts support the split between creating and citing: a 7.2 item 1 trigger needs a new ADR
+(change class C4), while QG-24 alone asks the change to "cite or create" one. So the mark has three values:
+
+- Rule A, "yes, creates a new ADR": the Possible implementation hits a 7.2 item 1 trigger. That includes a new or
+-   changed type in `contracts.md`. Because `contracts.md` gives every client-visible table its own type (lines 230 to
+-   239), a new table the client reads or writes, a view or function that returns a row shape not already in
+-   `contracts.md`, and a new field on an existing contract type (`FoodEntry`, `SetInput`, `Equipment`, the workout
+-   draft) all count as a type change. A non-additive migration, the device store schema, the network boundary or a
+-   new origin, and authentication or authorization count as written.
+- Rule B, "yes, cites ADR-xxx": the change is additive (a new column, view, function or command with no new type, over
+-   types that `contracts.md` or an earlier entry already defines). It is not a 7.2 item 1 trigger, but QG-24 still
+-   applies because it is a schema change. The pull request then cites an accepted ADR that states the decision it
+-   follows (for example ADR-006 for writes through named SQL functions and reads under row-level security, ADR-010
+-   for idempotent commands, ADR-012 for SQL constraints, ADR-016 for pilot events), or, when it extends a type that
+-   another entry creates, that entry's ADR. The mark is "cites", not "creates".
+- Rule C, "no": no new table, column, view, function, command, type, device store field, origin, or authentication or
+-   authorization change. An entry that only reads objects another entry creates needs no ADR of its own and lists
+-   that dependency instead.
+
+The mark follows the Possible implementation as written. A variant that would trigger rule A (a trainer read, an
+outside origin, a device-store draft) stays named in the bullet after the base-case mark. The 7.2 item 1 phrase "that
+is not additive" can be read as qualifying only "a migration" or also "a model or contract type"; the texts do not
+say. The stricter reading is used throughout (any new or changed contract type needs an ADR), and it is an owner
+question, listed below.
+
+Owner questions left open by the repo texts (the yes and no counts do not depend on them, only the split between
+creates and cites does):
+
+- Q1: does a new type for an additive table need a new ADR (rule A, used here), or may it cite an accepted ADR? No
+-   text says which existing ADR is enough for a cite; ADR-006 line 39 only says contracts are listed per command and
+-   query.
+- Q2: does "a model or contract type in `contracts.md`" mean a TypeScript type (used here) or a new contract entry of
+-   any kind (a new command row over existing types)? Read as an entry, every new command would be rule A and the 22
+-   "cites" entries would become "creates".
+- Q3: is a new domain edge (the `domains.md` and EN-7 update of ADR-022) an ADR trigger? It is not in the 7.2 item 1
+-   list, so it is not treated as one; the PF-120 and PF-121 variants and PF-037 name it for the owner.
+
+Counts, computed by the script below. Entries: 143. Needs ADR now: yes 121 (creates 99, cites 22), no 22. Before this
+fix, counted by the first word of the bullet: yes 77, no 66, so 44 entries changed from no to yes and none from yes to
+no. 51 bullets were rewritten in total (table below); the other 92 entries keep their original wording: 71 yes (each
+was read against rule A and has a 7.2 item 1 trigger or a new type in its Possible implementation) and 21 no (rule C).
+
 Entries whose Conflicts bullet says no conflict found: 9. Every other entry names at least one rule, ADR clause or boundary.
-The parts were written by three workers over PF-001 to 048, 049 to 096 and 097 to 143. Domain-boundary findings that the workers flagged against `docs/flow-04/domains.md` forbidden imports (for example food export placed in transfer, a plan file built in transfer from coaching, commerce or discovery reaching consent) are inside the entries; the owner decides.
+The parts were written by three workers over PF-001 to 048, 049 to 096 and 097 to 143. Domain-boundary findings that
+the workers flagged against `docs/flow-04/domains.md` forbidden imports (for example food export placed in transfer, a
+plan file built in transfer from coaching, commerce or discovery reaching consent) are inside the entries; the owner
+decides.
+
+Bullets rewritten by the rule (Old and New are the marks; "yes, creates" and "yes, cites" are both yes). Seven rows
+keep their yes or no value and change only the label or wording (PF-006, PF-022, PF-038, PF-058, PF-067, PF-079,
+PF-095); the other 44 flip from no to yes. Each rewritten bullet keeps its trigger wording and its owner-item
+sentence.
+
+| Entry | Old | New | Reason |
+| --- | --- | --- | --- |
+| PF-002 | no | yes, creates | new view row shape is a new contract type; no longer "no" |
+| PF-003 | no | yes, cites | new SQL function needs a QG-24 cite |
+| PF-005 | no | yes, creates | new table with its own client type |
+| PF-006 | yes | yes, cites | rides on the PF-001 ADR: cites, does not create |
+| PF-008 | no | yes, creates | new table and command with its own type |
+| PF-013 | no | yes, cites | new SQL function needs a QG-24 cite |
+| PF-014 | no | yes, cites | new command needs a QG-24 cite |
+| PF-016 | no | yes, creates | new table and command with its own type |
+| PF-018 | no | yes, cites | additive column needs a QG-24 cite of the PF-001 ADR |
+| PF-021 | no | yes, creates | new settings table with its own type |
+| PF-022 | no | no | reworded only: mark stays no, it adds no object beyond PF-002's view |
+| PF-024 | no | yes, cites | new read function needs a QG-24 cite |
+| PF-026 | no | yes, creates | new table and command with its own type |
+| PF-028 | no | yes, creates | new table with its own type |
+| PF-032 | no | yes, creates | new table with its own type |
+| PF-033 | no | yes, creates | new table with its own type |
+| PF-034 | no | yes, creates | new table and commands with their own type |
+| PF-037 | no | yes, creates | new tables with their own types |
+| PF-038 | yes | yes, creates | trigger was unconfirmed; the new table type is the rule A trigger |
+| PF-040 | no | yes, creates | new model, table and commands with their own type |
+| PF-042 | no | yes, creates | new table and commands with their own type |
+| PF-052 | no | yes, creates | new views with new row shapes |
+| PF-054 | no | yes, creates | new tables and commands with their own types |
+| PF-055 | no | yes, cites | additive column needs a QG-24 cite of the PF-004 ADR |
+| PF-056 | no | yes, cites | new read function needs a QG-24 cite |
+| PF-058 | yes | yes, creates | dictation path already yes; typed path is a cite, not "no" |
+| PF-062 | no | yes, cites | additive column needs a QG-24 cite of the PF-057 ADR |
+| PF-064 | no | yes, cites | additive column and commands need a QG-24 cite |
+| PF-065 | no | yes, creates | new table with its own type |
+| PF-067 | yes (conditional) | yes, creates | new view row shape; recipe reference changes FoodEntry |
+| PF-071 | no | yes, cites | additive columns need a QG-24 cite |
+| PF-077 | no | yes, creates | new table and command with its own type |
+| PF-079 | yes | yes, creates | edge alone is not a 7.2 trigger; new plan types are |
+| PF-095 | yes (conditional) | yes, creates | bullet was conditional; as implemented it stores to the device store and adds a table |
+| PF-098 | no | yes, cites | additive column needs a QG-24 cite of the PF-026 ADR |
+| PF-099 | no | yes, cites | event-type migration is a schema change needing a QG-24 cite |
+| PF-106 | no | yes, cites | length-bound migration needs a QG-24 cite |
+| PF-107 | no | yes, cites | length-bound migration needs a QG-24 cite |
+| PF-111 | no | yes, cites | new read function needs a QG-24 cite |
+| PF-112 | no | yes, cites | additive column needs a QG-24 cite |
+| PF-113 | no | yes, creates | new table and command with their own type |
+| PF-114 | no | yes, creates | new tables and commands with their own types |
+| PF-115 | no | yes, creates | new table and command with their own type |
+| PF-118 | no | yes, creates | new field on an existing contract type |
+| PF-119 | no | yes, creates | new table and field on an existing contract type |
+| PF-120 | no | yes, cites | new SQL function needs a QG-24 cite |
+| PF-121 | no | yes, cites | new SQL function needs a QG-24 cite |
+| PF-123 | no | yes, cites | new read function needs a QG-24 cite |
+| PF-124 | no | yes, cites | new function needs a QG-24 cite |
+| PF-126 | no | yes, cites | additive column needs a QG-24 cite of the PF-036 ADR |
+| PF-131 | no | yes, creates | new table with its own type |
+
+OD-1 to OD-4 were accepted by the owner on 2026-12-09 (`docs/flow-10/owner-decisions.md` lines 11 to 14); only OD-5 is
+open. Ten statements that treated OD-1 or OD-2 as an open blocker were corrected in PF-001, PF-009, PF-044, PF-092,
+PF-128, PF-129, PF-140: each now says "accepted by the owner 2026-12-09" and names the remaining owner action OA-01
+(provider projects and plan, `docs/flow-06/environments-and-operations.md` line 187) or OA-06 (email-provider account
+and sending domain, line 192). The PF-129 dependency that already read "owner-accepted, OD-2" and every OD-5 statement
+are correct and were left.
+
+Verification script, saved as `verify.py` in the session scratchpad and run from the repository root as `python3 -I
+verify.py f3ee556` (the commit before this fix). It checks that all 143 entries still have each of the seven fields
+exactly once with unchanged field counts, that no bullet other than Needs ADR changed except those that carry an OD-1
+to OD-4 statement, and that nothing outside the entries and this overview changed; it prints the counts above.
+
+```python
+import re, subprocess, sys  # usage: python3 -I verify.py <base-git-ref>, from the repository root
+F = 'docs/research/ritm-feature-proposals.md'
+REQ = ['Plain explanation', 'Technical summary', 'Possible implementation', 'Dependencies', 'Conflicts', 'Needs ADR',
+       'Effort']
+
+def parse(lines):
+    """Return {id: {bullet name: [text, ...]}} for every '#### PF-n' entry (an entry ends at the next heading)."""
+    out, cur, key = {}, None, None
+    for l in lines:
+        m = re.match(r'#### (PF-\d+) ', l)
+        if m:
+            cur, key = out.setdefault(m.group(1), {}), None
+            continue
+        if re.match(r'#{1,3} ', l):
+            cur = None
+            continue
+        if cur is None:
+            continue
+        m = re.match(r'- ([A-Z][A-Za-z ]+): ', l)
+        if m:
+            key = m.group(1)
+            cur.setdefault(key, []).append(l)
+        elif key and l.strip():
+            cur[key][-1] += '\n' + l
+    return out
+
+new_lines = open(F, encoding='utf-8').read().split('\n')
+old_lines = subprocess.check_output(['git', 'show', sys.argv[1] + ':' + F], text=True).split('\n')
+new, old = parse(new_lines), parse(old_lines)
+assert list(new) == list(old) and len(new) == 143, 'entry list changed'
+for i, e in new.items():
+    for k in REQ:
+        assert len(e.get(k, [])) == 1, (i, k, 'count', len(e.get(k, [])))
+    assert {k: len(v) for k, v in e.items()} == {k: len(v) for k, v in old[i].items()}, (i, 'field counts differ')
+adr_changed, od_changed, other = [], [], []
+for i, e in new.items():
+    for k in e:
+        if e[k] != old[i][k]:
+            if k == 'Needs ADR':
+                adr_changed.append(i)
+            elif re.search(r'OD-[1-4]', old[i][k][0]):
+                od_changed.append((i, k))
+            else:
+                other.append((i, k))
+assert not other, other
+def outside(lines):
+    """Lines that are neither inside an entry nor inside the S22 overview section."""
+    keep, inside_entry, in_overview = [], False, False
+    for l in lines:
+        if l.startswith('## Dependencies, conflicts and ADR marks'):
+            in_overview = True
+        elif re.match(r'#{1,3} ', l):
+            in_overview = False
+        inside_entry = bool(re.match(r'#### PF-\d+ ', l)) or (inside_entry and not re.match(r'#{1,3} ', l))
+        if not inside_entry and not in_overview:
+            keep.append(l)
+    return keep
+assert outside(new_lines) == outside(old_lines), 'text outside entries and the S22 overview changed'
+cls = {'creates': 0, 'cites': 0, 'no': 0}
+for e in new.values():
+    t = e['Needs ADR'][0][len('- Needs ADR: '):]
+    cls['cites' if t.startswith('yes, cites') else 'creates' if t.startswith('yes') else 'no'] += 1
+print('entries', len(new), 'needs-ADR bullets changed', len(adr_changed), 'OD bullets changed', len(od_changed), cls)
+```
 
 ## Verified packages and sources (S20)
 
