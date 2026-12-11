@@ -2679,6 +2679,10 @@ LOSEIT-044=CAT-039
 
 <!-- SLOT: catalogue-implementation BEGIN -->
 
+Note on counts: the 'Rows carrying a [VERIFY] mark' lines in the blocks and the 'VERIFY in n of m rows' counts in the catalogue-features table differ for CAT-026,
+CAT-027, CAT-034 and CAT-036 (one more in the blocks). The reviewer's explanation, not checked here, is that the blocks count a
+`[VERIFY]` in tier or platform cells and the table only the raw tag column `[VERIFY]`.
+
 Per catalogue feature: how each app implements it and what users say, copied or condensed from chapters 2 to 10 with line
 references. "Not recorded" means the chapters are silent. Parts are in the order of the five parallel workers; each part lists
 its coverage numbers and its verification script. Overall coverage is checked after the parts.
@@ -2741,7 +2745,7 @@ Catalogue feature: CAT-002
 What users say:
 - Eat & Track (S.R.L.): the report credits unified tracking of calories, macros, fibre and intermittent fasting as
   praise (line 300); a Google Play review (15 helpful votes) asks for a more relaxed way to enter raw foods and
-  home-cooked meals (line 298), though the report gives no feature mapping for these reviews (line 296).
+  home-cooked meals (line 298), though the report gives no feature mapping for these reviews (line 293).
 - MyFitnessPal, YAZIO: Not recorded.
 
 #### Barcode scanning
@@ -2783,7 +2787,7 @@ Catalogue feature: CAT-004
 
 What users say:
 - Eat & Track (S.R.L.): recipes and custom recipes praised, 05 Jul 2022 (line 289); a Google Play review wants an
-  easier way to input raw foods and home-cooked meals (line 298; the report gives no feature mapping, line 296).
+  easier way to input raw foods and home-cooked meals (line 298; the report gives no feature mapping, line 293).
 - MyFitnessPal: Not recorded.
 
 #### Saved (custom) meals
@@ -2808,7 +2812,7 @@ Catalogue feature: CAT-006
 | App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-014 | Nutri-Score display — Shown for foods | Free `[VERIFY]`: not labelled by source, inferred (site only) | unconfirmed | Status: active | unknown | line 182 |
-| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-049 | As a person tracking food, I want to see a food's Nutri-Score, so that I can judge it. | Free | unconfirmed | Not recorded | unknown | line 315 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-049 | As a person tracking food, I want to see a food's Nutri-Score, so that I can judge it. | Free | unconfirmed | Not recorded | unknown | line 315 [VERIFY benefit] |
 
 What users say:
 - Not recorded. None of the S.R.L. reviews mention Nutri-Score (line 277 says none mention the 2026 features; no
@@ -2828,7 +2832,7 @@ Catalogue feature: CAT-007
 | MyFitnessPal | RAW-MFP-018 | Meal Scan — Photo of a meal to log | Premium (per [1]; store [2] also lists meal scan under Premium); homepage states no tier [5] | [VERIFY] | Not recorded | Not recorded | line 1203 |
 | MyFitnessPal | RAW-MFP-038 | As a member, I want to photograph a meal to log it, so that logging is quick | Premium | VERIFY | Not recorded | Not recorded | line 1236 |
 | YAZIO | RAW-YAZIO-010 | AI photo food logging — Estimates portions, calories, nutrients from a photo | Tier unconfirmed; competitor blog [10] (NutriScan) says Pro, added late 2025 [VERIFY]; store [1] does not describe a photo feature; the web page does not state a tier | iOS, web mention | Not recorded | Not recorded | line 1336 |
-| YAZIO | RAW-YAZIO-030 | As a user, I want to snap a photo to estimate calories, so that logging takes seconds. | Tier unconfirmed; competitor blog [10] says Pro | iOS | Not recorded | Not recorded | line 1368 |
+| YAZIO | RAW-YAZIO-030 | As a user, I want to snap a photo to estimate calories, so that logging takes seconds. | Tier unconfirmed; competitor blog [10] says Pro | iOS | Not recorded | Not recorded | line 1368 [VERIFY] |
 | Lose It! | RAW-LOSEIT-006 | Snap It (photo meal logging) — Log a meal from a photo; the name Snap It comes from [5] only [VERIFY] | Premium (GB listing [2], store [1] and [5] all lean Premium) | iOS (listing); Android [VERIFY] | Not recorded | Not recorded | line 1467 |
 | Lose It! | RAW-LOSEIT-028 | User story: As a user, I want to log a meal from a photo, so that logging is quick. | Premium | iOS; Android VERIFY | Not recorded | Not recorded | line 1506 |
 
@@ -3595,11 +3599,11 @@ Catalogue feature: CAT-042
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-013 | Intermittent fasting: Schedules and tracking | Free `[VERIFY]`: not labelled by source, inferred (site only; not in App Store description) | unconfirmed | Site only; not in App Store description | unknown | 181 |
 | Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-037 | Fasting and fibre tracking (evidence): A 23 Oct 2023 French Google Play review cites tracking of calories, macros, fibre and intermittent fasting alongside meals (see D) | Free (report) | both | Not recorded | cited 23 Oct 2023 `[VERIFY]` per report | 210 |
-| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-058 | Story: As a person tracking food, I want fasting schedules and tracking, so that I follow a fasting routine. | Free | unconfirmed | Not recorded | unknown | 334 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-058 | Story: As a person tracking food, I want fasting schedules and tracking, so that I follow a fasting routine. | Free | unconfirmed | Not recorded | unknown | 334 [VERIFY benefit] |
 | MyFitnessPal | RAW-MFP-021 | Intermittent fasting tracker: Fasting timer | Premium | iOS [2] | Not recorded | Not recorded | 1206 |
 | MyFitnessPal | RAW-MFP-045 | Story: As a member, I want an intermittent fasting tracker, so that I time my fasts | Premium | iOS; others VERIFY | Not recorded | Not recorded | 1252 |
 | YAZIO | RAW-YAZIO-011 | Fasting tracker: Timers and plans, meal-timing reminders; 6:1 appears only on the website [3] | Conflict: store [1] lists 16:8 and 5:2 as free; Nutrola [5] says Free is 16:8 and 14:10, and 5:2, 18:6, 20:4, OMAD, alternate-day are Pro [VERIFY] | iOS, web mention | 6:1 appears only on the website [3] | Not recorded | 1337 |
-| YAZIO | RAW-YAZIO-039 | Story: As a user, I want fasting timers and meal-timing reminders, so that I keep a fasting routine. | Conflict: store [1] lists 16:8 and 5:2 free; Nutrola [5] says only 16:8 and 14:10 are Free, other protocols Pro; 6:1 only on website [3] | iOS | 6:1 only on website [3] | Not recorded | 1392 |
+| YAZIO | RAW-YAZIO-039 | Story: As a user, I want fasting timers and meal-timing reminders, so that I keep a fasting routine. | Conflict: store [1] lists 16:8 and 5:2 free; Nutrola [5] says only 16:8 and 14:10 are Free, other protocols Pro; 6:1 only on website [3] | iOS | 6:1 only on website [3] | Not recorded | 1392 [VERIFY] (tag on the chapter line 1392) |
 | Lose It! | RAW-LOSEIT-011 | Intermittent fasting: Set a fasting plan, track fasts | Premium | iOS; others [VERIFY] | Not recorded | Not recorded | 1472 |
 | Lose It! | RAW-LOSEIT-036 | Story: As a user, I want to set a fasting plan and track fasts, so that I fast alongside food logging. | Premium | iOS; others VERIFY | Not recorded | Not recorded | 1525 |
 
@@ -3634,7 +3638,7 @@ Catalogue feature: CAT-045
 | App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-034 | Digestion/bowel monitoring: Digestion and transit tracking | PRO (site only) | unconfirmed | Site only | unknown | 202 |
-| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-071 | Story: As a person tracking food, I want to monitor digestion and transit, so that I note effects of food. | Premium | unconfirmed | Not recorded | unknown | 366 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-071 | Story: As a person tracking food, I want to monitor digestion and transit, so that I note effects of food. | Premium | unconfirmed | Not recorded | unknown | 366 [VERIFY benefit] |
 
 What users say: Not recorded. `[VERIFY]` appears in 0 of 2 rows as copied above.
 
@@ -3692,7 +3696,7 @@ Catalogue feature: CAT-050
 | App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-028 | Measurement report: Report of measurements | PRO (site only) | unconfirmed | Site only | unknown | 196 |
-| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-066 | Story: As a person tracking food, I want a measurement report, so that I review progress. | Premium | unconfirmed | Not recorded | unknown | 354 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-066 | Story: As a person tracking food, I want a measurement report, so that I review progress. | Premium | unconfirmed | Not recorded | unknown | 354 [VERIFY benefit] |
 
 What users say: Not recorded. `[VERIFY]` appears in 0 of 2 rows as copied above.
 
@@ -3749,7 +3753,7 @@ Catalogue feature: CAT-093
 | App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-031 | Home-screen widget: Widget | PRO (site only) | unconfirmed | Site only | unknown | 199 |
-| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-082 | Story: As a person tracking food, I want a home-screen widget, so that I reach the app quickly. | Premium | unconfirmed | Not recorded | unknown | 393 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-082 | Story: As a person tracking food, I want a home-screen widget, so that I reach the app quickly. | Premium | unconfirmed | Not recorded | unknown | 393 [VERIFY benefit] |
 
 What users say: Not recorded. `[VERIFY]` appears in 0 of 2 rows as copied above.
 
@@ -3760,7 +3764,7 @@ Catalogue feature: CAT-094
 | App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-032 | Web app access: Use the web app | PRO (site only) | web | Site only | unknown | 200 |
-| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-083 | Story: As a person tracking food, I want to use the web app, so that I log from a computer. | Premium | web | Not recorded | unknown | 395 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-083 | Story: As a person tracking food, I want to use the web app, so that I log from a computer. | Premium | web | Not recorded | unknown | 395 [VERIFY benefit] |
 
 What users say: Not recorded. `[VERIFY]` appears in 0 of 2 rows as copied above.
 
@@ -3771,7 +3775,7 @@ Catalogue feature: CAT-095
 | App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-033 | Personalisation: 16 colours, customisable journal meals, different goals per day (itemised list not seen in source `[VERIFY]`) | PRO (site only) | unconfirmed | Site only; itemised list not seen in source [VERIFY] | unknown | 201 |
-| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-084 | Story: As a person tracking food, I want 16 colours, customisable meals and no ads, so that the app suits me. | Premium | unconfirmed | Not recorded | unknown | 397 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-084 | Story: As a person tracking food, I want 16 colours, customisable meals and no ads, so that the app suits me. | Premium | unconfirmed | Not recorded | unknown | 397 [VERIFY benefit] |
 
 What users say: Not recorded. `[VERIFY]` appears in 1 of 2 rows as copied above.
 
@@ -4157,7 +4161,7 @@ Catalogue feature: CAT-069. Apps with it: MyFitnessPal, YAZIO.
 | MyFitnessPal | RAW-MFP-025 | 1,500+ recipes — Premium+ recipe library | Premium+ | [VERIFY] | 1,500+ (Premium+ page) vs "2K+" in-app recipes (homepage), see RAW-MFP-014 | Not recorded | line 1210 |
 | MyFitnessPal | RAW-MFP-049 | As a member, I want 1,500+ recipes with budget/time options, so that I cook to plan | Premium+ | VERIFY | Not recorded | Not recorded | line 1262 |
 | YAZIO | RAW-YAZIO-012 | Recipes — 2,900+ recipes (listing), 3,000+ (web), filters, cooking mode | Conflict [VERIFY]: store [1] lists 2,900+ recipes and meal planning/grocery list as free; Nutrola [5] says full library and meal plans are Pro; help center snippet says recipe database is PRO (search snippet only [VERIFY]) | iOS, web mention | Count differs: 2,900+ (store) vs 3,000+ (web); tier conflict | Not recorded | line 1338 |
-| YAZIO | RAW-YAZIO-040 | As a user, I want filtered recipes, cooking mode and a grocery list, so that I cook to my goal. | Conflict: store [1] free, Nutrola [5] Pro | iOS, web mention | Not recorded | Not recorded | line 1396 |
+| YAZIO | RAW-YAZIO-040 | As a user, I want filtered recipes, cooking mode and a grocery list, so that I cook to my goal. | Conflict: store [1] free, Nutrola [5] Pro | iOS, web mention | Not recorded | Not recorded | line 1396 [VERIFY] |
 
 What users say: Not recorded (review appraisal out of scope for MyFitnessPal, line 1290; no appraisal section for
 YAZIO). Conflict carried: YAZIO store lists 2,900+ recipes and meal planning/grocery list as free, Nutrola says the
@@ -4408,7 +4412,7 @@ Catalogue feature: CAT-085
 What users say: Eat & Track (S.R.L.): not recorded for this feature. The 10-review App Store Romania sample (2022 to Dec
 2025) mentions none of the new 2026 features; its praise is the Romanian-language food database and recipes (line 275,
 lines 275-286). Other apps: not recorded (review appraisal is out of scope in lines 1290, 1564; no appraisal section in
-the YAZIO chapter). Tier for Eat & Track is inferred from the site only; ad evidence for Lose It! is the Play listing
+the YAZIO chapter). Tier for Eat & Track: PRO, site only (chapter wording); ad evidence for Lose It! is the Play listing
 [3] and a competitor blog [5].
 
 #### Pricing and plans (non-feature rows)

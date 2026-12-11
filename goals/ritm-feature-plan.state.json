@@ -383,10 +383,10 @@
         "S15"
       ],
       "output": "docs/research/competitor-research.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-11",
+      "notes": "96 implementation blocks, 318 of 318 raw rows once (orchestrator recount); phase B review C4 pass, C5 28 of 28 sampled supported; findings fixed: 10 lost VERIFY tags restored, wrong line cites and wording fixed, count-definition note added; not fixed (recorded): pricing rows tier PRO from chapter 11 names, SRL-078 date in Limits, 48 of 96 What-users-say blocks cite no line; flagged unsure merges CAT-007, CAT-026, CAT-054 (MFP-050), CAT-095 left for owner; fixes checked by script, no second reviewer pass",
       "substeps": []
     },
     {
