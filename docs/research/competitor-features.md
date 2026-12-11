@@ -1,0 +1,1018 @@
+# Competitor features: Eat & Track
+
+Research input only; it does not change Ritm's scope or feature register. Produced by `goals/competitor-features.md`.
+
+Scope decisions (owner, 2026-12-11): "Eat and Track" is the Romanian nutrition journal "Eat & Track" by EAT & TRACK S.R.L.
+The other candidate, JOJO APPS "Food Diary", was not researched. Mero was dropped: the only food-related "Mero" found
+is a meal planner with no food or exercise logging, and the owner chose not to keep it.
+
+Report merge (2026-12-11): a third-party report on "Eat and Track" and "Mero" (store discovery dated 2026-12-11), supplied by the
+owner as a .docx, was merged into this file in full. Nothing from the report is independently verified by us. In the
+"Eat & Track" section below, facts taken from the report are marked "(per report, <section>)"; the report has no page
+numbers, so the marker names its section (for example "App 1B, B"). Where the report and our research disagree, both
+values are kept in section F with their sources. The report's other apps are appended as separate sections "(from
+report)" after this one. The report's "Eat and Track" by Campbell Ventures LLC (Apple App Store only) is the other "Eat and
+Track" candidate; the owner chose EAT & TRACK S.R.L., so that section is reference only. The owner dropped Mero earlier;
+its information (report and our own earlier research) is kept as reference.
+
+## Eat & Track
+
+Research date: 2026-12-11. Scope: only "Eat & Track" by EAT & TRACK S.R.L. (owner-identified). Mero and JOJO APPS "Food Diary" were not researched.
+
+Convention: numbers in brackets refer to section G. Mark `[VERIFY]` = not confirmed by a source read in this session. Year caveat: the App Store Romania version history [1] prints dates for 2026 without a year (only 2025 entries carry a year). I read "30 Nov" etc. as 2026 because the entries run on from "11 Dec 2025" and a search snippet dates v1.11.3 to 28 Jul 2026 [10]. This is an inference, so every such year is `[VERIFY]`.
+
+### A. Identity
+
+| Field | Value |
+|---|---|
+| Name | Eat & Track [1] |
+| Developer | EAT & TRACK S.R.L, Cluj-Napoca, Romania [1]; company reg. J12/1798/2021 [6] |
+| App Store link | https://apps.apple.com/ro/app/eat-track/id1482365282 [1] (also US storefront [3]) |
+| App Store category | Health & Fitness [1] |
+| App Store regions found | Romania [1], United States [3]. Other regions not checked |
+| Google Play link | https://play.google.com/store/apps/details?id=ro.eatntrack.eatntrack (package from third-party page [8]). The Play page itself returned only its title, no content, in 3 fetches (en, ro/RO, en_US/US) [11]. Developer, category and regions on Google Play: `[VERIFY]` |
+| Availability | Both stores (Google Play existence: title seen [11], package via [8]) |
+| Platform extras | App Store lists iPhone, iPad, iPod touch, Apple Vision; iOS 15.6+ [1] |
+| Related products | Web platform for nutritionists/coaches [4]; the Eat & Track web app is a PRO item [2] |
+| Research date | 2026-12-11 |
+| Other listing name | Listed on Uptodown as "Eat & Track - Calculator calor" (per report, App 1B, A) |
+| Developer address and contact | Str. Măceșului nr. 23A, 400444 Cluj-Napoca, Romania; contact@eatntrack.ro; +40744678856; https://eatntrack.ro/ (per report, App 1B, A) |
+| Category (additional) | Google Play: Health & Fitness; ranked #9 in Health & Fitness on the Romania App Store; Uptodown category: Fitness (per report, App 1B, A) |
+| App Store platforms and size | Report: listed across iPhone, iPad, Mac, Vision, Watch and TV storefronts; 56.2 MB; English interface listed on the store card (per report, App 1B, A). Differs from the platform row above; see F |
+| Regions (additional) | App Store: Spain (es) and developer regional groupings (Africa, Middle East and India; Asia Pacific; Europe; Latin America and the Caribbean; US and Canada). Google Play language locales: ro, en_GB, fr, it, de_AT, es_PR, es_GT, ca, sw, af, lt, et. Food database described as exclusively from Romania (per report, App 1B, A) |
+| Developer page (App Store) | https://apps.apple.com/ro/developer/eat-track-s-r-l/id1331085856 (per report, App 1B, G #54) |
+
+### B. Feature inventory
+
+Tier column follows the developer pages. The App Store description [1] and the website [2] disagree in places; conflicts are noted. "First seen" = first dated source; for most features no launch date is available.
+
+| Feature | Description | Tier | Platform | First seen | Status | Sources |
+|---|---|---|---|---|---|---|
+| Romanian food database | 50,000+ foods sold in Romania, plus recipes with nutrition values | Free | both (unconfirmed for Android) | unknown | active | [1][2] |
+| Food diary | Diary with calorie and macro totals | Free | both (Android `[VERIFY]`) | unknown | active | [1][2] |
+| Calorie/macro goals and calculator | Personalised goals, calorie-needs calculator | Free | both (Android `[VERIFY]`) | unknown | active | [1][2] |
+| Barcode scanning | Scan products to add them | Free | both (Android `[VERIFY]`) | unknown | active | [1][2] |
+| Custom foods and recipes | Create foods and recipes; per-serving nutrition computed | Free | both (Android `[VERIFY]`) | unknown | active | [1][2] |
+| Saved meals | Reusable meals | Free | both (Android `[VERIFY]`) | unknown | active | [1] |
+| Water tracking | Log water intake | Free | both (Android `[VERIFY]`) | unknown | active | [1][2] |
+| Shopping list | Built from diary or meal plan | Free | both (Android `[VERIFY]`) | unknown | active | [1][2] |
+| Reminders | Notifications; custom notifications are PRO [2] (meal vs water not itemised) | Free with limits (custom notifications PRO [2]) | both (Android `[VERIFY]`) | unknown | active | [1][2] |
+| Activity logging | Activities with estimated calories burned | Free | both (Android `[VERIFY]`) | unknown | active | [1][2] |
+| Body measurements | Track measurements | Free | both (Android `[VERIFY]`) | unknown | active | [1][2] |
+| Nutritionist/coach collaboration | Pick a specialist, message in app; specialist can send meal plans and activities (video workouts `[VERIFY]`). Client app is free for clients of a specialist | Free (coach section labelled "Gratuit" [2]; specialist side has its own paid plans [4]) | both (Android `[VERIFY]`) | unknown | active | [1][2][4] |
+| Intermittent fasting | Schedules and tracking | Free `[VERIFY]`: not labelled by source, inferred (site only; not in App Store description) | unconfirmed | unknown | active | [2] |
+| Nutri-Score display | Shown for foods | Free `[VERIFY]`: not labelled by source, inferred (site only) | unconfirmed | unknown | active | [2] |
+| Share a day or meal as image | Export a day as image `[VERIFY: meal]` | Free `[VERIFY]`: not labelled by source, inferred (site only) | unconfirmed | unknown | active | [2] |
+| Menstrual cycle tracking | Cycle tracker. Site lists it as free; App Store changelog calls it new in 1.10.27 | Free (site [2]); tier in app `[VERIFY]` | iOS confirmed (changelog) [1]; Android `[VERIFY]` | iOS 1.10.27, 9 May 2026 `[VERIFY year]` | active | [1][2] |
+| Recipe links to any URL | Recipes can link to any URL, not only YouTube | Tier unconfirmed | iOS (changelog) | iOS 1.10.27, 9 May 2026 `[VERIFY year]` | active | [1] |
+| AI calorie estimation from meal photos | Analyse a meal photo with ChatGPT or Claude and import the result through a secure link (wording of changelog) | Tier unconfirmed | iOS (changelog) | iOS 1.10.28, 18 May 2026 `[VERIFY year]` | active | [1] |
+| Favourite foods tagging | Tag favourite foods for easier search | PRO (favourites are PRO [1][2]) inferred; tagging itself `[VERIFY]` | iOS (changelog) | iOS 1.11.2, 22 Jul 2026 `[VERIFY year]` | active | [1][2] |
+| Meal ideas | 300+ (App Store) or 350+ (site) meal ideas fitting the calorie limit. Counts conflict | PRO | both (Android `[VERIFY]`) | unknown | active | [1][2] |
+| Workout ideas | Home/gym workout ideas with step-by-step videos | PRO (site only) | unconfirmed | unknown | active | [2] |
+| Progress photos | Photo progress | PRO | both (Android `[VERIFY]`) | unknown | active | [1][2] |
+| Meal photos in diary | Attach photos to meals | PRO | both (Android `[VERIFY]`) | unknown | active | [1][2] |
+| Friends | View friends' diary, goals, progress; copy meals; share food library | PRO | both (Android `[VERIFY]`) | unknown | active | [1][2] |
+| Food comparison | Compare foods | PRO | both (Android `[VERIFY]`) | unknown | active | [1][2] |
+| Favourites | Favourites for foods, recipes, meal ideas | PRO | both (Android `[VERIFY]`) | unknown | active | [1][2] |
+| Excel export | Email export of diary and measurement history | PRO | both (Android `[VERIFY]`) | unknown | active | [1][2] |
+| Measurement report | Report of measurements | PRO (site only) | unconfirmed | unknown | active | [2] |
+| Nutrient analysis | Fibre, sugar, salt, saturated fat vs recommendations | PRO (site only) | unconfirmed | unknown | active | [2] |
+| Health/fitness sync | Steps and calories burned. App Store: Apple Health and Fitbit. Site: Garmin, Apple Health, Health Connect. Providers differ between sources | PRO | App Store lists Apple Health and Fitbit; site lists Garmin and Health Connect; platform split `[VERIFY]` | unknown | active | [1][2] |
+| Home-screen widget | Widget | PRO (site only) | unconfirmed | unknown | active | [2] |
+| Web app access | Use the web app | PRO (site only) | web | unknown | active | [2] |
+| Personalisation | 16 colours, customisable journal meals, different goals per day (itemised list not seen in source `[VERIFY]`) | PRO (site only) | unconfirmed | unknown | active | [2] |
+| Digestion/bowel monitoring | Digestion and transit tracking | PRO (site only) | unconfirmed | unknown | active | [2] |
+| No ads | Ad-free | PRO (site only). App Store lists "Advertising" content note [1] | unconfirmed | unknown | active | [1][2] |
+
+**Additions from the report (per report, App 1B, B).** Tier, platform and first-seen as stated by the report; "active by 29 Nov 2026" is the report's Google Play date. Conflicting values (food database size, meal-idea count, PRO feature set, Nutri-Score tier) are in F, not here.
+
+| Feature | Description | Tier | Platform | First seen | Status | Sources |
+|---|---|---|---|---|---|---|
+| Food and recipe database updates | Report: hundreds of recipes with instructions and full nutrition data; database updated daily by the team and users | Free | both (iOS parity `[VERIFY]` per report) | unknown; active by 18 Jun 2022 (review) and 29 Nov 2026 `[VERIFY]` per report | active | per report, App 1B, B |
+| Fasting and fibre tracking (evidence) | A 23 Oct 2023 French Google Play review cites tracking of calories, macros, fibre and intermittent fasting alongside meals (see D) | Free (report) | both | cited 23 Oct 2023 `[VERIFY]` per report | active | per report, App 1B, B |
+| BMR/BMI/TDEE calculator (web, eatntrack.ro) | Companion calculator estimates BMR, BMI and TDEE from age, height, weight, sex, optional body-fat % and activity level; report also lists BMR and BMI as app goals | Free | both app / web | unknown; active by 29 Nov 2026 `[VERIFY]` per report | active | per report, App 1B, B |
+| Progress reports and graphs | Charts and reports showing progress toward goals | Free | both | unknown; active by 29 Nov 2026 `[VERIFY]` per report | active | per report, App 1B, B |
+| Nutritionist plans, activities, video workouts and chat | Select and contact a nutritionist in-app; meal plans delivered automatically from the specialist platform, daily activities, video workouts (our row above has video workouts as `[VERIFY]`), integrated chat. Report: external nutritionist fees `[VERIFY]` | Free app feature (report) | both; specialist authoring on web | unknown; active by 29 Nov 2026 `[VERIFY]` per report | active | per report, App 1B, B |
+| Specialist plan export (web) | Uptodown overview (written using information from eatntrack.ro) describes specialist PDF, Word and email plan export feeding plans into the app | Tier unconfirmed | web | unknown | active | per report, App 1B, B |
+| Nutri-Score and nutrition comparison (dated mention) | Uptodown overview documents Nutri-Score ratings and nutrition comparison across items, v1.12.9, 30 Nov 2026 | Tier unconfirmed per report (see F) | both `[VERIFY]` per report | documented 30 Nov 2026 (v1.12.9) `[VERIFY]` per report | active | per report, App 1B, B |
+
+Report note on tiers (per report, App 1B, B): the Google Play listing separates free capabilities ("All the above features are and will be free") from the EAT & TRACK PRO subscription and enumerates six PRO features: 100+ meal ideas, favourites, measurement report, Excel export, progress photos and meal photo diary. The report gives no PRO price or trial terms. Our counts and PRO list differ; see F.
+
+Removed features: none found in the sources read.
+
+**Pricing (in-app purchases)**
+
+| Item | Romania (RON) [1] | US (USD) [3] |
+|---|---|---|
+| Abonament PRO Lunar (monthly) | 24,99 lei | $3.99 |
+| Abonament PRO - 6 Luni | 64,99 lei | $10.99 |
+| Abonament PRO Anual (annual) | 64,99 lei | $13.49 |
+| Eat & Track PRO | 89,99 lei | $17.49 |
+
+The website lists PRO at 89.99 RON per year, the only price given [2]. Pricing differences between the 6-month and annual RON price (identical at 64,99 lei) and between "Eat & Track PRO" and the annual plan are not explained in the sources; `[VERIFY]`. Developer states the free features "are and will be free" (App Store description, via search summary [10]). Google Play pricing: `[VERIFY]`.
+
+Specialist side (not the consumer app), for context [4]: Free 0 RON (up to 5 clients, 5 templates, 2 meal plans per client); Standard 99 RON/month (10 new clients/month); Profesional 179 RON/month (20); Nelimitat 349 RON/month (unlimited); paid plans billed monthly or annually with "2 luni gratis"; payment by card via Stripe. No effective date is shown.
+
+### C. Change timeline
+
+Window requested: last 24 months plus launch version. Only the App Store Romania listing exposes history, and only back to 18 Nov 2025 [1]. Google Play history was not reachable. Launch version not found; a search snippet gives a release date of 15 Aug 2020 for the App Store listing [9] (snippet only, `[VERIFY]`). Years for 2026 rows are inferred (see header).
+
+| Platform | Version | Date | What changed | Source |
+|---|---|---|---|---|
+| iOS | 1.12.9 | 30 Nov 2026 `[VERIFY year]` | General performance and bug fixes | [1] |
+| iOS | 1.12.8 | 25 Nov 2026 `[VERIFY year]` | General performance and bug fixes | [1] |
+| iOS | 1.12.7 | 20 Nov 2026 `[VERIFY year]` | General performance and bug fixes | [1] |
+| iOS | 1.12.5 | 15 Nov 2026 `[VERIFY year]` | General performance and bug fixes | [1] |
+| iOS | 1.12.4 | 4 Nov 2026 `[VERIFY year]` | General performance and bug fixes | [1] |
+| iOS | 1.12.3 | 24 Oct 2026 `[VERIFY year]` | General performance and bug fixes | [1] |
+| iOS | 1.12.2 | 15 Oct 2026 `[VERIFY year]` | General performance and bug fixes | [1] |
+| iOS | 1.12.1 | 31 Aug 2026 `[VERIFY year]` | General performance and bug fixes | [1] |
+| iOS | 1.12.0 | 14 Aug 2026 `[VERIFY year]` | General performance and bug fixes | [1] |
+| iOS | 1.11.4 | 6 Aug 2026 `[VERIFY year]` | General performance and bug fixes | [1] |
+| iOS | 1.11.3 | 28 Jul 2026 `[VERIFY year]` | General performance and bug fixes (date also in [10]; a snippet there mentions "one-year access to all features" in a note, not seen in [1]; `[VERIFY]`) | [1][10] |
+| iOS | 1.11.2 | 22 Jul 2026 `[VERIFY year]` | Favourite foods can be tagged for easier search | [1] |
+| iOS | 1.11.1 | 1 Jul 2026 `[VERIFY year]` | General performance and bug fixes | [1] |
+| iOS | 1.11.0 | 31 May 2026 `[VERIFY year]` | General performance and bug fixes | [1] |
+| iOS | 1.10.29 | 21 May 2026 `[VERIFY year]` | General performance and bug fixes | [1] |
+| iOS | 1.10.28 | 18 May 2026 `[VERIFY year]` | AI calorie estimation: analyse meal photos with ChatGPT or Claude, import results via secure link | [1] |
+| iOS | 1.10.27 | 9 May 2026 `[VERIFY year]` | Menstrual cycle tracker; recipes can link to any URL, not just YouTube | [1] |
+| iOS | 1.10.26 | 30 Mar 2026 `[VERIFY year]` | General performance and bug fixes | [1] |
+| iOS | 1.10.25 | 11 Mar 2026 `[VERIFY year]` | General performance and bug fixes | [1] |
+| iOS | 1.10.24 | 15 Feb 2026 `[VERIFY year]` | General performance and bug fixes | [1] |
+| iOS | 1.10.23 | 4 Feb 2026 `[VERIFY year]` | General performance and bug fixes | [1] |
+| iOS | 1.10.22 | 21 Jan 2026 `[VERIFY year]` | General performance and bug fixes | [1] |
+| iOS | 1.10.21 | 14 Jan 2026 `[VERIFY year]` | General performance and bug fixes | [1] |
+| iOS | 1.10.20 | 11 Dec 2025 | General performance and bug fixes | [1] |
+| iOS | 1.10.19 | 18 Nov 2025 | General performance and bug fixes (oldest entry shown) | [1][3] |
+| Android | not retrieved | last updated 13 Jan 2026 per third-party snippet; 671.2K installs, rating 4.4 from 10 reviews | `[VERIFY]` (Play page empty on fetch) | [8] |
+| Android | not stated | 15 Nov 2026 `[VERIFY year]` (year not shown on the page) | Update date shown on the French Google Play storefront; changelog text absent `[VERIFY]` (per report, App 1B, C) | per report G #31 |
+| Android | not stated | 29 Nov 2026 | Google Play "What's new" (Romanian): "Actualizăm constant aplicația pentru a aduce îmbunătățiri de performanță și rezolvări ale unor probleme semnalate..." (translation: "We constantly update the app to bring performance improvements and fixes for some reported problems...") (per report, App 1B, C) | per report G #32 |
+| Android | 1.12.9 | 30 Nov 2026 | XAPK package (35.08 MB) logged on Uptodown; editorial overview describes the TDEE/BMR/BMI calculator, Romanian database, Nutri-Score, barcode scanner and nutritionist sync, with no version-specific notes `[VERIFY]` (per report, App 1B, C). Our iOS row 1.12.9 has the same date; see F for the Android date conflict | per report G #21 |
+| iOS | not captured by report | not captured by report | Report: Apple App Store version history was not captured in its sources `[VERIFY]` (per report, App 1B, C). Our iOS rows above hold the history | per report, App 1B, C |
+
+Company blog (dated posts, none announce a feature) [5]: 14 Jan 2026 post on reasons to buy PRO (feature list not visible in index); 22 Mar 2025 post says PRO includes over 350 meal ideas; 19 Feb 2024 support post on moving to a new phone. No post found for AI photo, cycle tracker, widget, Health Connect, Garmin or web app. Site has no news section or FAQ [6].
+
+### D. User appraisal of new features
+
+Sample found: 10 unique App Store Romania reviews (all written in English, 2022 to Dec 2025) [7]; App Store US shows 154 ratings, 5.0 average [3], Romania shows 4.9 from 29k ratings [1] (search snippet elsewhere says 147 ratings and 9 reviews [9]; the counts differ by storefront and date). Google Play review text could not be retrieved (rating 4.4 from 10 reviews, third-party [8]). Reddit, forums and Trustpilot searches returned nothing about this app [10].
+
+None of the reviews mention the new 2026 features. Per feature:
+
+| Feature | Reviews found | Sentiment | Notes |
+|---|---|---|---|
+| AI photo estimation (1.10.28) | 0 (needed 10) | unknown | No review mentions it [7] |
+| Menstrual cycle tracker (1.10.27) | 0 | unknown | [7] |
+| Recipe URL links (1.10.27) | 0 | unknown | [7] |
+| Favourite food tagging (1.11.2) | 0 | unknown | [7] |
+
+Older-feature signals in the same sample, for context only (the 14 Dec 2025 review is the newest) [7]:
+- Barcode scanning: negative. 28 Mar 2025 (English): "9 out of 10 products are not available at scan"; the developer replied in Romanian (30 Mar 2025) that it has the most complete Romanian database and that this looks like a bug. 14 Dec 2025 (English): "Scan camera doesn t work", camera view blurry.
+- Apple Health: 27 Jun 2025 (English): "it doesn't push any data to my apple health"; reads steps and calories but does not write back.
+- Praise: 02 Feb 2023: "I can search for food in my own language"; recipes and custom recipes praised (05 Jul 2022).
+- Feature requests: Apple Watch app (17 Feb 2022), breastfeeding calorie setting (01 Jan 2023), vegetarian/vegan filter and a quick-add widget (16 Dec 2022).
+
+Main praise: Romanian-language food database and recipes. Main complaint: products missing or failing in barcode scan. Both `[VERIFY]` as general conclusions (10-review sample).
+
+**Additional reviews and ratings (per report, App 1B, D).** The report gives no feature mapping for these (no changelog it could use) and does not say which of its Google Play sources holds each review (report G #29 to #32, #19, #88). Report sample: 5 text excerpts and 3 review titles, below the 10-review target; only one title is quoted in the report, the other two titles are not shown `[VERIFY]`. Report sentiment: mixed-to-positive (3 positive excerpts and 3 positive titles against 2 critical excerpts).
+- 20 Nov 2026, Google Play, Romanian: "e cea mai tare aplicatie! recomand." (English: "It's the coolest app! I recommend."). Positive.
+- 23 Oct 2023, Google Play, French: "Excellente application : facile d'usage, complète pour suivre le jeûne intermittent en même temps que les repas. Il y a des suivis par calories, macros, fibres ....." (English: "Excellent app: easy to use, complete for tracking intermittent fasting alongside meals. There is tracking by calories, macros, fibers ..."). Positive.
+- 18 Jun 2022, Google Play, mixed Romanian and Italian: "Cea mai bună aplicație non posso fare a meno." (English: "The best app, I cannot do without it."). Positive.
+- Google Play, English, date not stated, 15 helpful votes: "...a more relaxed way of inputting raw foods and especially home cooked meals (even if only for personal use) would be nice. A must actually." Critical (raw foods and home-cooked meals).
+- App Store (id1482365282), English, date not stated, titled "The most descouraging calorie tracker" (spelling as printed): "This app has made my journey very painful so far. 9 out of 10 products..." (truncated in the report). Critical. The wording matches the 28 Mar 2025 review in our sample above ("9 out of 10 products are not available at scan"), so it is probably the same review `[VERIFY]`; the title is new.
+- Report's main praise: ease of use, Romanian grocery coverage, and unified tracking of calories, macros, fibre and intermittent fasting. Report's main complaint: friction entering raw foods, home-cooked meals or certain products. Both `[VERIFY]` (5 excerpts).
+
+### E. Feature tree of user stories
+
+Roles shown by the sources: person tracking food (app user) [1][2]; client of a nutritionist/coach [1][2][4]; nutritionist/coach using the platform [4]. Stories are paraphrased from the feature descriptions; the benefit clause is the sources' stated purpose where given, otherwise marked `[VERIFY]`.
+
+```
+Eat & Track
+├─ Theme: Log what I eat
+│  ├─ Epic: Find foods
+│  │  ├─ Feature: Romanian food database
+│  │  │  └─ As a person tracking food, I want to search 50,000+ foods sold in Romania, so that I can log what I buy locally. [Free] [both; Android VERIFY] [unknown] [1][2]
+│  │  ├─ Feature: Barcode scanning
+│  │  │  └─ As a person tracking food, I want to scan a product barcode, so that I can add it quickly. [Free] [both; Android VERIFY] [unknown] [1][2]
+│  │  ├─ Feature: Nutri-Score display
+│  │  │  └─ As a person tracking food, I want to see a food's Nutri-Score, so that I can judge it. [Free] [unconfirmed] [unknown] [2] [VERIFY benefit]
+│  │  └─ Feature: Food comparison
+│  │     └─ As a person tracking food, I want to compare foods, so that I can choose between them. [Premium] [both; Android VERIFY] [unknown] [1][2] [VERIFY benefit]
+│  ├─ Epic: Record meals
+│  │  ├─ Feature: Food diary
+│  │  │  └─ As a person tracking food, I want a diary with calorie and macro totals, so that I see my intake. [Free] [both; Android VERIFY] [unknown] [1][2]
+│  │  ├─ Feature: Custom foods and recipes
+│  │  │  └─ As a person tracking food, I want to create foods and recipes with per-serving nutrition, so that my own dishes are logged. [Free] [both; Android VERIFY] [unknown] [1][2]
+│  │  ├─ Feature: Saved meals
+│  │  │  └─ As a person tracking food, I want to save meals, so that I can reuse them. [Free] [both; Android VERIFY] [unknown] [1] [VERIFY benefit]
+│  │  ├─ Feature: Meal photos in diary
+│  │  │  └─ As a person tracking food, I want to attach photos to meals, so that my diary is visual. [Premium] [both; Android VERIFY] [unknown] [1][2] [VERIFY benefit]
+│  │  ├─ Feature: AI calorie estimation from meal photos
+│  │  │  └─ As a person tracking food, I want to analyse a meal photo with ChatGPT or Claude and import the result through a secure link, so that I can estimate calories. [Tier unconfirmed] [iOS changelog; Android VERIFY] [1.10.28, 18 May 2026 VERIFY year] [1] [VERIFY tier]
+│  │  ├─ Feature: Favourite foods and tagging
+│  │  │  └─ As a person tracking food, I want to favourite foods and tag them, so that I find them easily. [Premium for favourites; tagging tier VERIFY] [iOS changelog] [1.11.2, 22 Jul 2026 VERIFY year] [1][2]
+│  │  ├─ Feature: Water tracking
+│  │  │  └─ As a person tracking food, I want to log water, so that I track hydration. [Free] [both; Android VERIFY] [unknown] [1][2] [VERIFY benefit]
+│  │  └─ Feature: Intermittent fasting
+│  │     └─ As a person tracking food, I want fasting schedules and tracking, so that I follow a fasting routine. [Free] [unconfirmed] [unknown] [2] [VERIFY benefit]
+│  └─ Epic: Plan and shop
+│     ├─ Feature: Meal ideas
+│     │  └─ As a person tracking food, I want 300+/350+ meal ideas fitting my calorie limit, so that I know what to eat. [Premium] [both; Android VERIFY] [unknown] [1][2]
+│     ├─ Feature: Shopping list
+│     │  └─ As a person tracking food, I want a shopping list from my diary or meal plan, so that I can shop for it. [Free] [both; Android VERIFY] [unknown] [1][2]
+│     └─ Feature: Recipe links
+│        └─ As a person tracking food, I want recipes to link to any URL, so that I keep the source. [Tier unconfirmed] [iOS changelog] [1.10.27, 9 May 2026 VERIFY year] [1] [VERIFY benefit]
+├─ Theme: Set goals and understand my numbers
+│  ├─ Epic: Goals
+│  │  ├─ Feature: Calorie/macro goals and calculator
+│  │  │  └─ As a person tracking food, I want personalised calorie and macro goals, so that I know my targets. [Free] [both; Android VERIFY] [unknown] [1][2]
+│  │  ├─ Feature: Different goals per day
+│  │  │  └─ As a person tracking food, I want different goals for different days, so that targets fit my week. [Premium] [unconfirmed] [unknown] [2] [VERIFY benefit]
+│  │  └─ Feature: BMR, BMI and TDEE calculator (per report, App 1B, E)
+│  │     └─ As a user, I want to calculate my BMR, BMI, and daily calorie and macro splits from my body stats and activity level, so that my targets align with my goals. [Free] [both / web] [by 29 Nov 2026 VERIFY] (per report, App 1B, E)
+│  └─ Epic: Analysis
+│     ├─ Feature: Nutrient analysis
+│     │  └─ As a person tracking food, I want fibre, sugar, salt and saturated fat compared with recommendations, so that I see where I stand. [Premium] [unconfirmed] [unknown] [2]
+│     ├─ Feature: Measurement report
+│     │  └─ As a person tracking food, I want a measurement report, so that I review progress. [Premium] [unconfirmed] [unknown] [2] [VERIFY benefit]
+│     └─ Feature: Progress reports and graphs (per report, App 1B, E)
+│        └─ As a user, I want to view intuitive progress graphs toward my goals, so that I can monitor trends easily. [Free] [both] [by 29 Nov 2026 VERIFY] (per report, App 1B, E)
+├─ Theme: Track my body and activity
+│  ├─ Epic: Body
+│  │  ├─ Feature: Body measurements
+│  │  │  └─ As a person tracking food, I want to record body measurements, so that I follow changes. [Free] [both; Android VERIFY] [unknown] [1][2] [VERIFY benefit]
+│  │  ├─ Feature: Progress photos
+│  │  │  └─ As a person tracking food, I want progress photos, so that I see visual change. [Premium] [both; Android VERIFY] [unknown] [1][2] [VERIFY benefit]
+│  │  ├─ Feature: Menstrual cycle tracking
+│  │  │  └─ As a person tracking food, I want to track my menstrual cycle, so that I log it alongside nutrition. [Free per site; in-app tier VERIFY] [iOS changelog] [1.10.27, 9 May 2026 VERIFY year] [1][2] [VERIFY benefit]
+│  │  └─ Feature: Digestion/bowel monitoring
+│  │     └─ As a person tracking food, I want to monitor digestion and transit, so that I note effects of food. [Premium] [unconfirmed] [unknown] [2] [VERIFY benefit]
+│  └─ Epic: Activity
+│     ├─ Feature: Activity logging
+│     │  └─ As a person tracking food, I want to log activities with estimated calories burned, so that I account for exercise. [Free] [both; Android VERIFY] [unknown] [1][2]
+│     ├─ Feature: Health/fitness sync
+│     │  └─ As a person tracking food, I want steps and calories burned synced from Apple Health, Fitbit, Garmin or Health Connect, so that activity is imported. [Premium] [provider by platform VERIFY] [unknown] [1][2]
+│     └─ Feature: Workout ideas
+│        └─ As a person tracking food, I want home/gym workout ideas with step-by-step videos, so that I can train. [Premium] [unconfirmed] [unknown] [2]
+├─ Theme: Work with others
+│  ├─ Epic: Nutritionist/coach
+│  │  ├─ Feature: Choose a specialist and chat
+│  │  │  └─ As a client, I want to choose a nutritionist and message them in the app, so that I get guidance. [Free] [both; Android VERIFY] [unknown] [1][2][4]
+│  │  ├─ Feature: Plans and workouts from the coach
+│  │  │  └─ As a client, I want to receive meal plans and daily activities from my specialist (video workouts [VERIFY]), so that I follow my specialist's plan. [Free] [unconfirmed] [unknown] [2][4]
+│  │  └─ Feature: Specialist platform (web)
+│  │     ├─ As a nutritionist, I want to see each client's food journal and progress and send feedback and plans, so that I manage clients. [Free up to 5 clients; paid plans 99/179/349 RON per month] [web] [unknown] [4][6]
+│  │     └─ As a nutritionist, I want to export plans as PDF, Word or email and deliver meal plans, daily activities and video workouts to clients through the integrated chat, so that I manage follow-up. [tier unconfirmed] [both / web platform] [by 29 Nov 2026 VERIFY] (per report, App 1B, E)
+│  └─ Epic: Friends and sharing
+│     ├─ Feature: Friends
+│     │  └─ As a person tracking food, I want to view friends' journals, goals and progress and copy their meals, so that I share food with them. [Premium] [both; Android VERIFY] [unknown] [1][2]
+│     └─ Feature: Share day or meal as image
+│        └─ As a person tracking food, I want to share a day or meal as an image, so that I show it to others. [Free] [unconfirmed] [unknown] [2] [VERIFY benefit]
+└─ Theme: Make the app mine
+   ├─ Epic: Convenience
+   │  ├─ Feature: Reminders
+   │  │  └─ As a person tracking food, I want reminders, so that I remember to log. [Free; custom meal/water notifications Premium] [both; Android VERIFY] [unknown] [1][2]
+   │  ├─ Feature: Home-screen widget
+   │  │  └─ As a person tracking food, I want a home-screen widget, so that I reach the app quickly. [Premium] [unconfirmed] [unknown] [2] [VERIFY benefit]
+   │  ├─ Feature: Web app access
+   │  │  └─ As a person tracking food, I want to use the web app, so that I log from a computer. [Premium] [web] [unknown] [2] [VERIFY benefit]
+   │  └─ Feature: Personalisation and no ads
+   │     └─ As a person tracking food, I want 16 colours, customisable meals and no ads, so that the app suits me. [Premium] [unconfirmed] [unknown] [2] [VERIFY benefit]
+   └─ Epic: Data out
+      └─ Feature: Excel export
+         └─ As a person tracking food, I want to email my diary and measurement history as Excel, so that I keep my data. [Premium] [both; Android VERIFY] [unknown] [1][2]
+```
+
+### F. Gaps and [VERIFY] items
+
+1. Google Play listing unreadable (3 fetches returned only the title). Unknown: Play developer, category, regions, What's New, version history, in-app purchases, price, reviews. Third-party figures (671.2K installs, 4.4 from 10 reviews, updated 13 Jan 2026) come from a search snippet only [8].
+2. Android vs iOS split of every feature is unconfirmed; only iOS changelog items are platform-confirmed.
+3. 2026 years in the App Store version table are inferred.
+4. Version history before 18 Nov 2025 is not on the page; launch version and first-seen dates for the core features are unknown. A release date of 15 Aug 2020 appears only in a search snippet [9].
+5. App Store description [1] and website [2] conflict: meal-idea count (300+ vs 350+), sync providers (Apple Health/Fitbit vs Garmin/Apple Health/Health Connect), and the cycle tracker tier (free on site; changelog calls it new in May).
+6. Tier of the AI photo feature, recipe URL links and favourite tagging is unconfirmed.
+7. Price puzzles: 6-month and annual both 64,99 lei; "Eat & Track PRO" 89,99 lei vs annual 64,99 lei [1]; the site gives only 89.99 RON per year [2]. Explanation not found. A snippet mentions "one-year access to all features" in a v1.11.3 note [10] that does not appear on the Romania page [1].
+8. Ratings differ by storefront (29k ratings 4.9 in RO [1]; 154 ratings 5.0 in US [3]; 147 ratings in a snippet [9]).
+9. No user review mentions any 2026 feature; sample is 10 English reviews, below the 10-per-feature target. Reddit/forum/Trustpilot: nothing found.
+10. Blog index has no feature announcements; the 14 Jan 2026 PRO post content was not read [5].
+11. Language of the app UI: App Store lists English [1][3] while the description is Romanian; actual UI languages `[VERIFY]`.
+12. The goal's rule "last 24 months" cannot be met: history covers about 12 months.
+
+Conflicts and differences with the report (per report, App 1B, A-F; both values kept, ours not overwritten):
+
+13. Food database size: ours 50,000+ foods [1][2]; report 60,000+ foods (per report, App 1B, A and B; Google Play listing).
+14. Meal-idea count: ours 300+ (App Store) or 350+ (site) [1][2]; report 100+ (per report, App 1B, B; Google Play, Premium).
+15. PRO feature set: ours lists as PRO also friends, food comparison, nutrient analysis, health/fitness sync, home-screen widget, web app, personalisation, digestion monitoring, no ads and workout ideas [1][2]; report says the Google Play listing enumerates six PRO features only (meal ideas, favourites, measurement report, Excel export, progress photos, meal photo diary) (per report, App 1B, B and F item 1). Sources differ (App Store and website versus Google Play).
+16. Nutri-Score tier: ours Free `[VERIFY]`, inferred, site only [2]; report tier unconfirmed `[VERIFY]` (per report, App 1B, B).
+17. Food comparison tier: ours PRO [1][2]; report groups comparison with Nutri-Score as tier unconfirmed (per report, App 1B, B).
+18. Android last update and version: ours last updated 13 Jan 2026 (third-party snippet, Play page unreadable) [8]; report Google Play update dates 15 Nov (year not shown, 2026 `[VERIFY]`) and 29 Nov 2026, and Android 1.12.9 on 30 Nov 2026 via Uptodown (per report, App 1B, C). Our iOS 1.12.9 is also dated 30 Nov 2026 [1].
+19. App Store platforms: ours iPhone, iPad, iPod touch, Apple Vision, iOS 15.6+ [1]; report iPhone, iPad, Mac, Vision, Watch and TV storefronts, 56.2 MB (per report, App 1B, A). The report's "storefront" wording may mean store-page variants rather than supported devices `[VERIFY]`.
+20. Differences that are not conflicts: the report found no PRO price or trial terms (ours has App Store IAP prices [1][3]); the report found no iOS version history (ours has 1.10.19 to 1.12.9 [1]); the report treats specialist-side fees as unconfirmed (ours has the specialist plan prices [4]); the report's launch-version, release-notes and 24-month-history gaps match ours.
+21. Report-only gaps (per report, App 1B, F): iOS feature parity of Android/Uptodown detail, Nutri-Score tier, and whether nutritionists pay a B2B fee `[VERIFY]`.
+22. Report sample note (per report, App 1B, D): 5 text excerpts and 3 titles were found, but only 1 title and 5 excerpts are quoted; the sentiment tally cannot be rechecked `[VERIFY]`.
+
+### G. Sources
+
+1. App Store, Romania storefront, https://apps.apple.com/ro/app/eat-track/id1482365282 (read 2026-12-11; description, IAP, version history 1.10.19 to 1.12.9)
+2. Developer page, https://eatntrack.ro/mobileapp (read 2026-12-11; free/PRO lists, 89.99 RON per year)
+3. App Store, US storefront, https://apps.apple.com/us/app/eat-track/id1482365282 (read 2026-12-11; USD prices, 154 ratings)
+4. Developer page, https://eatntrack.ro/descopera-platforma (read 2026-12-11; specialist plans)
+5. Developer blog index, https://eatntrack.ro/blog (read 2026-12-11; 19 posts)
+6. Developer home, https://eatntrack.ro (read 2026-12-11; navigation, no news section)
+7. App Store reviews page, Romania, https://apps.apple.com/ro/app/eat-track/id1482365282?see-all=reviews&platform=iphone (read 2026-12-11; 10 reviews)
+8. Third-party Android tracker, https://appwisp.com/app/android/ro.eatntrack.eatntrack (page fetch returned 503; figures from search snippet only)
+9. Third-party iOS tracker, https://appshunter.io/ios/app/eat-and-track/id1482365282 (page fetch returned 403; figures from search snippets only)
+10. App Store listing as shown in web search results, https://apps.apple.com/app/id1482365282 (search summaries, 2026-12-11)
+11. Google Play, https://play.google.com/store/apps/details?id=ro.eatntrack.eatntrack (en, ro/RO, en_US/US attempts; only the title returned)
+
+Added from the report (per report, App 1B, G and works cited; third party, not read by us). Numbers 12 to 28 continue the list; "report G #n" is the report's own source number, "works cited #n" its works-cited number.
+
+12. (per report, App 1B, G) App Store (RO, Reviews): Eat & Track (id1482365282, truncated critical review), https://apps.apple.com/ro/app/1482365282?l=ro&see-all=reviews&platform=iphone (report G #19, works cited #37; not read by us)
+13. (per report, App 1B, G) Version Tracker / Editorial (Uptodown): Eat & Track - Calculator calor (1.12.9, Nov 30, 2026), https://eat-and-track-calculator-calor.en.uptodown.com/android (report G #21, works cited #24; not read by us)
+14. (per report, App 1B, G) Google Play (hl=ro): Eat & Track (ro.eatntrack.eatntrack, RO listing & review), https://play.google.com/store/apps/details?id=ro.eatntrack.eatntrack&hl=ro (report G #29, works cited #2; not read by us)
+15. (per report, App 1B, G) Google Play (hl=en_GB): Eat & Track (ro.eatntrack.eatntrack, Free vs. PRO features & review), https://play.google.com/store/apps/details?id=ro.eatntrack.eatntrack&hl=en_GB (report G #30, works cited #5; not read by us)
+16. (per report, App 1B, G) Google Play (hl=fr): Eat & Track (ro.eatntrack.eatntrack, Nov 15 date & FR review), https://play.google.com/store/apps/details?id=ro.eatntrack.eatntrack&hl=fr (report G #31, works cited #28; not read by us)
+17. (per report, App 1B, G) Google Play (hl=it): Eat & Track (ro.eatntrack.eatntrack, Nov 29 date & review), https://play.google.com/store/apps/details?id=ro.eatntrack.eatntrack&hl=it (report G #32, works cited #29; not read by us)
+18. (per report, App 1B, G) Google Play (hl=ca): Eat & Track (ro.eatntrack.eatntrack), https://play.google.com/store/apps/details?id=ro.eatntrack.eatntrack&hl=ca (report G #33, works cited #32; not read by us)
+19. (per report, App 1B, G) Google Play (hl=sw): Eat & Track (ro.eatntrack.eatntrack), https://play.google.com/store/apps/details?id=ro.eatntrack.eatntrack&hl=sw (report G #34, works cited #33; not read by us)
+20. (per report, App 1B, G) Google Play (hl=es_GT): Eat & Track (ro.eatntrack.eatntrack), https://play.google.com/store/apps/details?id=ro.eatntrack.eatntrack&hl=es_GT (report G #35, works cited #31; not read by us)
+21. (per report, App 1B, G) Google Play (hl=af): Eat & Track (ro.eatntrack.eatntrack), https://play.google.com/store/apps/details?id=ro.eatntrack.eatntrack&hl=af (report G #36, works cited #34; not read by us)
+22. (per report, App 1B, G) Google Play (hl=lt): Eat & Track (ro.eatntrack.eatntrack), https://play.google.com/store/apps/details?id=ro.eatntrack.eatntrack&hl=lt (report G #37, works cited #35; not read by us)
+23. (per report, App 1B, G) Google Play (hl=et): Eat & Track (ro.eatntrack.eatntrack), https://play.google.com/store/apps/details?id=ro.eatntrack.eatntrack&hl=et (report G #38, works cited #36; not read by us)
+24. (per report, App 1B, G) Google Play (hl=de_AT): Eat & Track (ro.eatntrack.eatntrack), https://play.google.com/store/apps/details?id=ro.eatntrack.eatntrack&hl=de_AT (report G #51, works cited #30; not read by us)
+25. (per report, App 1B, G) Google Play (hl=es_PR): Eat & Track (ro.eatntrack.eatntrack), https://play.google.com/store/apps/details?id=ro.eatntrack.eatntrack&hl=es_PR (report G #53; not read by us)
+26. (per report, App 1B, G) App Store Developer (RO): EAT & TRACK S.R.L. (id1331085856, regional storefronts), https://apps.apple.com/ro/developer/eat-track-s-r-l/id1331085856 (report G #54, works cited #26; not read by us)
+27. (per report, App 1B, G) App Store (US): Eat & Track (id1482365282, platform compatibility), https://apps.apple.com/us/app/eat-track/id1482365282?see-all=customers-also-bought-apps&platform=iphone (report G #91, works cited #25; not read by us)
+28. Report sources that are the same URL as sources above: [1] = report G #26, report G #49, works cited #6; [7] = report G #88, works cited #27; [3] = report G #90. (per report, App 1B, G)
+
+### Research log
+
+- Round 1: Built the inventory from the App Store Romania listing [1], developer mobile-app page [2], and a web search for pricing and features. Free and PRO lists and IAP prices captured. New features: 32 (all inventory rows) of which 4 dated by changelog.
+- Round 2: Tried the Google Play listing in 3 regions plus two third-party trackers [11][8][9], and a blog/announcement search. Play empty, trackers blocked; only snippets gained (Android updated 13 Jan 2026, 671.2K installs). New features: 0.
+- Round 3: Read developer home [6], App Store reviews page [7], searched for Play, Reddit and forum opinion. Found 10 reviews, none on new features; no forum content. New features: 0 (3 older-feature signals and 4 unmet requests recorded).
+- Round 4: Read blog index [5], pricing/platform page [4], US App Store page [3]. Added specialist plan pricing and USD prices; no new app feature (specialist platform is a separate product, listed as one tree item). New features: 0 by net count.
+- Stop reason: round cap (4) reached; the last three rounds added no new app feature, so the no-new-feature stop condition also held from round 2 on.
+
+### Review (C3)
+
+An independent reviewer opened 10 cited URLs: 7 held up, [8] and [9] were blocked (503, 403) and [11] returned the
+title only, as stated above. Findings applied: the tier of site-only features is marked inferred, the 1.11.3 year is
+tagged, the company registration cites [6], and claims the reviewer could not see in the sources (video workouts,
+itemised personalisation, "real time") are tagged `[VERIFY]` or removed. The "free features are and will be free" and
+"one-year access" claims rest on search summary [10] only (`[VERIFY]`). Not re-opened: [10].
+
+## Store disambiguation (from report)
+
+Transcribed from the report (third-party, untrusted, not independently verified by us). Report [VERIFY] tags and tier wording are kept as printed; only stray conversion artefacts ("[span_NN](start_span)") were removed. The report has no page numbers; cite its section (for example "Disambiguation").
+
+Report introduction and disambiguation table, section "Store Disambiguation Summary". The report also names the excluded homonyms and records Mero Aahar only here and in its gaps (see the Mero Aahar section).
+
+Store discovery across Google Play and the Apple App Store as of December 11, 2026 identified multiple qualifying food- and exercise-tracking applications for both requested app names. For **Eat and Track**, two distinct Health & Fitness products match the food and nutrition scope: **Eat and Track** by **Campbell Ventures LLC** (found on the Apple App Store only) and **Eat & Track** by **EAT & TRACK S.R.L.** (available on both Google Play and the Apple App Store). For **Mero, food and exercise tracking only**, non-matching homonyms were filtered out—specifically the Romanian beauty-booking apps **MERO - Programări Online** and **MERO Pro** by MERO PROGRAMARI SRL and the rifle-scope ballistic calculator **MERO** by David George Eades—leaving two qualifying matches: **Mero: Macro Meal Planner** by **Matt's Macros Limited** (Google Play and Apple App Store) and **Mero Aahar** by **softech Foundation / Shrijana Rijal** (found on Google Play only).
+
+Because multiple qualifying listings match each query and a single-turn report cannot pause interactively for selection, the disambiguation table below documents all four qualifying candidates first. Full Sections A–G follow for the three applications with substantiated feature, pricing, and version documentation—**Eat and Track** (Campbell Ventures LLC), **Eat & Track** (EAT & TRACK S.R.L.), and **Mero: Macro Meal Planner** (Matt's Macros Limited)—while **Mero Aahar** is recorded in the disambiguation table and gaps section due to minimal available store documentation ([VERIFY]). Across all three documented apps, written store reviews for recently released features are either absent (0 reviews for Campbell Ventures' Eat and Track and post-v1.0.6 Mero updates) or sparse relative to the 10-review benchmark, and those gaps are flagged inline.
+
+### Disambiguation table (report)
+
+| Input Query | App Name | Developer | Category | Store Links | Regions / Locales Observed | Short Description |
+|---|---|---|---|---|---|---|
+| APP_1: Eat and Track | Eat and Track | Campbell Ventures LLC | Health & Fitness | Apple App Store: https://apps.apple.com/us/app/eat-and-track/id6794081322 (Google Play: not found) | Apple App Store: US, RO, SE, CH, SI, HR, DE, VN, SA, TT, GA, UZ, CI, BE | AI meal logging (Quick Scan, Precision Scan, text description, barcode), Monday–Sunday meal planning, grocery checklist, community recipe sharing, and Care Circle child feeding/diaper tracking. |
+| APP_1: Eat and Track | Eat & Track | EAT & TRACK S.R.L. | Health & Fitness | Google Play: https://play.google.com/store/apps/details?id=ro.eatntrack.eatntrack Apple App Store: https://apps.apple.com/ro/app/eat-track/id1482365282 | Apple App Store: RO, ES, US, and global regional groupings; Google Play: multilingual locales (hl=ro, en_GB, fr, it, de_AT, es_PR, etc.; food catalog exclusively from Romania) | Romanian nutrition diary (60,000+ foods), macro/BMR/BMI goals, body measurements, barcode scanner, shopping list, water tracking, and nutritionist collaboration with meal plans and video workouts. |
+| APP_2: Mero (food & exercise only) | Mero: Macro Meal Planner | Matt's Macros Limited | Health & Fitness | Google Play: https://play.google.com/store/apps/details?id=co.getmero.mobile Apple App Store: https://apps.apple.com/us/app/mero-macro-meal-planner/id6782189959 | Vendor states 16 countries; Apple App Store verified in US, CA, AE, SG, IN, HK, NZ, ZA (plus UK & AU noted by founder); Google Play multilingual locales | Training-synced weekly macro meal planner (hard, easy, and rest days), aisle-grouped grocery list, batch Prep Session, Kitchen Mode, and adaptive weekly weight check-ins. |
+| APP_2: Mero (food & exercise only) | Mero Aahar | softech Foundation / Shrijana Rijal | Health & Fitness | Google Play: https://play.google.com/store/apps/details?id=com.meroAahar.meroAahar (Apple App Store: not found) | Google Play (hl=ro, default); developer based in Nepal | Daily macro and calorie tracker to help users reach a target weight. Insufficient source material for full A–G profiling [VERIFY]. |
+
+### Closing statement of the report
+
+All matching store entries for both queries have been identified on Google Play and the Apple App Store, Sections A–G have been completed for every substantiated match with each feature traced to a cited source or tagged [VERIFY], and research concluded because the final round across official pages, store listings, changelogs, version trackers, and user reviews yielded no new features.
+
+### Excluded homonyms: sources (report, section G and works cited)
+
+Excluded by the report as non-matching (beauty-booking apps MERO - Programari Online and MERO Pro, and the rifle-scope ballistic calculator MERO). Our own research (Mero section below, [O2], [O11]) excluded the same apps.
+
+| Report source # | Source type and storefront / region | Description | URL |
+|---|---|---|---|
+| 75 | Google Play (Excluded) | MERO - Programări Online (com.probstit.novabooker) | https://play.google.com/store/apps/details?id=com.probstit.novabooker&hl=en |
+| 76 | Google Play (Excluded) | MERO Pro (ro.mero.pro.app) | https://play.google.com/store/apps/details?id=ro.mero.pro.app&hl=ro |
+| 85 | App Store (Excluded, RO) | MERO - Programări Online (id1411473472) | https://apps.apple.com/ro/app/mero-program%C4%83ri-online/id1411473472 |
+| 89 | Google Play (Excluded) | MERO (com.gpc.mero, ballistic trajectory calculator) | https://play.google.com/store/apps/details?id=com.gpc.mero |
+| 110 | App Store (Excluded, FI) | MERO Pro (id1554148874) | https://apps.apple.com/fi/app/1554148874?see-all=customers-also-bought-apps&platform=iphone |
+
+| Works cited # | Title | URL |
+|---|---|---|
+| 7 | MERO - Programări Online - Apps on Google Play | https://play.google.com/store/apps/details?id=com.probstit.novabooker&hl=en |
+| 8 | MERO Pro – Aplicații pe Google Play | https://play.google.com/store/apps/details?id=ro.mero.pro.app&hl=ro |
+| 9 | MERO - Programări Online - App Store - Apple | https://apps.apple.com/ro/app/mero-program%C4%83ri-online/id1411473472 |
+| 10 | MERO Pro - You Might Also Like - App Store - Apple | https://apps.apple.com/fi/app/1554148874?see-all=customers-also-bought-apps&platform=iphone |
+| 11 | MERO - Apps on Google Play | https://play.google.com/store/apps/details?id=com.gpc.mero |
+
+## Eat and Track (Campbell Ventures LLC) (from report)
+
+Transcribed from the report (third-party, untrusted, not independently verified by us). Report [VERIFY] tags and tier wording are kept as printed; only stray conversion artefacts ("[span_NN](start_span)") were removed. The report has no page numbers; cite its section (for example "App 1A, B"). This is the other "Eat and Track" candidate; the owner chose EAT & TRACK S.R.L. (section "Eat & Track" above), so this section is reference only.
+
+### A. Identity
+
+- **Name:** Eat and Track (abbreviated in-app and in listings as E.A.T; subtitle: *AI Meal Plans & Macro Tracker*).
+
+- **Developer:** Campbell Ventures LLC.
+
+- **Category:** Health & Fitness (Age Rating: 13+ on most storefronts; 16+ in Vietnam; declares User-Generated Content, Health or Wellness Topics, and Social Media).
+
+- **Google Play Link:** No Google Play listing was found in store searches; available on the Apple App Store only [VERIFY].
+
+- **Apple App Store Link:** https://apps.apple.com/us/app/eat-and-track/id6794081322 (iPhone, iPad, and iPod touch requiring iOS/iPadOS 15.1+; Mac with Apple M1+ requiring macOS 12.0+, not verified for macOS; Apple Vision; size 46.4–54.4 MB across storefronts).
+
+- **Regions Found:** Confirmed across United States (us), Romania (ro), Sweden (se), Switzerland (ch), Slovenia (si), Croatia (hr), Germany (de), Vietnam (vn), Saudi Arabia (sa), Trinidad and Tobago (tt), Gabon (ga), Uzbekistan (uz), Côte d'Ivoire (ci), and Belgium (be).
+
+- **Research Date:** December 11, 2026.
+
+### B. Feature inventory
+
+The report left the Sources column blank; "(report)" stands for report section App 1A, B and its source list (section G below).
+
+Storefront in-app purchase lists confirm **E.A.T Premium Monthly** ($9.99 USD / 299,000đ VND) and **E.A.T Premium Annual** ($79.99 USD / 2,499,000đ VND). Because neither the App Store listings nor an official pricing page itemize which individual capabilities sit behind the Pro paywall versus free access, unconfirmed tier assignments are marked Tier: unconfirmed [VERIFY]. Apple App Store release dates omit the calendar year (27 Aug–10 Oct), so the year 2026 is flagged [VERIFY].
+
+| Feature | Description | Tier | Platform | First Seen (Version / Date) | Status | Sources |
+|---|---|---|---|---|---|---|
+| Food Database Search & Manual Logging | Search foods, select Previous Meals, or manually enter serving sizes, calories, and macros across breakfast, lunch, dinner, and snacks. | Tier: unconfirmed [VERIFY] | iOS | Unconfirmed; v1.0.1 / 27 Aug (2026 [VERIFY]) [VERIFY]; expanded selector in v1.1.6 / 10 Oct | Active | (report) |
+| Meal Category Reassignment & Timestamps | View entry timestamps on Today logs and long-press to move meals between breakfast, lunch, dinner, and snacks. | Tier: unconfirmed [VERIFY] | iOS | v1.1.1 / 18 Sept (2026 [VERIFY]) | Active | (report) |
+| Barcode Scanner | Scan supported product barcodes to retrieve and log food nutrition. | Tier: unconfirmed [VERIFY] | iOS | Restored v1.1.5 / 5 Oct (2026 [VERIFY]) (prior removal date unconfirmed [VERIFY]) | Active | (report) |
+| AI Photo Meal Recognition (Quick Scan & Precision Scan) | Capture single-photo Quick Scan or two-angle Precision Scan for complex plates to identify ingredients and estimate nutrition; includes culturally specific (e.g., Jamaican) dish recognition, confirmation choices when uncertain, swipe-left item removal, post-log photo attachment, and adaptive AI model routing. | Free with limits / Premium (v1.1.6 notes "limits on expensive tiers" and Pro feature gating [VERIFY]) | iOS | Combined photo flow by v1.1.1 / 18 Sept; swipe removal & post-log photo v1.1.5 / 5 Oct; Quick & Precision Scan v1.1.6 / 10 Oct (2026 [VERIFY]) | Active | (report) |
+| Natural-Language / Description Meal Logging | Type or describe a meal in natural language to estimate nutrition; separated from photo capture into a dedicated Description experience. | Tier: unconfirmed [VERIFY] | iOS | Combined in v1.1.1 / 18 Sept; separated v1.1.6 / 10 Oct (2026 [VERIFY]) | Active | (report) |
+| Personal Nutrition Targets & Daily Fuel View | Track daily progress against calorie and macro targets; Today screen surfaces "Your daily fuel" and a context-aware "Your Next Best Step" card. | Tier: unconfirmed [VERIFY] | iOS | Base targets [VERIFY]; "Your Next Best Step" v1.1.6 / 10 Oct (2026 [VERIFY]) | Active | (report) |
+| Weekly Meal Planning & Drafts | Build Monday–Sunday plans using custom meals, suggested recipes, or followed creators' recipes; assign one meal to multiple days; save drafts; meal-plan recipes listed before created and saved recipes. | Tier: unconfirmed [VERIFY] | iOS | Drafts improved v1.1.1 / 18 Sept; recipe ordering v1.1.6 / 10 Oct (2026 [VERIFY]) | Active | (report) |
+| Automated Grocery Checklist | Automatically organize ingredients from the weekly meal plan into a shopping checklist. | Tier: unconfirmed [VERIFY] | iOS | Unconfirmed [VERIFY] | Active | (report) |
+| Custom Recipe Builder & Dictation | Type, paste, or dictate complete recipes with itemized ingredients, measurements, multi-photo slideshows, videos, and automatic per-serving nutrition calculation and editing. | Tier: unconfirmed [VERIFY] | iOS | Unconfirmed [VERIFY] | Active | (report) |
+| Community Recipe Feed, Social Interactions & Badges | Browse community recipes, save recipes, follow creators, reply directly to comments with @username notifications, open deep links to recipes/profiles, earn badges, and edit, privatize, or delete own recipe posts. | Tier: unconfirmed [VERIFY] | iOS | Post controls & @username replies v1.1.1 / 18 Sept (2026 [VERIFY]) | Active | (report) |
+| Hydration / Water Tracking | Log daily water intake including custom water entries. | Tier: unconfirmed [VERIFY] | iOS | Custom entry fixed v1.1.1 / 18 Sept (2026 [VERIFY]) | Active (Today card removed v1.1.5; UI location [VERIFY]) | (report) |
+| Apple Health Integration | Connect Apple Health in Settings to pull active calories burned, displayed in red and subtracted inside "Your daily fuel". | Tier: unconfirmed [VERIFY] | iOS | Settings setup & fuel subtraction v1.1.5 / 5 Oct (2026 [VERIFY]) | Active (Today card removed v1.1.5) | (report) |
+| Weekly Summary & Weekly Recall | Save a weekly summary as a photo and view a Weekly Recall popup (also accessible via the E.A.T menu). | Tier: unconfirmed [VERIFY] | iOS | Summary photo v1.1.0 / 8 Sept; Weekly Recall v1.1.5 / 5 Oct (2026 [VERIFY]) | Active | (report) |
+| Care Circle (Child Feeding & Diaper Coordination) | Create/switch child profiles; log formula, breast milk, nursing sessions, pee, and poop with recorder attribution; set shared feeding reminders with live countdown; invite Parents, Grandparents, or Sitters with role-based permissions; 15-second duplicate-submission lock. | Tier: unconfirmed [VERIFY] | iOS | Seen in VN storefront post-1.1.6 patch (version/date [VERIFY]) | Active | (report) |
+| Pro Trial, Subscriptions & Onboarding Walkthrough | Remastered walkthrough, working Forgot Password flow, biweekly notification re-prompts, 2-week Pro trial triggered upon selecting a Pro feature, and Monthly/Annual plans. | Free (walkthrough/trial trigger) / Premium (paid plans) | iOS | Forgot password v1.1.0 / 8 Sept; trial gating & walkthrough v1.1.6 / 10 Oct (2026 [VERIFY]) | Active | (report) |
+
+### C. Change timeline
+
+All recorded versions come from Apple App Store (id6794081322) history logs; no Android build was found.
+
+| Platform | Version | Date | What Changed | Source |
+|---|---|---|---|---|
+| iOS | 1.0.1 | 27 Aug (year unstated; 2026 [VERIFY]) | Earliest version listed in App Store history; release notes absent in store snippet [VERIFY]. | (report) |
+| iOS | 1.0.2 | 31 Aug (2026 [VERIFY]) | UI updates, API key updates, processing time improvements, and bug fixes. | (report) |
+| iOS | 1.1.0 | 8 Sept (2026 [VERIFY]) | UI changes, functional Forgot Password button, weekly summary saved as photo, in-app purchases made more visible upon login, and bug fixes. | (report) |
+| iOS | 1.1.1 | 18 Sept (2026 [VERIFY]) | Improved Community/profile photo loading and meal-photo persistence; fixed shared recipe/profile deep links; added creator post controls (edit, make private, delete); added @username comment replies; added Snack meal/recipe category and long-press meal moving; combined recipe logging, meal photos, and descriptions; fixed custom water entry, screen freezing, keyboard dismissal, and hydration tracking; added entry timestamps; improved badges, saved recipes, and meal-plan drafts. | (report) |
+| iOS | 1.1.2 | 20 Sept (2026 [VERIFY]) | Bug fixes and a 2-week promotional offer for all users. | (report) |
+| iOS | 1.1.3 | 1 Oct (2026 [VERIFY]) | Bug fixes (no v1.1.4 appears in store log). | (report) |
+| iOS | 1.1.5 | 5 Oct (2026 [VERIFY]) | Simplified Today screen by removing separate Water and Apple Health cards while keeping Apple Health setup in Settings (subtracting active calories in red inside "Your daily fuel"); added Weekly Recall popup and E.A.T menu entry; added biweekly notification re-prompt; restored barcode scanning; added swipe-left removal with confirmation for AI-identified foods; allowed adding a photo to an already-logged meal; improved photo persistence. | (report) |
+| iOS | 1.1.6 | 10 Oct (2026 [VERIFY]) | Added context-aware "Your Next Best Step" card; remastered walkthrough; separated Photo and Description logging; introduced Quick Scan and two-photo Precision Scan; improved Jamaican and culturally specific food recognition; added AI uncertainty confirmation choices and swipe-left removal; expanded logging selector (Previous Meals, Barcode, Recipes, Manual, Photo, Description); ordered meal-plan recipes ahead of created/saved recipes; added adaptive AI model routing with limits on expensive tiers; gated 2-week trial behind Pro feature selection and directed prior trial users to monthly/annual plans. | (report) |
+| iOS | Post-1.1.6 patch [VERIFY] | After 10 Oct (2026 [VERIFY]) | Latest Version History entry notes bug fixes; Vietnam storefront additionally documents Care Circle child feeding/diaper coordination, countdown recalculation from the latest remaining feeding, and duplicate prevention with an immediate save lock, 15-second cooldown, and backend deduplication. | (report) |
+
+### D. User appraisal of new features
+
+No written user reviews, Reddit threads, Trustpilot profiles, or independent reviews were found for Campbell Ventures LLC's **Eat and Track** in the collected sources (0 written reviews found per new feature). The US App Store listing (viewed in Portuguese locale) displays **7 ratings averaging 5.0 out of 5**, and AppBrain reflects the same 5.0 score, but without review text, sentiment toward specific releases (v1.1.0–v1.1.6 and Care Circle), main complaints, and main praise remain **unconfirmed [VERIFY]**.
+
+### E. Feature tree of user stories
+
+Roles evidenced in store listings are **user** (logging meals, planning weeks, browsing community), **recipe creator** (publishing and managing public/private recipes), and **caregiver** (Parent, Grandparent, or Sitter inside Care Circle).
+
+Line breaks and indentation of the tree below are reconstructed from the report's flattened text (Theme > Epic > Feature > Story); the wording is unchanged.
+
+```
+Eat and Track (Campbell Ventures LLC)
+├─ Theme: Daily Nutrition & AI Meal Logging
+│  ├─ Epic: Manual, Database & Barcode Capture
+│  │  ├─ Feature: Food Database Search & Manual Logging
+│  │  │  └─ As a user, I want to search foods, pick Previous Meals, or enter calories and macros manually across breakfast, lunch, dinner, and snacks, so that I can log any meal. [Tier: unconfirmed] [iOS] [v1.0.1 / 27 Aug [VERIFY]]
+│  │  ├─ Feature: Meal Category Reassignment & Timestamps
+│  │  │  └─ As a user, I want to view entry timestamps and long-press a logged meal to move it between breakfast, lunch, dinner, and snacks, so that my diary reflects when I ate. [Tier: unconfirmed] [iOS] [v1.1.1 / 18 Sept]
+│  │  └─ Feature: Barcode Scanner
+│  │     └─ As a user, I want to scan supported food barcodes, so that I can log packaged items without manual entry. [Tier: unconfirmed] [iOS] [Restored v1.1.5 / 5 Oct]
+│  ├─ Epic: AI-Assisted Meal Logging
+│  │  ├─ Feature: AI Photo Recognition (Quick Scan & Precision Scan)
+│  │  │  ├─ As a user, I want to choose Quick Scan or two-angle Precision Scan—including for culturally specific dishes such as Jamaican food—so that complex plates are identified more accurately. [Free with limits / Premium [VERIFY]] [iOS] [v1.1.6 / 10 Oct]
+│  │  │  └─ As a user, I want to resolve uncertain AI matches, swipe left to confirm removal of wrong items, and attach a photo after logging, so that my visual log stays accurate. [Tier: unconfirmed] [iOS] [v1.1.5 / 5 Oct]
+│  │  └─ Feature: Natural-Language / Description Logging
+│  │     └─ As a user, I want to describe what I ate in plain text in a dedicated description flow, so that I can log meals without taking a photo. [Tier: unconfirmed] [iOS] [v1.1.6 / 10 Oct]
+│  └─ Epic: Daily Energy, Hydration & Activity Context
+│     ├─ Feature: Personal Nutrition Targets & Daily Fuel View
+│     │  └─ As a user, I want to see my daily calorie and macro progress alongside a context-aware Next Best Step card, so that I know what action to take next. [Tier: unconfirmed] [iOS] [v1.1.6 / 10 Oct]
+│     ├─ Feature: Hydration / Water Tracking
+│     │  └─ As a user, I want to log custom water amounts in my daily tracker, so that I can monitor hydration alongside food intake. [Tier: unconfirmed] [iOS] [v1.1.1 / 18 Sept]
+│     └─ Feature: Apple Health Integration
+│        └─ As a user, I want to connect Apple Health in Settings and see active calories burned subtracted in my daily fuel view, so that my calorie budget reflects my movement. [Tier: unconfirmed] [iOS] [v1.1.5 / 5 Oct]
+├─ Theme: Meal Planning, Recipes & Grocery Execution
+│  ├─ Epic: Weekly Planning & Shopping
+│  │  ├─ Feature: Weekly Meal Planning & Drafts
+│  │  │  └─ As a user, I want to build a Monday-through-Sunday plan with custom, suggested, or followed-creator recipes and save drafts, so that my week is organized in advance. [Tier: unconfirmed] [iOS] [v1.1.1 / 18 Sept]
+│  │  └─ Feature: Automated Grocery Checklist
+│  │     └─ As a user, I want ingredients from my weekly plan organized automatically into a grocery checklist, so that I can shop without manual list building. [Tier: unconfirmed] [iOS] [Unconfirmed [VERIFY]]
+│  └─ Epic: Recipe Creation & Nutrition Calculation
+│     └─ Feature: Custom Recipe Builder & Dictation
+│        └─ As a recipe creator, I want to type, paste, or dictate a recipe with itemized ingredients, photos or video slideshows, and auto-calculated per-serving nutrition, so that I can log and share homemade meals easily. [Tier: unconfirmed] [iOS] [Unconfirmed [VERIFY]]
+├─ Theme: Community Discovery & Progress Review
+│  ├─ Epic: Social Recipe Sharing
+│  │  └─ Feature: Community Recipe Feed, Social Interactions & Badges
+│  │     ├─ As a user, I want to browse community recipes, save favorites, follow creators, reply with @username mentions, and open shared links directly, so that I stay inspired and connected. [Tier: unconfirmed] [iOS] [v1.1.1 / 18 Sept]
+│  │     └─ As a recipe creator, I want to edit, privatize, or delete my posted recipes, so that I control what the community sees. [Tier: unconfirmed] [iOS] [v1.1.1 / 18 Sept]
+│  └─ Epic: Weekly Reflection & Subscriptions
+│     ├─ Feature: Weekly Summary & Weekly Recall
+│     │  └─ As a user, I want to save a weekly summary as a photo and review my Weekly Recall from a popup or menu, so that I can reflect on weekly habits. [Tier: unconfirmed] [iOS] [v1.1.0 / 8 Sept]
+│     └─ Feature: Pro Trial, Subscriptions & Onboarding Walkthrough
+│        └─ As a user, I want a guided walkthrough, working password recovery, and clear Pro trial or monthly/annual upgrade prompts when selecting Pro features, so that I can onboard and subscribe smoothly. [Free / Premium] [iOS] [v1.1.6 / 10 Oct]
+└─ Theme: Family & Infant Care Coordination
+   └─ Epic: Shared Child Care Circle
+      └─ Feature: Care Circle (Child Feeding & Diaper Coordination)
+         ├─ As a caregiver, I want to log formula, breast milk, nursing sessions, pee, and poop across child profiles with a 15-second duplicate lock, so that family members see accurate care history. [Tier: unconfirmed] [iOS] [Post-1.1.6 [VERIFY]]
+         └─ As a caregiver, I want to invite Parents, Grandparents, or Sitters with role-based permissions and live-countdown feeding reminders, so that everyone coordinates feedings safely. [Tier: unconfirmed] [iOS] [Post-1.1.6 [VERIFY]]
+```
+
+### F. Gaps and [VERIFY] items
+
+1. **Tier Boundaries:** Storefronts confirm E.A.T Premium pricing ($9.99/month, $79.99/year USD), a 2-week Pro trial trigger, and "limits on expensive tiers" for adaptive AI model routing, but do not map individual features to Free versus Premium [VERIFY].
+
+2. **Release Years & Latest Patch Metadata:** App Store dates omit the year (27 Aug–10 Oct), v1.0.1 has no visible release notes, and the latest Care Circle / duplicate-lock update lacks an explicit version number and date in the retrieved excerpts [VERIFY].
+
+3. **Water Logging Location After v1.1.5:** Version 1.1.5 removed the standalone Water card from the Today screen; where water entry sits in the current UI is unconfirmed [VERIFY].
+
+4. **User Reviews & Official Web Documentation:** No written store reviews, Reddit threads, Trustpilot entries, or official website/FAQ pages were found [VERIFY].
+
+### G. Sources (report)
+
+Report source table (report numbers as printed; the report numbering is not contiguous) and the report works-cited entries for this app (WC numbers). URLs repaired only where the report text had conversion artefacts inside them. Report sources 114 and 115 (AppBrain) have URL slugs that name other apps ("finn-ai-workout-planner", "still-mood-tracker-journal") although the report describes them as Eat and Track references; kept verbatim [VERIFY].
+
+| Report source # | Source type and storefront / region | Description | URL |
+|---|---|---|---|
+| 11 | App Store (RO, TV) | Eat and Track (id6794081322) | https://apps.apple.com/ro/app/eat-and-track/id6794081322?l=ro&platform=tv |
+| 12 | App Store (SE, iPad) | Eat and Track (id6794081322, version history 1.0.1–1.1.6) | https://apps.apple.com/se/app/eat-and-track/id6794081322?l=en-GB&platform=ipad |
+| 13 | App Store (CH, Mac) | Eat and Track (id6794081322) | https://apps.apple.com/ch/app/eat-and-track/id6794081322?l=it&platform=mac |
+| 14 | App Store (US, Vision) | Eat and Track (id6794081322) | https://apps.apple.com/us/app/eat-and-track/id6794081322?l=pt-BR&platform=vision |
+| 15 | App Store (SI) | Eat and Track (id6794081322) | https://apps.apple.com/si/app/eat-and-track/id6794081322?l=sl |
+| 16 | App Store (HR) | Eat and Track (id6794081322) | https://apps.apple.com/hr/app/eat-and-track/id6794081322?l=hr |
+| 18 | App Store (DE) | Eat and Track (id6794081322, 54.4 MB) | https://apps.apple.com/de/app/eat-and-track/id6794081322 |
+| 20 | App Store (RO, TV) | Eat and Track (id6794081322, meal logging overview) | https://apps.apple.com/ro/app/eat-and-track/id6794081322?l=ro&platform=tv |
+| 22 | App Store (VN) | Eat and Track (id6794081322, Care Circle, recipes, VND IAPs) | https://apps.apple.com/vn/app/eat-and-track/id6794081322 |
+| 24 | App Store (GA) | Eat and Track (id6794081322) | https://apps.apple.com/ga/app/eat-and-track/id6794081322 |
+| 39 | App Store (RO, TV) | Eat and Track (id6794081322, 46.4 MB) | https://apps.apple.com/ro/app/eat-and-track/id6794081322?l=ro&platform=tv |
+| 40 | App Store Developer (RO) | Campbell Ventures LLC (id6794081324) | https://apps.apple.com/ro/developer/campbell-ventures-llc/id6794081324 |
+| 41 | App Store (SA) | Eat and Track (id6794081322) | https://apps.apple.com/sa/app/eat-and-track/id6794081322 |
+| 42 | App Store (TT) | Eat and Track (id6794081322, USD IAPs & logging/planning copy) | https://apps.apple.com/tt/app/eat-and-track/id6794081322 |
+| 44 | App Store (US, l=pt-BR) | Eat and Track (id6794081322, 7 ratings, 5.0) | https://apps.apple.com/us/app/eat-and-track/id6794081322?l=pt-BR |
+| 47 | App Store Developer (UZ) | Campbell Ventures LLC | https://apps.apple.com/uz/developer/campbell-ventures-llc/id6794081324?l=ru |
+| 48 | App Store Developer (CI) | Campbell Ventures LLC | https://apps.apple.com/ci/developer/campbell-ventures-llc/id6794081324 |
+| 113 | App Store (TT) | Eat and Track (id6794081322, content disclosures) | https://apps.apple.com/tt/app/eat-and-track/id6794081322 |
+| 114 | AppBrain | Eat and Track cross-reference [VERIFY: URL slug names a different app] | https://www.appbrain.com/appstore/finn-ai-workout-planner/ios-6773068394 |
+| 115 | AppBrain | Eat and Track rating reference (5.0) [VERIFY: URL slug names a different app] | https://www.appbrain.com/appstore/still-mood-tracker-journal/ios-6808931398 |
+| 116 | App Store Developer (BE) | Campbell Ventures LLC | https://apps.apple.com/be/developer/campbell-ventures-llc/id6794081324?l=nl&platform=iphone |
+
+| Works cited # | Title | URL |
+|---|---|---|
+| 1 | Eat and Track - App Store | https://apps.apple.com/se/app/eat-and-track/id6794081322?l=en-GB&platform=ipad |
+| 15 | Campbell Ventures LLC - App Store | https://apps.apple.com/be/developer/campbell-ventures-llc/id6794081324?l=nl&platform=iphone |
+| 16 | Finn - AI Workout Planner for iPhone - Stats, Reviews & Downloads [VERIFY: URL slug names a different app] | https://www.appbrain.com/appstore/finn-ai-workout-planner/ios-6773068394 |
+| 17 | Aplicația Eat and Track - App Store | https://apps.apple.com/ro/app/eat-and-track/id6794081322?l=ro&platform=tv |
+| 18 | App Eat and Track - App Store | https://apps.apple.com/ch/app/eat-and-track/id6794081322?l=it&platform=mac |
+| 19 | Aplikacija Eat and Track – App Store | https://apps.apple.com/si/app/eat-and-track/id6794081322?l=sl |
+| 20 | Aplikacija Eat and Track - App Store | https://apps.apple.com/hr/app/eat-and-track/id6794081322?l=hr |
+| 21 | Campbell Ventures LLC - App Store | https://apps.apple.com/uz/developer/campbell-ventures-llc/id6794081324?l=ru |
+| 22 | Campbell Ventures LLC sur iPhone - App Store | https://apps.apple.com/ci/developer/campbell-ventures-llc/id6794081324 |
+| 23 | Still: Mood Tracker & Journal for iPhone - Stats, Reviews & Downloads [VERIFY: URL slug names a different app] | https://www.appbrain.com/appstore/still-mood-tracker-journal/ios-6808931398 |
+
+## Mero: Macro Meal Planner (from report)
+
+Transcribed from the report (third-party, untrusted, not independently verified by us). Report [VERIFY] tags and tier wording are kept as printed; only stray conversion artefacts ("[span_NN](start_span)") were removed. The report has no page numbers; cite its section (for example "App 2, B"). The owner dropped Mero earlier; this section is kept as reference. Our own earlier research on the same app is folded in below under "Our research", with its own source numbers ([O1] to [O11]); the report and our research are not merged into one another, and their conflicts are listed in F.
+
+### A. Identity
+
+- **Name:** Mero: Macro Meal Planner (launched on iOS as *Mero Performance Meal Planner*; welcome screen updated to *Mero: Macro Meal Planner* in v1.0.4).
+
+- **Developer:** Matt's Macros Limited, 4625 W Nevso Dr, Las Vegas, NV 89103-7702, United States (support@getmero.co, support@mattsmacros.com, +1 973-356-8497, https://getmero.co/).
+
+- **Category:** Health & Fitness (Age Rating: 18+ on Apple App Store; Everyone / 0+ / 1+ on Google Play, though Terms and descriptions restrict use to adults 18+).
+
+- **Google Play Link:** https://play.google.com/store/apps/details?id=co.getmero.mobile.
+
+- **Apple App Store Link:** https://apps.apple.com/us/app/mero-macro-meal-planner/id6782189959 (designed for iPhone only; 83.9 MB in v1.0.9 vs. 64.4 MB in v1.0.1).
+
+- **Regions Found:** Mero's website states availability on iPhone and Android in 16 countries; initial iOS rollout targeted the US, UK, Canada, and Australia, with App Store storefronts verified in us, ca, ae, sg, in, hk, nz, and za, plus multilingual Google Play listings (en, ro, ca, or, as, af, ln, pt, sq, lo).
+
+- **Research Date:** December 11, 2026.
+
+### B. Feature inventory
+
+The report left the Sources column blank; "(report)" stands for report section App 2, B and its source list (section G below).
+
+According to Mero's official site, the app is a **planning-first** product that deliberately excludes barcode scanning, free-form food logging, custom recipe imports, and Apple Health / HealthKit syncing. Its exercise tracking consists of configuring and adjusting training days (hard, easy, and rest), while food tracking consists of checking off or skipping planned meals and logging weekly weight.
+
+Pricing varies across vendor documentation and regional storefronts: Mero's Terms (updated Nov 12, 2026) and homepage advertise a 7-day free trial followed by limited-time US pricing of **$1/month or $6/year**; Mero's planner/comparison pages and a September 15, 2026 Reddit launch post cite **$9.99/month or $59.99/year**; the Canadian App Store lists **$12.99 CAD/month or $79.99 CAD/year**; and the UAE App Store lists **AED 39.99/month or AED 229.99/year**.
+
+| Feature | Description | Tier | Platform | First Seen (Version / Date) | Status | Sources |
+|---|---|---|---|---|---|---|
+| Website Macro Calculator & Sample Week Preview | Compute daily macro estimates from weight, height, age, sex, activity, goal, and hard training days, and view a sample week without creating an account. | Free (web tool; no subscription) | Web (getmero.co) | Documented Sept–Nov 2026 [VERIFY] | Active | (report) |
+| Pre-Subscription First-Day & Weekly Targets Preview | Preview day-one meals and the full week's calorie, protein, carb, and fat targets prior to starting a trial or subscribing. | Free (pre-trial preview) | Both | Launch / ~Sept 2026 (iOS) [VERIFY]; Nov 12, 2026 (Android) | Active | (report) |
+| Training-Synced Weekly Meal Plan (Mon–Sun & Starter Week) | Generate breakfast, lunch, dinner, and snack plans from reviewed omnivore recipes with portions scaled to hard training days (up to 3/week per vendor FAQ), lighter sessions, and rest days (including prior-evening carb shifting); starts today–Sunday, then delivers Monday–Sunday drafts Fridays at 8 a.m. using a 28-day rotation. | Premium (7-day free trial, then paid subscription) | Both | Launch / ~Sept 2026 (iOS) [VERIFY]; Nov 12, 2026 (Android) | Active | (report) |
+| Selective Meal-Slot & Custom Baseline Target Planning | Plan only selected slots (e.g., weekday lunches and dinners, open weekends, or single-day changes) and set custom baseline nutrition targets while Mero still adjusts portions around training. | Premium | iOS (Android parity [VERIFY]) | v1.0.8 / Nov 21, 2026 (iOS) | Active | (report) |
+| Allergy & Cooking-Routine Filtering | Plan around selected allergies and cooking styles (cook fresh, prep ahead, or packaged options); omnivore diets only. | Premium | Both | Launch / ~Sept 2026 (iOS) [VERIFY]; Nov 12, 2026 (Android) | Active | (report) |
+| Weekly Plan Review & Meal Swapping | Review upcoming weekly meals, swap meals from available replacements (with matching recipe icons), and reopen an accepted week to swap until shopping, prep, or logging starts. | Premium | Both | Launch (pre-accept swap); v1.0.2 / Oct 5, 2026 (post-accept reopen); v1.0.4 / Oct 13 (matching icons) | Active | (report) |
+| In-Week Training Overrides & Carb-First Fuel Top-Ups | Move a workout, change its time/intensity, skip it, or switch to a rest day; Today reorders and shows compact, carb-first fuel top-ups covered by the weekly shop. | Premium | Both | Launch (move/change); v1.0.1 / Sept 24, 2026 (carb-first fuel top-ups) | Active | (report) |
+| Unified Aisle-Grouped Grocery List | Combine ingredient quantities across all weekly recipes into one store-section-grouped grocery checklist with package counts, serving guidance, and extra flexible training fuel. | Premium | Both | Launch / ~Sept 2026 (iOS) [VERIFY]; Nov 12, 2026 (Android) | Active | (report) |
+| Batch-Prep Plan ("Prep Session") & Kitchen Mode | Group compatible ingredient prep steps across recipes in Prep Session, open recipes from shared ingredients, carry completed prep forward, portion batches in whole grams, and follow step-by-step Kitchen Mode instructions with timers. | Premium | Both | Kitchen Mode at launch; timers v1.0.5 / Nov 5; Prep Session v1.0.7 / Nov 10 (iOS) & Nov 12 (Android) | Active | (report) |
+| Daily Meal & Training Checklist ("Today") | View planned meals and workouts in one daily timeline; tap meals done or skipped so daily macros add up automatically. | Premium | Both | Launch / ~Sept 2026 (iOS) [VERIFY]; Nov 12, 2026 (Android) | Active | (report) |
+| Weekly Weight Check-In & Adaptive Calorie Calibration | Log weekly weight; Mero uses weight trends and meal check-offs to adjust future weeks' calorie targets within built-in limits without altering accepted plans. | Premium | Both | v1.0.2 / Oct 5, 2026 (iOS); Nov 12, 2026 (Android) | Active | (report) |
+| Privacy Controls, Account Deletion & Membership Screen | In-app account deletion (Me > Account > Delete Account), analytics opt-out (Me > Privacy choices), membership screen displaying intro offer and billing date, and RevenueCat restore-purchase support. | Free / Account utility | Both | Privacy Policy effective Sept 7, 2026; Membership UI v1.0.3 / Oct 7 | Active | (report) |
+
+### C. Change timeline
+
+Mero launched in September 2026, placing its full history inside the 24-month window. No features were documented as removed.
+
+| Platform | Version | Date | What Changed | Source |
+|---|---|---|---|---|
+| iOS | 1.0.0 (Launch) [VERIFY] | ~Sept 7–15, 2026 [VERIFY exact day] | Initial App Store release as *Mero Performance Meal Planner* in US, UK, CA, and AU (privacy policy effective Sept 7; Reddit launch post Sept 15; v1.0.0 release notes absent from store log). | (report) |
+| iOS | 1.0.1 | Sept 24, 2026 | Added compact, carb-first fuel top-ups covered by the weekly shop when training changes; improved onboarding reliability; clarified Terms of Service link. | (report) |
+| iOS | 1.0.2 | Oct 5, 2026 | Added adaptive future calorie adjustments from weekly weight check-ins within built-in limits; clearer first-week experience; allowed reviewing and updating an accepted plan before shopping, prep, or logging starts; improved meal timing, prep guidance, and plan generation reliability. | (report) |
+| iOS | 1.0.3 | Oct 7, 2026 | Improved membership review screen to display eligible intro offer, monthly price, and billing start date. | (report) |
+| iOS | 1.0.4 | Oct 13, 2026 | Improved plan generation reliability with clearer steps to adjust settings or contact support; added matching recipe icons to replacement meals; updated welcome screen to *Mero: Macro Meal Planner*. | (report) |
+| iOS | 1.0.5 | Nov 5, 2026 | Added pre-acceptance review of next week's meals, check-off for organized grocery list, clearer cooking steps with timers, and account recovery improvements. | (report) |
+| iOS | 1.0.6 | Nov 6, 2026 | Improved membership experience and diagnostics to identify setup and meal-planning friction. | (report) |
+| iOS | 1.0.7 | Nov 10, 2026 | Introduced **Prep Session** to group shared prep steps across recipes, open recipes from shared ingredients, and portion cooked batches in whole grams. | (report) |
+| Android | Initial Release | Nov 12, 2026 | Launched *Mero: Macro Meal Planner* on Google Play with training-synced weekly plans, aisle-grouped grocery list, Kitchen Mode, and Prep Session. | (report) |
+| iOS | 1.0.8 | Nov 21, 2026 | Added selective meal-slot planning (weekday lunches/dinners only, open weekends, single-day edits), custom baseline nutrition targets with training-based portion scaling, and refreshed food illustrations. | (report) |
+| iOS | 1.0.9 | Nov 24, 2026 | Fixed Kitchen Mode roasting step label and timer in the Salmon, Rice & Avocado Breakfast Bowl recipe. | (report) |
+
+### D. User appraisal of new features
+
+Mero holds **10 ratings averaging 5.0/5.0 on the US App Store**, with **9 full written reviews** retrieved, alongside **2 substantive Reddit comments** and 0 Google Play reviews in the collected sources. Because the 9 App Store reviews date mainly from Sept 26 to Nov 6, 2026, user commentary covers launch-through-v1.0.5 features, whereas **Prep Session (v1.0.7)**, the **Android launch**, **Selective Meal Slots & Custom Targets (v1.0.8)**, and **v1.0.9** have 0 written reviews ([VERIFY]).
+
+- **Training-Synced Meal Planning & Adaptive Calibration (v1.0.0 / v1.0.2):** Overall sentiment is strongly positive (9/9 App Store reviews at 5 stars; 1 constructive Reddit usability probe).
+
+  - *Quotes:* User ddoc1991 (Oct 9) wrote: *"I struggled to account for calories used during my training sessions and was chronically under eating. Now I don’t have to think about it. And I love how it adapts over time."*. User Downtown MikeBrown97 (Sept 26) noted: *"By logging my level of activity and goals I’m trying to accomplish, Mero creates a meal plan specific to my targets..."*. On Reddit (r/alphaandbetausers), user investigatormaker raised a usability check rather than a complaint, asking whether switching a hard training day to a rest day visibly explains portion and grocery changes and whether single meals can be swapped without rebuilding the week.
+
+  - *Main praise:* Eliminates chronic under-eating on training days, removes manual macro math, and adapts future targets automatically.
+
+  - *Main complaint:* None reported in App Store reviews; Reddit feedback probed clarity when training schedules shift.
+
+- **Organized Grocery List & Time-Saving Prep Workflow (v1.0.0 / v1.0.5):** Overall sentiment is strongly positive (6/9 App Store reviews and 1 Reddit comment highlight grocery integration and time savings).
+
+  - *Quotes:* User Emilylay (Oct 17) wrote: *"Mero does everything for me like find recipes, count my macros, and even make a grocery list. I feel like I can breathe and hit my goals."*. User carbansky (Oct 18) wrote: *"Saves time during the week with less cooking effort and easy to follow grocery lists."*. A Reddit commenter on r/AppBusiness remarked: *"The grocery integration is what stands out to me, that's the part of meal prep that always falls apart."*.
+
+  - *Main praise:* Consolidates shopping and reduces weekly planning and cooking effort for busy professionals and casual exercisers.
+
+  - *Main complaint:* None reported in retrieved reviews.
+
+- **Recipe Quality & Week-to-Week Repeatability (v1.0.0+):** Overall sentiment is strongly positive.
+
+  - *Quotes:* User Kyle 1234676 (dated "2d ago" at page capture [VERIFY]) wrote: *"Mero also has incredible recipes that are both macro friendly and delicious!"*. User jjtt826 (Oct 2) praised sustainability: *"The hardest part about all of this is repeatability, this gets that part right."*.
+
+  - *Main praise:* Tasty, macro-aligned recipes and responsive customer support (C0leHanna, Oct 18).
+
+  - *Main complaint:* None reported by reviewers (Mero's own FAQ notes no personal recipe imports and omnivore-only menus as intentional boundaries).
+
+- **Prep Session (v1.0.7), Android Launch, Selective Slots & Custom Targets (v1.0.8), Kitchen Mode Fix (v1.0.9):** 0 written reviews found in available sources [VERIFY].
+
+### E. Feature tree of user stories
+
+The sole in-app role evidenced in store listings and policies is **user** (adults 18+; plans may be shared externally offline with household members or a coach, with no in-app coach portal).
+
+Line breaks and indentation of the tree below are reconstructed from the report's flattened text (Theme > Epic > Feature > Story); the wording is unchanged.
+
+```
+Mero: Macro Meal Planner
+├─ Theme: Onboarding, Goal Setup & Macro Preview
+│  └─ Epic: Target Estimation & Pre-Subscription Evaluation
+│     ├─ Feature: Website Macro Calculator & Sample Week Preview
+│     │  └─ As a user, I want to enter my stats, goal, and hard training days on the website to see macro targets and a sample week, so that I can evaluate the methodology before downloading. [Free] [Web] [By Sept 2026 [VERIFY]]
+│     ├─ Feature: Pre-Subscription First-Day & Weekly Targets Preview
+│     │  └─ As a user, I want to preview my first day's meals and full week's calorie and macro targets before subscribing, so that I confirm the plan fits me prior to starting a trial. [Free] [Both] [Launch / ~Sept 2026 [VERIFY]]
+│     └─ Feature: Allergy & Cooking-Routine Filtering
+│        └─ As a user, I want to select my allergies and cooking preference (fresh, prep-ahead, or packaged) during setup, so that generated plans exclude allergens and fit my schedule. [Premium] [Both] [Launch / ~Sept 2026 [VERIFY]]
+├─ Theme: Training-Synced Weekly Meal Planning
+│  ├─ Epic: Automated Weekly Plan Generation
+│  │  ├─ Feature: Training-Synced Weekly Meal Plan (Mon–Sun & Starter Week)
+│  │  │  └─ As a user, I want breakfast, lunch, dinner, and snacks sized around my hard, easy, and rest days—starting today through Sunday and refreshing Fridays—so that fuel matches training demand. [Premium] [Both] [Launch / ~Sept 2026 [VERIFY]]
+│  │  └─ Feature: Selective Meal-Slot & Custom Baseline Target Planning
+│  │     └─ As a user, I want to restrict planning to specific slots (such as weekday lunches and dinners) and enter my own baseline nutrition targets, so that Mero covers only the meals I want while scaling portions around training. [Premium] [iOS (Android [VERIFY])] [v1.0.8 / Nov 21, 2026]
+│  └─ Epic: Plan Customization & Training Changes
+│     ├─ Feature: Weekly Plan Review & Meal Swapping
+│     │  └─ As a user, I want to review upcoming weekly meals and swap dishes before shopping, prepping, or logging begins, so that I only shop for food I want to eat. [Premium] [Both] [Launch / Reopen v1.0.2 / Oct 5, 2026]
+│     └─ Feature: In-Week Training Overrides & Carb-First Fuel Top-Ups
+│        └─ As a user, I want to move, retime, skip, or change the intensity of a session and get carb-first fuel top-ups from items already in my weekly shop, so that schedule shifts do not derail nutrition. [Premium] [Both] [v1.0.1 / Sept 24, 2026]
+├─ Theme: Grocery Shopping & Batch Cooking Execution
+│  ├─ Epic: Consolidated Shopping
+│  │  └─ Feature: Unified Aisle-Grouped Grocery List
+│  │     └─ As a user, I want one grocery checklist combining ingredient amounts across all recipes and grouped by store section, so that I buy exact quantities in one trip. [Premium] [Both] [Launch / ~Sept 2026 [VERIFY]]
+│  └─ Epic: Batch Prep & Guided Cooking
+│     └─ Feature: Batch-Prep Plan ("Prep Session") & Kitchen Mode
+│        ├─ As a user, I want to batch compatible prep steps across weekly recipes in Prep Session, jump to individual recipes, and portion batches in whole grams, so that weekday cooking takes minimal effort. [Premium] [Both] [v1.0.7 / Nov 10, 2026]
+│        └─ As a user, I want step-by-step Kitchen Mode cooking instructions with integrated timers, so that I cook meals accurately without losing track of steps. [Premium] [Both] [Launch / Timers v1.0.5 / Nov 5, 2026]
+└─ Theme: Daily Execution, Progress Calibration & Account Control
+   ├─ Epic: Daily Check-Off & Weekly Adaptation
+   │  ├─ Feature: Daily Meal & Training Checklist ("Today")
+   │  │  └─ As a user, I want to see today's meals and workouts in one checklist and tap meals done or skipped, so that my daily macro fulfillment updates without manual food logging. [Premium] [Both] [Launch / ~Sept 2026 [VERIFY]]
+   │  └─ Feature: Weekly Weight Check-In & Adaptive Calorie Calibration
+   │     └─ As a user, I want to log my weekly weight so Mero adjusts future weeks' calorie targets within built-in limits, so that my plan evolves toward my goal. [Premium] [Both] [v1.0.2 / Oct 5, 2026]
+   └─ Epic: Privacy & Subscription Governance
+      └─ Feature: Privacy Controls, Account Deletion & Membership Screen
+         └─ As a user, I want clear trial and billing terms before subscribing, analytics opt-out toggles, and self-service account deletion, so that I control my subscription and health data. [Free / Account utility] [Both] [v1.0.3 / Oct 7, 2026]
+```
+
+### F. Gaps and [VERIFY] items
+
+1. **Exact v1.0.0 Launch Date & Notes:** App Store history starts at v1.0.1 (Sept 24, 2026); the exact launch day and v1.0.0 release notes remain unconfirmed [VERIFY].
+
+2. **Android Parity for iOS v1.0.8 & v1.0.9:** Android launched Nov 12, 2026 with Prep Session and Kitchen Mode; whether selective meal slots, custom baseline targets (iOS v1.0.8, Nov 21), and the Kitchen Mode timer fix (iOS v1.0.9, Nov 24) have shipped to Android is unconfirmed [VERIFY].
+
+3. **US Subscription Price & Data Safety Variance:** Terms (Nov 12, 2026) and the homepage list limited-time US pricing at $1/month or $6/year, whereas Mero's comparison pages and September Reddit post quote $9.99/month or $59.99/year; additionally, Google Play's Data Safety card lists Location collection/sharing while Mero's Consumer Health Data policy states no coarse or precise location is collected [VERIFY].
+
+4. **Post-v1.0.6 User Feedback:** Zero reviews exist in retrieved sources for Prep Session (v1.0.7), Android, and Selective Meal Slots/Custom Targets (v1.0.8) [VERIFY].
+
+5. **Secondary Disambiguation Match (Mero Aahar):** Found on Google Play (com.meroAahar.meroAahar, Nepal, updated Aug 19, 2025) as a daily macro/calorie and target-weight tracker; no Apple App Store listing, changelog, pricing, or reviews were available [VERIFY].
+
+**Conflicts between the report and our research on this app (added by us; both values kept, neither overwritten).** "Report" is the section above (App 2); "ours" is the "Our research" block below, sources [O1] to [O11].
+
+- Launch date and first version: report iOS 1.0.0 about Sept 7-15, 2026 [VERIFY] (App 2, C), App Store history starting at 1.0.1 on Sept 24, 2026 (App 2, F item 1); ours 1.0 on Sep 21 [O1] and a launch-page date of October 5, 2026 [O7] (ours already flags this conflict).
+- Weekly weight check-ins and adaptive calorie targets: report v1.0.2, Oct 5, 2026 (App 2, B and C); ours 1.0.3, Oct 7 [O1].
+- v1.0.2 content: report adaptive calorie adjustments, clearer first week, review of an accepted plan; ours compact fuel top-up suggestions and better onboarding [O1]. v1.0.3: report membership review screen showing intro offer and billing date; ours weekly check-ins [O1].
+- v1.0.4 (Oct 13): report plan-generation reliability, matching recipe icons, welcome screen renamed; ours membership screen easier to review [O1]. v1.0.5 (Nov 5): report pre-acceptance review of next week, grocery-list check-off, cooking steps with timers, account recovery; ours plan-generation reliability, account recovery, welcome screen renamed [O1]. So the welcome-screen rename is v1.0.4 in the report and v1.0.5 in ours.
+- v1.0.8 date: report Nov 21, 2026; ours Nov 22 [O1] (same release: selective meal-slot planning, refreshed illustrations).
+- v1.0.10 listing update at capture: in ours [O1], not in the report.
+- Number of hard training days: report "up to 3/week per vendor FAQ" (App 2, B); ours "2-5 hard days" [O3][O5][O8].
+- Store ratings: report 10 ratings averaging 5.0 and 9 written reviews on the US App Store (App 2, D); ours 5.0 from 11 ratings and two review snippets [O1].
+- Subscription price: report $1/month or $6/year (Terms, homepage; Terms updated Nov 12, 2026) and $9.99/month or $59.99/year (planner/comparison pages and a Sept 15, 2026 Reddit post), CAD 12.99/month or 79.99/year (Canada), AED 39.99/month or 229.99/year (UAE) (App 2, B); ours iOS in-app purchases $1.00 monthly and $6.00 annual [O1], site $1/$6 with 7-day trial [O5], and a $9.99/month claim from a SaaSHub snippet only [O9]. The $59.99/year, CAD and AED prices are only in the report.
+- Free trial: report 7-day free trial (Terms, homepage); ours 7 days for eligible new subscribers [O5], with an early-access page saying no free trial at launch [O6].
+- Android: report initial Google Play release Nov 12, 2026 with Prep Session and Kitchen Mode (App 2, C); ours could not retrieve Google Play version history or contents [O4].
+- Only in ours: GLP-1 three-meal mode [O8]; Kitchen Mode large type with the screen kept on [O1][O5]; "Mero says it is not a food tracker" positioning [O3][O6]. Only in the report: website calculator and sample week, privacy controls and account deletion, 28-day recipe rotation and Friday 8 a.m. drafts, Android launch, per-region prices, the Reddit and App Store review quotes.
+- Same in both: v1.0.1 on Sept 24 (carb-first fuel top-ups), v1.0.6 on Nov 6 (membership), v1.0.7 on Nov 10 (Prep Session), v1.0.9 on Nov 24 (Kitchen Mode fix); Premium tier for all planner features; no exercise logging or custom recipes; the review quote "does everything for me like find recipes, count my macros, and even make a grocery list" (report: user Emilylay, Oct 17; ours [O1]).
+
+
+### G. Sources (report)
+
+Report source table (report numbers as printed) and the report works-cited entries for this app (WC numbers). Several report sources point to the same URL under different numbers (for example 127 and 155, 129 and 158, 133 and 157, 120 and 161); kept as printed.
+
+| Report source # | Source type and storefront / region | Description | URL |
+|---|---|---|---|
+| 57 | App Store (HK) | Mero: Macro Meal Planner (id6782189959) | https://apps.apple.com/hk/app/6782189959?l=en-GB&see-all=customers-also-bought-apps&platform=iphone |
+| 58 | App Store (IN) | Mero: Macro Meal Planner (id6782189959) | https://apps.apple.com/in/app/mero-macro-meal-planner/id6782189959?l=gu&platform=ipad |
+| 59 | App Store (NZ, Mac) | Mero: Macro Meal Planner (id6782189959) | https://apps.apple.com/nz/app/6782189959?see-all=customers-also-bought-apps&platform=mac |
+| 60 | App Store (NZ, Vision) | Mero: Macro Meal Planner (id6782189959) | https://apps.apple.com/nz/app/6782189959?see-all=customers-also-bought-apps&platform=vision |
+| 61 | App Store (ZA, iPad) | Mero: Macro Meal Planner (id6782189959) | https://apps.apple.com/za/app/6782189959?see-all=customers-also-bought-apps&platform=ipad |
+| 62 | Google Play (Default EN) | Mero: Macro Meal Planner (co.getmero.mobile, Nov 12, 2026) | https://play.google.com/store/apps/details?id=co.getmero.mobile |
+| 63 | App Store (US) | Mero: Macro Meal Planner (id6782189959, v1.0.1–v1.0.9) | https://apps.apple.com/us/app/mero-macro-meal-planner/id6782189959 |
+| 64 | Google Play (hl=ro) | Mero: Macro Meal Planner (co.getmero.mobile) | https://play.google.com/store/apps/details?id=co.getmero.mobile&hl=ro |
+| 65 | Google Play (hl=ca) | Mero: Macro Meal Planner (co.getmero.mobile) | https://play.google.com/store/apps/details?id=co.getmero.mobile&hl=ca |
+| 66 | Google Play (hl=or) | Mero: Macro Meal Planner (co.getmero.mobile) | https://play.google.com/store/apps/details?id=co.getmero.mobile&hl=or |
+| 67 | Google Play (hl=as) | Mero: Macro Meal Planner (co.getmero.mobile) | https://play.google.com/store/apps/details?id=co.getmero.mobile&hl=as |
+| 68 | Google Play (hl=af) | Mero: Macro Meal Planner (co.getmero.mobile) | https://play.google.com/store/apps/details?id=co.getmero.mobile&hl=af |
+| 70 | Google Play (hl=ln) | Mero: Macro Meal Planner (co.getmero.mobile) | https://play.google.com/store/apps/details?id=co.getmero.mobile&hl=ln |
+| 71 | Google Play (hl=pt) | Mero: Macro Meal Planner (co.getmero.mobile) | https://play.google.com/store/apps/details?id=co.getmero.mobile&hl=pt |
+| 103 | App Store (US) | Mero Performance Meal Planner (id6782189959, early v1.0.1 listing) | https://apps.apple.com/us/app/mero-performance-meal-planner/id6782189959 |
+| 104 | App Store (AE) | Mero: Macro Meal Planner (id6782189959, AED IAPs) | https://apps.apple.com/ae/app/mero-macro-meal-planner/id6782189959 |
+| 117 | Reddit (r/alphaandbetausers) | Mero founder launch post and commenter usability probe | https://www.reddit.com/r/alphaandbetausers/comments/1xpwd7h/mero_a_macro_meal_planner_that_plans_your_whole/ |
+| 118 | App Store (CA) | Mero: Macro Meal Planner (id6782189959, CAD IAPs) | https://apps.apple.com/ca/app/mero-macro-meal-planner/id6782189959 |
+| 119 | Reddit (r/AppBusiness) | Mero founder post and grocery integration comment | https://www.reddit.com/r/AppBusiness/comments/1xcoael/meal_planning_changed_my_life_so_i_built_an_app/ |
+| 120 | Official Website (Mero) | Macro Meal Planner overview and FAQ | https://getmero.co/macro-meal-planner |
+| 121 | Reddit (r/triathlon) | Mero founder brand introduction | https://www.reddit.com/r/triathlon/comments/1xtc2wf/wednesday_selfpromotion_brand_introduction_and/ |
+| 127 | Official Website (Mero) | Terms of Service (trial, $1/$6 US pricing, offer codes) | https://getmero.co/terms |
+| 128 | Official Website (Mero) | Support page | https://getmero.co/support |
+| 129 | Official Website (Mero) | Privacy Policy (data handling, opt-outs, HealthKit exclusion) | https://getmero.co/privacy |
+| 133 | Official Website (Mero) | Consumer Health Data Privacy Policy | https://getmero.co/consumer-health-data |
+| 138 | App Store (SG) | Mero: Macro Meal Planner (id6782189959) | https://apps.apple.com/sg/app/mero-macro-meal-planner/id6782189959 |
+| 153 | Google Play (hl=sq) | Mero: Macro Meal Planner (co.getmero.mobile) | https://play.google.com/store/apps/details?id=co.getmero.mobile&hl=sq |
+| 155 | Official Website (Mero) | Terms of Service (personal use, 18+ eligibility) | https://getmero.co/terms |
+| 157 | Official Website (Mero) | Consumer Health Data Privacy Policy (website calculator inputs) | https://getmero.co/consumer-health-data |
+| 158 | Official Website (Mero) | Privacy Policy (effective Sept 7, updated Nov 12, 2026) | https://getmero.co/privacy |
+| 159 | Official Website (Mero) | Data Deletion Request page | https://getmero.co/data-deletion |
+| 160 | Official Website (Mero) | Homepage and FAQ | https://getmero.co/ |
+| 161 | Official Website (Mero) | Sample week details | https://getmero.co/macro-meal-planner |
+| 162 | Official Website (Mero) | MyFitnessPal Alternative for Athletes (exclusions & 16 countries) | https://getmero.co/myfitnesspal-alternative-for-athletes |
+| 163 | Reddit (r/triathlon) | Mero post date reference (Sept 15, 2026) | https://www.reddit.com/r/triathlon/comments/1xtc2wf/wednesday_selfpromotion_brand_introduction_and/ |
+| 164 | App Store (US, Reviews) | Mero (id6782189959, 9 written user reviews) | https://apps.apple.com/us/app/mero-performance-meal-planner/id6782189959?see-all=reviews&platform=iphone |
+
+| Works cited # | Title | URL |
+|---|---|---|
+| 3 | Mero: Macro Meal Planner - Apps on Google Play | https://play.google.com/store/apps/details?id=co.getmero.mobile |
+| 12 | Mero: Macro Meal Planner - App Store - Apple | https://apps.apple.com/us/app/mero-macro-meal-planner/id6782189959 |
+| 38 | Mero Performance Meal Planner - App Store | https://apps.apple.com/us/app/mero-performance-meal-planner/id6782189959 |
+| 39 | Support \| Mero | https://getmero.co/support |
+| 40 | Terms of Service - Mero | https://getmero.co/terms |
+| 41 | Mero: Macro Meal Planner - Google Playରେ ଥିବା ଆପ୍ | https://play.google.com/store/apps/details?id=co.getmero.mobile&hl=or |
+| 42 | Mero: Macro Meal Planner – Programme op Google Play | https://play.google.com/store/apps/details?id=co.getmero.mobile&hl=af |
+| 43 | Mero: a macro meal planner that plans your whole training week | https://www.reddit.com/r/alphaandbetausers/comments/1xpwd7h/mero_a_macro_meal_planner_that_plans_your_whole/ |
+| 44 | Wednesday self-promotion, brand introduction, and survey ... - Reddit | https://www.reddit.com/r/triathlon/comments/1xtc2wf/wednesday_selfpromotion_brand_introduction_and/ |
+| 45 | Mero: Macro Meal Planner - You Might Also Like - App Store - Apple | https://apps.apple.com/nz/app/6782189959?see-all=customers-also-bought-apps&platform=vision |
+| 46 | Mero: Macro Meal Planner ઍપ - App Store | https://apps.apple.com/in/app/mero-macro-meal-planner/id6782189959?l=gu&platform=ipad |
+| 47 | Mero: Macro Meal Planner - You Might Also Like - App Store | https://apps.apple.com/za/app/6782189959?see-all=customers-also-bought-apps&platform=ipad |
+| 48 | Mero: Macro Meal Planner – Aplicații pe Google Play | https://play.google.com/store/apps/details?id=co.getmero.mobile&hl=ro |
+| 49 | Mero: Macro Meal Planner - Aplicacions a Google Play | https://play.google.com/store/apps/details?id=co.getmero.mobile&hl=ca |
+| 50 | Mero: Macro Meal Planner - Google Playত এপ্ | https://play.google.com/store/apps/details?id=co.getmero.mobile&hl=as |
+| 51 | Mero: Macro Meal Planner – Applications sur Google Play | https://play.google.com/store/apps/details?id=co.getmero.mobile&hl=ln |
+| 52 | Mero: Macro Meal Planner – Apps no Google Play | https://play.google.com/store/apps/details?id=co.getmero.mobile&hl=pt |
+| 53 | Mero: Macro Meal Planner - Aplikacionet në Google Play | https://play.google.com/store/apps/details?id=co.getmero.mobile&hl=sq |
+| 54 | MyFitnessPal Alternative That Plans Your Meals - Mero | https://getmero.co/myfitnesspal-alternative-for-athletes |
+| 55 | Macro Meal Planner: Meal Plans Based on Your Macros - Mero | https://getmero.co/macro-meal-planner |
+| 56 | Privacy Policy - Mero | https://getmero.co/privacy |
+| 57 | Consumer Health Data Privacy Policy \| Mero | https://getmero.co/consumer-health-data |
+| 58 | Mero: Macro Meal Planner App for iPhone and Android | https://getmero.co/ |
+| 59 | Meal planning changed my life. So I built an app. - Reddit | https://www.reddit.com/r/AppBusiness/comments/1xcoael/meal_planning_changed_my_life_so_i_built_an_app/ |
+| 60 | Data Deletion Request \| Mero | https://getmero.co/data-deletion |
+
+### Our research (our own web search, not from the report)
+
+Source: our own research on this app, 2026-12-11 (web search and page fetch; page text was summarised by the fetch tool, quotes as returned). It is kept separate from the report. Its source numbers are written [O1] to [O11] so they cannot be confused with the report's numbers. Its headings are shown one level lower. Note: this research and the report disagree in several places; see "Conflicts with our research" in F above.
+
+Scope: food and exercise tracking features only. Research date: 2026-12-11. Web access only (WebSearch/WebFetch; page text was summarised by the fetch tool, quotes are as returned).
+
+Identity decision: searches on Google Play and the App Store (US storefront) for "Mero" returned many unrelated apps (see F). Exactly one listing in the Health & Fitness category describes food/nutrition work: "Mero: Macro Meal Planner". It is a meal-planning app, not a pure tracker; its own site says it is "not a food tracker you must log into" [O3][O6]. It is kept because it plans calories/macros around training and offers meal check-offs and weight check-ins. The salon-booking Mero ("MERO - Programări Online", MERO PROGRAMARI SRL) was found and excluded [O2]. No other Mero covers food or exercise tracking. If the owner reads "food and exercise tracking" strictly as logging, this app is a weak match [VERIFY].
+
+#### A. Identity (our research)
+
+| Field | Value |
+|---|---|
+| Name | Mero: Macro Meal Planner (site name "Mero") |
+| Developer | Matt's Macros Limited (App Store seller) [O1]; Google Play developer not retrieved [VERIFY] |
+| App Store | https://apps.apple.com/us/app/mero-macro-meal-planner/id6782189959 [O1]. Category Health & Fitness. Free with in-app purchases. Age 18+. |
+| Google Play | https://play.google.com/store/apps/details?id=co.getmero.mobile [O4] (app id from [O3]). Only the page title was retrievable; developer, category and description not confirmed [VERIFY] |
+| Regions found | App Store: US [O1]. Google Play: en_US page title [O4]. Site says "available ... in 16 countries" including US, UK, Canada, Australia, India [O3][O5]; full list not retrieved [VERIFY] |
+| Both stores? | Yes per [O3][O5] and [O4]; iOS listing only verified in detail [O1] |
+| Website | https://www.getmero.co [O3] |
+| Research date | 2026-12-11 |
+
+#### B. Feature inventory (our research)
+
+| Feature | Description | Tier | Platform | First seen | Status | Sources |
+|---|---|---|---|---|---|---|
+| Training-aware weekly meal plan | Week of meals (breakfast, lunch, dinner, snacks) built from calorie and macro targets around hard/easy/rest training days; carbs follow training | Premium (subscription after trial; a preview of day-1 meals and weekly targets is shown before subscribing) | both [O3][O5] | 1.0, Sep 21 [O1] | active | [O1][O3][O5][O7] |
+| Profile-based target setting | Targets set from weight, height, age, sex, activity level, goal, training week; user need not know macros | Tier unconfirmed (free web form collects inputs; plan result not shown) | both | [VERIFY] | active | [O3][O5][O8] |
+| Recipes with calories and macros | Ingredient amounts, instructions, calories and macros per portion; library of reviewed recipes, no custom recipes | Premium | both | [VERIFY] | active | [O1][O3][O5][O8] |
+| Meal swaps | Swap meals before accepting the week and until shopping/prep/meals/training progress locks it | Premium | both | [VERIFY] | active | [O1][O5] |
+| Plan only selected meals | e.g. weekday lunches and dinners only | Premium | iOS confirmed [O1] | 1.0.8, Nov 22 [O1] | active | [O1] |
+| Grocery list | One list grouped by store section, combined quantities, package counts | Premium | both | 1.0 (listing) [O1] | active | [O1][O3][O5] |
+| Meal prep planning and Prep Session | Batch-prep plan; Prep Session groups recipes sharing prep steps | Premium | iOS confirmed [O1] | Prep Session 1.0.7, Nov 10 [O1] | active | [O1][O5][O7] |
+| Kitchen Mode | One prep step at a time, large type, screen kept on | Premium | both | [VERIFY] (fix in 1.0.9 shows it exists by Nov 24) [O1] | active | [O1][O5] |
+| Today checklist (meal check-off) | Optional tick-off of meals as eaten; plan holds if skipped. Not a logging tracker | Premium | both | [VERIFY] | active | [O3][O5][O8] |
+| Training schedule inputs | Set each day hard/easy/rest (2-5 hard days); moving a session reorders Today, meals and groceries unchanged | Premium | both | [VERIFY] | active | [O3][O5][O8] |
+| Fuel top-ups | Carb-first top-ups covered by weekly shop (1.0.1); compact top-up suggestions (1.0.2); up to 3 a week when a session moves | Premium | iOS confirmed [O1] | 1.0.1, Sep 24 [O1] | active | [O1][O8] |
+| Weight check-in | Optional weekly weight log before accepting a week | Premium | both | 1.0.3, Oct 7 (weekly check-ins) [O1] | active | [O1][O3][O5] |
+| Adaptive calorie targets | Check-ins can adjust future calorie targets within built-in limits; accepted plan never changed without approval; new draft each Friday | Premium | both | 1.0.3, Oct 7 [O1] | active | [O1][O8] |
+| Allergy handling | Plans around selected allergies; vegetarian diets not supported, all weeks omnivore | Premium | both | [VERIFY] | active (limitation) | [O5] |
+| GLP-1 3-meal mode | Plan can be cut to three meals a day | Tier unconfirmed | both | [VERIFY] | active | [O8] |
+| Mid-week starter plan | Starter plan today to Sunday; full week from Monday | Premium | both | [VERIFY] | active | [O5] |
+| Free macro meal planner (web) | Web form at getmero.co | Free (web, shows inputs only) | web | [VERIFY] | active | [O8] |
+
+Exercise tracking: no workout logging, exercise database or calorie-burn feature found; exercise appears only as the training-week input [O3][O5][O8]. Food logging: none beyond check-offs [O3][O5][O6].
+
+Pricing (all sources): iOS in-app purchases Mero Monthly $1.00 and Mero Annual $6.00 [O1]; site: US$1/month or US$6/year, "limited-time price you keep while you stay subscribed", 7 days free for eligible new subscribers [O5]. Conflicting: SaaSHub snippet says $9.99/month [O9]; an early-access page said no free trial at launch [O6]. Regional/platform price differences not verified [VERIFY].
+
+#### C. Change timeline (our research)
+
+Window: launch to date (all within 24 months). Years are not shown on the listing page; the Product Hunt-style launch page gives October 5, 2026 [O7], which conflicts with a Sep 21 first release [O1], so years and dates need checking [VERIFY]. Platform: iOS only (Google Play version history not retrievable) [VERIFY].
+
+| Platform | Version | Date | Change | Source |
+|---|---|---|---|---|
+| iOS | 1.0 | Sep 21 | Initial release | [O1] |
+| iOS | 1.0.1 | Sep 24 | Carb-first fuel top-ups covered by weekly shop | [O1] |
+| iOS | 1.0.2 | Oct 5 | Compact fuel top-up suggestions; better onboarding | [O1] |
+| iOS | 1.0.3 | Oct 7 | Weekly check-ins that can adjust future calorie targets | [O1] |
+| iOS | 1.0.4 | Oct 13 | Membership screen easier to review | [O1] |
+| iOS | 1.0.5 | Nov 5 | Plan generation reliability, account recovery, welcome screen renamed | [O1] |
+| iOS | 1.0.6 | Nov 6 | Improved membership experience and setup | [O1] |
+| iOS | 1.0.7 | Nov 10 | Prep Session (groups recipes with shared prep steps) | [O1] |
+| iOS | 1.0.8 | Nov 22 | Plan only selected meals; refreshed food illustrations | [O1] |
+| iOS | 1.0.9 | Nov 24 | Fix to roasting step and timer labelling in one recipe in Kitchen Mode | [O1] |
+| iOS | 1.0.10 | at capture | Listing updated for discoverability of meal planning, recipes, weekly prep | [O1] |
+
+Removed features: none found. Third-party version trackers: none located for this app [VERIFY].
+
+#### D. User appraisal of new features (our research)
+
+Sample far below the 10-review target. The App Store listing shows 5.0 from 11 ratings; only two review snippets were returned [O1]. No Reddit, Trustpilot or independent reviews found [O10]. Google Play reviews not retrieved [VERIFY].
+
+| Feature | Sentiment | Evidence | Main praise | Main complaint |
+|---|---|---|---|---|
+| Meal plan with macros and grocery list (all new features in C) | Positive (n=2 snippets, 11 ratings) | "does everything for me like find recipes, count my macros, and even make a grocery list"; "great for a casually active person" [O1] | Time saved | None found |
+| Weekly check-ins, Prep Session, selected-meal planning, fuel top-ups | Not found | No feature-specific reviews found | n/a | n/a |
+
+#### E. Feature tree (our research)
+
+```
+Mero: Macro Meal Planner
+├─ Theme: Decide what to eat
+│  ├─ Epic: Training-aware weekly plan
+│  │  ├─ Feature: Weekly meal plan from calorie/macro targets
+│  │  │  ├─ As an athlete, I want a week of meals built around my hard, easy and rest days, so that my food fits my training. [Premium] [both] [1.0, Sep 21] [O1][O3][O5]
+│  │  │  └─ As a user, I want my targets set from my profile, goal and training week, so that I do not need to know my macros. [Tier unconfirmed] [both] [First seen unknown] [O5][O8]
+│  │  ├─ Feature: Training schedule input
+│  │  │  └─ As an athlete, I want to move a session and see Today reorder, so that the plan follows my real week. [Premium] [both] [First seen unknown] [O5][O8]
+│  │  ├─ Feature: Fuel top-ups
+│  │  │  └─ As an athlete, I want carb top-ups when a session moves, so that I stay fuelled. [Premium] [iOS] [1.0.1, Sep 24] [O1][O8]
+│  │  └─ Feature: Selected-meal planning
+│  │     └─ As a user, I want to plan only some meals (e.g. weekday lunches and dinners), so that I get no meals I do not need. [Premium] [iOS] [1.0.8, Nov 22] [O1]
+│  └─ Epic: Recipes and swaps
+│     ├─ Feature: Recipes with calories and macros
+│     │  └─ As a user, I want ingredient amounts, steps and macros per portion, so that I can cook the plan. [Premium] [both] [First seen unknown] [O1][O5][O8]
+│     └─ Feature: Meal swaps
+│        └─ As a user, I want to swap meals before accepting the week, so that I avoid meals I dislike. [Premium] [both] [First seen unknown] [O1][O5]
+├─ Theme: Shop and prepare
+│  ├─ Epic: Grocery list
+│  │  └─ Feature: Combined grocery list
+│  │     └─ As a shopper, I want one list grouped by store section, so that shopping is quick. [Premium] [both] [1.0, Sep 21] [O1][O5]
+│  └─ Epic: Meal prep
+│     ├─ Feature: Prep plan and Prep Session
+│     │  └─ As a user, I want recipes with shared prep steps grouped, so that I batch cook. [Premium] [iOS] [1.0.7, Nov 10] [O1][O5]
+│     └─ Feature: Kitchen Mode
+│        └─ As a cook, I want one step at a time in large type with the screen on, so that I can follow it while cooking. [Premium] [both] [First seen unknown] [O1][O5]
+├─ Theme: Follow and adjust
+│  ├─ Epic: Daily follow-through
+│  │  └─ Feature: Today checklist
+│  │     └─ As a user, I want to tick off meals optionally, so that the plan learns without forced logging. [Premium] [both] [First seen unknown] [O3][O5]
+│  └─ Epic: Adaptive plan
+│     └─ Feature: Weight check-ins and adaptive targets
+│        └─ As a user, I want an optional weekly weight check-in that can adjust my calorie targets within limits, so that the plan tracks my goal. [Premium] [both] [1.0.3, Oct 7] [O1][O5]
+└─ Theme: Safety and fit
+   └─ Epic: Dietary limits
+      ├─ Feature: Allergy handling
+      │  └─ As a user with allergies, I want the plan to avoid them, so that meals are safe to follow. [Premium] [both] [First seen unknown] [O5]
+      └─ Feature: GLP-1 three-meal mode
+         └─ As a GLP-1 user, I want to cut the plan to three meals a day, so that it matches my routine. [Tier unconfirmed] [both] [First seen unknown] [O8]
+```
+(Roles "athlete", "shopper", "cook" come from source wording of audience [O3][O7]; "user" otherwise.)
+
+#### F. Gaps and [VERIFY] items (our research)
+
+- [VERIFY] Whether this app qualifies as "food and exercise tracking"; sources say it is a planner, not a tracker or food diary [O6][O7]. No exercise tracking found.
+- [VERIFY] Google Play listing contents (developer, category, version history, what's new, reviews); only page title retrieved [O4].
+- [VERIFY] Android vs iOS feature or price differences; site does not say [O3].
+- [VERIFY] Years of version dates; first-release Sep 21 [O1] vs launch Oct 5, 2026 [O7].
+- [VERIFY] First-seen version for most features (listing history only names a few).
+- [VERIFY] Free vs premium split; only "subscription required after introductory trial" is stated [O1].
+- [VERIFY] Price conflict: $1/$6 [O1][O5] vs $9.99/month [O9]; trial conflict [O5][O6][O9].
+- [VERIFY] The list of 16 countries; regional App Store listings other than US.
+- No version trackers, release notes, blog, Reddit, Trustpilot or independent reviews found.
+- Other "Mero" apps excluded (not food/exercise): MERO - Programări Online salon booking (Google Play com.probstit.novabooker, MERO Pro ro.mero.pro.app, MERO PROGRAMARI SRL; App Store id1411473472) [O2]; MERO (GPConway, com.gpc.mero) rifle trajectory calculator, Sports [O11]; Mero: AI Character Roleplay; Mero Doctor; others in [O2]. Result lists were truncated (App Store results read only to char 100000 of 450655), so other Mero apps may exist [VERIFY]. Similarly named but different products (e.g. Meelo, Mezyo) were not substituted.
+
+#### G. Sources (our research)
+
+- [O1] Apple App Store (US), Mero: Macro Meal Planner, https://apps.apple.com/us/app/mero-macro-meal-planner/id6782189959 (fetched 2026-12-11)
+- [O2] iTunes Search API (US) and Google Play search for "Mero", https://itunes.apple.com/search?term=Mero&entity=software&country=us&limit=50 and https://play.google.com/store/search?q=Mero&c=apps&hl=en (2026-12-11)
+- [O3] Mero official site, https://www.getmero.co/ (2026-12-11)
+- [O4] Google Play, https://play.google.com/store/apps/details?id=co.getmero.mobile&hl=en_US (en_US; title only)
+- [O5] Mero early-access/site page, https://mero-website-cf.pages.dev/ (features, pricing, FAQ; page date unclear)
+- [O6] Search summary of early-access landing and SaaSHub material (no logging; paid from day one; iOS and Android planned), via WebSearch "Mero Macro Meal Planner Matt's Macros app" (2026-12-11); underlying page https://mero-website-cf.pages.dev/ and https://www.saashub.com/mero (SaaSHub itself returned 403 on direct fetch)
+- [O7] BetterLaunch, https://www.betterlaunch.co/product/mero (launch Oct 5, 2026; positioning)
+- [O8] Mero free planner page, https://www.getmero.co/macro-meal-planner (2026-12-11)
+- [O9] SaaSHub listing snippet (via WebSearch results), https://www.saashub.com/mero ($9.99/month claim; not directly readable)
+- [O10] WebSearch "getmero.co Mero meal planner review Reddit" (2026-12-11): no user reviews found
+- [O11] AppGoblin, https://appgoblin.info/apps/com.gpc.mero (excluded rifle ballistics app)
+
+#### Research log (our research)
+
+| Round | Checked | New features found |
+|---|---|---|
+| 1 | WebSearch for "Mero" food/exercise on Google Play and App Store; Play search and iTunes Search API for "Mero"; App Store listing [O1]; Play listing com.gpc.mero (excluded [O11]); official site [O3] | 15 (identity found, inventory built) |
+| 2 | Google Play listing co.getmero.mobile [O4]; free planner page [O8]; WebSearch for reviews/announcements; App Store version history [O1] (read in round 1) | 2 (free web planner, GLP-1 mode, mid-week start counted in B) |
+| 3 | BetterLaunch [O7]; early-access site [O5]; SaaSHub (403) | 1 (allergy/vegetarian limit, prep options) |
+
+Stopped after 3 rounds (cap 4): round 3 found no feature beyond the inventory except details already covered; no further source types (version trackers, Reddit, Trustpilot) returned anything.
+
+## Mero Aahar (softech Foundation / Shrijana Rijal) (from report)
+
+Transcribed from the report (third-party, untrusted, not independently verified by us). Report [VERIFY] tags and tier wording are kept as printed; only stray conversion artefacts ("[span_NN](start_span)") were removed. The report has no page numbers; cite its section (for example "Disambiguation"). The report documents this app only in its disambiguation table and gaps; it holds no feature, timeline, appraisal or tree content for it. Everything below is tagged [VERIFY].
+
+### A. Identity
+
+- Name: Mero Aahar [VERIFY] (report, Disambiguation).
+- Developer: softech Foundation / Shrijana Rijal; developer based in Nepal [VERIFY] (report, Disambiguation; App 2, F item 5).
+- Category: Health & Fitness [VERIFY] (report, Disambiguation).
+- Google Play: https://play.google.com/store/apps/details?id=com.meroAahar.meroAahar (package com.meroAahar.meroAahar); seen with hl=ro as default; updated Aug 19, 2025 per the report [VERIFY] (report, Disambiguation; App 2, F item 5).
+- Apple App Store: not found [VERIFY] (report, Disambiguation).
+- Short description: daily macro and calorie tracker to help users reach a target weight; "insufficient source material for full A-G profiling [VERIFY]" (report, Disambiguation).
+- Research date: December 11, 2026 (report).
+
+### B. Feature inventory
+
+Not documented in the report; only the short description in A. Tier, platform and first-seen: unconfirmed [VERIFY] (report, Introduction and Disambiguation).
+
+### C. Change timeline
+
+Not documented in the report ("no ... changelog ... available" [VERIFY], report App 2, F item 5).
+
+### D. User appraisal of new features
+
+Not documented in the report ("no ... reviews were available" [VERIFY], report App 2, F item 5).
+
+### E. Feature tree of user stories
+
+Not documented in the report [VERIFY]. The report states that Mero Aahar was recorded only in the disambiguation table and gaps because of minimal available store documentation (report, Introduction).
+
+### F. Gaps and [VERIFY] items
+
+1. Found on Google Play (com.meroAahar.meroAahar, Nepal, updated Aug 19, 2025) as a daily macro/calorie and target-weight tracker; no Apple App Store listing, changelog, pricing or reviews were available [VERIFY] (report, App 2, F item 5).
+2. Whether this app is a food-and-exercise tracker in the sense of the goal file, and its tiers, features and prices, are unconfirmed [VERIFY] (our note; the report gives no data).
+
+### G. Sources (report)
+
+| Report source # | Source type and storefront / region | Description | URL |
+|---|---|---|---|
+| 28 | Google Play (hl=ro) | Mero Aahar (com.meroAahar.meroAahar) | https://play.google.com/store/apps/details?id=com.meroAahar.meroAahar&hl=ro |
+| 72 | Google Play (Global/NP) | Mero Aahar (com.meroAahar.meroAahar) | https://play.google.com/store/apps/details?id=com.meroAahar.meroAahar |
+| 73 | Google Play Developer | softech Foundation (Mero Aahar) | https://play.google.com/store/apps/developer?id=softech+Foundation&hl=am |
+
+| Works cited # | Title | URL |
+|---|---|---|
+| 4 | Mero Aahar - Apps on Google Play | https://play.google.com/store/apps/details?id=com.meroAahar.meroAahar |
+| 13 | የsoftech Foundation Android መተግበሪያዎች በGoogle Play ላይ | https://play.google.com/store/apps/developer?id=softech+Foundation&hl=am |
+| 14 | Mero Aahar – Aplicații pe Google Play | https://play.google.com/store/apps/details?id=com.meroAahar.meroAahar&hl=ro |

@@ -1,0 +1,26 @@
+# Goals
+
+## `run goals`
+
+When the owner says `run goals` (or `run goal`, with or without a name), do this. No chat history is needed.
+
+1. Read the table below. A goal is **resumable** when it has a state file.
+2. For each resumable goal, read its state file and count the steps that are `pending`, `done`, `blocked` or `invalid`.
+3. If exactly one resumable goal has pending steps, run it: open its goal file and follow its "How to run" section from
+   step 2 on. It continues from the first pending step and never reruns a step marked `done`.
+4. If more than one has pending steps, and the owner named none, ask which one to run and show each goal's progress
+   (for example "12 of 30 done").
+5. If none has pending steps, say so and show the progress of each goal. Do nothing else.
+6. If a goal has a step marked `invalid` or `blocked`, report it first and stop for the owner before running that goal.
+
+`run goals status` only reports progress (step 2) and runs nothing.
+
+## Goal files
+
+| Goal | File | State file | Kind |
+| --- | --- | --- | --- |
+| Ritm feature plan from competitor research | `goals/ritm-feature-plan.md` | `goals/ritm-feature-plan.state.json` | Resumable, 34 steps |
+| Competitor feature tree | `goals/competitor-features.md` | none | One-off, already run (report in `goals/reports/`) |
+| Ritm V1 flow | `goals/ritm-v1-flow.md` | none | One-off, loop with checks |
+
+A new resumable goal adds a row here and a state file next to its goal file.
