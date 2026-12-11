@@ -1167,6 +1167,11 @@ percent).
 
 ### Scope reading
 
+Note on consistency (second review): PF-002 stays marked selected although its Basis says the register does not say the
+totals include macros, while PF-022, with the same wording, was marked not selected with a selected nearest row. The
+counts below follow the table as it stands; whether PF-002 should also read not selected (nearest row) is an owner
+scope question, and would change the counts by one.
+
 Counts of the scope column after the review (finding F1): 12 selected, 5 mixed, 71 not selected (of which 9 carry a
 selected nearest register row, because the capability itself is not named in the register) and 55 not in register
 (script). Fully inside the approved scope (every entry selected): none. PM-01 holds 19 entries whose nearest register
@@ -1319,8 +1324,10 @@ Prerequisites:
     - PO-019: PT-047
     - PO-020: PT-006
 - Tasks that can start with no open decision (their Dependencies name no PA, no owner item or owner decision and no
-  other PT; a WP id names a repository package, not a decision): PT-046, PT-047, PT-048, PT-050 (4 of 58 tasks). Every
-  other task waits for a candidate, an owner item or decision, or an earlier task.
+  other PT; a WP id names a repository package, not a decision): PT-046, PT-047, PT-048, PT-050 (4 of 58 tasks). PT-047 also
+  appears under PO-019 above because the platform behaviour of keeping the screen awake is unverified [VERIFY]; the task
+  can start, and PO-019 only decides what happens where the platform refuses. Every other task waits for a candidate, an
+  owner item or decision, or an earlier task.
 - Reading note: the candidates and owner items above come from the Needs ADR marks of the whole entries (S22, S26).
   The built part of these entries rests on accepted ADRs and existing work packages
   (`docs/research/work/ritm-current-state.md`), so a candidate is due before the unbuilt or varied part of an entry,
@@ -3817,7 +3824,7 @@ Task effort sum: 28 (entry effort in S23: 28; sum capped at 100 for the feature 
   holds before download, and downloads the file of PT-022 through an authenticated read. Keys `export.food.*`.
 - Out: No email delivery. No printable report (F-037 is a separate entry). No measurements.
 - Areas touched: `src/domains/strength/ui/ExportScreen.tsx` (existing file, mounted by
-  `src/app/screens-strength.tsx:8` (new file)); `src/domains/transfer/data/`; `src/platform/i18n/ro-transfer.ts`; new
+  `src/app/screens-strength.tsx`, an existing file, line 8); new `src/domains/transfer/data/`; `src/platform/i18n/ro-transfer.ts`; new
   find-it tests under `tests/find-it/transfer/`.
 - Acceptance criteria: (1) the person picks food and a date range and downloads a file; (2) an empty range shows an
   empty-history message and no empty file; (3) the scope text says what the file holds and excludes notes and other

@@ -4946,8 +4946,8 @@ Raw scores: minimum 0.6 (PF-094), maximum 59.0 (PF-059).
 
 ```text
 table rows: 143; entry blocks: 143
-catalogue ids CAT-001 to CAT-096 found in the table second column: 62 of 96; missing: [2, 3, 5, 6, 8, 13, 14, 16, 18, 21, 22, 24, 26, 28, 32, 33, 34, 37, 38, 40, 42, 52, 54, 55, 56, 58, 62, 64, 65, 67, 71, 77, 79, 95]
-every CAT-n maps to PF-n: False
+catalogue ids CAT-001 to CAT-096 found in the table second column: 96 of 96; missing: none
+every CAT-n maps to PF-n: True
 rows PF-097 onward (no catalogue id): 47
 entries with all of Plain explanation, Technical summary, Possible implementation, Dependencies, Conflicts, Needs ADR, Effort (and Evidence from PF-097): 143 of 143
 effort values in 1 to 100 for every entry: True
@@ -5212,7 +5212,9 @@ def main():
     out += ['', '### Distribution by band', '', '| Band | Entries |', '| --- | --- |']
     out += [f'| {a} to {b} | {c} |' for a, b, c in dist] + [f'| Total | {sum(c for *_, c in dist)} |']
     # completeness
-    tab = [l for l in lines if re.match(r'\| PF-\d+ \|', l)]
+    _a = next(i for i, l in enumerate(lines) if l.startswith('## Proposal table'))
+    _b = next(i for i, l in enumerate(lines) if i > _a and l.startswith('## Summary'))
+    tab = [l for l in lines[_a:_b] if re.match(r'\| PF-\d+ \|', l)]
     rows = {}
     for l in tab:
         c = [x.strip() for x in l.strip().strip('|').split('|')]; rows[c[0]] = c

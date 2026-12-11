@@ -967,10 +967,10 @@
         "S29"
       ],
       "output": "docs/research/work/plan-check.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-11",
+      "notes": "plan-check.md: 20 script checks all pass (143 entries once each in a milestone, 175 hard edges with no later-milestone dependency, 461 tasks with all fields and stories, PA milestone column, id uniqueness, paths marked new or existing, later-milestone PF dependencies marked); phase D review loop 1: C4 pass, C5 mostly supported, 8 findings (2 high: scope marking overstated for 4 entries, PM-01 exit criteria; 3 medium; 3 low) fixed by one writer (9 rows reclassified, scope counts now 12 selected/5 mixed/71 not selected/55 not in register); loop 2 by a fresh reviewer: 7 of 8 fixes hold, 1 regression (stale FAIL output of the S23 completeness block from a script regex) fixed by orchestrator and 3 low items fixed or noted; no third full review (loop limit 3); owner-visible: PF-002 vs PF-022 marking inconsistency recorded as a scope question; PM-01 holds 4 entries marked not selected with a selected nearest row",
       "substeps": []
     },
     {
