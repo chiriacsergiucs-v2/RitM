@@ -2,12 +2,13 @@
 -- WP-057 add their rows): T-010 (workout list, single session, nutrition day, note publication, comments), T-086
 -- (accepted with nothing ticked), T-097 (revoking workouts leaves nutrition readable), T-237 (the client list holds
 -- accepted connections only), T-238 (each state on the client page reads, the session list, a session and a nutrition
--- day; an unconnected trainer gets nothing by id) and D-433 (exercise names only through a readable set).
+-- day; an unconnected trainer gets nothing by id), T-094 (a revoked trainer adds no note: publication and edit denied)
+-- and D-433 (exercise names only through a readable set).
 -- Synthetic accounts and pairs only (FX-01, FX-02, FX-04).
 begin;
 \ir _helpers.psql
 \ir _coaching_fixture.psql
-select plan(58);
+select plan(60);
 
 -- A comment by each client on her 8 Dec session (C-CH-05), for the comment rows of T-010.
 select tap.call(('7e000000-0000-4000-8000-0000000000' || k)::uuid, format(
@@ -76,6 +77,13 @@ select is(tap.list(:t, :c4), '[]', 'T-010 state 4 the next workout list request 
 select is(tap.get(:t, tap.s('c4', 8)), 'null', 'T-010 state 4 the next session request returns nothing');
 select is(tap.publish(:t, '7e0f0000-0000-4000-8000-000000000005', tap.s('c4', 8), 1, 'Bine') #>> '{error,kind}',
   'denied', 'T-010 state 4 the next note publication is denied');
+-- T-094 (AC-F021-01, BR-024, D-349): with the trainer's session still open, the revoked trainer can add nothing to the
+-- session: an edit of the note published before the revocation is denied too, and neither attempt stored anything.
+select is(tap.call(:t, format('select public.coaching_edit_note(%L::uuid, %L::uuid, 1, %L)',
+            '7e0f0000-0000-4000-8000-000000000006', (select r #>> '{value,id}' from n4), 'Încă un sfat'))
+          #>> '{error,kind}', 'denied', 'T-094 AC-F021-01 the revoked trainer cannot edit the note published before');
+select is((select jsonb_agg(body || '|' || revision) from public.coaching_session_notes where session_id = tap.s('c4', 8)),
+  '["Păstrează ritmul|1"]', 'T-094 BR-024 the denied publication and edit stored nothing: one note, unchanged');
 select is(tap.comments(:t, tap.s('c4', 8)), 0::bigint, 'T-010 state 4 the comments are no longer readable');
 select is(tap.names(:t, :c4), 0::bigint, 'T-010 D-433 state 4 the exercise name goes with the sets');
 select is(tap.call(:t, format('select count(*) from public.coaching_session_notes_view where id = %L::uuid',

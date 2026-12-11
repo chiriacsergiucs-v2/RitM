@@ -147,7 +147,7 @@ jobs:
       - name: Log-marker scan (T-181)
         if: always()
         run: bash supabase/scripts/scan-log-markers.sh reports/sql-tests.log reports/sql-summary.md
-      - name: Sign-in against the local auth API and mail catcher (T-001, T-005, T-002, T-184; WP-026)
+      - name: Integration tests on the local stack (sign-in T-001, T-005, T-002, T-184; two connections T-023, T-228)
         run: pnpm test:integration --reporter=default --reporter=json --outputFile.json=reports/integration.json
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -166,6 +166,10 @@ jobs:
     if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      # Read-only: find and download the size report of the last `main` build (T-201). Nothing is written.
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -174,13 +178,36 @@ jobs:
       - run: pnpm build
         env:
           VITE_BUILD_SHA: ${{ github.sha }}
+      - name: Bundle size report of this build (T-201, QG-18)
+        run: node scripts/ci/bundle-size.mjs report dist/assets bundle-size/bundle-size.json
       - name: Secret scan of src/ and dist/ (T-177)
         run: pnpm scan:secrets
       - name: Bundle presence, CSP and origins (T-201, T-178, T-177)
         run: pnpm test:build --reporter=default --reporter=json --outputFile.json=reports/build.json
-      - name: Bundle size report (T-201, report only, QG-18)
+      # The newest unexpired report uploaded by a `main` push run (the step below); none on the first run.
+      - name: Size report of the previous main build (T-201)
         if: always()
-        run: ls -l dist/assets
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          run_id=$(gh api "repos/$REPO/actions/artifacts?name=bundle-size-main&per_page=20" \
+            --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main")][0].workflow_run.id // empty')
+          if [ -z "$run_id" ]; then echo "No size report of a previous main build"; exit 0; fi
+          echo "Previous main build: run $run_id"
+          gh run download "$run_id" --repo "$REPO" --name bundle-size-main --dir previous-bundle-size
+      - name: Bundle size compared with the previous main build (T-201, report only, QG-18)
+        if: ${{ !cancelled() && hashFiles('bundle-size/bundle-size.json') != '' }}
+        run: node scripts/ci/bundle-size.mjs compare bundle-size/bundle-size.json previous-bundle-size/bundle-size.json
+      - name: Keep this size report for the next comparison (main only, T-201)
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bundle-size-main
+          path: bundle-size/
+          if-no-files-found: error
+          retention-days: 90
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

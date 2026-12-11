@@ -1,10 +1,11 @@
 -- Strength finish (WP-041; F-008, F-004): T-021 (SQL half), T-024, T-026, T-034, T-035 (server half), T-223 and the
 -- server checks of D-314 (C-ST-08 strength_finish_session; BR-019, TV-022, D-426). Synthetic accounts only (FX-04).
--- T-023 (two overlapping connections) needs two database sessions and is not provable inside one test transaction
--- (docs/gaps.md).
+-- T-023 (two overlapping connections) needs two database sessions and is not provable inside one test transaction;
+-- tests/integration/strength-finish.test.ts proves it on the local stack. Here: the finish takes the per-session
+-- advisory lock that serializes overlapping finishes of one session (G-114).
 begin;
 \ir _helpers.psql
-select plan(26);
+select plan(27);
 
 select tap.new_account('5b000000-0000-4000-8000-000000000001', 'fc@example.test');
 select tap.new_account('5b000000-0000-4000-8000-000000000002', 'fc2@example.test');
@@ -50,6 +51,13 @@ select is((select revision from public.strength_sessions where id = '5b500000-00
 select is((select count(*)::int from public.measurement_events where event_type = 'workout_session_confirmed'
             and session_id = '5b500000-0000-4000-8000-000000000001'), 1,
   'T-034 one workout_session_confirmed event with ids only (F-013)');
+-- G-114 / D-426: the finish holds a transaction-level advisory lock keyed on its session id, so a second finish of
+-- the same session waits for this one to end and then reads the committed session (already_confirmed).
+select is((select count(*)::int from pg_catalog.pg_locks l
+           where l.locktype = 'advisory' and l.pid = pg_catalog.pg_backend_pid() and l.objsubid = 1 and l.granted
+             and (l.classid::bigint << 32) | l.objid::bigint = pg_catalog.hashtextextended(
+                   'strength_finish_session:5b500000-0000-4000-8000-000000000001', 0)), 1,
+  'T-023 G-114 the finish holds the advisory lock of its session id until the transaction ends');
 
 -- T-021 SQL half / TV-022a: the acknowledgement was lost after commit; the retry with the same id returns the same
 -- result and leaves one session (the browser half is e2e T-022).
