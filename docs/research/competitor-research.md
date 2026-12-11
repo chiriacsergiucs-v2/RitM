@@ -2678,5 +2678,1828 @@ LOSEIT-044=CAT-039
 <!-- SLOT: catalogue-features END -->
 
 <!-- SLOT: catalogue-implementation BEGIN -->
-Empty slot: per-app implementation and user notes for each catalogue feature (step S16).
+
+Per catalogue feature: how each app implements it and what users say, copied or condensed from chapters 2 to 10 with line
+references. "Not recorded" means the chapters are silent. Parts are in the order of the five parallel workers; each part lists
+its coverage numbers and its verification script. Overall coverage is checked after the parts.
+
+### Implementation, part A (catalogue areas 13.1)
+
+
+Output of step S16 of `goals/ritm-feature-plan.md`, part A: catalogue features of area 13.1, Food logging and food
+database (CAT-001 to CAT-018). For each feature, one table row per raw row. Every cell is copied or condensed from
+`docs/research/competitor-research.md` chapters 2-10 through `docs/research/work/raw-features.md`; the last column
+gives the line in the research file. No outside knowledge was added; "Not recorded" means the chapters are silent.
+The research file has no per-feature "Limits" column: the Limits cell holds only numbers or constraints the rows
+state (counts, caps, outside-app steps, tier limits) and is "Not recorded" otherwise. Status values, where a row
+has one, are given in that cell as "Status: ...". Mero: Macro Meal Planner and Mero Aahar map to no feature of
+this area.
+
+##### Part A: Coverage
+
+Raw rows expected from the mapping table in chapter 13.13 for CAT-001 to CAT-018: 71. Rows covered in the blocks
+below: 71. Checked by the script at the end of this file.
+
+##### Part A: Per-feature implementation
+
+#### Food database and food search
+
+Catalogue feature: CAT-001
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-001 | Romanian food database — 50,000+ foods sold in Romania, plus recipes with nutrition values | Free | both (unconfirmed for Android) | 50,000+ foods sold in Romania; Status: active | unknown | line 169 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-036 | Food and recipe database updates — Report: hundreds of recipes with instructions and full nutrition data; database updated daily by the team and users | Free | both (iOS parity `[VERIFY]` per report) | Report: hundreds of recipes; database updated daily by the team and users; Status: active | unknown; active by 18 Jun 2022 (review) and 29 Nov 2026 `[VERIFY]` per report | line 209 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-047 | As a person tracking food, I want to search 50,000+ foods sold in Romania, so that I can log what I buy locally. | Free | both; Android VERIFY | Not recorded | unknown | line 311 |
+| MyFitnessPal | RAW-MFP-002 | Food database — 20.5M+ foods incl. restaurant dishes (homepage also says 18M) | Free | iOS [2] | 20.5M+ foods; homepage also says 18M | Not recorded | line 1187 |
+| MyFitnessPal | RAW-MFP-034 | As a member, I want to log food from a searchable database, so that I can track calories | Free | iOS; others VERIFY | Not recorded | Not recorded | line 1227 |
+| YAZIO | RAW-YAZIO-002 | Food database — Listing claims 4 million+ items; web has a foods database page | Free | iOS, web | Listing claims 4 million+ items | Not recorded | line 1328 |
+| YAZIO | RAW-YAZIO-028 | As a user, I want to search a large food database, so that I log food quickly. | Free | iOS, web | Not recorded | Not recorded | line 1365 |
+| Lose It! | RAW-LOSEIT-003 | Food database search — Manual search of a large food database ([5] says 47M+; vendor figure [VERIFY]) | Free per [5]; conflict: store [1] and GB listing [2] list "Barcode scanner and database search" under Premium [VERIFY] | iOS; others [VERIFY] | [5] says 47M+; vendor figure [VERIFY] | Not recorded | line 1464 |
+| Lose It! | RAW-LOSEIT-026 | User story: As a user, I want to search a food database and log items, so that I track calories. | Free per [5]; store [1] and GB listing [2] list database search under Premium: conflict VERIFY | iOS; others VERIFY | Not recorded | Not recorded | line 1501 |
+
+What users say:
+- Eat & Track (S.R.L.): main praise is the Romanian-language food database; 02 Feb 2023 review: "I can search for food
+  in my own language" (line 289); main praise and complaint are `[VERIFY]` as general conclusions, 10-review sample
+  (line 292); report adds Romanian grocery coverage as praise (line 300).
+- Eat and Track (Campbell Ventures LLC): no written user reviews found; 7 ratings averaging 5.0 on the US App Store,
+  sentiment unconfirmed [VERIFY] (line 598).
+- MyFitnessPal, YAZIO, Lose It!: Not recorded (sections C and D omitted by the owner, line 1611).
+
+#### Food diary with calorie and macro totals
+
+Catalogue feature: CAT-002
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-002 | Food diary — Diary with calorie and macro totals | Free | both (Android `[VERIFY]`) | Status: active | unknown | line 170 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-051 | As a person tracking food, I want a diary with calorie and macro totals, so that I see my intake. | Free | both; Android VERIFY | Not recorded | unknown | line 320 |
+| MyFitnessPal | RAW-MFP-001 | Calorie/food diary and food search — Log food, search from home screen | Free | iOS [2]; web/Android [VERIFY] | Not recorded | Not recorded | line 1186 |
+| YAZIO | RAW-YAZIO-001 | Food diary and calorie goals — Log meals, adjustable calorie goals | Free | iOS (Android [VERIFY]) | Not recorded | Not recorded | line 1327 |
+| YAZIO | RAW-YAZIO-027 | As a user, I want to log meals against an adjustable calorie goal, so that I stay within my target. | Free | iOS | Not recorded | Not recorded | line 1363 |
+
+What users say:
+- Eat & Track (S.R.L.): the report credits unified tracking of calories, macros, fibre and intermittent fasting as
+  praise (line 300); a Google Play review (15 helpful votes) asks for a more relaxed way to enter raw foods and
+  home-cooked meals (line 298), though the report gives no feature mapping for these reviews (line 296).
+- MyFitnessPal, YAZIO: Not recorded.
+
+#### Barcode scanning
+
+Catalogue feature: CAT-003
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-004 | Barcode scanning — Scan products to add them | Free | both (Android `[VERIFY]`) | Status: active | unknown | line 172 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-048 | As a person tracking food, I want to scan a product barcode, so that I can add it quickly. | Free | both; Android VERIFY | Not recorded | unknown | line 313 |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-003 | Barcode Scanner — Description: Scan supported product barcodes to retrieve and log food nutrition. | unconfirmed [VERIFY] | iOS | Status: Active | Restored v1.1.5 / 5 Oct (2026 [VERIFY]) (prior removal date unconfirmed [VERIFY]) | line 566 |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-018 | As a user, I want to scan supported food barcodes, so that I can log packaged items without manual entry. | Tier: unconfirmed | iOS | Not recorded | Restored v1.1.5 / 5 Oct | line 615 |
+| MyFitnessPal | RAW-MFP-017 | Barcode Scan — Scan packaged foods | Premium (Premium-only since 2022-10-01 [VERIFY]: [8] is an unread snippet; members who joined before 2022-09-01 kept access until then, widely reported, not read from a source) | [VERIFY] | Premium-only since 2022-10-01 [VERIFY]; earlier members kept access until then (not read from a source) | Not recorded | line 1202 |
+| MyFitnessPal | RAW-MFP-037 | As a member, I want to scan a barcode, so that I skip manual search | Premium; since 2022-10-01 VERIFY | VERIFY | Premium since 2022-10-01 [VERIFY] | Not recorded | line 1234 |
+| YAZIO | RAW-YAZIO-003 | Barcode scanner — Log food by barcode | Free | iOS; Android [VERIFY] | Not recorded | Not recorded | line 1329 |
+| YAZIO | RAW-YAZIO-029 | As a user, I want to scan a barcode, so that I avoid typing. | Free | iOS | Not recorded | Not recorded | line 1366 |
+| Lose It! | RAW-LOSEIT-008 | Barcode scanner — Scan food barcodes; the name "Scan It" was not found in any source [VERIFY] | Premium (store [1], GB listing [2] and [5] all lean Premium) | iOS (listing); Android [VERIFY] | Not recorded | Not recorded | line 1469 |
+| Lose It! | RAW-LOSEIT-030 | User story: As a user, I want to scan a barcode, so that packaged food is logged fast. | Premium | iOS; Android VERIFY | Not recorded | Not recorded | line 1510 |
+
+What users say:
+- Eat & Track (S.R.L.): negative. 28 Mar 2025: "9 out of 10 products are not available at scan"; the developer replied
+  that it has the most complete Romanian database and that this looks like a bug; 14 Dec 2025: "Scan camera doesn t
+  work", camera view blurry (line 287); main complaint is products missing or failing in barcode scan, `[VERIFY]` as a
+  general conclusion (line 292); an App Store review titled "The most descouraging calorie tracker" repeats the
+  9-out-of-10 wording, probably the same review [VERIFY] (line 299).
+- Eat and Track (Campbell Ventures LLC): no reviews found (line 598).
+- MyFitnessPal, YAZIO, Lose It!: Not recorded.
+
+#### Custom foods and recipes creation
+
+Catalogue feature: CAT-004
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-005 | Custom foods and recipes — Create foods and recipes; per-serving nutrition computed | Free | both (Android `[VERIFY]`) | Status: active | unknown | line 173 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-052 | As a person tracking food, I want to create foods and recipes with per-serving nutrition, so that my own dishes are logged. | Free | both; Android VERIFY | Not recorded | unknown | line 322 |
+| MyFitnessPal | RAW-MFP-013 | Save own foods and recipes — Custom foods, recipes | Free [VERIFY: inferred] | [VERIFY] | Not recorded | Not recorded | line 1198 |
+| MyFitnessPal | RAW-MFP-035 | As a member, I want to save my own foods and recipes, so that I can re-log them | Free VERIFY: inferred | VERIFY | Not recorded | Not recorded | line 1229 |
+
+What users say:
+- Eat & Track (S.R.L.): recipes and custom recipes praised, 05 Jul 2022 (line 289); a Google Play review wants an
+  easier way to input raw foods and home-cooked meals (line 298; the report gives no feature mapping, line 296).
+- MyFitnessPal: Not recorded.
+
+#### Saved (custom) meals
+
+Catalogue feature: CAT-005
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-006 | Saved meals — Reusable meals | Free | both (Android `[VERIFY]`) | Status: active | unknown | line 174 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-053 | As a person tracking food, I want to save meals, so that I can reuse them. | Free | both; Android VERIFY | Not recorded | unknown | line 324 |
+| YAZIO | RAW-YAZIO-006 | Custom meals — Save own meals | Free | iOS | Not recorded | Not recorded | line 1332 |
+| YAZIO | RAW-YAZIO-031 | As a user, I want to save my own meals, so that I reuse them. | Free | iOS | Not recorded | Not recorded | line 1370 |
+
+What users say:
+- Not recorded. The Eat & Track (S.R.L.) sample has no review of saved meals; YAZIO has no appraisal section (line
+  1611).
+
+#### Nutri-Score display
+
+Catalogue feature: CAT-006
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-014 | Nutri-Score display — Shown for foods | Free `[VERIFY]`: not labelled by source, inferred (site only) | unconfirmed | Status: active | unknown | line 182 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-049 | As a person tracking food, I want to see a food's Nutri-Score, so that I can judge it. | Free | unconfirmed | Not recorded | unknown | line 315 |
+
+What users say:
+- Not recorded. None of the S.R.L. reviews mention Nutri-Score (line 277 says none mention the 2026 features; no
+  Nutri-Score review is listed in lines 281-300).
+
+#### AI calorie estimation from meal photos
+
+Catalogue feature: CAT-007
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-018 | AI calorie estimation from meal photos — Analyse a meal photo with ChatGPT or Claude and import the result through a secure link (wording of changelog) | Tier unconfirmed | iOS (changelog) | Uses ChatGPT or Claude outside the app, result imported through a secure link; Status: active | iOS 1.10.28, 18 May 2026 `[VERIFY year]` | line 186 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-055 | As a person tracking food, I want to analyse a meal photo with ChatGPT or Claude and import the result through a secure link, so that I can estimate calories. | Tier unconfirmed | iOS changelog; Android VERIFY | Uses ChatGPT or Claude outside the app, result imported through a secure link | 1.10.28, 18 May 2026 VERIFY year | line 328 |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-004 | AI Photo Meal Recognition (Quick Scan & Precision Scan) — Description: Capture single-photo Quick Scan or two-angle Precision Scan for complex plates to identify ingredients and estimate nutrition; includes culturally specific (e.g., Jamaican) dish recognition, confirmation choices when uncertain, swipe-left item removal, post-log photo attachment, and adaptive AI model routing. | Free with limits / Premium (v1.1.6 notes "limits on expensive tiers" and Pro feature gating [VERIFY]) | iOS | v1.1.6 notes "limits on expensive tiers" and Pro feature gating [VERIFY] (tier cell); Status: Active | Combined photo flow by v1.1.1 / 18 Sept; swipe removal & post-log photo v1.1.5 / 5 Oct; Quick & Precision Scan v1.1.6 / 10 Oct (2026 [VERIFY]) | line 567 |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-019 | As a user, I want to choose Quick Scan or two-angle Precision Scan—including for culturally specific dishes such as Jamaican food—so that complex plates are identified more accurately. | Free with limits / Premium [VERIFY] | iOS | Not recorded | v1.1.6 / 10 Oct | line 618 |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-020 | As a user, I want to resolve uncertain AI matches, swipe left to confirm removal of wrong items, and attach a photo after logging, so that my visual log stays accurate. | Tier: unconfirmed | iOS | Not recorded | v1.1.5 / 5 Oct | line 619 |
+| MyFitnessPal | RAW-MFP-018 | Meal Scan — Photo of a meal to log | Premium (per [1]; store [2] also lists meal scan under Premium); homepage states no tier [5] | [VERIFY] | Not recorded | Not recorded | line 1203 |
+| MyFitnessPal | RAW-MFP-038 | As a member, I want to photograph a meal to log it, so that logging is quick | Premium | VERIFY | Not recorded | Not recorded | line 1236 |
+| YAZIO | RAW-YAZIO-010 | AI photo food logging — Estimates portions, calories, nutrients from a photo | Tier unconfirmed; competitor blog [10] (NutriScan) says Pro, added late 2025 [VERIFY]; store [1] does not describe a photo feature; the web page does not state a tier | iOS, web mention | Not recorded | Not recorded | line 1336 |
+| YAZIO | RAW-YAZIO-030 | As a user, I want to snap a photo to estimate calories, so that logging takes seconds. | Tier unconfirmed; competitor blog [10] says Pro | iOS | Not recorded | Not recorded | line 1368 |
+| Lose It! | RAW-LOSEIT-006 | Snap It (photo meal logging) — Log a meal from a photo; the name Snap It comes from [5] only [VERIFY] | Premium (GB listing [2], store [1] and [5] all lean Premium) | iOS (listing); Android [VERIFY] | Not recorded | Not recorded | line 1467 |
+| Lose It! | RAW-LOSEIT-028 | User story: As a user, I want to log a meal from a photo, so that logging is quick. | Premium | iOS; Android VERIFY | Not recorded | Not recorded | line 1506 |
+
+What users say:
+- Eat & Track (S.R.L.): 0 reviews found on AI photo estimation (1.10.28), needed 10, sentiment unknown (line 281).
+- Eat and Track (Campbell Ventures LLC): no reviews found (line 598).
+- MyFitnessPal, YAZIO, Lose It!: Not recorded.
+
+#### Favourites and favourite-food tagging
+
+Catalogue feature: CAT-008
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-019 | Favourite foods tagging — Tag favourite foods for easier search | PRO (favourites are PRO [1][2]) inferred; tagging itself `[VERIFY]` | iOS (changelog) | Status: active | iOS 1.11.2, 22 Jul 2026 `[VERIFY year]` | line 187 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-026 | Favourites — Favourites for foods, recipes, meal ideas | PRO | both (Android `[VERIFY]`) | Status: active | unknown | line 194 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-056 | As a person tracking food, I want to favourite foods and tag them, so that I find them easily. | Premium for favourites; tagging tier VERIFY | iOS changelog | Not recorded | 1.11.2, 22 Jul 2026 VERIFY year | line 330 |
+
+What users say:
+- Eat & Track (S.R.L.): 0 reviews found on favourite food tagging (1.11.2), sentiment unknown (line 284).
+
+#### Meal photos in the diary
+
+Catalogue feature: CAT-009
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-023 | Meal photos in diary — Attach photos to meals | PRO | both (Android `[VERIFY]`) | Status: active | unknown | line 191 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-054 | As a person tracking food, I want to attach photos to meals, so that my diary is visual. | Premium | both; Android VERIFY | Not recorded | unknown | line 326 |
+
+What users say:
+- Not recorded. The Eat & Track (S.R.L.) sample has no review of meal photos in the diary (lines 281-300).
+
+#### Food and nutrition comparison
+
+Catalogue feature: CAT-010
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-025 | Food comparison — Compare foods | PRO | both (Android `[VERIFY]`) | Status: active | unknown | line 193 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-042 | Nutri-Score and nutrition comparison (dated mention) — Uptodown overview documents Nutri-Score ratings and nutrition comparison across items, v1.12.9, 30 Nov 2026 | Tier unconfirmed per report (see F) | both `[VERIFY]` per report | Status: active | documented 30 Nov 2026 (v1.12.9) `[VERIFY]` per report | line 215 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-050 | As a person tracking food, I want to compare foods, so that I can choose between them. | Premium | both; Android VERIFY | Not recorded | unknown | line 317 |
+
+What users say:
+- Not recorded. The Eat & Track (S.R.L.) sample has no review of food comparison (lines 281-300).
+
+#### Search, previous-meal and manual-entry logging
+
+Catalogue feature: CAT-011
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-001 | Food Database Search & Manual Logging — Description: Search foods, select Previous Meals, or manually enter serving sizes, calories, and macros across breakfast, lunch, dinner, and snacks. | unconfirmed [VERIFY] | iOS | Status: Active | Unconfirmed; v1.0.1 / 27 Aug (2026 [VERIFY]) [VERIFY]; expanded selector in v1.1.6 / 10 Oct | line 564 |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-016 | As a user, I want to search foods, pick Previous Meals, or enter calories and macros manually across breakfast, lunch, dinner, and snacks, so that I can log any meal. | Tier: unconfirmed | iOS | Not recorded | v1.0.1 / 27 Aug [VERIFY] | line 611 |
+
+What users say:
+- Eat and Track (Campbell Ventures LLC): no written user reviews found; sentiment unconfirmed [VERIFY] (line 598).
+
+#### Meal category reassignment and entry timestamps
+
+Catalogue feature: CAT-012
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-002 | Meal Category Reassignment & Timestamps — Description: View entry timestamps on Today logs and long-press to move meals between breakfast, lunch, dinner, and snacks. | unconfirmed [VERIFY] | iOS | Status: Active | v1.1.1 / 18 Sept (2026 [VERIFY]) | line 565 |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-017 | As a user, I want to view entry timestamps and long-press a logged meal to move it between breakfast, lunch, dinner, and snacks, so that my diary reflects when I ate. | Tier: unconfirmed | iOS | Not recorded | v1.1.1 / 18 Sept | line 613 |
+
+What users say:
+- Eat and Track (Campbell Ventures LLC): no written user reviews found; sentiment unconfirmed [VERIFY] (line 598).
+
+#### Natural-language text meal description logging
+
+Catalogue feature: CAT-013
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-005 | Natural-Language / Description Meal Logging — Description: Type or describe a meal in natural language to estimate nutrition; separated from photo capture into a dedicated Description experience. | unconfirmed [VERIFY] | iOS | Status: Active | Combined in v1.1.1 / 18 Sept; separated v1.1.6 / 10 Oct (2026 [VERIFY]) | line 568 |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-021 | As a user, I want to describe what I ate in plain text in a dedicated description flow, so that I can log meals without taking a photo. | Tier: unconfirmed | iOS | Not recorded | v1.1.6 / 10 Oct | line 621 |
+
+What users say:
+- Eat and Track (Campbell Ventures LLC): no written user reviews found; sentiment unconfirmed [VERIFY] (line 598).
+
+#### Quick add and multi-day repeat logging
+
+Catalogue feature: CAT-014
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MyFitnessPal | RAW-MFP-007 | Quick-log macros/calories per meal — Quick add | Premium | [VERIFY] | Not recorded | Not recorded | line 1192 |
+| MyFitnessPal | RAW-MFP-008 | Multi-day logging — Repeat food for up to 7 days | Premium | [VERIFY] | Repeat food for up to 7 days | Not recorded | line 1193 |
+| MyFitnessPal | RAW-MFP-040 | As a member, I want to repeat food for up to 7 days and quick-add macros, so that I save time | Premium | VERIFY | Repeat for up to 7 days (as written) | Not recorded | line 1240 |
+
+What users say:
+- Not recorded for MyFitnessPal (sections C and D omitted, line 1611). Related, for another app: an Eat & Track
+  (S.R.L.) reviewer asked for a quick-add widget on 16 Dec 2022 (line 290).
+
+#### Voice logging
+
+Catalogue feature: CAT-015
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MyFitnessPal | RAW-MFP-019 | Voice Log — Log by speaking | Premium (per [1]; store [2] also lists voice logging under Premium); homepage states no tier [5] | [VERIFY] | Not recorded | Not recorded | line 1204 |
+| MyFitnessPal | RAW-MFP-039 | As a member, I want to log by speaking, so that logging is hands-free | Premium | VERIFY | Not recorded | Not recorded | line 1238 |
+| Lose It! | RAW-LOSEIT-007 | Voice logging (AI voice / Say It) — Log meals by voice; the name Say It comes from [5] only [VERIFY] | Premium per [1][5] | iOS (listing); Android [VERIFY] | Not recorded | Not recorded | line 1468 |
+| Lose It! | RAW-LOSEIT-029 | User story: As a user, I want to log meals by voice, so that I do not type. | Premium | iOS; Android VERIFY | Not recorded | Not recorded | line 1508 |
+
+What users say:
+- Not recorded.
+
+#### Food ratings
+
+Catalogue feature: CAT-016
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| YAZIO | RAW-YAZIO-005 | Food ratings — Rating of logged foods | Free | iOS | Not recorded | Not recorded | line 1331 |
+
+What users say:
+- Not recorded.
+
+#### Combined food, exercise and weight logging
+
+Catalogue feature: CAT-017
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Lose It! | RAW-LOSEIT-002 | Food, exercise, weight logging — Log food, exercise, weight | Free | iOS; Android/web [VERIFY] | Not recorded | Not recorded | line 1463 |
+| Lose It! | RAW-LOSEIT-037 | User story: As a user, I want to log exercise and weight, so that I see progress. | Free | iOS; others VERIFY | Not recorded | Not recorded | line 1529 |
+
+What users say:
+- Not recorded.
+
+#### Verified-foods filter
+
+Catalogue feature: CAT-018
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Lose It! | RAW-LOSEIT-021 | Verified-foods filter — Filter database to verified foods | Premium per [5] only [VERIFY] | [VERIFY] | Not recorded | Not recorded | line 1482 |
+| Lose It! | RAW-LOSEIT-027 | User story: As a user, I want to show only verified foods, so that entries are more reliable. | Premium | VERIFY | Not recorded | Not recorded | line 1503 |
+
+What users say:
+- Not recorded.
+
+
+##### Part A: Check script
+
+Kept outside the repository, in the session scratchpad. Output as run: `expected=71 covered=71 missing=[] extra=[] duplicates=[] wrongblock=[]`.
+
+```python
+#!/usr/bin/env python3
+# S16 part A check: every raw row mapped to CAT-001..CAT-018 in chapter 13.13 appears exactly once, in the block of its CAT.
+import re
+R = '/home/user/RitM/docs/research/competitor-research.md'
+P = '/home/user/RitM/docs/research/work/parts/impl-a.md'
+t = open(R).read()
+mp = {'RAW-' + a: int(b) for a, b in re.findall(r'([A-Z]+-\d+)=CAT-(\d+)', t[t.index('### 13.13 Mapping'):])}
+expected = {k: v for k, v in mp.items() if 1 <= v <= 18}
+found, cur = {}, None
+for line in open(P).read().split('\n'):
+    m = re.match(r'Catalogue feature: CAT-(\d+)$', line)
+    if m:
+        cur = int(m.group(1))
+    m = re.match(r'\| [^|]+ \| (RAW-[A-Z]+-\d+) \|', line)
+    if m:
+        found.setdefault(m.group(1), []).append(cur)
+dup = [k for k, v in found.items() if len(v) > 1]
+missing = [k for k in expected if k not in found]
+extra = [k for k in found if k not in expected]
+wrong = [k for k, v in found.items() if k in expected and v[0] != expected[k]]
+print(f'expected={len(expected)} covered={len(found)} missing={missing} extra={extra} duplicates={dup} wrongblock={wrong}')
+```
+
+### Implementation, part B (catalogue areas 13.2 to 13.4)
+
+
+Step S16 of `goals/ritm-feature-plan.md`, part B: catalogue areas 13.2 Nutrient tracking and analysis, 13.3 Goals,
+targets and calculators, and 13.4 Exercise, activity and devices. Every cell is copied or condensed from chapters 2 to
+10 of `docs/research/competitor-research.md`; line numbers refer to that file. Cells the chapters do not state say
+"Not recorded". Nothing here changes Ritm's scope.
+
+Coverage: 21 catalogue features, 21 blocks. Raw rows expected from the chapter 13 mapping tables:
+79. Raw rows covered by a block row: 79. Every raw row appears in exactly one block row (script
+at the end of this file).
+
+#### Nutrient analysis and in-depth food analysis
+
+Catalogue feature: CAT-019
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-029 | Nutrient analysis: Fibre, sugar, salt, saturated fat vs recommendations; status active | PRO (site only) | unconfirmed | Not recorded | unknown | line 197; sources cell: [2] |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-065 | User story: As a person tracking food, I want fibre, sugar, salt and saturated fat compared with recommendations, so that I see where I stand. | Premium | unconfirmed | Not recorded | unknown | line 352; cites [2] |
+| YAZIO | RAW-YAZIO-017 | In-depth food analysis: Deeper nutrient analysis | Pro | iOS | Not recorded | Not recorded | line 1343; sources cell: [1] |
+| YAZIO | RAW-YAZIO-033 | User story: As a user, I want macro and nutrient breakdowns and food ratings, so that I judge my diet. | Free | iOS | Not recorded | Not recorded | line 1375; cites [1] |
+
+What users say: Eat & Track (S.R.L.), French Google Play review (23 Oct 2023, positive, report sample): "There is
+tracking by calories, macros, fibers ..." (line 296). The S.R.L. appraisal records no review of the nutrient-analysis
+feature itself (line 277: none of the reviews mention the 2026 features). YAZIO: Not recorded (line 1290 says review
+appraisal was out of scope).
+
+Rows carrying a [VERIFY] mark: 0 of 4.
+
+#### Micronutrient tracking
+
+Catalogue feature: CAT-020
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MyFitnessPal | RAW-MFP-003 | Macro, vitamin, micronutrient tracking: Daily nutrient tracking | Free [VERIFY: inferred] | Platform [VERIFY] | Not recorded | Not recorded | line 1188; sources cell: [5] |
+| Lose It! | RAW-LOSEIT-010 | Micronutrient tracking: Micronutrients | Premium per App Store listing [1]; [5] says micronutrients "not listed" [VERIFY] | iOS; others [VERIFY] | Not recorded | Not recorded | line 1471; sources cell: [1][5] |
+| Lose It! | RAW-LOSEIT-033 | User story: As a user, I want micronutrient data and pattern insights, so that I spot trends. | Premium (micronutrients per [1]; insights per [5] only VERIFY) | iOS; others VERIFY | Not recorded | Not recorded | line 1518; cites [1] [5] [VERIFY] |
+
+What users say: Not recorded. MyFitnessPal, Lose It!: no user opinion in the chapters (line 1290 and line 1564 say
+reviews were skipped).
+
+Rows carrying a [VERIFY] mark: 3 of 3. Conflict carried: Lose It! tier is Premium per the App Store listing, while the
+competitor blog says micronutrients are "not listed" (line 1471).
+
+#### Net carbs mode
+
+Catalogue feature: CAT-021
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MyFitnessPal | RAW-MFP-006 | Net Carbs Mode: Subtracts fiber and sugar-alcohol carbs | Premium | iOS [2]; others [VERIFY] | Not recorded | Not recorded | line 1191; sources cell: [1][2] |
+| MyFitnessPal | RAW-MFP-043 | User story: As a member, I want fiber and sugar-alcohol carbs subtracted, so that I track net carbs | Premium | iOS; others VERIFY | Not recorded | Not recorded | line 1248; cites [1] [2] |
+
+What users say: Not recorded (chapter 7 holds no user appraisal section).
+
+Rows carrying a [VERIFY] mark: 2 of 2.
+
+#### Macro totals and breakdown
+
+Catalogue feature: CAT-022
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| YAZIO | RAW-YAZIO-004 | Macro and nutrition analysis: Macro and nutrient breakdown | Free | iOS | Not recorded | Not recorded | line 1330; sources cell: [1] |
+| Lose It! | RAW-LOSEIT-004 | Basic macros (carb/protein/fat): Macro totals in free tracking | Free (per [5]); store text lists macros under tracking | iOS; others [VERIFY] | Not recorded | Not recorded | line 1465; sources cell: [1][5] |
+| Lose It! | RAW-LOSEIT-031 | User story: As a user, I want carb, protein and fat totals, so that I see my intake. | Free | iOS; others VERIFY | Not recorded | Not recorded | line 1514; cites [1] [5] |
+
+What users say: Not recorded for the rows here. Context only, S.R.L. French review (line 296) praises tracking of
+calories and macros in Eat & Track, which has no row in this feature.
+
+Rows carrying a [VERIFY] mark: 2 of 3.
+
+#### Advanced calorie tools (store wording)
+
+Catalogue feature: CAT-023
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| YAZIO | RAW-YAZIO-015 | Advanced calorie tools: Extra tracking tools (store wording: "Advanced calorie tools and in-depth food analysis") | Pro | iOS | Not recorded | Not recorded | line 1341; sources cell: [1] |
+
+What users say: Not recorded (line 1290: review appraisal out of scope for YAZIO).
+
+Rows carrying a [VERIFY] mark: 0 of 1.
+
+#### Insights and long-term trend analysis
+
+Catalogue feature: CAT-024
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| YAZIO | RAW-YAZIO-020 | Long-term trend insights: Long-range analysis | Pro | iOS | Not recorded | Not recorded | line 1346; sources cell: [1] |
+| YAZIO | RAW-YAZIO-034 | User story: As a user, I want deeper food analysis and long-term trends, so that I see patterns. | Pro | iOS | Not recorded | Not recorded | line 1377; cites [1] |
+| Lose It! | RAW-LOSEIT-018 | Insights / pattern detection: Advanced insights | Premium per [5] only [VERIFY] | [VERIFY] | Not recorded | Not recorded | line 1479; sources cell: [5] |
+
+What users say: Not recorded (line 1290 and line 1564: reviews skipped).
+
+Rows carrying a [VERIFY] mark: 1 of 3. Note carried: the Lose It! tier rests on the competitor blog only (line 1479,
+line 1564).
+
+#### Advanced macros and health metrics
+
+Catalogue feature: CAT-025
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Lose It! | RAW-LOSEIT-009 | Advanced macros and health metrics: Advanced macronutrient and health-metric tracking (blood pressure, glucose, sleep) | Premium | iOS; others [VERIFY] | Not recorded | Not recorded | line 1470; sources cell: [1] |
+| Lose It! | RAW-LOSEIT-032 | User story: As a user, I want detailed macro and health metrics, so that I tune my diet. | Premium | iOS; others VERIFY | Not recorded | Not recorded | line 1516; cites [1] |
+
+What users say: Not recorded (line 1564: reviews skipped for Lose It!).
+
+Rows carrying a [VERIFY] mark: 2 of 2.
+
+#### Personalised calorie and macro goals
+
+Catalogue feature: CAT-026
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-003 | Calorie/macro goals and calculator: Personalised goals, calorie-needs calculator; status active | Free | both (Android `[VERIFY]`) | Not recorded | unknown | line 171; sources cell: [1][2] |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-062 | User story: As a person tracking food, I want personalised calorie and macro goals, so that I know my targets. | Free | both; Android VERIFY | Not recorded | unknown | line 345; cites [1] [2] |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-006 | Personal Nutrition Targets & Daily Fuel View: Track daily progress against calorie and macro targets; Today screen surfaces "Your daily fuel" and a context-aware "Your Next Best Step" card.; status Active | unconfirmed [VERIFY] | iOS | Not recorded | Base targets [VERIFY]; "Your Next Best Step" v1.1.6 / 10 Oct (2026 [VERIFY]) | line 569; sources cell: (report) |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-022 | User story: As a user, I want to see my daily calorie and macro progress alongside a context-aware Next Best Step card, so that I know what action to take next. | unconfirmed | iOS | Not recorded | v1.1.6 / 10 Oct | line 624 |
+| Mero: Macro Meal Planner | RAW-MERO-014 | Profile-based target setting: Targets set from weight, height, age, sex, activity level, goal, training week; user need not know macros; status active | Tier unconfirmed (free web form collects inputs; plan result not shown) | both | Not recorded | [VERIFY] | line 975; sources cell: [O3][O5][O8] |
+| Mero: Macro Meal Planner | RAW-MERO-044 | User story: As a user, I want my targets set from my profile, goal and training week, so that I do not need to know my macros. | Tier unconfirmed | both | Not recorded | First seen unknown | line 1033; cites [O5] [O8] |
+| Lose It! | RAW-LOSEIT-001 | Calorie tracking / daily budget: Personalized calorie budget and weight-loss plan from body composition and activity level | Free | iOS; Android and web [VERIFY] | Not recorded | Not recorded | line 1462; sources cell: [1][3] |
+| Lose It! | RAW-LOSEIT-024 | User story: As a user, I want a calorie budget and plan based on my body and activity, so that I know my daily target. | Free | iOS; Android/web VERIFY | Not recorded | Not recorded | line 1495; cites [1] [3] |
+
+What users say: Eat and Track (Campbell Ventures): no written reviews found; the US App Store shows 7 ratings
+averaging 5.0, sentiment toward the release features stays unconfirmed [VERIFY] (line 598). Mero: strongly positive, 9
+of 9 App Store reviews at 5 stars for training-synced planning; ddoc1991 (Oct 9) "... was chronically under eating.
+Now I don't have to think about it"; Downtown MikeBrown97 (Sept 26) "By logging my level of activity and goals ...
+Mero creates a meal plan specific to my targets"; main praise: removes manual macro math (lines 777-781); our-research
+sample is only two snippets from 11 ratings (line 1018, line 1022). S.R.L., MyFitnessPal, Lose It!: Not recorded.
+
+Rows carrying a [VERIFY] mark: 6 of 8.
+
+#### Body-stat calculators (BMR, BMI, TDEE and related)
+
+Catalogue feature: CAT-027
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-038 | BMR/BMI/TDEE calculator (web, eatntrack.ro): Companion calculator estimates BMR, BMI and TDEE from age, height, weight, sex, optional body-fat % and activity level; report also lists BMR and BMI as app goals; status active | Free | both app / web | Not recorded | unknown; active by 29 Nov 2026 `[VERIFY]` per report | line 211; sources cell: per report, App 1B, B |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-064 | User story: As a user, I want to calculate my BMR, BMI, and daily calorie and macro splits from my body stats and activity level, so that my targets align with my goals. | Free | both / web | Not recorded | by 29 Nov 2026 VERIFY | line 349 (per report, App 1B, E) |
+| MyFitnessPal | RAW-MFP-011 | BMR/BMI calculators: Set calorie and weight goals | Free [VERIFY: inferred] | [VERIFY] | Not recorded | Not recorded | line 1196; sources cell: [5] |
+| MyFitnessPal | RAW-MFP-044 | User story: As a member, I want BMR/BMI-based calorie and weight goals, so that I start with a target | Free VERIFY: inferred | VERIFY | Not recorded | Not recorded | line 1250; cites [5] |
+| YAZIO | RAW-YAZIO-023 | Calculators: BMI, ideal weight, calorie intake, calories burned | Free (web pages, no login stated) | Web | Not recorded | Not recorded | line 1349; sources cell: [3] |
+| YAZIO | RAW-YAZIO-042 | User story: As a visitor, I want calculators on the website, so that I get estimates before installing. | Free | Web | Not recorded | Not recorded | line 1403; cites [3] |
+
+What users say: Not recorded (S.R.L. 2026 features have no reviews, line 277; chapters 7 to 9 hold no appraisal for
+calculators).
+
+Rows carrying a [VERIFY] mark: 4 of 6.
+
+#### Custom nutrient targets and per-day goals
+
+Catalogue feature: CAT-028
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-063 | User story: As a person tracking food, I want different goals for different days, so that targets fit my week. | Premium | unconfirmed | Not recorded | unknown | line 347; cites [2] [VERIFY benefit] |
+| MyFitnessPal | RAW-MFP-004 | Custom nutrient targets (protein, sodium, fiber): Targets beyond calories | Tier [VERIFY] (store text) | iOS [2] | Not recorded | Not recorded | line 1189; sources cell: [2] |
+| MyFitnessPal | RAW-MFP-005 | Custom Macro Goals: Custom macro goals; grams or %, per-weekday goals | Premium | Platform [VERIFY] | Grams or percent; per-weekday goals | Not recorded | line 1190; sources cell: [1][2][5] |
+| MyFitnessPal | RAW-MFP-042 | User story: As a member, I want per-day macro goals in grams or %, so that I follow my plan | Premium | VERIFY | Not recorded | Not recorded | line 1246; cites [1] |
+
+What users say: Not recorded.
+
+Rows carrying a [VERIFY] mark: 4 of 4. Note carried: the S.R.L. per-day goals row is marked [VERIFY benefit] (line
+347).
+
+#### Free web macro calculator with sample week
+
+Catalogue feature: CAT-029
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mero: Macro Meal Planner | RAW-MERO-001 | Website Macro Calculator & Sample Week Preview: Compute daily macro estimates from weight, height, age, sex, activity, goal, and hard training days, and view a sample week without creating an account.; status Active | Free (web tool; no subscription) | Web (getmero.co) | Not recorded | Documented Sept–Nov 2026 [VERIFY] | line 742; sources cell: (report) |
+| Mero: Macro Meal Planner | RAW-MERO-029 | Free macro meal planner (web): Web form at getmero.co; status active | Free (web, shows inputs only) | web | Not recorded | [VERIFY] | line 990; sources cell: [O8] |
+| Mero: Macro Meal Planner | RAW-MERO-030 | User story: As a user, I want to enter my stats, goal, and hard training days on the website to see macro targets and a sample week, so that I can evaluate the methodology before downloading. | Free | Web | Not recorded | By Sept 2026 [VERIFY] | line 814 |
+
+What users say: Not recorded (Mero reviews concern the app, not the web calculator, lines 777-781; line 1023 records
+no feature-specific reviews for the web tool).
+
+Rows carrying a [VERIFY] mark: 3 of 3.
+
+#### Weekly weight check-in and adaptive calorie targets
+
+Catalogue feature: CAT-030
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mero: Macro Meal Planner | RAW-MERO-011 | Weekly Weight Check-In & Adaptive Calorie Calibration: Log weekly weight; Mero uses weight trends and meal check-offs to adjust future weeks' calorie targets within built-in limits without altering accepted plans.; status Active | Premium | Both | Adjusts within built-in limits; accepted plans not altered | v1.0.2 / Oct 5, 2026 (iOS); Nov 12, 2026 (Android) | line 752; sources cell: (report) |
+| Mero: Macro Meal Planner | RAW-MERO-024 | Weight check-in: Optional weekly weight log before accepting a week; status active | Premium | both | Optional; weekly weight log before accepting a week | 1.0.3, Oct 7 (weekly check-ins) [O1] | line 985; sources cell: [O1][O3][O5] |
+| Mero: Macro Meal Planner | RAW-MERO-025 | Adaptive calorie targets: Check-ins can adjust future calorie targets within built-in limits; accepted plan never changed without approval; new draft each Friday; status active | Premium | both | Within built-in limits; accepted plan never changed without approval; new draft each Friday | 1.0.3, Oct 7 [O1] | line 986; sources cell: [O1][O8] |
+| Mero: Macro Meal Planner | RAW-MERO-041 | User story: As a user, I want to log my weekly weight so Mero adjusts future weeks' calorie targets within built-in limits, so that my plan evolves toward my goal. | Premium | Both | Within built-in limits | v1.0.2 / Oct 5, 2026 | line 843 |
+| Mero: Macro Meal Planner | RAW-MERO-054 | User story: As a user, I want an optional weekly weight check-in that can adjust my calorie targets within limits, so that the plan tracks my goal. | Premium | both | Optional; within limits | 1.0.3, Oct 7 | line 1060; cites [O1] [O5] |
+
+What users say: Mero: strongly positive (9 of 9 App Store reviews at 5 stars). ddoc1991 (Oct 9): "I struggled to
+account for calories used during my training sessions and was chronically under eating. Now I don't have to think
+about it. And I love how it adapts over time." Main praise: adapts future targets automatically; main complaint: none
+in App Store reviews; a Reddit commenter (investigatormaker, r/alphaandbetausers) asked whether switching a hard day
+to a rest day visibly explains portion and grocery changes (lines 777-783). Our-research sample: weekly check-ins have
+no feature-specific reviews (line 1023).
+
+Rows carrying a [VERIFY] mark: 0 of 5.
+
+#### Weight logging and weight goal tracking
+
+Catalogue feature: CAT-031
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MyFitnessPal | RAW-MFP-010 | Weight goal tracking: Weight goals | Free | [VERIFY] | Not recorded | Not recorded | line 1195; sources cell: [5] |
+| MyFitnessPal | RAW-MFP-052 | User story: As a member, I want to track weight against a goal, so that I see progress | Free | VERIFY | Not recorded | Not recorded | line 1269; cites [5] |
+
+What users say: Not recorded.
+
+Rows carrying a [VERIFY] mark: 2 of 2.
+
+#### Meal-level calorie and macro targets
+
+Catalogue feature: CAT-032
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Lose It! | RAW-LOSEIT-012 | Meal planning and targets: Meal targets for macros/calories | Premium | iOS; others [VERIFY] | Not recorded | Not recorded | line 1473; sources cell: [1][2] |
+| Lose It! | RAW-LOSEIT-034 | User story: As a user, I want meal targets, so that meals fit my macros. | Premium | iOS; others VERIFY | Not recorded | Not recorded | line 1521; cites [1] [2] |
+
+What users say: Not recorded.
+
+Rows carrying a [VERIFY] mark: 2 of 2.
+
+#### Flexible weekly calorie budget
+
+Catalogue feature: CAT-033
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Lose It! | RAW-LOSEIT-017 | Flexible weekly calorie budget: Weekly budget | Premium per [5] only [VERIFY] | [VERIFY] | Not recorded | Not recorded | line 1478; sources cell: [5] |
+| Lose It! | RAW-LOSEIT-025 | User story: As a user, I want a weekly calorie budget, so that I can shift calories between days. | Premium | VERIFY | Not recorded | Not recorded | line 1497; cites [5] [VERIFY] [5][VERIFY] |
+
+What users say: Not recorded.
+
+Rows carrying a [VERIFY] mark: 2 of 2. Note carried: the Lose It! weekly budget rests on the competitor blog only
+(line 1478, line 1564).
+
+#### Exercise, steps and activity logging
+
+Catalogue feature: CAT-034
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-010 | Activity logging: Activities with estimated calories burned; status active | Free | both (Android `[VERIFY]`) | Not recorded | unknown | line 178; sources cell: [1][2] |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-072 | User story: As a person tracking food, I want to log activities with estimated calories burned, so that I account for exercise. | Free | both; Android VERIFY | Not recorded | unknown | line 369; cites [1] [2] |
+| MyFitnessPal | RAW-MFP-012 | Exercise tracking: Workouts, steps, calorie burn | Free | iOS [2] | Not recorded | Not recorded | line 1197; sources cell: [1][2][5] |
+| MyFitnessPal | RAW-MFP-051 | User story: As a member, I want to log workouts and steps, so that I see calories burned | Free | iOS; others VERIFY | Not recorded | Not recorded | line 1267; cites [2] [5] |
+| YAZIO | RAW-YAZIO-007 | Step, workout and symptom tracking: Manual tracking of steps, workouts, symptoms | Free | iOS | Not recorded | Not recorded | line 1333; sources cell: [1] |
+| YAZIO | RAW-YAZIO-036 | User story: As a user, I want to record steps and workouts, so that calories burned count. | Free | iOS | Not recorded | Not recorded | line 1383; cites [1] |
+
+What users say: Eat & Track (S.R.L.): Not recorded for activity logging; no review of the 2026 features (line 277).
+MyFitnessPal, YAZIO: Not recorded. Mero users (not rows of this feature) say they struggled to account for calories
+used in training (line 779).
+
+Rows carrying a [VERIFY] mark: 3 of 6.
+
+#### Workout ideas and videos
+
+Catalogue feature: CAT-035
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-021 | Workout ideas: Home/gym workout ideas with step-by-step videos; status active | PRO (site only) | unconfirmed | Not recorded | unknown | line 189; sources cell: [2] |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-074 | User story: As a person tracking food, I want home/gym workout ideas with step-by-step videos, so that I can train. | Premium | unconfirmed | Not recorded | unknown | line 373; cites [2] |
+
+What users say: Not recorded.
+
+Rows carrying a [VERIFY] mark: 0 of 2.
+
+#### Health and fitness app and device sync
+
+Catalogue feature: CAT-036
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-030 | Health/fitness sync: Steps and calories burned. App Store: Apple Health and Fitbit. Site: Garmin, Apple Health, Health Connect. Providers differ between sources; status active | PRO | App Store lists Apple Health and Fitbit; site lists Garmin and Health Connect; platform split `[VERIFY]` | Providers differ between sources | unknown | line 198; sources cell: [1][2] |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-073 | User story: As a person tracking food, I want steps and calories burned synced from Apple Health, Fitbit, Garmin or Health Connect, so that activity is imported. | Premium | provider by platform VERIFY | Not recorded | unknown | line 371; cites [1] [2] |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-012 | Apple Health Integration: Connect Apple Health in Settings to pull active calories burned, displayed in red and subtracted inside "Your daily fuel".; status Active (Today card removed v1.1.5) | unconfirmed [VERIFY] | iOS | Not recorded | Settings setup & fuel subtraction v1.1.5 / 5 Oct (2026 [VERIFY]) | line 575; sources cell: (report) |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-024 | User story: As a user, I want to connect Apple Health in Settings and see active calories burned subtracted in my daily fuel view, so that my calorie budget reflects my movement. | unconfirmed | iOS | Not recorded | v1.1.5 / 5 Oct | line 628 |
+| MyFitnessPal | RAW-MFP-016 | Integrations (40+): Apple Health, Garmin, Google Health, Health Connect, Samsung Health, Strava, Fitbit, smart scales | Free [VERIFY: inferred] | iOS/Android partly implied by names [VERIFY] | Not recorded | Not recorded | line 1201; sources cell: [2][5] |
+| MyFitnessPal | RAW-MFP-053 | User story: As a member, I want to sync 40+ apps and devices, so that data flows in | Free VERIFY: inferred | VERIFY | Not recorded | Not recorded | line 1271; cites [2] [5] |
+| YAZIO | RAW-YAZIO-018 | Fitbit, Garmin and other sync: Automatic step and activity import | Pro | iOS; Android [VERIFY] | Not recorded | Not recorded | line 1344; sources cell: [1][3] |
+| YAZIO | RAW-YAZIO-037 | User story: As a user, I want Fitbit, Garmin and others to sync, so that activity is automatic. | Pro | iOS | Not recorded | Not recorded | line 1385; cites [1] [3] |
+| Lose It! | RAW-LOSEIT-014 | Fitness app and device syncs: Sync with fitness apps/devices; basic sync free per [5] | Premium (expanded); basic Free per [5] | iOS; others [VERIFY] | Not recorded | Not recorded | line 1475; sources cell: [1][5] |
+| Lose It! | RAW-LOSEIT-039 | User story: As a user, I want to sync fitness apps and devices, so that activity flows in. | Premium (expanded); basic Free per 5 | iOS; others VERIFY | Not recorded | Not recorded | line 1533; cites [1] [5] |
+
+What users say: Eat & Track (S.R.L.): Apple Health, 27 Jun 2025 (English): "it doesn't push any data to my apple
+health"; the app reads steps and calories but does not write back (line 288). Eat and Track (Campbell Ventures): no
+written reviews (line 598). MyFitnessPal, YAZIO, Lose It!: Not recorded.
+
+Rows carrying a [VERIFY] mark: 8 of 10. Conflict carried: S.R.L. sources disagree on providers, the App Store lists
+Apple Health and Fitbit and the site lists Garmin, Apple Health and Health Connect (line 198). Lose It! basic sync is
+free per the blog while expanded sync is Premium (line 1475).
+
+#### Training schedule inputs and in-week overrides
+
+Catalogue feature: CAT-037
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mero: Macro Meal Planner | RAW-MERO-007 | In-Week Training Overrides & Carb-First Fuel Top-Ups: Move a workout, change its time/intensity, skip it, or switch to a rest day; Today reorders and shows compact, carb-first fuel top-ups covered by the weekly shop.; status Active | Premium | Both | Not recorded | Launch (move/change); v1.0.1 / Sept 24, 2026 (carb-first fuel top-ups) | line 748; sources cell: (report) |
+| Mero: Macro Meal Planner | RAW-MERO-022 | Training schedule inputs: Set each day hard/easy/rest (2-5 hard days); moving a session reorders Today, meals and groceries unchanged; status active | Premium | both | 2-5 hard days | [VERIFY] | line 983; sources cell: [O3][O5][O8] |
+| Mero: Macro Meal Planner | RAW-MERO-036 | User story: As a user, I want to move, retime, skip, or change the intensity of a session and get carb-first fuel top-ups from items already in my weekly shop, so that schedule shifts do not derail nutrition. | Premium | Both | Not recorded | v1.0.1 / Sept 24, 2026 | line 829 |
+| Mero: Macro Meal Planner | RAW-MERO-045 | User story: As an athlete, I want to move a session and see Today reorder, so that the plan follows my real week. | Premium | both | Not recorded | First seen unknown | line 1035; cites [O5] [O8] |
+
+What users say: Mero: part of the strongly positive training-synced planning appraisal (9 of 9 App Store reviews at 5
+stars, lines 777-783); the Reddit probe asked whether moving a hard day to a rest day explains portion and grocery
+changes (line 779). Our-research sample: no feature-specific review for in-week changes (line 1023).
+
+Rows carrying a [VERIFY] mark: 1 of 4.
+
+#### Carb-first fuel top-ups
+
+Catalogue feature: CAT-038
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mero: Macro Meal Planner | RAW-MERO-023 | Fuel top-ups: Carb-first top-ups covered by weekly shop (1.0.1); compact top-up suggestions (1.0.2); up to 3 a week when a session moves; status active | Premium | iOS confirmed [O1] | Up to 3 a week when a session moves | 1.0.1, Sep 24 [O1] | line 984; sources cell: [O1][O8] |
+| Mero: Macro Meal Planner | RAW-MERO-046 | User story: As an athlete, I want carb top-ups when a session moves, so that I stay fuelled. | Premium | iOS | Not recorded | 1.0.1, Sep 24 | line 1037; cites [O1] [O8] |
+
+What users say: Not recorded (line 1023: no feature-specific reviews for fuel top-ups).
+
+Rows carrying a [VERIFY] mark: 0 of 2.
+
+#### Watch, tablet and other device apps
+
+Catalogue feature: CAT-039
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MyFitnessPal | RAW-MFP-033 | Wearable apps: Apple Watch; Wear OS mentioned | Tier [VERIFY] | iOS [2] | Not recorded | Not recorded | line 1218; sources cell: [2] |
+| YAZIO | RAW-YAZIO-024 | Apple Watch and iPad apps: Companion and tablet apps | Tier unconfirmed | iOS | Not recorded | Not recorded | line 1350; sources cell: [1] |
+| YAZIO | RAW-YAZIO-044 | User story: As an Apple user, I want watch and tablet apps, so that I log on any device. | Tier unconfirmed | iOS | Not recorded | Not recorded | line 1410; cites [1] [VERIFY] |
+| Lose It! | RAW-LOSEIT-022 | Apple Watch / Mac / Vision builds: App runs on watchOS 9+, macOS 15+, visionOS 2+ | Tier unconfirmed | iOS ecosystem | Not recorded | Not recorded | line 1483; sources cell: [1] |
+| Lose It! | RAW-LOSEIT-044 | User story: As an iPhone user, I want the app on Watch, Mac and Vision, so that I log on other devices. | Tier unconfirmed | iOS ecosystem | Not recorded | Not recorded | line 1549; cites [1] |
+
+What users say: Eat & Track (S.R.L.) users asked for an Apple Watch app (17 Feb 2022 feature request, line 290); that
+app has no row in this feature. MyFitnessPal, YAZIO, Lose It!: Not recorded.
+
+Rows carrying a [VERIFY] mark: 2 of 5.
+
+##### Part B: Coverage script
+
+Source of the script used for the coverage numbers (kept outside the repository):
+
+```python
+import re, textwrap, sys
+R = '/home/user/RitM/docs/research/competitor-research.md'
+OUT = '/home/user/RitM/docs/research/work/parts/impl-b.md'
+m = open(R).read().split('\n')
+
+# 1. expected rows from the chapter 13 mapping tables (13.2 to 13.4)
+start = next(i for i, l in enumerate(m) if l.startswith('### 13.2 '))
+end = next(i for i, l in enumerate(m) if l.startswith('### 13.5 '))
+cat = {}
+for l in m[start:end]:
+    r = re.match(r'\| (CAT-\d+) \| ([^|]+) \|([^|]*)\| ([^|]*) \| ([^|]*) \|', l)
+    if r:
+        cat[r.group(1)] = (r.group(2).strip(), re.findall(r'RAW-[A-Z]+-\d+', r.group(5)))
+# cross-check with the compact mapping at the end of the file
+compact = {}
+for l in m:
+    for a, b in re.findall(r'\b([A-Z]+-\d{3})=(CAT-\d{3})\b', l):
+        compact['RAW-' + a] = b
+for k, (n, rs) in cat.items():
+    for r in rs:
+        assert compact.get(r) == k, (r, k, compact.get(r))
+
+# 2. raw rows: source line number
+raw = {}
+for l in open('/home/user/RitM/docs/research/work/raw-features.md'):
+    r = re.match(r'\| (RAW-[A-Z]+-\d+) \|', l)
+    if r:
+        cells = [c.strip() for c in l.split('|')]
+        mm = re.search(r'(?:line |\.md:|\.md` line )(\d{2,4})\b', cells[-2])
+        raw[r.group(1)] = int(mm.group(1))
+
+APP = {'SRL': 'Eat & Track (EAT & TRACK S.R.L.)', 'CV': 'Eat and Track (Campbell Ventures LLC)',
+       'MERO': 'Mero: Macro Meal Planner', 'MFP': 'MyFitnessPal', 'YAZIO': 'YAZIO', 'LOSEIT': 'Lose It!'}
+NR = 'Not recorded'
+LIMITS = {
+    'RAW-MERO-011': "Adjusts within built-in limits; accepted plans not altered",
+    'RAW-MERO-024': "Optional; weekly weight log before accepting a week",
+    'RAW-MERO-025': "Within built-in limits; accepted plan never changed without approval; new draft each Friday",
+    'RAW-MERO-041': "Within built-in limits",
+    'RAW-MERO-054': "Optional; within limits",
+    'RAW-MERO-022': "2-5 hard days",
+    'RAW-MERO-023': "Up to 3 a week when a session moves",
+    'RAW-MFP-005': "Grams or percent; per-weekday goals",
+    'RAW-SRL-030': "Providers differ between sources",
+}
+GRP = re.compile(r'\[(?:[^\[\]]|\[[^\]]*\])*\]')
+
+def esc(s):
+    return s.replace('|', '\\|').strip() or NR
+
+def parse(rid):
+    ln = raw[rid]
+    t = m[ln - 1]
+    app = rid.split('-')[1]
+    if t.lstrip().startswith('|'):
+        c = [x.strip() for x in t.strip().strip('|').split(' | ')]
+        c = [x.strip() for x in re.split(r'(?<!\\)\|', t.strip().strip('|'))]
+        if len(c) == 7:
+            feat, desc, tier, plat, first, status, src = c
+            beh = f'{feat}: {desc}; status {status}'
+        elif len(c) == 5:
+            feat, desc, tier, plat, src = c
+            first = NR
+            beh = f'{feat}: {desc}'
+        else:
+            raise SystemExit(f'{rid}: {len(c)} cells')
+        src = f'line {ln}; sources cell: {src}'
+    else:
+        g = GRP.findall(t)
+        story = t[t.index('As a'):]
+        story = story[:story.index(' [')] if ' [' in story else story
+        beh = 'User story: ' + story
+        if app in ('SRL', 'CV', 'MERO'):
+            tier, plat, first = g[0][1:-1], g[1][1:-1], g[2][1:-1]
+            rest = ' '.join(g[3:])
+        else:
+            tier, plat = g[0][1:-1], g[1][1:-1]
+            first = NR
+            rest = ' '.join(g[2:])
+        tail = t[t.index(g[-1]) + len(g[-1]):]
+        src = f'line {ln}' + (f'; cites {rest}' if rest else '')
+        if tail.strip():
+            src += f' {tail.strip()}'
+    tier = re.sub(r'^Tier:\s*', '', tier)
+    return beh, tier, plat, LIMITS.get(rid, NR), first, src
+
+USERS = {
+ 'CAT-019': ("Eat & Track (S.R.L.), French Google Play review (23 Oct 2023, positive, report sample): \"There is tracking by calories, macros, "
+             "fibers ...\" (line 296). The S.R.L. appraisal records no review of the nutrient-analysis feature itself (line 277: none of the "
+             "reviews mention the 2026 features). YAZIO: Not recorded (line 1290 says review appraisal was out of scope)."),
+ 'CAT-020': "Not recorded. MyFitnessPal, Lose It!: no user opinion in the chapters (line 1290 and line 1564 say reviews were skipped).",
+ 'CAT-021': "Not recorded (chapter 7 holds no user appraisal section).",
+ 'CAT-022': ("Not recorded for the rows here. Context only, S.R.L. French review (line 296) praises tracking of calories and macros "
+             "in Eat & Track, which has no row in this feature."),
+ 'CAT-023': "Not recorded (line 1290: review appraisal out of scope for YAZIO).",
+ 'CAT-024': "Not recorded (line 1290 and line 1564: reviews skipped).",
+ 'CAT-025': "Not recorded (line 1564: reviews skipped for Lose It!).",
+ 'CAT-026': ("Eat and Track (Campbell Ventures): no written reviews found; the US App Store shows 7 ratings averaging 5.0, sentiment "
+             "toward the release features stays unconfirmed [VERIFY] (line 598). Mero: strongly positive, 9 of 9 App Store reviews at 5 stars "
+             "for training-synced planning; ddoc1991 (Oct 9) \"... was chronically under eating. Now I don't have to think about it\"; "
+             "Downtown MikeBrown97 (Sept 26) \"By logging my level of activity and goals ... Mero creates a meal plan specific to my "
+             "targets\"; main praise: removes manual macro math (lines 777-781); our-research sample is only two snippets from 11 ratings "
+             "(line 1018, line 1022). S.R.L., MyFitnessPal, Lose It!: Not recorded."),
+ 'CAT-027': "Not recorded (S.R.L. 2026 features have no reviews, line 277; chapters 7 to 9 hold no appraisal for calculators).",
+ 'CAT-028': "Not recorded.",
+ 'CAT-029': "Not recorded (Mero reviews concern the app, not the web calculator, lines 777-781; line 1023 records no feature-specific reviews for the web tool).",
+ 'CAT-030': ("Mero: strongly positive (9 of 9 App Store reviews at 5 stars). ddoc1991 (Oct 9): \"I struggled to account for calories used "
+             "during my training sessions and was chronically under eating. Now I don't have to think about it. And I love how it adapts "
+             "over time.\" Main praise: adapts future targets automatically; main complaint: none in App Store reviews; a Reddit "
+             "commenter (investigatormaker, r/alphaandbetausers) asked whether switching a hard day to a rest day visibly explains "
+             "portion and grocery changes (lines 777-783). Our-research sample: weekly check-ins have no feature-specific reviews (line 1023)."),
+ 'CAT-031': "Not recorded.",
+ 'CAT-032': "Not recorded.",
+ 'CAT-033': "Not recorded.",
+ 'CAT-034': ("Eat & Track (S.R.L.): Not recorded for activity logging; no review of the 2026 features (line 277). MyFitnessPal, YAZIO: "
+             "Not recorded. Mero users (not rows of this feature) say they struggled to account for calories used in training (line 779)."),
+ 'CAT-035': "Not recorded.",
+ 'CAT-036': ("Eat & Track (S.R.L.): Apple Health, 27 Jun 2025 (English): \"it doesn't push any data to my apple health\"; the app reads steps "
+             "and calories but does not write back (line 288). Eat and Track (Campbell Ventures): no written reviews (line 598). "
+             "MyFitnessPal, YAZIO, Lose It!: Not recorded."),
+ 'CAT-037': ("Mero: part of the strongly positive training-synced planning appraisal (9 of 9 App Store reviews at 5 stars, lines 777-783); "
+             "the Reddit probe asked whether moving a hard day to a rest day explains portion and grocery changes (line 779). "
+             "Our-research sample: no feature-specific review for in-week changes (line 1023)."),
+ 'CAT-038': "Not recorded (line 1023: no feature-specific reviews for fuel top-ups).",
+ 'CAT-039': ("Eat & Track (S.R.L.) users asked for an Apple Watch app (17 Feb 2022 feature request, line 290); that app has no row in this "
+             "feature. MyFitnessPal, YAZIO, Lose It!: Not recorded."),
+}
+NOTES = {
+ 'CAT-020': "Conflict carried: Lose It! tier is Premium per the App Store listing, while the competitor blog says micronutrients are \"not listed\" (line 1471).",
+ 'CAT-024': "Note carried: the Lose It! tier rests on the competitor blog only (line 1479, line 1564).",
+ 'CAT-033': "Note carried: the Lose It! weekly budget rests on the competitor blog only (line 1478, line 1564).",
+ 'CAT-036': ("Conflict carried: S.R.L. sources disagree on providers, the App Store lists Apple Health and Fitbit and the site lists Garmin, Apple "
+             "Health and Health Connect (line 198). Lose It! basic sync is free per the blog while expanded sync is Premium (line 1475)."),
+ 'CAT-028': "Note carried: the S.R.L. per-day goals row is marked [VERIFY benefit] (line 347).",
+}
+
+def wrap(s, w=118):
+    return '\n'.join(textwrap.fill(p, w, break_long_words=False, break_on_hyphens=False) for p in s.split('\n'))
+
+total_exp = sum(len(v[1]) for v in cat.values())
+body = []
+covered = []
+for k, (name, rs) in cat.items():
+    body.append(f'#### {name}\n')
+    body.append(f'Catalogue feature: {k}\n')
+    body.append('| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |')
+    body.append('| --- | --- | --- | --- | --- | --- | --- | --- |')
+    for r in rs:
+        beh, tier, plat, lim, first, src = parse(r)
+        covered.append(r)
+        body.append('| ' + ' | '.join([APP[r.split('-')[1]], r, esc(beh), esc(tier), esc(plat), esc(lim), esc(first), esc(src)]) + ' |')
+    body.append('')
+    nv = [r for r in rs if '[VERIFY' in ' '.join(parse(r)) or 'VERIFY' in ' '.join(parse(r))]
+    body.append(wrap('What users say: ' + USERS[k]))
+    body.append('')
+    note = f'Rows carrying a [VERIFY] mark: {len(nv)} of {len(rs)}.'
+    if k in NOTES:
+        note += ' ' + NOTES[k]
+    body.append(wrap(note))
+    body.append('')
+
+assert sorted(covered) == sorted(set(covered)), 'duplicate'
+assert sorted(covered) == sorted(r for v in cat.values() for r in v[1])
+
+head = f"""# Catalogue implementation notes, part B
+
+Step S16 of `goals/ritm-feature-plan.md`, part B: catalogue areas 13.2 Nutrient tracking and analysis, 13.3 Goals,
+targets and calculators, and 13.4 Exercise, activity and devices. Every cell is copied or condensed from chapters 2 to
+10 of `docs/research/competitor-research.md`; line numbers refer to that file. Cells the chapters do not state say
+"Not recorded". Nothing here changes Ritm's scope.
+
+Coverage: {len(cat)} catalogue features, {len(cat)} blocks. Raw rows expected from the chapter 13 mapping tables:
+{total_exp}. Raw rows covered by a block row: {len(covered)}. Every raw row appears in exactly one block row (script
+at the end of this file).
+
+"""
+tail = "\n## Coverage script\n\nSource of the script used for the coverage numbers (kept outside the repository):\n\n```python\n" + open(__file__).read() + "\n```\n"
+open(OUT, 'w').write(head + '\n'.join(body) + tail)
+print(len(cat), total_exp, len(covered))
+
+```
+
+### Implementation, part C (catalogue areas 13.5, 13.6 and 13.10)
+
+
+Step S16 (part C) of `goals/ritm-feature-plan.md`. Areas 13.5 Body, health and wellbeing tracking (CAT-040 to CAT-048),
+13.6 Progress, charts and reports (CAT-049 to CAT-053) and 13.10 Platform, personalisation and onboarding (CAT-092 to
+CAT-096). Every cell is copied or condensed from chapters 2 to 9 of `docs/research/competitor-research.md`; the last
+column is the line of that file the row comes from. "Not recorded" means the chapters are silent. Chapter 7 (MyFitnessPal),
+chapter 8 (YAZIO) and chapter 9 (Lose It!) have no D section, so user opinion for those apps is not recorded; chapter 10
+says sections C and D were left out for the top-apps trees. Proposals only: nothing here changes Ritm's scope.
+
+Coverage: 19 catalogue features, 19 blocks. Raw rows expected from the mapping table in chapter 13: 58
+(mapping 13.13 yields 58); rows covered in the blocks: 58; duplicates: 0; missing: 0.
+Checked by the script pasted at the end of this file.
+
+#### Water tracking
+
+Catalogue feature: CAT-040
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-007 | Water tracking: Log water intake | Free | both (Android `[VERIFY]`) | Not recorded | unknown | 175 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-057 | Story: As a person tracking food, I want to log water, so that I track hydration. | Free | both; Android VERIFY | Not recorded | unknown | 332 |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-011 | Hydration / Water Tracking: Log daily water intake including custom water entries. | unconfirmed [VERIFY] | iOS | Today card removed v1.1.5; UI location [VERIFY] | Custom entry fixed v1.1.1 / 18 Sept (2026 [VERIFY]) | 574 |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-023 | Story: As a user, I want to log custom water amounts in my daily tracker, so that I can monitor hydration alongside food intake. | unconfirmed | iOS | Not recorded | v1.1.1 / 18 Sept | 626 |
+| MyFitnessPal | RAW-MFP-009 | Water tracker: Water intake | Free | [VERIFY] | Not recorded | Not recorded | 1194 |
+| MyFitnessPal | RAW-MFP-036 | Story: As a member, I want to log water, so that I track hydration | Free | VERIFY | Not recorded | Not recorded | 1231 |
+| YAZIO | RAW-YAZIO-008 | Water tracker and reminders: Water intake with reminders | Free | iOS, general | Not recorded | Not recorded | 1334 |
+| YAZIO | RAW-YAZIO-032 | Story: As a user, I want to log water and get reminders, so that I stay hydrated. | Free | iOS | Not recorded | Not recorded | 1372 |
+| Lose It! | RAW-LOSEIT-016 | Water and sleep tracking: Track water and sleep | Sleep: Premium per App Store listing [1] (health metrics); water: Premium per [5] only [VERIFY] | iOS (sleep); others [VERIFY] | Not recorded | Not recorded | 1477 |
+
+What users say: Not recorded for this feature. Chapter 4 D states no written user reviews were found for Campbell Ventures, only 7 ratings averaging 5.0 (line 598); chapter 2 D has no review on water (lines 273-301). `[VERIFY]` appears in 6 of 9 rows as copied above.
+
+#### Body measurements
+
+Catalogue feature: CAT-041
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-011 | Body measurements: Track measurements | Free | both (Android `[VERIFY]`) | Not recorded | unknown | 179 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-068 | Story: As a person tracking food, I want to record body measurements, so that I follow changes. | Free | both; Android VERIFY | Not recorded | unknown | 360 |
+| Lose It! | RAW-LOSEIT-019 | Body measurements: Track measurements | Premium per [5] only [VERIFY] | [VERIFY] | Not recorded | Not recorded | 1480 |
+| Lose It! | RAW-LOSEIT-038 | Story: As a user, I want to log measurements, water and sleep, so that I see the full picture. | Premium | VERIFY | Not recorded | Not recorded | 1531 |
+
+What users say: Not recorded. `[VERIFY]` appears in 4 of 4 rows as copied above.
+
+#### Intermittent fasting
+
+Catalogue feature: CAT-042
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-013 | Intermittent fasting: Schedules and tracking | Free `[VERIFY]`: not labelled by source, inferred (site only; not in App Store description) | unconfirmed | Site only; not in App Store description | unknown | 181 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-037 | Fasting and fibre tracking (evidence): A 23 Oct 2023 French Google Play review cites tracking of calories, macros, fibre and intermittent fasting alongside meals (see D) | Free (report) | both | Not recorded | cited 23 Oct 2023 `[VERIFY]` per report | 210 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-058 | Story: As a person tracking food, I want fasting schedules and tracking, so that I follow a fasting routine. | Free | unconfirmed | Not recorded | unknown | 334 |
+| MyFitnessPal | RAW-MFP-021 | Intermittent fasting tracker: Fasting timer | Premium | iOS [2] | Not recorded | Not recorded | 1206 |
+| MyFitnessPal | RAW-MFP-045 | Story: As a member, I want an intermittent fasting tracker, so that I time my fasts | Premium | iOS; others VERIFY | Not recorded | Not recorded | 1252 |
+| YAZIO | RAW-YAZIO-011 | Fasting tracker: Timers and plans, meal-timing reminders; 6:1 appears only on the website [3] | Conflict: store [1] lists 16:8 and 5:2 as free; Nutrola [5] says Free is 16:8 and 14:10, and 5:2, 18:6, 20:4, OMAD, alternate-day are Pro [VERIFY] | iOS, web mention | 6:1 appears only on the website [3] | Not recorded | 1337 |
+| YAZIO | RAW-YAZIO-039 | Story: As a user, I want fasting timers and meal-timing reminders, so that I keep a fasting routine. | Conflict: store [1] lists 16:8 and 5:2 free; Nutrola [5] says only 16:8 and 14:10 are Free, other protocols Pro; 6:1 only on website [3] | iOS | 6:1 only on website [3] | Not recorded | 1392 |
+| Lose It! | RAW-LOSEIT-011 | Intermittent fasting: Set a fasting plan, track fasts | Premium | iOS; others [VERIFY] | Not recorded | Not recorded | 1472 |
+| Lose It! | RAW-LOSEIT-036 | Story: As a user, I want to set a fasting plan and track fasts, so that I fast alongside food logging. | Premium | iOS; others VERIFY | Not recorded | Not recorded | 1525 |
+
+What users say: One review recorded for Eat & Track (S.R.L.): 23 Oct 2023, Google Play, French, positive, "complete for tracking intermittent fasting alongside meals" (line 296; [VERIFY] per row at line 210). No user opinion recorded for the other apps. Conflict carried from the rows: RAW-YAZIO-011 (line 1337): Conflict: store [1] lists 16:8 and 5:2 as free; Nutrola [5] says Free is 16:8 and 14:10, and 5:2, 18:6, 20:4, OMAD, alternate-day are Pro [VERIFY] `[VERIFY]` appears in 6 of 9 rows as copied above.
+
+#### Menstrual cycle tracking
+
+Catalogue feature: CAT-043
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-016 | Menstrual cycle tracking: Cycle tracker. Site lists it as free; App Store changelog calls it new in 1.10.27 | Free (site [2]); tier in app `[VERIFY]` | iOS confirmed (changelog) [1]; Android `[VERIFY]` | App Store changelog calls it new in 1.10.27 | iOS 1.10.27, 9 May 2026 `[VERIFY year]` | 184 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-070 | Story: As a person tracking food, I want to track my menstrual cycle, so that I log it alongside nutrition. | Free per site; in-app tier VERIFY | iOS changelog | Not recorded | 1.10.27, 9 May 2026 VERIFY year | 364 |
+
+What users say: Eat & Track (S.R.L.): 0 reviews found for the menstrual cycle tracker (1.10.27); sentiment unknown (line 282). `[VERIFY]` appears in 2 of 2 rows as copied above.
+
+#### Progress photos
+
+Catalogue feature: CAT-044
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-022 | Progress photos: Photo progress | PRO | both (Android `[VERIFY]`) | Not recorded | unknown | 190 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-069 | Story: As a person tracking food, I want progress photos, so that I see visual change. | Premium | both; Android VERIFY | Not recorded | unknown | 362 |
+
+What users say: Not recorded. `[VERIFY]` appears in 2 of 2 rows as copied above.
+
+#### Digestion and bowel monitoring
+
+Catalogue feature: CAT-045
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-034 | Digestion/bowel monitoring: Digestion and transit tracking | PRO (site only) | unconfirmed | Site only | unknown | 202 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-071 | Story: As a person tracking food, I want to monitor digestion and transit, so that I note effects of food. | Premium | unconfirmed | Not recorded | unknown | 366 |
+
+What users say: Not recorded. `[VERIFY]` appears in 0 of 2 rows as copied above.
+
+#### GLP-1 three-meal plan mode
+
+Catalogue feature: CAT-046
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mero: Macro Meal Planner | RAW-MERO-027 | GLP-1 3-meal mode: Plan can be cut to three meals a day | Tier unconfirmed | both | Not recorded | [VERIFY] | 988 |
+| Mero: Macro Meal Planner | RAW-MERO-056 | Story: As a GLP-1 user, I want to cut the plan to three meals a day, so that it matches my routine. | unconfirmed | both | Not recorded | unknown | 1066 |
+
+What users say: Not recorded. `[VERIFY]` appears in 1 of 2 rows as copied above.
+
+#### GLP-1 medication logging
+
+Catalogue feature: CAT-047
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MyFitnessPal | RAW-MFP-023 | GLP-1 support: Log medication, side effects, reminders; store release notes say available in the U.S. and Canada [2] | Tier unconfirmed | iOS [2] | Release notes: available in the U.S. and Canada [2] | Not recorded | 1208 |
+| MyFitnessPal | RAW-MFP-047 | Story: As a member on GLP-1 medication, I want to log doses and side effects, so that I track them | unconfirmed | iOS; U.S. and Canada per release notes | U.S. and Canada per release notes [2] | Not recorded | 1257 |
+| Lose It! | RAW-LOSEIT-015 | GLP-1 support: Log GLP-1 medication; view estimated GLP-1 levels | Tier unconfirmed (listed as "newer", not under Premium list) | iOS (listing); others [VERIFY] | Listed as "newer", not under the Premium list | Not recorded | 1476 |
+| Lose It! | RAW-LOSEIT-040 | Story: As a user on GLP-1 medication, I want to log doses and see estimated levels, so that I track them with food. | unconfirmed | iOS; others VERIFY | Not recorded | Not recorded | 1536 |
+
+What users say: Not recorded. `[VERIFY]` appears in 2 of 4 rows as copied above.
+
+#### Mood, symptom and body metric tracking
+
+Catalogue feature: CAT-048
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| YAZIO | RAW-YAZIO-019 | Mood, symptom and body metric tracking: Extra tracked values | Pro | iOS | Not recorded | Not recorded | 1345 |
+| YAZIO | RAW-YAZIO-038 | Story: As a user, I want to track mood, symptoms and body metrics, so that I link them to food. | Pro; symptoms basic listed Free | iOS | Not recorded | Not recorded | 1388 |
+
+What users say: Not recorded. `[VERIFY]` appears in 0 of 2 rows as copied above.
+
+#### Data export
+
+Catalogue feature: CAT-049
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-027 | Excel export: Email export of diary and measurement history | PRO | both (Android `[VERIFY]`) | Not recorded | unknown | 195 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-085 | Story: As a person tracking food, I want to email my diary and measurement history as Excel, so that I keep my data. | Premium | both; Android VERIFY | Not recorded | unknown | 400 |
+| YAZIO | RAW-YAZIO-026 | Data export: Export own data | Pro per aggregate site only [VERIFY] | unconfirmed | Not recorded | Not recorded | 1352 |
+
+What users say: Not recorded. `[VERIFY]` appears in 3 of 3 rows as copied above.
+
+#### Measurement report
+
+Catalogue feature: CAT-050
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-028 | Measurement report: Report of measurements | PRO (site only) | unconfirmed | Site only | unknown | 196 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-066 | Story: As a person tracking food, I want a measurement report, so that I review progress. | Premium | unconfirmed | Not recorded | unknown | 354 |
+
+What users say: Not recorded. `[VERIFY]` appears in 0 of 2 rows as copied above.
+
+#### Progress charts and history graphs
+
+Catalogue feature: CAT-051
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-039 | Progress reports and graphs: Charts and reports showing progress toward goals | Free | both | Not recorded | unknown; active by 29 Nov 2026 `[VERIFY]` per report | 212 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-067 | Story: As a user, I want to view intuitive progress graphs toward my goals, so that I can monitor trends easily. | Free | both | Not recorded | by 29 Nov 2026 VERIFY | 356 |
+| YAZIO | RAW-YAZIO-009 | Visual history insights: History charts | Free | iOS | Not recorded | Not recorded | 1335 |
+| YAZIO | RAW-YAZIO-035 | Story: As a user, I want visual history, so that I see progress. | Free | iOS | Not recorded | Not recorded | 1379 |
+
+What users say: Not recorded. `[VERIFY]` appears in 2 of 4 rows as copied above.
+
+#### Weekly summary and recall
+
+Catalogue feature: CAT-052
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-013 | Weekly Summary & Weekly Recall: Save a weekly summary as a photo and view a Weekly Recall popup (also accessible via the E.A.T menu). | unconfirmed [VERIFY] | iOS | Not recorded | Summary photo v1.1.0 / 8 Sept; Weekly Recall v1.1.5 / 5 Oct (2026 [VERIFY]) | 576 |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-030 | Story: As a user, I want to save a weekly summary as a photo and review my Weekly Recall from a popup or menu, so that I can reflect on weekly habits. | unconfirmed | iOS | Not recorded | v1.1.0 / 8 Sept | 645 |
+
+What users say: Not recorded; chapter 4 D states no written user reviews were found (line 598). `[VERIFY]` appears in 1 of 2 rows as copied above.
+
+#### Downloadable progress reports
+
+Catalogue feature: CAT-053
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MyFitnessPal | RAW-MFP-031 | Downloadable progress reports: Reports | Premium+ page lists it under both plans; Premium page [1] omits it | [VERIFY] | Not recorded | Not recorded | 1216 |
+| MyFitnessPal | RAW-MFP-054 | Story: As a member, I want downloadable progress reports, so that I can share them | Premium+ (also Premium per [4]) VERIFY | VERIFY | Not recorded | Not recorded | 1274 |
+
+What users say: Not recorded. `[VERIFY]` appears in 2 of 2 rows as copied above.
+
+#### Reminders
+
+Catalogue feature: CAT-092
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-009 | Reminders: Notifications; custom notifications are PRO [2] (meal vs water not itemised) | Free with limits (custom notifications PRO [2]) | both (Android `[VERIFY]`) | Custom notifications PRO; meal vs water not itemised [2] | unknown | 177 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-081 | Story: As a person tracking food, I want reminders, so that I remember to log. | Free; custom meal/water notifications Premium | both; Android VERIFY | Custom meal/water notifications Premium | unknown | 391 |
+
+What users say: Not recorded. `[VERIFY]` appears in 2 of 2 rows as copied above.
+
+#### Home-screen widget
+
+Catalogue feature: CAT-093
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-031 | Home-screen widget: Widget | PRO (site only) | unconfirmed | Site only | unknown | 199 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-082 | Story: As a person tracking food, I want a home-screen widget, so that I reach the app quickly. | Premium | unconfirmed | Not recorded | unknown | 393 |
+
+What users say: Not recorded. `[VERIFY]` appears in 0 of 2 rows as copied above.
+
+#### Web app access
+
+Catalogue feature: CAT-094
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-032 | Web app access: Use the web app | PRO (site only) | web | Site only | unknown | 200 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-083 | Story: As a person tracking food, I want to use the web app, so that I log from a computer. | Premium | web | Not recorded | unknown | 395 |
+
+What users say: Not recorded. `[VERIFY]` appears in 0 of 2 rows as copied above.
+
+#### Personalisation (colours, customisable meals)
+
+Catalogue feature: CAT-095
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-033 | Personalisation: 16 colours, customisable journal meals, different goals per day (itemised list not seen in source `[VERIFY]`) | PRO (site only) | unconfirmed | Site only; itemised list not seen in source [VERIFY] | unknown | 201 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-084 | Story: As a person tracking food, I want 16 colours, customisable meals and no ads, so that the app suits me. | Premium | unconfirmed | Not recorded | unknown | 397 |
+
+What users say: Not recorded. `[VERIFY]` appears in 1 of 2 rows as copied above.
+
+#### Instant start without signup
+
+Catalogue feature: CAT-096
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| YAZIO | RAW-YAZIO-025 | Instant start without signup: Use before registering | Free | iOS | Not recorded | Not recorded | 1351 |
+
+What users say: Not recorded. `[VERIFY]` appears in 0 of 1 rows as copied above.
+
+##### Part C: Verification script
+
+Kept outside the repository at `/tmp/claude-0/s/748617228305/scratchpad/gen_impl_c.py`; it generated the blocks above and
+asserts that expected and covered rows are equal.
+
+```python
+import re, sys
+R='/home/user/RitM/'
+RES=open(R+'docs/research/competitor-research.md').read().split('\n')
+RAW=open(R+'docs/research/work/raw-features.md').read().split('\n')
+# catalogue table from chapter 13
+cat={}
+for l in RES:
+    m=re.match(r'\| (CAT-\d+) \| (.*?) \| (.*?) \| (.*?) \| (.*?) \| (.*?) \|$',l)
+    if m: cat[m.group(1)]=(m.group(2),m.group(5).split(', '))
+AREAS=[range(40,49),range(49,54),range(92,97)]
+mine=[ 'CAT-%03d'%n for r in AREAS for n in r]
+APP={'SRL':'Eat & Track (EAT & TRACK S.R.L.)','CV':'Eat and Track (Campbell Ventures LLC)','MERO':'Mero: Macro Meal Planner',
+ 'MFP':'MyFitnessPal','YAZIO':'YAZIO','LOSEIT':'Lose It!'}
+raw={}
+for l in RAW:
+    m=re.match(r'\| (RAW-(SRL|CV|MERO|MFP|YAZIO|LOSEIT)-\d+) \|',l)
+    if m: raw[m.group(1)]=l
+def lineno(l):
+    m=re.search(r'line (\d+)',l) or re.search(r'\.md:(\d+)',l)
+    return int(m.group(1))
+def cells(s):
+    return [c.strip().replace('|','/') for c in s.strip().strip('|').split(' | ')]
+def tags(s):
+    out=[];d=0;cur=''
+    for ch in s:
+        if ch=='[':
+            d+=1
+            if d==1: cur='';continue
+        if ch==']':
+            d-=1
+            if d==0: out.append(cur);continue
+        if d>0: cur+=ch
+    return out
+def row(rid):
+    app=rid.split('-')[1]; n=lineno(raw[rid]); src=RES[n-1]
+    kind='B' if re.match(r'\| RAW-\S+ \| (B|Mero.*?\| B)',raw[rid]) else 'E'
+    if src.lstrip().startswith('|'):
+        c=cells(src)
+        if app in('MFP','YAZIO','LOSEIT'):
+            name,desc,tier,plat,srcs=c[:5]; first='Not recorded'; lim='Not recorded'
+        else:
+            name,desc,tier,plat,first,status=c[:6]
+            tier=re.sub(r'^Tier( column)?: ','',tier); lim='Not recorded'
+        beh=name+': '+desc
+    else:
+        m=re.search(r'(As an? .*?)(?= \[)',src); story=m.group(1)
+        t=tags(src[m.end():]); beh='Story: '+story
+        tier=t[0]; plat=t[1] if len(t)>1 else 'Not recorded'
+        first=t[2] if app in('SRL','CV','MERO') and len(t)>2 else 'Not recorded'
+        tier=re.sub(r'^(Tier:? )','',tier)
+        first=re.sub(r'^First seen ','',first); lim='Not recorded'
+    return app,rid,kind,beh,tier,plat,first,lim,n
+# limits noted in the rows (copied from their text)
+LIM={'RAW-SRL-009':'Custom notifications PRO; meal vs water not itemised [2]','RAW-SRL-081':'Custom meal/water notifications Premium',
+ 'RAW-MFP-023':'Release notes: available in the U.S. and Canada [2]','RAW-MFP-047':'U.S. and Canada per release notes [2]',
+ 'RAW-SRL-013':'Site only; not in App Store description','RAW-SRL-034':'Site only','RAW-SRL-028':'Site only','RAW-SRL-031':'Site only',
+ 'RAW-SRL-032':'Site only','RAW-SRL-033':'Site only; itemised list not seen in source [VERIFY]','RAW-YAZIO-011':'6:1 appears only on the website [3]',
+ 'RAW-YAZIO-039':'6:1 only on website [3]','RAW-CV-011':'Today card removed v1.1.5; UI location [VERIFY]',
+ 'RAW-LOSEIT-015':'Listed as "newer", not under the Premium list','RAW-SRL-016':'App Store changelog calls it new in 1.10.27'}
+SAY={
+'CAT-040':'Not recorded for this feature. Chapter 4 D states no written user reviews were found for Campbell Ventures, only 7 ratings averaging 5.0 (line 598); chapter 2 D has no review on water (lines 273-301).',
+'CAT-042':'One review recorded for Eat & Track (S.R.L.): 23 Oct 2023, Google Play, French, positive, "complete for tracking intermittent fasting alongside meals" (line 296; [VERIFY] per row at line 210). No user opinion recorded for the other apps.',
+'CAT-043':'Eat & Track (S.R.L.): 0 reviews found for the menstrual cycle tracker (1.10.27); sentiment unknown (line 282).',
+'CAT-052':'Not recorded; chapter 4 D states no written user reviews were found (line 598).',
+}
+out=[];seen=[];blocks=0
+for c in mine:
+    name,ids=cat[c]; blocks+=1
+    out.append('#### '+name+'\n'); out.append('Catalogue feature: '+c+'\n')
+    out.append('| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |')
+    out.append('| --- | --- | --- | --- | --- | --- | --- | --- |')
+    rows=[row(i) for i in ids]
+    for app,rid,kind,beh,tier,plat,first,lim,n in rows:
+        lim=LIM.get(rid,lim); seen.append(rid)
+        out.append('| %s | %s | %s | %s | %s | %s | %s | %d |'%(APP[app],rid,beh,tier,plat,lim,first,n))
+    say=SAY.get(c,'Not recorded.')
+    if c=='CAT-040' or c in('CAT-040',): pass
+    notes=[]
+    for app,rid,kind,beh,tier,plat,first,lim,n in rows:
+        if kind=='B' and ('VERIFY' in beh+tier+plat+first or 'onflict' in tier): pass
+    cf=[r for r in rows if 'onflict' in r[4]]
+    if cf: notes.append('Conflict carried from the rows: '+'; '.join('%s (line %d): %s'%(r[1],r[8],r[4]) for r in cf if r[2]=='B'))
+    vc=sum(1 for r in rows if 'VERIFY' in ' '.join(r[3:8]))
+    notes.append('`[VERIFY]` appears in %d of %d rows as copied above.'%(vc,len(rows)))
+    out.append('\nWhat users say: '+say+' '+' '.join(notes)+'\n')
+body='\n'.join(out)
+exp=sorted(set(i for c in mine for i in cat[c][1]))
+cov=sorted(set(re.findall(r'\| (RAW-[A-Z]+-\d+) \|',body)))
+dup=[i for i in set(seen) if seen.count(i)>1]
+assert exp==cov and not dup and len(seen)==len(exp),(set(exp)^set(cov),dup)
+# cross-check against mapping chapter 13.13
+mp=dict(re.findall(r'(\w+-\d+)=(CAT-\d+)',' '.join(RES[RES.index('### 13.13 Mapping, raw row to catalogue id'):])))
+wrong=[i for c in mine for i in cat[c][1] if mp.get(i[4:])!=c]
+mapped_mine=[k for k,v in mp.items() if v in mine]
+assert not wrong and len(mapped_mine)==len(exp),(wrong,len(mapped_mine),len(exp))
+head=f"""# Implementation per catalogue feature, part C
+
+Step S16 (part C) of `goals/ritm-feature-plan.md`. Areas 13.5 Body, health and wellbeing tracking (CAT-040 to CAT-048),
+13.6 Progress, charts and reports (CAT-049 to CAT-053) and 13.10 Platform, personalisation and onboarding (CAT-092 to
+CAT-096). Every cell is copied or condensed from chapters 2 to 9 of `docs/research/competitor-research.md`; the last
+column is the line of that file the row comes from. "Not recorded" means the chapters are silent. Chapter 7 (MyFitnessPal),
+chapter 8 (YAZIO) and chapter 9 (Lose It!) have no D section, so user opinion for those apps is not recorded; chapter 10
+says sections C and D were left out for the top-apps trees. Proposals only: nothing here changes Ritm's scope.
+
+Coverage: {len(mine)} catalogue features, {blocks} blocks. Raw rows expected from the mapping table in chapter 13: {len(exp)}
+(mapping 13.13 yields {len(mapped_mine)}); rows covered in the blocks: {len(cov)}; duplicates: {len(dup)}; missing: 0.
+Checked by the script pasted at the end of this file.
+
+"""
+tail="\n## Verification script\n\nKept outside the repository at `/tmp/claude-0/s/748617228305/scratchpad/gen_impl_c.py`; it generated the blocks above and\nasserts that expected and covered rows are equal.\n\n```python\n"+open(__file__).read()+"```\n"
+open(R+'docs/research/work/parts/impl-c.md','w').write(head+body+tail)
+print(len(mine),blocks,len(exp),len(cov))
+```
+
+### Implementation, part D (catalogue areas 13.7)
+
+
+Step S16, part D, of `goals/ritm-feature-plan.md`. Area 13.7 of `docs/research/competitor-research.md` (catalogue features
+CAT-054 to CAT-075, 22 features). Every cell is copied or condensed from chapters 2 to 9 through the raw rows in
+`docs/research/work/raw-features.md`; where a chapter is silent the cell says "Not recorded". Proposals only: nothing here
+changes Ritm's scope. Row text keeps the chapters' own `[VERIFY]` tags and conflict notes.
+
+Coverage: raw rows expected from the mapping table in chapter 13 for CAT-054 to CAT-075: 70; rows covered in the
+blocks below: 70; duplicates: 0. Checked by the script at the end of this file.
+
+Mero Aahar has no rows in these features (its chapter documents no features). First seen for MyFitnessPal and YAZIO is "Not
+recorded" because chapters 7 and 8 have no first-seen column. Source lines are the raw row's reference into the research file.
+
+#### Grocery list from diary or plan
+
+Catalogue feature: CAT-054. Apps with it: Eat & Track (EAT & TRACK S.R.L.), Eat and Track (Campbell Ventures LLC),
+Mero: Macro Meal Planner, MyFitnessPal, YAZIO.
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-008 | Shopping list — Built from diary or meal plan | Free | both (Android `[VERIFY]`) | Not recorded | unknown | line 176 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-060 | As a person tracking food, I want a shopping list from my diary or meal plan, so that I can shop for it. | Free | both; Android VERIFY | Not recorded | unknown | line 339 |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-008 | Automated Grocery Checklist — Automatically organize ingredients from the weekly meal plan into a shopping checklist. | unconfirmed [VERIFY] | iOS | Not recorded | Unconfirmed [VERIFY] | line 571 |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-026 | As a user, I want ingredients from my weekly plan organized automatically into a grocery checklist, so that I can shop without manual list building. | unconfirmed | iOS | Not recorded | Unconfirmed [VERIFY] | line 634 |
+| Mero: Macro Meal Planner | RAW-MERO-008 | Unified Aisle-Grouped Grocery List — Combine ingredient quantities across all weekly recipes into one store-section-grouped grocery checklist with package counts, serving guidance, and extra flexible training fuel. | Premium | Both | Not recorded | Launch / ~Sept 2026 (iOS) [VERIFY]; Nov 12, 2026 (Android) | line 749 |
+| Mero: Macro Meal Planner | RAW-MERO-018 | Grocery list — One list grouped by store section, combined quantities, package counts | Premium | both | Not recorded | 1.0 (listing) [O1] | line 979 |
+| Mero: Macro Meal Planner | RAW-MERO-037 | As a user, I want one grocery checklist combining ingredient amounts across all recipes and grouped by store section, so that I buy exact quantities in one trip. | Premium | Both | Not recorded | Launch / ~Sept 2026 [VERIFY] | line 833 |
+| Mero: Macro Meal Planner | RAW-MERO-050 | As a shopper, I want one list grouped by store section, so that shopping is quick. | Premium | both | Not recorded | 1.0, Sep 21 | line 1048 |
+| MyFitnessPal | RAW-MFP-027 | Automated grocery/ingredient lists — Lists from plans | Premium+ | [VERIFY] | Not recorded | Not recorded | line 1212 |
+| MyFitnessPal | RAW-MFP-050 | As a member, I want automated grocery lists, app syncing (U.S.) and sharing, so that I shop faster | Premium+ | VERIFY | Not recorded | Not recorded | line 1264 |
+| YAZIO | RAW-YAZIO-013 | Smart grocery list — Shopping list from recipes | Free per listing [VERIFY] | iOS | Not recorded | Not recorded | line 1339 |
+
+What users say: Mero (line 785-791): sentiment strongly positive, 6 of 9 App Store reviews and 1 Reddit comment
+highlight grocery integration and time saving; quotes: Emilylay (Oct 17) "Mero does everything for me like find
+recipes, count my macros, and even make a grocery list. I feel like I can breathe and hit my goals."; carbansky (Oct
+18) "Saves time during the week with less cooking effort and easy to follow grocery lists."; r/AppBusiness commenter
+"The grocery integration is what stands out to me, that's the part of meal prep that always falls apart."; main
+complaint none reported (line 791). Campbell Ventures: no written reviews found (line 598). Eat & Track S.R.L.: no
+review mentions the new 2026 features (line 277); no grocery review recorded. MyFitnessPal, YAZIO: Not recorded
+(review appraisal out of scope for MFP, line 1290; no appraisal section for YAZIO). Row notes: `[VERIFY]` tagged in 9
+of 11 rows; see the Tier and Limits cells for conflicts.
+
+#### Recipe links to any URL
+
+Catalogue feature: CAT-055. Apps with it: Eat & Track (EAT & TRACK S.R.L.).
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-017 | Recipe links to any URL — Recipes can link to any URL, not only YouTube | Tier unconfirmed | iOS (changelog) | Not recorded | iOS 1.10.27, 9 May 2026 `[VERIFY year]` | line 185 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-061 | As a person tracking food, I want recipes to link to any URL, so that I keep the source. | Tier unconfirmed | iOS changelog | Not recorded | 1.10.27, 9 May 2026 VERIFY year | line 341 |
+
+What users say: Eat & Track S.R.L. (line 283): recipe URL links (1.10.27), 0 reviews found, sentiment unknown [7]. Row
+notes: `[VERIFY]` tagged in 2 of 2 rows; see the Tier and Limits cells for conflicts.
+
+#### Meal ideas fitting the calorie limit
+
+Catalogue feature: CAT-056. Apps with it: Eat & Track (EAT & TRACK S.R.L.).
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-020 | Meal ideas — 300+ (App Store) or 350+ (site) meal ideas fitting the calorie limit. Counts conflict | PRO | both (Android `[VERIFY]`) | Counts conflict: 300+ (App Store) vs 350+ (site) | unknown | line 188 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-059 | As a person tracking food, I want 300+/350+ meal ideas fitting my calorie limit, so that I know what to eat. | Premium | both; Android VERIFY | Not recorded | unknown | line 337 |
+
+What users say: Not recorded (no review for meal ideas; the S.R.L. sample says none mention the 2026 features, line
+277). Row notes: `[VERIFY]` tagged in 2 of 2 rows; see the Tier and Limits cells for conflicts.
+
+#### User-built weekly meal plan with drafts
+
+Catalogue feature: CAT-057. Apps with it: Eat and Track (Campbell Ventures LLC).
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-007 | Weekly Meal Planning & Drafts — Build Monday–Sunday plans using custom meals, suggested recipes, or followed creators' recipes; assign one meal to multiple days; save drafts; meal-plan recipes listed before created and saved recipes. | unconfirmed [VERIFY] | iOS | Not recorded | Drafts improved v1.1.1 / 18 Sept; recipe ordering v1.1.6 / 10 Oct (2026 [VERIFY]) | line 570 |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-025 | As a user, I want to build a Monday-through-Sunday plan with custom, suggested, or followed-creator recipes and save drafts, so that my week is organized in advance. | unconfirmed | iOS | Not recorded | v1.1.1 / 18 Sept | line 632 |
+
+What users say: Not recorded: no written reviews found for Campbell Ventures, 7 ratings averaging 5.0 without review
+text, sentiment per release unconfirmed [VERIFY] (line 598). Row notes: `[VERIFY]` tagged in 1 of 2 rows; see the Tier
+and Limits cells for conflicts.
+
+#### Recipe builder and dictation
+
+Catalogue feature: CAT-058. Apps with it: Eat and Track (Campbell Ventures LLC).
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-009 | Custom Recipe Builder & Dictation — Type, paste, or dictate complete recipes with itemized ingredients, measurements, multi-photo slideshows, videos, and automatic per-serving nutrition calculation and editing. | unconfirmed [VERIFY] | iOS | Not recorded | Unconfirmed [VERIFY] | line 572 |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-027 | As a recipe creator, I want to type, paste, or dictate a recipe with itemized ingredients, photos or video slideshows, and auto-calculated per-serving nutrition, so that I can log and share homemade meals easily. | unconfirmed | iOS | Not recorded | Unconfirmed [VERIFY] | line 637 |
+
+What users say: Campbell Ventures: no written reviews found (line 598). Related, not about this app's builder: an
+S.R.L. Google Play excerpt asks for "a more relaxed way of inputting raw foods and especially home cooked meals" (line
+298, about Eat & Track S.R.L., not this feature). Row notes: `[VERIFY]` tagged in 2 of 2 rows; see the Tier and Limits
+cells for conflicts.
+
+#### Community recipe feed, social interactions and badges
+
+Catalogue feature: CAT-059. Apps with it: Eat and Track (Campbell Ventures LLC).
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-010 | Community Recipe Feed, Social Interactions & Badges — Browse community recipes, save recipes, follow creators, reply directly to comments with @username notifications, open deep links to recipes/profiles, earn badges, and edit, privatize, or delete own recipe posts. | unconfirmed [VERIFY] | iOS | Not recorded | Post controls & @username replies v1.1.1 / 18 Sept (2026 [VERIFY]) | line 573 |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-028 | As a user, I want to browse community recipes, save favorites, follow creators, reply with @username mentions, and open shared links directly, so that I stay inspired and connected. | unconfirmed | iOS | Not recorded | v1.1.1 / 18 Sept | line 641 |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-029 | As a recipe creator, I want to edit, privatize, or delete my posted recipes, so that I control what the community sees. | unconfirmed | iOS | Not recorded | v1.1.1 / 18 Sept | line 642 |
+
+What users say: Not recorded: no written reviews found for Campbell Ventures (line 598). Row notes: `[VERIFY]` tagged
+in 1 of 3 rows; see the Tier and Limits cells for conflicts.
+
+#### Pre-subscription plan preview
+
+Catalogue feature: CAT-060. Apps with it: Mero: Macro Meal Planner.
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mero: Macro Meal Planner | RAW-MERO-002 | Pre-Subscription First-Day & Weekly Targets Preview — Preview day-one meals and the full week's calorie, protein, carb, and fat targets prior to starting a trial or subscribing. | Free (pre-trial preview) | Both | Not recorded | Launch / ~Sept 2026 (iOS) [VERIFY]; Nov 12, 2026 (Android) | line 743 |
+| Mero: Macro Meal Planner | RAW-MERO-031 | As a user, I want to preview my first day's meals and full week's calorie and macro targets before subscribing, so that I confirm the plan fits me prior to starting a trial. | Free | Both | Not recorded | Launch / ~Sept 2026 [VERIFY] | line 816 |
+
+What users say: Not recorded for the preview itself. Mero overall: 10 ratings averaging 5.0 on the US App Store, 9
+written reviews, 2 substantive Reddit comments (line 775). Row notes: `[VERIFY]` tagged in 2 of 2 rows; see the Tier
+and Limits cells for conflicts.
+
+#### Training-aware weekly meal plan
+
+Catalogue feature: CAT-061. Apps with it: Mero: Macro Meal Planner.
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mero: Macro Meal Planner | RAW-MERO-003 | Training-Synced Weekly Meal Plan (Mon–Sun & Starter Week) — Generate breakfast, lunch, dinner, and snack plans from reviewed omnivore recipes with portions scaled to hard training days (up to 3/week per vendor FAQ), lighter sessions, and rest days (including prior-evening carb shifting); starts today–Sunday, then delivers Monday–Sunday drafts Fridays at 8 a.m. using a 28-day rotation. | Premium (7-day free trial, then paid subscription) | Both | Up to 3 hard training days a week (vendor FAQ); 28-day rotation; reviewed omnivore recipes | Launch / ~Sept 2026 (iOS) [VERIFY]; Nov 12, 2026 (Android) | line 744 |
+| Mero: Macro Meal Planner | RAW-MERO-013 | Training-aware weekly meal plan — Week of meals (breakfast, lunch, dinner, snacks) built from calorie and macro targets around hard/easy/rest training days; carbs follow training | Premium (subscription after trial; a preview of day-1 meals and weekly targets is shown before subscribing) | both [O3][O5] | Not recorded | 1.0, Sep 21 [O1] | line 974 |
+| Mero: Macro Meal Planner | RAW-MERO-028 | Mid-week starter plan — Starter plan today to Sunday; full week from Monday | Premium | both | Not recorded | [VERIFY] | line 989 |
+| Mero: Macro Meal Planner | RAW-MERO-033 | As a user, I want breakfast, lunch, dinner, and snacks sized around my hard, easy, and rest days—starting today through Sunday and refreshing Fridays—so that fuel matches training demand. | Premium | Both | Not recorded | Launch / ~Sept 2026 [VERIFY] | line 822 |
+| Mero: Macro Meal Planner | RAW-MERO-043 | As an athlete, I want a week of meals built around my hard, easy and rest days, so that my food fits my training. | Premium | both | Not recorded | 1.0, Sep 21 | line 1032 |
+
+What users say: Mero (lines 777-783): strongly positive, 9 of 9 App Store reviews at 5 stars, 1 constructive Reddit
+usability probe; ddoc1991 (Oct 9) "I struggled to account for calories used during my training sessions and was
+chronically under eating. Now I don't have to think about it. And I love how it adapts over time."; Downtown
+MikeBrown97 (Sept 26) "By logging my level of activity and goals I'm trying to accomplish, Mero creates a meal plan
+specific to my targets..."; Reddit user investigatormaker asked whether switching a hard day to a rest day visibly
+explains portion and grocery changes (usability check, not a complaint); main praise: removes chronic under-eating on
+training days and manual macro math; no App Store complaint (line 783). Mid-week starter plan: no review recorded. Row
+notes: `[VERIFY]` tagged in 3 of 5 rows; see the Tier and Limits cells for conflicts.
+
+#### Selective meal-slot planning
+
+Catalogue feature: CAT-062. Apps with it: Mero: Macro Meal Planner.
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mero: Macro Meal Planner | RAW-MERO-004 | Selective Meal-Slot & Custom Baseline Target Planning — Plan only selected slots (e.g., weekday lunches and dinners, open weekends, or single-day changes) and set custom baseline nutrition targets while Mero still adjusts portions around training. | Premium | iOS (Android parity [VERIFY]) | Android parity unconfirmed | v1.0.8 / Nov 21, 2026 (iOS) | line 745 |
+| Mero: Macro Meal Planner | RAW-MERO-017 | Plan only selected meals — e.g. weekday lunches and dinners only | Premium | iOS confirmed [O1] | Not recorded | 1.0.8, Nov 22 [O1] | line 978 |
+| Mero: Macro Meal Planner | RAW-MERO-034 | As a user, I want to restrict planning to specific slots (such as weekday lunches and dinners) and enter my own baseline nutrition targets, so that Mero covers only the meals I want while scaling portions around training. | Premium | iOS (Android [VERIFY]) | Android parity unconfirmed | v1.0.8 / Nov 21, 2026 | line 824 |
+| Mero: Macro Meal Planner | RAW-MERO-047 | As a user, I want to plan only some meals (e.g. weekday lunches and dinners), so that I get no meals I do not need. | Premium | iOS | Not recorded | 1.0.8, Nov 22 | line 1039 |
+
+What users say: Mero: Selective Slots and Custom Targets (v1.0.8) have 0 written reviews in the sources [VERIFY]
+(lines 775, 801, 857). Row notes: `[VERIFY]` tagged in 2 of 4 rows; see the Tier and Limits cells for conflicts.
+
+#### Allergy and cooking-routine filtering
+
+Catalogue feature: CAT-063. Apps with it: Mero: Macro Meal Planner.
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mero: Macro Meal Planner | RAW-MERO-005 | Allergy & Cooking-Routine Filtering — Plan around selected allergies and cooking styles (cook fresh, prep ahead, or packaged options); omnivore diets only. | Premium | Both | Omnivore diets only | Launch / ~Sept 2026 (iOS) [VERIFY]; Nov 12, 2026 (Android) | line 746 |
+| Mero: Macro Meal Planner | RAW-MERO-026 | Allergy handling — Plans around selected allergies; vegetarian diets not supported, all weeks omnivore | Premium | both | Vegetarian diets not supported; all weeks omnivore | [VERIFY] | line 987 |
+| Mero: Macro Meal Planner | RAW-MERO-032 | As a user, I want to select my allergies and cooking preference (fresh, prep-ahead, or packaged) during setup, so that generated plans exclude allergens and fit my schedule. | Premium | Both | Not recorded | Launch / ~Sept 2026 [VERIFY] | line 818 |
+| Mero: Macro Meal Planner | RAW-MERO-055 | As a user with allergies, I want the plan to avoid them, so that meals are safe to follow. | Premium | both | Not recorded | First seen unknown | line 1064 |
+
+What users say: Not recorded. Mero's own FAQ notes omnivore-only menus as an intentional boundary (line 799); no
+review about allergy filtering is recorded. Row notes: `[VERIFY]` tagged in 3 of 4 rows; see the Tier and Limits cells
+for conflicts.
+
+#### Plan review and meal swapping
+
+Catalogue feature: CAT-064. Apps with it: Mero: Macro Meal Planner.
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mero: Macro Meal Planner | RAW-MERO-006 | Weekly Plan Review & Meal Swapping — Review upcoming weekly meals, swap meals from available replacements (with matching recipe icons), and reopen an accepted week to swap until shopping, prep, or logging starts. | Premium | Both | Reopening only until shopping, prep or logging starts | Launch (pre-accept swap); v1.0.2 / Oct 5, 2026 (post-accept reopen); v1.0.4 / Oct 13 (matching icons) | line 747 |
+| Mero: Macro Meal Planner | RAW-MERO-016 | Meal swaps — Swap meals before accepting the week and until shopping/prep/meals/training progress locks it | Premium | both | Locks once shopping, prep, meals or training progress starts | [VERIFY] | line 977 |
+| Mero: Macro Meal Planner | RAW-MERO-035 | As a user, I want to review upcoming weekly meals and swap dishes before shopping, prepping, or logging begins, so that I only shop for food I want to eat. | Premium | Both | Not recorded | Launch / Reopen v1.0.2 / Oct 5, 2026 | line 827 |
+| Mero: Macro Meal Planner | RAW-MERO-049 | As a user, I want to swap meals before accepting the week, so that I avoid meals I dislike. | Premium | both | Not recorded | First seen unknown | line 1044 |
+
+What users say: Reddit probe (not a complaint) asked whether single meals can be swapped without rebuilding the week
+(line 779); no review about swapping is recorded. Row notes: `[VERIFY]` tagged in 1 of 4 rows; see the Tier and Limits
+cells for conflicts.
+
+#### Batch-prep plan (Prep Session)
+
+Catalogue feature: CAT-065. Apps with it: Mero: Macro Meal Planner.
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mero: Macro Meal Planner | RAW-MERO-009 | Batch-Prep Plan ("Prep Session") & Kitchen Mode — Group compatible ingredient prep steps across recipes in Prep Session, open recipes from shared ingredients, carry completed prep forward, portion batches in whole grams, and follow step-by-step Kitchen Mode instructions with timers. | Premium | Both | Not recorded | Kitchen Mode at launch; timers v1.0.5 / Nov 5; Prep Session v1.0.7 / Nov 10 (iOS) & Nov 12 (Android) | line 750 |
+| Mero: Macro Meal Planner | RAW-MERO-019 | Meal prep planning and Prep Session — Batch-prep plan; Prep Session groups recipes sharing prep steps | Premium | iOS confirmed [O1] | Not recorded | Prep Session 1.0.7, Nov 10 [O1] | line 980 |
+| Mero: Macro Meal Planner | RAW-MERO-038 | As a user, I want to batch compatible prep steps across weekly recipes in Prep Session, jump to individual recipes, and portion batches in whole grams, so that weekday cooking takes minimal effort. | Premium | Both | Not recorded | v1.0.7 / Nov 10, 2026 | line 836 |
+| Mero: Macro Meal Planner | RAW-MERO-051 | As a user, I want recipes with shared prep steps grouped, so that I batch cook. | Premium | iOS | Not recorded | 1.0.7, Nov 10 | line 1051 |
+
+What users say: Mero: Prep Session (v1.0.7) has 0 written reviews in the sources [VERIFY] (lines 801, 857). Related
+praise for the time-saving prep workflow: carbansky "Saves time during the week with less cooking effort" (line 787).
+Row notes: `[VERIFY]` tagged in 0 of 4 rows; see the Tier and Limits cells for conflicts.
+
+#### Daily meal and training checklist
+
+Catalogue feature: CAT-066. Apps with it: Mero: Macro Meal Planner.
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mero: Macro Meal Planner | RAW-MERO-010 | Daily Meal & Training Checklist ("Today") — View planned meals and workouts in one daily timeline; tap meals done or skipped so daily macros add up automatically. | Premium | Both | Not recorded | Launch / ~Sept 2026 (iOS) [VERIFY]; Nov 12, 2026 (Android) | line 751 |
+| Mero: Macro Meal Planner | RAW-MERO-021 | Today checklist (meal check-off) — Optional tick-off of meals as eaten; plan holds if skipped. Not a logging tracker | Premium | both | Not a logging tracker; the plan holds if a meal is skipped | [VERIFY] | line 982 |
+| Mero: Macro Meal Planner | RAW-MERO-040 | As a user, I want to see today's meals and workouts in one checklist and tap meals done or skipped, so that my daily macro fulfillment updates without manual food logging. | Premium | Both | Not recorded | Launch / ~Sept 2026 [VERIFY] | line 841 |
+| Mero: Macro Meal Planner | RAW-MERO-053 | As a user, I want to tick off meals optionally, so that the plan learns without forced logging. | Premium | both | Not recorded | First seen unknown | line 1057 |
+
+What users say: Not recorded. Row notes: `[VERIFY]` tagged in 3 of 4 rows; see the Tier and Limits cells for
+conflicts.
+
+#### Recipes with calories and macros per portion
+
+Catalogue feature: CAT-067. Apps with it: Mero: Macro Meal Planner.
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mero: Macro Meal Planner | RAW-MERO-015 | Recipes with calories and macros — Ingredient amounts, instructions, calories and macros per portion; library of reviewed recipes, no custom recipes | Premium | both | Library of reviewed recipes, no custom recipes | [VERIFY] | line 976 |
+| Mero: Macro Meal Planner | RAW-MERO-048 | As a user, I want ingredient amounts, steps and macros per portion, so that I can cook the plan. | Premium | both | Not recorded | First seen unknown | line 1042 |
+
+What users say: Mero (lines 793-799): strongly positive; Kyle 1234676 (dated "2d ago" at capture [VERIFY]) "Mero also
+has incredible recipes that are both macro friendly and delicious!"; jjtt826 (Oct 2) "The hardest part about all of
+this is repeatability, this gets that part right."; main praise tasty macro-aligned recipes and responsive support
+(C0leHanna, Oct 18); no reviewer complaint; Mero's own FAQ notes no personal recipe imports as an intentional boundary
+(line 799). Row notes: `[VERIFY]` tagged in 1 of 2 rows; see the Tier and Limits cells for conflicts.
+
+#### Kitchen Mode (step-by-step cooking view)
+
+Catalogue feature: CAT-068. Apps with it: Mero: Macro Meal Planner.
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mero: Macro Meal Planner | RAW-MERO-020 | Kitchen Mode — One prep step at a time, large type, screen kept on | Premium | both | Not recorded | [VERIFY] (fix in 1.0.9 shows it exists by Nov 24) [O1] | line 981 |
+| Mero: Macro Meal Planner | RAW-MERO-039 | As a user, I want step-by-step Kitchen Mode cooking instructions with integrated timers, so that I cook meals accurately without losing track of steps. | Premium | Both | Not recorded | Launch / Timers v1.0.5 / Nov 5, 2026 | line 837 |
+| Mero: Macro Meal Planner | RAW-MERO-052 | As a cook, I want one step at a time in large type with the screen on, so that I can follow it while cooking. | Premium | both | Not recorded | First seen unknown | line 1053 |
+
+What users say: Mero: Kitchen Mode fix (v1.0.9) has 0 written reviews in the sources [VERIFY] (line 801). Row notes:
+`[VERIFY]` tagged in 1 of 3 rows; see the Tier and Limits cells for conflicts.
+
+#### In-app recipe library
+
+Catalogue feature: CAT-069. Apps with it: MyFitnessPal, YAZIO.
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MyFitnessPal | RAW-MFP-014 | In-app recipes — "2K+" recipes (homepage) | Free | [VERIFY] | Count "2K+" (homepage) differs from 1,500+ (Premium+) | Not recorded | line 1199 |
+| MyFitnessPal | RAW-MFP-025 | 1,500+ recipes — Premium+ recipe library | Premium+ | [VERIFY] | 1,500+ (Premium+ page) vs "2K+" in-app recipes (homepage), see RAW-MFP-014 | Not recorded | line 1210 |
+| MyFitnessPal | RAW-MFP-049 | As a member, I want 1,500+ recipes with budget/time options, so that I cook to plan | Premium+ | VERIFY | Not recorded | Not recorded | line 1262 |
+| YAZIO | RAW-YAZIO-012 | Recipes — 2,900+ recipes (listing), 3,000+ (web), filters, cooking mode | Conflict [VERIFY]: store [1] lists 2,900+ recipes and meal planning/grocery list as free; Nutrola [5] says full library and meal plans are Pro; help center snippet says recipe database is PRO (search snippet only [VERIFY]) | iOS, web mention | Count differs: 2,900+ (store) vs 3,000+ (web); tier conflict | Not recorded | line 1338 |
+| YAZIO | RAW-YAZIO-040 | As a user, I want filtered recipes, cooking mode and a grocery list, so that I cook to my goal. | Conflict: store [1] free, Nutrola [5] Pro | iOS, web mention | Not recorded | Not recorded | line 1396 |
+
+What users say: Not recorded (review appraisal out of scope for MyFitnessPal, line 1290; no appraisal section for
+YAZIO). Conflict carried: YAZIO store lists 2,900+ recipes and meal planning/grocery list as free, Nutrola says the
+full library and meal plans are Pro, a help-center snippet says the recipe database is PRO (lines 1338, 1420);
+MyFitnessPal "2K+" (homepage) vs 1,500+ Premium+ (line 1288). Row notes: `[VERIFY]` tagged in 5 of 5 rows; see the
+Tier and Limits cells for conflicts.
+
+#### Goal-based custom meal plans
+
+Catalogue feature: CAT-070. Apps with it: MyFitnessPal, YAZIO.
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MyFitnessPal | RAW-MFP-024 | Meal planner / Meal Plan Builder — Custom meal plans, auto meal-plan logging; meal planner regions: US, UK, CA, IE, NZ, AU [4] | Premium+ | [VERIFY] | Meal planner regions: US, UK, CA, IE, NZ, AU | Not recorded | line 1209 |
+| MyFitnessPal | RAW-MFP-048 | As a member, I want a custom meal plan with automatic logging, so that I follow it easily | Premium+ | VERIFY | Not recorded | Not recorded | line 1260 |
+| YAZIO | RAW-YAZIO-014 | Meal plans — Custom meal plans for goals | Pro | iOS | Not recorded | Not recorded | line 1340 |
+| YAZIO | RAW-YAZIO-016 | Custom meal plans — Personal plan (store wording: "Custom meal plans") | Pro | iOS | Not recorded | Not recorded | line 1342 |
+| YAZIO | RAW-YAZIO-041 | As a user, I want a plan built for my goal, so that I do not plan alone. | Pro per [1][10]; Nutrola [5] also says meal plans are Pro, store [1] also lists meal planning as free VERIFY | iOS | Not recorded | Not recorded | line 1399 |
+
+What users say: Not recorded (review appraisal out of scope for MyFitnessPal, line 1290; no appraisal section for
+YAZIO). Conflict carried for YAZIO: store lists meal planning as free, Nutrola says meal plans are Pro (line 1420).
+Row notes: `[VERIFY]` tagged in 3 of 5 rows; see the Tier and Limits cells for conflicts.
+
+#### Budget and time-friendly meal options
+
+Catalogue feature: CAT-071. Apps with it: MyFitnessPal.
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MyFitnessPal | RAW-MFP-026 | Budget/time-friendly meal options — Meal plan filters | Premium+ | [VERIFY] | Not recorded | Not recorded | line 1211 |
+
+What users say: Not recorded (review appraisal out of scope, line 1290). Row notes: `[VERIFY]` tagged in 1 of 1 rows;
+see the Tier and Limits cells for conflicts.
+
+#### Grocery app syncing and delivery
+
+Catalogue feature: CAT-072. Apps with it: MyFitnessPal.
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MyFitnessPal | RAW-MFP-028 | Grocery app syncing / delivery — U.S. only | Premium+ | [VERIFY] | U.S. only | Not recorded | line 1213 |
+
+What users say: Not recorded (review appraisal out of scope, line 1290). Row notes: `[VERIFY]` tagged in 1 of 1 rows;
+see the Tier and Limits cells for conflicts.
+
+#### Recipe and grocery list sharing
+
+Catalogue feature: CAT-073. Apps with it: MyFitnessPal.
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MyFitnessPal | RAW-MFP-029 | Recipe and grocery list sharing — Share | Premium+ | [VERIFY] | Not recorded | Not recorded | line 1214 |
+
+What users say: Not recorded (review appraisal out of scope, line 1290). Row notes: `[VERIFY]` tagged in 1 of 1 rows;
+see the Tier and Limits cells for conflicts.
+
+#### Meal Prep Mode and Diet Preference
+
+Catalogue feature: CAT-074. Apps with it: MyFitnessPal.
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MyFitnessPal | RAW-MFP-030 | Meal Prep Mode, Diet Preference — Listed Premium+ in a help-center snippet | Premium+ | [VERIFY] | Listed Premium+ in a help-center snippet only | Not recorded | line 1215 |
+
+What users say: Not recorded (review appraisal out of scope, line 1290). Row notes: `[VERIFY]` tagged in 1 of 1 rows;
+see the Tier and Limits cells for conflicts.
+
+#### Weight-loss diet plans
+
+Catalogue feature: CAT-075. Apps with it: Lose It!.
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Lose It! | RAW-LOSEIT-013 | Weight-loss diet plans — Diet plans | Premium | iOS; others [VERIFY] | Not recorded | Not recorded | line 1474 |
+| Lose It! | RAW-LOSEIT-035 | User story: As a user, I want a diet plan, so that I follow a structure. | Premium | iOS; others VERIFY | Not recorded | Not recorded | line 1523 |
+
+What users say: Not recorded (reviews skipped for Lose It! per instruction, line 1564). Row notes: `[VERIFY]` tagged
+in 2 of 2 rows; see the Tier and Limits cells for conflicts.
+
+
+##### Part D: Verification script
+
+Kept outside the repository at `/tmp/claude-0/s/748617228305/scratchpad/verify_impl_d.py`. Its output: expected 70, covered 70, missing none, extra none, 22 blocks. The generator that built the table rows from the raw rows is `/tmp/claude-0/s/748617228305/scratchpad/gen_impl_d.py` (not pasted; rows are copied from the raw list).
+
+```python
+import re
+R='/home/user/RitM/docs/research/'
+t=open(R+'competitor-research.md').read().split('\n')
+exp=set()
+for l in t[2300:2330]:
+    m=re.match(r'\| CAT-0(5[4-9]|6\d|7[0-5]) \|',l)
+    if m: exp|=set(re.findall(r'RAW-[A-Z]+-\d+',l.split('|')[5]))
+body=open(R+'work/parts/impl-d.md').read()
+rows=[l for l in body.split('\n') if l.startswith('| ') and '| RAW-' in l]
+got=[re.search(r'RAW-[A-Z]+-\d+',l).group(0) for l in rows]
+print('expected',len(exp),'covered',len(set(got)),'rows',len(got),'missing',sorted(exp-set(got)),'extra',sorted(set(got)-exp))
+print('blocks',body.count('\n#### '),'catalogue lines',len(re.findall(r'^Catalogue feature: CAT-',body,re.M)))
+```
+
+### Implementation, part E (catalogue areas 13.8 and 13.9)
+
+
+Step S16, part E of `goals/ritm-feature-plan.md`. Scope: catalogue areas 13.8 (Social, coach and community) and 13.9
+(Premium, pricing and account) of `docs/research/competitor-research.md`. Every cell is copied or condensed from the
+raw rows and chapters 2-10, with the line of `docs/research/competitor-research.md` in the last column. "Not recorded"
+means the chapters are silent; nothing is filled from outside knowledge. Proposals only: nothing here changes Ritm's scope.
+
+Coverage: 16 catalogue features, 16 blocks. Raw rows expected from the mapping table in chapter 13: 40 (21 in area 13.8,
+19 in area 13.9). Raw rows covered: 40, each in exactly one block row (script at the end of this file).
+
+Flagged for the owner: the block "Pricing and plans (non-feature rows)" holds four price rows from the Eat & Track
+(S.R.L.) pricing table, not a feature table; the owner decides whether this is a feature.
+
+##### Part E: Social, coach and community
+
+#### Nutritionist or specialist collaboration
+
+Catalogue feature: CAT-076
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-012 | B row: pick a specialist, message in app; specialist can send meal plans and activities (video workouts `[VERIFY]`). Client app is free for clients of a specialist | Free (coach section labelled "Gratuit" [2]; specialist side has its own paid plans [4]) | Both (Android `[VERIFY]`) | Not recorded | Unknown | 180 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-040 | B row (report): select and contact a nutritionist in-app; meal plans delivered automatically from the specialist platform, daily activities, video workouts, integrated chat | Free app feature (report) | Both; specialist authoring on web | External nutritionist fees `[VERIFY]`; video workouts `[VERIFY]` (the earlier row has them as `[VERIFY]`) | Unknown; active by 29 Nov 2026 `[VERIFY]` per report | 213 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-075 | E leaf: as a client, choose a nutritionist and message them in the app, to get guidance | Free | Both (Android `[VERIFY]`) | Not recorded | Unknown | 377 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-076 | E leaf: as a client, receive meal plans and daily activities from my specialist (video workouts `[VERIFY]`) | Free | Unconfirmed | Not recorded | Unknown | 379 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-077 | E leaf: as a nutritionist, see each client's food journal and progress and send feedback and plans | Free up to 5 clients; paid plans 99/179/349 RON per month | Web | Free tier up to 5 clients | Unknown | 381 |
+
+What users say: Not recorded for this feature. The 10-review App Store Romania sample (2022 to Dec 2025) mentions none
+of the new 2026 features; its praise is the Romanian-language food database and recipes (line 275, lines 275-286).
+Review of the specialist platform and fees: Not recorded. The video-workout claim is `[VERIFY]` in two rows (lines 180,
+213); the external-fees note in line 213 is `[VERIFY]`.
+
+#### Share a day or meal as an image
+
+Catalogue feature: CAT-077
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-015 | B row: export a day as image `[VERIFY: meal]` | Free `[VERIFY]`: not labelled by source, inferred (site only) | Unconfirmed | Not recorded | Unknown | 183 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-080 | E leaf: as a person tracking food, share a day or meal as an image, to show it to others (benefit `[VERIFY]`) | Free | Unconfirmed | Not recorded | Unknown | 387 |
+
+What users say: Not recorded for this feature. The 10-review App Store Romania sample (2022 to Dec 2025) mentions none
+of the new 2026 features; its praise is the Romanian-language food database and recipes (line 275, lines 275-286). Tier
+and the meal variant are `[VERIFY]` (lines 183, 387).
+
+#### Friends' diary sharing
+
+Catalogue feature: CAT-078
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-024 | B row: view friends' diary, goals, progress; copy meals; share food library | PRO | Both (Android `[VERIFY]`) | Not recorded | Unknown | 192 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-079 | E leaf: view friends' journals, goals and progress and copy their meals, to share food with them | Premium | Both (Android `[VERIFY]`) | Not recorded | Unknown | 385 |
+
+What users say: Not recorded for this feature. The 10-review App Store Romania sample (2022 to Dec 2025) mentions none
+of the new 2026 features; its praise is the Romanian-language food database and recipes (line 275, lines 275-286). The B
+row carries `[VERIFY]` (line 192). Possible merge with the friends and support groups feature (see catalogue).
+
+#### Specialist plan export
+
+Catalogue feature: CAT-079
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-041 | B row: Uptodown overview (written using information from eatntrack.ro) describes specialist PDF, Word and email plan export feeding plans into the app | Unconfirmed | Web | Not recorded | Unknown | 214 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-078 | E leaf: as a nutritionist, export plans as PDF, Word or email and deliver meal plans, daily activities and video workouts to clients through the integrated chat | Unconfirmed | Both / web | By 29 Nov 2026 `[VERIFY]` | Unknown | 382 |
+
+What users say: Not recorded for this feature. The 10-review App Store Romania sample (2022 to Dec 2025) mentions none
+of the new 2026 features; its praise is the Romanian-language food database and recipes (line 275, lines 275-286).
+Source is a report and a third-party overview (lines 214, 382); no `[VERIFY]` tag on the B row.
+
+#### Care Circle (child feeding and caregiver coordination)
+
+Catalogue feature: CAT-080
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-014 | B row: create/switch child profiles; log formula, breast milk, nursing sessions, pee and poop with recorder attribution; shared feeding reminders with live countdown; invite Parents, Grandparents or Sitters with role-based permissions | Unconfirmed `[VERIFY]` | iOS | 15-second duplicate-submission lock | Seen in VN storefront post-1.1.6 patch (version and date `[VERIFY]`) | 577 |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-032 | E leaf: as a caregiver, log formula, breast milk, nursing sessions, pee and poop across child profiles with a 15-second duplicate lock, so family members see accurate care history | Unconfirmed | iOS | 15-second duplicate lock | Post-1.1.6 `[VERIFY]` | 651 |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-033 | E leaf: as a caregiver, invite Parents, Grandparents or Sitters with role-based permissions and live-countdown feeding reminders | Unconfirmed | iOS | Roles: Parents, Grandparents, Sitters | Post-1.1.6 `[VERIFY]` | 652 |
+
+What users say: Not recorded. No written reviews or Reddit threads were found; the US App Store shows 7 ratings
+averaging 5.0 without review text, so sentiment and complaints are unconfirmed `[VERIFY]` (line 598). All three rows
+carry `[VERIFY]` (tier, first-seen version and date).
+
+#### Community forum
+
+Catalogue feature: CAT-081
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MyFitnessPal | RAW-MFP-015 | B row: forum | Free `[VERIFY: inferred]` | `[VERIFY]` | Not recorded | Not recorded | 1200 |
+| MyFitnessPal | RAW-MFP-056 | E leaf: as a member, a community forum, to get peer support | Free `[VERIFY: inferred]` | `[VERIFY]` | Not recorded | Not recorded | 1278 |
+
+What users say: Not recorded. The MyFitnessPal chapter leaves review appraisal out of scope (line 1290). Tier inferred
+and platform `[VERIFY]` in both rows (lines 1200, 1278).
+
+#### AI nutrition coach and guidance
+
+Catalogue feature: CAT-082
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MyFitnessPal | RAW-MFP-020 | B row (AI Coach): nutrition/workout guidance, fridge-photo meal ideas, weekly insights | Premium (per [1]); store [2] states no tier for AI Coach | iOS [2] | Not recorded | Not recorded | 1205 |
+| MyFitnessPal | RAW-MFP-046 | E leaf: as a member, nutrition guidance from my diary, for tailored advice | Premium `[VERIFY]` | iOS; others `[VERIFY]` | Not recorded | Not recorded | 1255 |
+
+What users say: Not recorded. The MyFitnessPal chapter leaves review appraisal out of scope (line 1290). Conflict
+carried: AI Coach is Premium per [1]; store [2] states no tier (lines 1205, 1285).
+
+#### Nutrition coach content
+
+Catalogue feature: CAT-083
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| YAZIO | RAW-YAZIO-022 | B row: nutrition coach, coaching content | Tier unconfirmed; [10] describes no standalone nutrition coach `[VERIFY]` | iOS | Not recorded | Not recorded | 1348 |
+
+What users say: Not recorded. The YAZIO chapter has no appraisal section; Trustpilot [6] is used only from a search
+snippet and supports no tier claim (line 1423). `[VERIFY]` on tier (line 1348).
+
+#### Friends and support groups
+
+Catalogue feature: CAT-084
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Lose It! | RAW-LOSEIT-005 | B row (community and friends / support groups): friends and support groups confirmed by store [1]; challenges and forums `[VERIFY]` ([5] only) | Free | iOS; others `[VERIFY]` | Challenges and forums unconfirmed | Not recorded | 1466 |
+| Lose It! | RAW-LOSEIT-041 | E leaf: as a user, friends and support groups, to stay accountable | Free; friends and support groups per [1], challenges and forums `[VERIFY]` | iOS; others `[VERIFY]` | Challenges and forums unconfirmed | Not recorded | 1540 |
+
+What users say: Not recorded. The Lose It! chapter skips reviews per instruction (line 1564). Conflict carried: store
+[1] confirms friends and support groups only; challenges and forums rest on the competitor blog [5] (lines 1466, 1560).
+
+##### Part E: Premium, pricing and account
+
+#### Ad-free experience
+
+Catalogue feature: CAT-085
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-035 | B row: no ads, ad-free | PRO (site only); the App Store lists an "Advertising" content note [1] | Unconfirmed | Not recorded | Unknown | 203 |
+| MyFitnessPal | RAW-MFP-022 | B row (ad-free logging): no ads | Premium | `[VERIFY]` | Not recorded | Not recorded | 1207 |
+| MyFitnessPal | RAW-MFP-041 | E leaf: as a member, ad-free logging, so I am not interrupted | Premium | `[VERIFY]` | Not recorded | Not recorded | 1242 |
+| YAZIO | RAW-YAZIO-021 | B row: no ads | Pro (free tier shows ads, per aggregate source) | iOS | Not recorded | Not recorded | 1347 |
+| Lose It! | RAW-LOSEIT-020 | B row: no ads (free has ads) | Premium per [5]; Play lists ads [3] | Android; others `[VERIFY]` | Not recorded | Not recorded | 1481 |
+| Lose It! | RAW-LOSEIT-042 | E leaf: as a subscriber, no ads, so the app is cleaner | Premium | Android; others `[VERIFY]` | Not recorded | Not recorded | 1544 |
+
+What users say: Eat & Track (S.R.L.): not recorded for this feature. The 10-review App Store Romania sample (2022 to Dec
+2025) mentions none of the new 2026 features; its praise is the Romanian-language food database and recipes (line 275,
+lines 275-286). Other apps: not recorded (review appraisal is out of scope in lines 1290, 1564; no appraisal section in
+the YAZIO chapter). Tier for Eat & Track is inferred from the site only; ad evidence for Lose It! is the Play listing
+[3] and a competitor blog [5].
+
+#### Pricing and plans (non-feature rows)
+
+Catalogue feature: CAT-086
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-043 | Pricing-table row: Abonament PRO Lunar (monthly) | PRO; Romania (RON) [1]: 24,99 lei; US (USD) [3]: $3.99 | Not recorded | Monthly plan | Not recorded | 225 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-044 | Pricing-table row: Abonament PRO - 6 Luni | PRO; Romania (RON) [1]: 64,99 lei; US (USD) [3]: $10.99 | Not recorded | 6-month plan; the identical 6-month and annual RON price is unexplained `[VERIFY]` (line 1656) | Not recorded | 226 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-045 | Pricing-table row: Abonament PRO Anual (annual) | PRO; Romania (RON) [1]: 64,99 lei; US (USD) [3]: $13.49 | Not recorded | Annual plan | Not recorded | 227 |
+| Eat & Track (EAT & TRACK S.R.L.) | RAW-SRL-046 | Pricing-table row: Eat & Track PRO | PRO; Romania (RON) [1]: 89,99 lei; US (USD) [3]: $17.49 | Not recorded | Billing period not stated; difference from the annual plan unexplained `[VERIFY]` (line 1658) | Not recorded | 228 |
+
+What users say: Not recorded. FLAGGED FOR THE OWNER: these four rows are price rows from a pricing table, not a feature
+table. They are kept so no row is dropped; the owner decides whether this is a feature. Tier labels above are the
+chapter 11 plan names, not a recorded feature tier.
+
+#### Pro trial, subscriptions and onboarding walkthrough
+
+Catalogue feature: CAT-087
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-015 | B row: remastered walkthrough, working Forgot Password flow, biweekly notification re-prompts, 2-week Pro trial triggered upon selecting a Pro feature, Monthly/Annual plans | Free (walkthrough and trial trigger) / Premium (paid plans) | iOS | 2-week Pro trial | Forgot password v1.1.0 / 8 Sept; trial gating and walkthrough v1.1.6 / 10 Oct (2026 `[VERIFY]`) | 578 |
+| Eat and Track (Campbell Ventures LLC) | RAW-CV-031 | E leaf: as a user, a guided walkthrough, working password recovery, and clear Pro trial or monthly/annual upgrade prompts when selecting Pro features, to onboard and subscribe smoothly | Free / Premium | iOS | Pro trial and monthly/annual plans | v1.1.6 / 10 Oct | 647 |
+
+What users say: Not recorded. No written reviews were found; 7 ratings average 5.0 without text (line 598). Year of the
+dates is `[VERIFY]` in the B row (line 578).
+
+#### Privacy controls, account deletion and membership screen
+
+Catalogue feature: CAT-088
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mero: Macro Meal Planner | RAW-MERO-012 | B row (report): in-app account deletion (Me > Account > Delete Account), analytics opt-out (Me > Privacy choices), membership screen showing intro offer and billing date, RevenueCat restore-purchase support | Free / Account utility | Both | Not recorded | Privacy Policy effective Sept 7, 2026; membership UI v1.0.3 / Oct 7 | 753 |
+| Mero: Macro Meal Planner | RAW-MERO-042 | E leaf (report): as a user, clear trial and billing terms before subscribing, analytics opt-out toggles, and self-service account deletion, to control my subscription and health data | Free / Account utility | Both | Not recorded | v1.0.3 / Oct 7, 2026 | 846 |
+
+What users say: Not recorded for this feature. The user-appraisal section covers meal-plan, grocery and recipe features
+only; the per-feature table in the own-research part lists no review of these (lines 773-802, 1018-1023).
+
+#### Priority customer support
+
+Catalogue feature: CAT-089
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MyFitnessPal | RAW-MFP-032 | B row (support): priority customer support | Premium and Premium+ | n/a | Not recorded | Not recorded | 1217 |
+| MyFitnessPal | RAW-MFP-055 | E leaf: as a paying member, priority support, so issues are resolved faster | Premium | n/a | Not recorded | Not recorded | 1276 |
+
+What users say: Not recorded. The MyFitnessPal chapter leaves review appraisal out of scope (line 1290).
+
+#### PRO subscription unlocking extras and removing ads
+
+Catalogue feature: CAT-090
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| YAZIO | RAW-YAZIO-043 | E leaf: as a user, subscribe to PRO to unlock extras and remove ads, to get the full app | Pro | iOS; Android, web `[VERIFY]` | Not recorded | Not recorded | 1407 |
+
+What users say: Not recorded. The YAZIO chapter records no review appraisal (line 1423). `[VERIFY]` on platform (line
+1407). The chapter prices are unmapped (chapter 11 pricing table).
+
+#### Cross-platform Premium entitlement
+
+Catalogue feature: CAT-091
+
+| App | Raw row(s) | Behaviour as recorded | Tier | Platform | Limits | First seen | Source line(s) in `docs/research/competitor-research.md` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Lose It! | RAW-LOSEIT-023 | B row: App Store purchase unlocks iOS and web; Google Play purchase unlocks Android and web; web purchase works on all | Premium | All | Sources: [5] only `[VERIFY]` | Not recorded | 1484 |
+| Lose It! | RAW-LOSEIT-043 | E leaf: as a subscriber, Premium on phone and web, to use either | Premium | All `[VERIFY]` | Sources: [5] `[VERIFY]` | Not recorded | 1546 |
+
+What users say: Not recorded. The Lose It! chapter skips reviews per instruction (line 1564). Entitlement rules come
+from the competitor blog [5] only and are `[VERIFY]` (line 1562).
+
+##### Part E: Verification script
+
+Kept outside the repository at `/tmp/claude-0/s/748617228305/scratchpad/verify_e.py`. Output: `expected 40 covered 40 dups 0 missing [] extra [] wrongcat []`, `features 16`.
+
+```python
+import re,sys
+sys.path.insert(0,'/tmp/claude-0/s/748617228305/scratchpad')
+import gen_e
+C=open('/home/user/RitM/docs/research/competitor-research.md').read()
+mapping={}
+for m in re.finditer(r'(SRL|CV|MERO|MFP|YAZIO|LOSEIT)-(\d+)=(CAT-\d+)',C.split('### 13.13')[1]): mapping['RAW-%s-%s'%(m.group(1),m.group(2))]=m.group(3)
+mine={r for r,c in mapping.items() if 76<=int(c[4:])<=91}
+got=[r for f in gen_e.F for row in f[2] for r in [row[1]]]
+wrong=[(f[0],row[1],mapping.get(row[1])) for f in gen_e.F for row in f[2] if mapping.get(row[1])!=f[0]]
+print('expected',len(mine),'covered',len(set(got)),'dups',len(got)-len(set(got)),'missing',sorted(mine-set(got)),'extra',sorted(set(got)-mine),'wrongcat',wrong)
+print('features',len(gen_e.F))
+```
+
 <!-- SLOT: catalogue-implementation END -->
