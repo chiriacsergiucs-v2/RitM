@@ -436,10 +436,10 @@
         "S17"
       ],
       "output": "docs/research/ritm-feature-proposals.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-11",
+      "notes": "ritm-feature-proposals.md: 96 PF rows = 96 catalogue features (recount: unique ids, 9 columns, no empty cells); in register 6, partly covered 36, new 54; domains food 52, none-fits 20, others small, measurement 0; 47 of 90 register features without catalogue match; cited F-ids all exist; judgements rest on register names only (register has no descriptions) so phase C review (S23) must sample them; C1-C3 pass",
       "substeps": []
     },
     {
