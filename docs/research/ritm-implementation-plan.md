@@ -287,3 +287,509 @@ doc=['# Ritm implementation plan','',
 open(R+'docs/research/ritm-implementation-plan.md','w').write('\n'.join(doc+out)+'\n')
 print(len(ids),E,S,'missing',missing,'bad',bad[:3],'cycles',[len(c) for c in cycles],'layers',mx+1,[sum(1 for v in ids if lay[v]==L) for L in range(mx+1)])
 ```
+
+## Target architecture and early decisions (S25)
+
+Step S25 of `goals/ritm-feature-plan.md`. Proposals only: nothing here changes the approved scope, and no option below
+is decided. The owner or an ADR decides; each decision lists the options only. Counts and id lists in this section
+come from the script at its end, which reads the 143 entries of `docs/research/ritm-feature-proposals.md` and the
+layers of the S24 graph above. A regular expression over the Possible implementation, Needs ADR and Conflicts bullets
+gives the first list for each area or decision; the script then applies the corrections written in it (drop or add an
+entry after reading the matched text). Where the entries do not say, the text is tagged [VERIFY].
+
+### 1. Architecture today and what the entries need beyond it
+
+Today Ritm is a static PWA with one managed backend (ADR-001, ADR-002, ADR-005): six domain folders under
+`src/domains`, four technical folders under `src/platform`, and 22 forward-only migrations whose tables are owned by
+their name prefix. Everything the client sends goes through `src/platform/backend`, the single network door (EN-5,
+`docs/flow-04/domains.md:243`). The backend holds no server function, no storage bucket and no scheduled job today,
+and the consent categories are the two constants workouts and nutrition. The 143 entries need more than that in the
+areas of the second table; most of the gap is in platform services, server-side runtime, shared reference data and new
+data and relationship kinds, not in the existing domain folders.
+
+| Part | Today | Evidence (read in this session) |
+| --- | --- | --- |
+| Domain folders | coaching, consent, food, identity, strength, transfer; no measurement, discovery or commerce folder | `ls src/domains`; `docs/flow-04/domains.md:229-230` |
+| Platform folders | backend, commands, device-store, i18n, plus `config.ts` and `logger.ts`; no camera, media or speech folder | `ls src/platform` |
+| App shell and PWA | `src/app` with `pwa/sw.js`, `pwa/update.ts`, `pwa/UpdatePrompt.tsx`; the service worker caches the app shell only | `ls src/app/pwa`; PF-094 text |
+| Database | 22 migrations from `20261209000100_identity_foundation.sql` to `20261212000300_strength_finish_serialize.sql`; 22 create-table statements by prefix: coaching 3, consent 4, food 1, identity 1, measurement 4, platform 1, strength 6, transfer 2 | `ls supabase/migrations`; `grep` over the migrations |
+| Server code and files | no `supabase/functions` folder; no migration creates a storage bucket or enables an extension; `supabase/config.toml` has a `[storage]` section header at line 48 (local stack setting) | `ls supabase`; `grep` over `supabase/migrations`; `supabase/config.toml:48` |
+| Consent categories | `CATEGORIES = ['workouts', 'nutrition']`; the relationship has one kind (the trainer pair) | `src/domains/consent/model/types.ts:10`; `docs/flow-04/data-model.md:192` |
+| Domain edges | inward only; V1 TypeScript edges are narrower than the domain edges; checks EN-1 to EN-8 | `docs/flow-04/domains.md:41-42,77-90,232-249` |
+| Origins | one backend origin; no analytics, CDN, remote fonts or error reporter | `docs/flow-04/domains.md:161`; ADR-016 |
+| Files rule | any private file is served through a permission-checked request, never a long-lived bearer link; no V1-eligible feature needs files | `docs/flow-04/adr/ADR-009-authorization-model.md:46-47` |
+| Device store | IndexedDB `ritm` v1, `workoutDrafts`; only the workout draft is device-durable | `docs/flow-04/data-model.md:1811`; ADR-010 revision line 97 |
+
+Capability areas the entries need beyond today. An area is listed only when the Possible implementation, Needs ADR or
+Conflicts text of at least one entry shows it. "Existing home" names the folder the entries propose or that exists;
+"new" means no such folder, table or service exists today.
+
+| Capability area | What is needed | PF entries (count) | Existing home or new | Boundary rule touched |
+| --- | --- | --- | --- | --- |
+| Shared reference data and bulk import | a read-only table every signed-in user may read (food catalogue, recipe library, workout ideas), filled by a server-side import | PF-001, PF-003, PF-006, PF-007, PF-008, PF-010, PF-011, PF-013, PF-016, PF-018, PF-020, PF-035, PF-056, PF-061, PF-069, PF-070, PF-071, PF-097, PF-119 (19) | food (existing folder; CatalogProduct is a later food entity, `domains.md:49`); tables, import job and `supabase/functions` new | EN-8 (RLS on every table, no client write grant); ADR-009 line 57 ties journal tables to `client_id`, a reference table has none; ADR-006 line 31 (Edge Functions only where SQL cannot) |
+| Camera, barcode and label scanning | camera access, a barcode decoder, a text-recognition step | PF-003, PF-097, PF-110 (3) | `src/platform/camera/` new (PF-003 notes it is not in the `domains.md` tree); screens in food | ADR-002 line 45 (`getUserMedia` with a bundled decoder); EN-5 and ADR-016 if a decoder file comes from an outside origin |
+| Photos, media and private file storage | private image or video storage with signed reads, device-side resize | PF-007, PF-009, PF-035, PF-044, PF-082, PF-097, PF-140, PF-141 (8) | `src/platform/media/` and a storage bucket with policies, both new | ADR-009 lines 46-47 (Files); `private.can_read` on storage policies; EN-5; backup scope (ADR-020) |
+| Server-side functions, secrets and import jobs | a place for code that SQL cannot do: provider calls, webhooks, imports, deletion of the auth user, mail sending | PF-001, PF-007, PF-069, PF-072, PF-082, PF-087, PF-088, PF-090, PF-092 (9) | `supabase/functions/` new (none today) | ADR-006 line 31; ADR-015 line 30 (no deployment for a disabled feature); QG-12 (no secret in client, repository or logs) |
+| Outside providers and origins | any call to a host other than the backend: recognition, language model, checkout, grocery, calendar, video host, speech, CAPTCHA | PF-001, PF-003, PF-007, PF-013, PF-015, PF-029, PF-036, PF-049, PF-055, PF-058, PF-072, PF-076, PF-081, PF-082, PF-085, PF-086, PF-087, PF-089, PF-090, PF-091, PF-092, PF-096, PF-103, PF-110, PF-135, PF-137, PF-138, PF-139, PF-140, PF-141, PF-142, PF-143 (32) (base case 16, named variant 9, the rest by hard need of PF-087) | no home; every call would sit behind `src/platform/backend` or a server function | EN-5; QG-08; ADR-016; `domains.md:161` |
+| AI, recognition and speech | photo or text recognition, a language-model coach, on-device speech input | PF-007, PF-015, PF-058, PF-082 (4) | `src/platform/speech/` new; a coaching `ai` slice (PF-082); recognition provider unnamed [VERIFY] | QG-08; QG-12; QG-05 (spoken or sent content stays out of logs); PF-007 and PF-082 move personal data out of the database |
+| Notifications and scheduling | reminders, scheduled messages, digests, an end-of-rest alert | PF-047, PF-080, PF-087, PF-092, PF-103, PF-128, PF-129 (7) | identity (NotificationPreference is a listed entity, `domains.md:46`); table, scheduler and delivery new | ADR-002 lines 48-49 (email first; no feature may depend on push); ADR-008; QG-05 |
+| Native shell and device integrations | automatic Apple Health or Health Connect sync, a watch companion | PF-036, PF-039, PF-091, PF-126 (4) | transfer for file import (existing); native shell new | ADR-002 option C (line 38) and line 50; device store (ADR-010); the entries say it changes the platform decision |
+| Body, health and wellbeing data | weight, measurements, cycle, digestion, medication, mood, body profile | PF-017, PF-025, PF-027, PF-030, PF-031, PF-041, PF-043, PF-044, PF-045, PF-047, PF-048, PF-050 (12) | new domain folder (placement undecided in the entries); `measurement` is reserved for pilot events (PF-025, PF-050) | ADR-009 (two categories only); ADR-021 (Proposed); EN-8; `domains.md:47` |
+| Payments, entitlements and offers | checkout, subscription and trial state, entitlement checks, offers, courses, bundles | PF-060, PF-083, PF-085, PF-086, PF-087, PF-089, PF-090, PF-091, PF-137, PF-138, PF-139, PF-140, PF-141, PF-142, PF-143 (15) | commerce domain, deferred, no folder (`domains.md:54`) | commerce may import only discovery and identity (`domains.md:54`); EN-8; QG-08; QG-12 |
+| Public, signed-out and anonymous access | pages or reads without a signed-in actor; anonymous accounts | PF-029, PF-059, PF-060, PF-081, PF-096, PF-132, PF-133 (7) | `src/app` for signed-out routes; discovery (deferred) for published reads | ADR-009 (deny by default); ADR-007 (one account type); `domains.md:53` (public link exposes only published information) |
+| Plans and assignments in coaching | trainer-authored or specialist plans, assignments, planned-versus-performed | PF-066, PF-076, PF-079, PF-111, PF-131 (5) | coaching (existing folder; Plan and Assignment are listed as later entities, `domains.md:51`) | `domains.md:51` coaching allowed edges; PF-079 and PF-111 tables are new types |
+| Meal plans, recipes and meal slots | client-owned plans, recipe entity, per-portion values, library, grocery lists, sharing, meal slots | PF-004, PF-005, PF-012, PF-032, PF-046, PF-054, PF-055, PF-056, PF-057, PF-058, PF-059, PF-061, PF-062, PF-063, PF-064, PF-065, PF-067, PF-068, PF-069, PF-070, PF-071, PF-073, PF-074, PF-075 (24) | food (existing; Recipe is a later food entity, `domains.md:49`); plan placement conflicts with `domains.md:51` | EN-8 foreign-key edges; `domains.md` Derived values (SQL views only) |
+| Charts, reports and file exports | history graphs, printable reports, files that leave the app, images built on the device | PF-022, PF-024, PF-049, PF-050, PF-051, PF-052, PF-053, PF-077, PF-079 (9) | src/ui-kit chart component and `src/app` composition; transfer already builds a workout CSV (PF-049 text) | `domains.md:52` transfer row (own strength records only); ADR-009 downloaded copies leave access control (PF-053 text) |
+| Relationship kinds and wider read paths | a second kind of relationship (specialist, friend, circle), members, groups | PF-059, PF-076, PF-078, PF-080, PF-081, PF-084, PF-108, PF-127 (8) | consent (existing folder) | ADR-009 single predicate (lines 96-97); ADR-007 (trainer is a position, not a role) |
+| Messaging and realtime | in-app messages, scheduled messages, shared countdown | PF-076, PF-080, PF-128 (3) | coaching (table new); Realtime client is inside the existing SDK per PF-076 | EN-5; connect-src (PF-076 text) |
+| Device store and offline behaviour | more device-durable data, a queued finish, drafts with new fields, cached summaries | PF-036, PF-039, PF-093, PF-095, PF-101, PF-116, PF-117, PF-118, PF-125 (9) | `src/platform/device-store`, `src/platform/commands` (existing) | ADR-010 revision line 97 (only the workout draft is device-durable); device store schema is a 7.2 item 1 trigger |
+| Account lifecycle | in-app deletion, anonymous-to-permanent accounts, onboarding flag, data export rights | PF-049, PF-087, PF-088, PF-096 (4) | identity (existing) | ADR-021 line 44 (export and deletion in-app); stop condition 2 (deletes user data); QG-10 (forward-only) |
+| Moderation of user content | posts, replies, reports, hide and delete rules | PF-059, PF-081, PF-084 (3) | new community, social or discovery domain | Facts rule (no invented legal duty); ADR-009 (wider reads) |
+| Operator evidence | an operator screen over pilot events and gaps | PF-099 (1) | measurement folder, created only when a package needs a screen (`domains.md:189`) | ADR-016; QG-13 (operator-only reads) |
+| Cross-domain composition and edges | screens or SQL that join two domains the matrix keeps apart | PF-017, PF-025, PF-027, PF-037, PF-045, PF-049, PF-050, PF-052, PF-057, PF-060, PF-061, PF-066, PF-073, PF-078, PF-079, PF-081, PF-084, PF-086, PF-090, PF-120, PF-121, PF-124, PF-132, PF-134, PF-139, PF-142 (26) | `src/app` (may import every domain index, `domains.md:87`) or a matrix change | EN-1, EN-2, EN-3, EN-7, EN-8; ADR-022 line 40 |
+
+Entries that add a client-owned table (their Possible implementation names `client_id`): 38. Entries not listed in any
+area above: 29.
+
+### 2. Early decisions
+
+A decision is early when entries in layer 0 or 1 of the S24 graph depend on it or when taking it late changes tables,
+folders or rules that many entries already use. Table names carry the owning domain (EN-8, `domains.md:246`) and
+applied migrations are never edited (QG-10), so a wrong prefix or shape found later costs a new migration; that
+consequence is an inference from those two rules, not a measured cost. "Needs ADR" follows the rule at the top of the
+S22 overview: yes when the work hits a stop-condition 7.2 item 1 trigger.
+
+#### ED-01 Rule for new domains and domain edges
+
+- Decision to take: How a new domain or a cross-domain edge that `domains.md` forbids is added, and which new domains
+  are planned at all.
+- Options only: (a) keep the ADR-022 rule and decide per entry: each new domain gets its matrix row and test in the
+  change that first needs it; (b) decide one set of new domains and their edges in a single ADR before the first is
+  built (candidate names appear in ED-02, ED-04 and ED-11); (c) compose every cross-domain screen in `src/app`, the
+  one place that may import every domain index, and add no edges; (d) change an existing row of the domain table,
+  which only the owner can decide.
+- Why early: 48 entries depend on it (28 of them in layers 0 and 1). The entries assume edges the table forbids:
+  PF-049 (transfer reading food), PF-120 and PF-121 (transfer and strength reading coaching tables), PF-037 and PF-061
+  (food and strength), PF-060, PF-090, PF-134 and PF-139 (commerce or discovery reaching consent or food), PF-073
+  (consent and food). Each new table's prefix fixes its owning domain for the EN-8 key check, so the first migration
+  of a new domain fixes the edge.
+- Earliest need: layer 0, lowest id PF-027.
+- Rules and ADRs touched: ADR-022 line 40 (matrix row and test together); `docs/flow-04/domains.md` rows 46-54, lines
+  77-90 and checks EN-1, EN-2, EN-3, EN-6, EN-7, EN-8; QG-10.
+- Needs ADR: yes by the entries' own marks for a new domain; whether an edge change alone is an ADR trigger is
+  question Q3 of the S22 overview and stays open for the owner.
+- Entries: PF-017, PF-025, PF-027, PF-029, PF-030, PF-031, PF-037, PF-041, PF-043, PF-044, PF-045, PF-047, PF-048,
+  PF-049, PF-050, PF-051, PF-052, PF-057, PF-059, PF-060, PF-061, PF-066, PF-073, PF-077, PF-078, PF-079, PF-081,
+  PF-083, PF-084, PF-085, PF-086, PF-087, PF-090, PF-091, PF-120, PF-121, PF-124, PF-132, PF-133, PF-134, PF-135,
+  PF-137, PF-138, PF-139, PF-140, PF-141, PF-142, PF-143
+
+#### ED-02 Placement of body, health and wellbeing data
+
+- Decision to take: Which folder and table prefix hold weight, measurements, cycle, digestion, medication, mood and
+  the body profile.
+- Options only: (a) one new body domain; (b) a body domain and a separate health domain, so consent and deletion rules
+  differ (PF-043 asks for this); (c) a second journal inside food or strength (PF-031 names it as an option); (d) the
+  existing `measurement` domain, which `domains.md:47` defines as pilot evidence only (PF-050 records that conflict).
+- Why early: 12 entries depend on it (11 of them in layers 0 and 1). PF-031 is a hard prerequisite of PF-017, PF-030
+  and PF-050; PF-025, PF-041, PF-044 and PF-048 name the same undecided home. Every one of them also needs ED-10 and
+  ED-12.
+- Earliest need: layer 0, lowest id PF-027.
+- Rules and ADRs touched: `docs/flow-04/domains.md:47`; EN-8; ADR-009 (two categories); ADR-021 (Proposed); QG-05.
+- Needs ADR: yes (PF-031, PF-041 and PF-043 each mark a new domain and a consent or data-protection decision).
+- Entries: PF-017, PF-025, PF-027, PF-030, PF-031, PF-041, PF-043, PF-044, PF-045, PF-047, PF-048, PF-050
+
+#### ED-03 Shared reference data: where it lives and who may read it
+
+- Decision to take: Where a read-only catalogue (foods, library recipes, workout ideas) lives, who may read it, and
+  how it is loaded.
+- Options only: (a) a food-owned table readable by every signed-in user, no client write policy, loaded by a
+  server-side bulk import (the PF-001 text); (b) a separate reference domain or schema; (c) read an outside catalogue
+  through a server function without storing it (PF-001 lists a 15-reads-per-minute limit for Open Food Facts reads);
+  (d) no shared catalogue, personal foods only (PF-004).
+- Why early: 19 entries depend on it (13 of them in layers 0 and 1). PF-001 is a hard prerequisite of 11 entries and
+  PF-069 of 4 more; PF-035 and PF-119 repeat the pattern for workout ideas. ADR-009 line 57 gives every journal table
+  a `client_id`, so a table without one is a new class of table.
+- Earliest need: layer 0, lowest id PF-001.
+- Rules and ADRs touched: EN-8; ADR-009 line 57; ADR-006 line 31; QG-12 (a USDA key would be a server secret); PF-001
+  licence and Romanian coverage are [VERIFY]; owner item OPEN-322 (provider, rights, cost).
+- Needs ADR: yes (PF-001: new CatalogProduct type and read function and a server-side import).
+- Entries: PF-001, PF-003, PF-006, PF-007, PF-008, PF-010, PF-011, PF-013, PF-016, PF-018, PF-020, PF-035, PF-056,
+  PF-061, PF-069, PF-070, PF-071, PF-097, PF-119
+
+#### ED-04 Shared entity set for plans, recipes and meal slots
+
+- Decision to take: Which domain owns the Recipe, the meal plan and the meal slot, and whether trainer-authored plans
+  and client plans share one set of tables.
+- Options only: (a) food owns Recipe, plan and meal slot; coaching owns trainer plans in separate tables; a screen in
+  `src/app` joins them; (b) one shared Plan entity with a source (self, generator, trainer) placed in one domain; (c)
+  a new planning domain; (d) coaching owns every plan and food reads it. Where `meal_slot` and the plan author live
+  must be fixed in the same decision (PF-012, PF-032, PF-062, PF-124).
+- Why early: 31 entries depend on it (14 of them in layers 0 and 1). PF-004 is a hard prerequisite of 15 entries and
+  PF-057 of 10; the chain PF-004, PF-057, PF-061, PF-062, PF-070, PF-075 reaches layer 4. PF-057 records that a
+  client-owned plan in food adds a model type next to coaching's Plan; PF-066 records that no domain owns a plan
+  spanning food and strength.
+- Earliest need: layer 0, lowest id PF-004.
+- Rules and ADRs touched: `docs/flow-04/domains.md:49,51`; EN-8; domains Derived values (SQL views only).
+- Needs ADR: yes (PF-057 and PF-066 name stop condition 1: a new model type and a boundary change).
+- Entries: PF-004, PF-005, PF-012, PF-032, PF-037, PF-038, PF-046, PF-054, PF-055, PF-056, PF-057, PF-058, PF-059,
+  PF-061, PF-062, PF-063, PF-064, PF-065, PF-066, PF-067, PF-068, PF-069, PF-070, PF-071, PF-073, PF-074, PF-075,
+  PF-076, PF-079, PF-111, PF-131
+
+#### ED-05 Contract-type policy for additive tables
+
+- Decision to take: Whether a new table, view or command over a new row shape needs its own ADR or may cite an
+  accepted one (questions Q1 to Q3 of the S22 overview).
+- Options only: (a) as the marks stand: an ADR per entry that creates a type (99 entries) and a cite for additive
+  columns (22); (b) one ADR per area that covers its additive tables, later entries cite it; (c) the owner reads "not
+  additive" in stop condition 7.2 item 1 as qualifying a contract type as well as a migration, which changes the 99
+  and 22.
+- Why early: 121 entries depend on it (76 of them in layers 0 and 1). It decides how many ADRs the plan needs before
+  the first table of layer 0 is built. 121 of the 143 entries carry a creates or cites mark; the counts depend only on
+  the reading, not on the design.
+- Earliest need: layer 0, lowest id PF-001.
+- Rules and ADRs touched: `docs/flow-07/operating-model.md` stop condition 7.2 item 1; QG-24; ADR-006 line 39; the
+  change classes quoted in the S22 overview.
+- Needs ADR: no ADR of the plan: it is an owner reading of the operating model; the answer is written into
+  `operating-model.md` or `change-management.md` [VERIFY which file the owner wants it in].
+- Entries: PF-001, PF-002, PF-003, PF-004, PF-005, PF-006, PF-007, PF-008, PF-009, PF-011, PF-012, PF-013, PF-014,
+  PF-015, PF-016, PF-017, PF-018, PF-019, PF-020, PF-021, PF-024, PF-025, PF-026, PF-028, PF-029, PF-030, PF-031,
+  PF-032, PF-033, PF-034, PF-036, PF-037, PF-038, PF-039, PF-040, PF-041, PF-042, PF-043, PF-044, PF-045, PF-046,
+  PF-047, PF-048, PF-049, PF-050, PF-052, PF-054, PF-055, PF-056, PF-057, PF-058, PF-059, PF-060, PF-061, PF-062,
+  PF-063, PF-064, PF-065, PF-066, PF-067, PF-069, PF-070, PF-071, PF-072, PF-073, PF-075, PF-076, PF-077, PF-078,
+  PF-079, PF-080, PF-081, PF-082, PF-084, PF-086, PF-087, PF-088, PF-090, PF-091, PF-092, PF-093, PF-095, PF-096,
+  PF-097, PF-098, PF-099, PF-106, PF-107, PF-110, PF-111, PF-112, PF-113, PF-114, PF-115, PF-116, PF-117, PF-118,
+  PF-119, PF-120, PF-121, PF-123, PF-124, PF-125, PF-126, PF-127, PF-128, PF-129, PF-130, PF-131, PF-132, PF-133,
+  PF-134, PF-135, PF-136, PF-137, PF-138, PF-139, PF-140, PF-141, PF-142, PF-143
+
+#### ED-06 Files and private media storage
+
+- Decision to take: Whether the app stores files on the server, in which bucket layout, with which read rule and
+  delete rule.
+- Options only: (a) private Supabase Storage buckets with policies that call `private.can_read` and short-lived signed
+  reads (PF-009, PF-044); (b) device-only images that never reach the server (PF-052 and PF-077 draw them on the
+  canvas and share them); (c) no files in the product.
+- Why early: 8 entries depend on it (4 of them in layers 0 and 1). ADR-009 lines 46-47 say no V1-eligible feature
+  needs files, so no bucket, policy or delete cascade exists; PF-009 sets the first pattern and PF-007, PF-044,
+  PF-097, PF-140 and PF-141 reuse it. The bucket layout, backup scope and content-security-policy change are shared by
+  all of them.
+- Earliest need: layer 0, lowest id PF-009.
+- Rules and ADRs touched: ADR-009 Files; `docs/flow-04/data-model.md:1810` (D-418, no file storage); ADR-016; EN-5;
+  ADR-020; QG-05.
+- Needs ADR: yes (PF-009: a new storage surface and authorization on media).
+- Entries: PF-007, PF-009, PF-035, PF-044, PF-082, PF-097, PF-140, PF-141
+
+#### ED-07 Server-side code runtime and secrets
+
+- Decision to take: Where code runs that SQL cannot do (imports, webhooks, provider calls, auth-user deletion,
+  scheduled sends), and how its secrets are held.
+- Options only: (a) SQL functions only, plus a scheduled database job where the plan allows it (`pg_cron` availability
+  is [VERIFY]); (b) Supabase Edge Functions with project secrets (PF-082, PF-087, PF-088, PF-092 name them); (c) a
+  separate worker host, which is a new origin (ED-08).
+- Why early: 11 entries depend on it (7 of them in layers 0 and 1). No server function exists today. ADR-006 allows
+  Edge Functions only where SQL cannot do the work, so each entry above must justify it; the first one fixes the
+  deploy path, the secret store and the test pattern that the others copy.
+- Earliest need: layer 0, lowest id PF-001.
+- Rules and ADRs touched: ADR-006 line 31; ADR-015 line 30; QG-12; ADR-019 (deploy after CI); ADR-017 (tests).
+- Needs ADR: yes (PF-001, PF-082, PF-087 and PF-088 each mark Edge Functions or a server secret as a trigger).
+- Entries: PF-001, PF-007, PF-069, PF-072, PF-082, PF-087, PF-088, PF-090, PF-092, PF-128, PF-129
+
+#### ED-08 Outside origins and the single network door
+
+- Decision to take: Under which rule a provider origin may be added: every call behind a server function, or an
+  allow-listed origin in the client.
+- Options only: (a) the client never contacts a provider; only a server function does, so EN-5 stays as it is; (b) an
+  allow-list of origins with one ADR per origin and a content-security-policy entry; (c) no outside origin at all, so
+  the affected entries are dropped or kept on-device.
+- Why early: 32 entries depend on it (18 of them in layers 0 and 1). The 32 entries include 16 that name an origin as
+  the base case, 9 that name one as a variant (for example a CDN-served decoder in PF-003, an outside matcher in
+  PF-013) and the commerce entries that hard-need PF-087. Taking the rule late means each provider is argued
+  separately.
+- Earliest need: layer 0, lowest id PF-001.
+- Rules and ADRs touched: EN-5; QG-08; QG-12; ADR-016; the content security policy of ADR-018 and ADR-021 (named in
+  PF-029 and PF-143 text); `domains.md:161`.
+- Needs ADR: yes (each of the 16 base-case entries marks 7.2 item 1: network boundary or new origin).
+- Entries: PF-001, PF-003, PF-007, PF-013, PF-015, PF-029, PF-036, PF-049, PF-055, PF-058, PF-072, PF-076, PF-081,
+  PF-082, PF-085, PF-086, PF-087, PF-089, PF-090, PF-091, PF-092, PF-096, PF-103, PF-110, PF-135, PF-137, PF-138,
+  PF-139, PF-140, PF-141, PF-142, PF-143
+
+#### ED-09 Notification and scheduler mechanism
+
+- Decision to take: How a reminder, scheduled message or digest is delivered and what triggers it.
+- Options only: (a) email through the existing SMTP sender, triggered by a scheduled database job and a server
+  function; (b) opt-in web push for installed apps, with a signing library (`web-push`, MPL-2.0, in the verified
+  table) and a service-worker handler; (c) in-app prompts shown when the app opens (PF-130 uses this); (d) none.
+- Why early: 7 entries depend on it (7 of them in layers 0 and 1). ADR-002 says email first and that no feature may
+  depend on push; F-009 (notification delivery) is conditional and has no table. The preference table, the scheduler
+  and the message template are shared by every reminder or digest.
+- Earliest need: layer 0, lowest id PF-047.
+- Rules and ADRs touched: ADR-002 lines 48-49; ADR-008; QG-05 (no journal content in the message); ED-07.
+- Needs ADR: yes (PF-092 and PF-103 mark the push path; PF-128 marks a delivery channel).
+- Entries: PF-047, PF-080, PF-087, PF-092, PF-103, PF-128, PF-129
+
+#### ED-10 Consent categories and relationship kinds beyond workouts and nutrition
+
+- Decision to take: How a new data kind or a new kind of relationship (specialist, friend, circle) enters the single
+  authorization predicate.
+- Options only: (a) add a category to the constant and to every journal table; (b) an owner-only class with no trainer
+  path, so no grant is needed (PF-043 and PF-047 propose this first); (c) a `kind` column on `consent_relationships`
+  (PF-076, PF-078); (d) separate relationship tables per kind (PF-078 alternative, PF-080 circles).
+- Why early: 24 entries depend on it (20 of them in layers 0 and 1). Today the constant has two values and the grant
+  model keys on them. The body entries (ED-02), the coaching extensions and the social entries each ask for a
+  different answer; the predicate `private.can_read` is shared, so a late change rewrites every policy that calls it.
+- Earliest need: layer 0, lowest id PF-027.
+- Rules and ADRs touched: ADR-009 lines 37, 57, 96-97; ADR-007; `src/domains/consent/model/types.ts:10`;
+  `docs/flow-04/data-model.md:192`; stop condition 7.2 item 1 (authorization).
+- Needs ADR: yes (PF-031, PF-076, PF-078, PF-080 and PF-084 each mark authorization or a new category).
+- Entries: PF-017, PF-025, PF-027, PF-030, PF-031, PF-041, PF-043, PF-044, PF-045, PF-046, PF-047, PF-048, PF-050,
+  PF-059, PF-066, PF-076, PF-078, PF-080, PF-081, PF-084, PF-098, PF-108, PF-127, PF-130
+
+#### ED-11 Public, signed-out and anonymous access
+
+- Decision to take: Whether any read or route is allowed without a signed-in actor, and in which form.
+- Options only: (a) static signed-out pages with compiled data and no database read (PF-060, PF-083); (b)
+  published-only views readable by the anonymous role (PF-132); (c) Supabase anonymous sign-ins, so every row still
+  has an owner (PF-096); (d) none.
+- Why early: 8 entries depend on it (5 of them in layers 0 and 1). ADR-009 denies by default and QG-13 says anonymous
+  is denied (quoted in PF-060); a public route class does not exist. PF-081 and PF-096 (layer 0) and PF-029 and PF-059
+  (layer 1) need it first; PF-132 (layer 4) and the discovery and commerce entries stack on it.
+- Earliest need: layer 0, lowest id PF-081.
+- Rules and ADRs touched: ADR-009; ADR-007; `domains.md:53`; QG-13; ADR-016 (no analytics on a public page).
+- Needs ADR: yes (PF-059, PF-081, PF-096 and PF-132 mark an authorization or authentication change).
+- Entries: PF-029, PF-059, PF-060, PF-081, PF-084, PF-096, PF-132, PF-133
+
+#### ED-12 Basis for sensitive health data
+
+- Decision to take: Whether Ritm stores data the entries call health data, and under which consent basis; it gates
+  ED-02 and ED-10.
+- Options only: (a) treat it as data concerning health and add explicit-consent flows; (b) treat it as non-health
+  data, which ADR-021 lists as legal exposure if wrong; (c) keep such data out of the product.
+- Why early: 18 entries depend on it (14 of them in layers 0 and 1). ADR-021 is still Proposed (owner decision
+  required), and the entries name it as the open owner item for weight, measurements, cycle, digestion, medication,
+  allergy, fasting and any processor that receives health-adjacent data. No schema for those entries should be built
+  before it.
+- Earliest need: layer 0, lowest id PF-027.
+- Rules and ADRs touched: ADR-021 (Proposed), lines 14-17 and 44; OD-5 (named in PF-075 and PF-078 text); QG-05; the
+  Facts rule (no invented legal fact).
+- Needs ADR: ADR-021 needs the owner's decision first; the entries then cite it.
+- Entries: PF-017, PF-025, PF-027, PF-030, PF-031, PF-041, PF-042, PF-043, PF-044, PF-045, PF-046, PF-047, PF-048,
+  PF-050, PF-063, PF-075, PF-078, PF-082
+
+#### ED-13 Account deletion, data export and retention
+
+- Decision to take: One rule for deleting a person's rows across domains and the auth user, for what a data export
+  contains, and for how long operation receipts and pilot events are kept.
+- Options only: (a) one `identity_delete_account` function cascading over every owning domain; (b) a delete function
+  per domain called in order; (c) soft delete with a retention period, whose length is a legal fact and an OPEN item.
+- Why early: 4 entries depend on it (3 of them in layers 0 and 1). Four entries name it directly; every client-owned
+  table that later entries add must follow the same foreign-key and cascade rule, and EN-8 checks those keys. Counting
+  the entries that add a client-owned table gives the number in section 1.
+- Earliest need: layer 0, lowest id PF-049.
+- Rules and ADRs touched: ADR-021 line 44; stop condition 2 (deletes user data); QG-10; EN-8; PF-088 text on receipts
+  and pilot events.
+- Needs ADR: yes (PF-088: deletion of user data and a privileged server call).
+- Entries: PF-049, PF-087, PF-088, PF-096
+
+#### ED-14 Native shell
+
+- Decision to take: Whether a native or hybrid shell is in scope at all.
+- Options only: (a) stay a PWA and use file import only (PF-036 path A); (b) a Capacitor shell with a health plugin,
+  as ADR-002 option C (PF-036 path B); (c) a separate native watch companion (PF-039); (d) none.
+- Why early: 4 entries depend on it (3 of them in layers 0 and 1). PF-036 and PF-039 are layer 0 entries; PF-126 and
+  PF-091 follow. It changes the platform decision, sign-in storage and the device store, so the web code would be
+  shaped differently if taken late.
+- Earliest need: layer 0, lowest id PF-036.
+- Rules and ADRs touched: ADR-002 option C (line 38) and line 50; ADR-010; ADR-007.
+- Needs ADR: yes (PF-036 path B and PF-039).
+- Entries: PF-036, PF-039, PF-091, PF-126
+
+#### ED-15 Offline behaviour and the device store
+
+- Decision to take: Whether more than the workout draft becomes device-durable, and whether finishing a workout may be
+  queued.
+- Options only: (a) keep ADR-010 as it is; (b) extend the pending queue to the finish command (PF-125); (c) allow a
+  few device-only settings and caches (PF-095 theme, PF-093 cached summary, PF-101 wizard state).
+- Why early: 11 entries depend on it (10 of them in layers 0 and 1). ADR-010 says only the workout draft is
+  device-durable and that offline finishing is not built; the device store is at version 1, so each added field is a
+  schema change. PF-116, PF-117 and PF-118 add draft fields now.
+- Earliest need: layer 0, lowest id PF-036.
+- Rules and ADRs touched: ADR-010 lines 45 and 97; `docs/flow-04/data-model.md:1811` and `:1820` (D-419, D-429);
+  device store schema is a 7.2 item 1 trigger.
+- Needs ADR: yes (PF-125 reverses ADR-010; PF-095, PF-093 and PF-101 touch the device store).
+- Entries: PF-036, PF-039, PF-093, PF-095, PF-100, PF-101, PF-109, PF-116, PF-117, PF-118, PF-125
+
+Decisions considered and not marked early: the chart or PDF library (the entries prefer inline SVG and the browser
+print dialog and add no dependency, PF-051 and PF-053), the recognition, speech and checkout provider names (they
+inherit ED-07, ED-08 and ED-12 and are owner choices), and recipe or diet content (a domain fact the Facts rule keeps
+out of this plan).
+
+### 3. Growth path
+
+If ED-01 to ED-05 are taken before the first layer 0 table is built, the existing folders grow by files and the tree
+gains only technical folders. The six domain folders (`docs/flow-04/domains.md:185-214`) take new model, data and ui
+files per entry: food gets catalogue, personal foods, recipes and plan files (ED-03, ED-04), strength gets activity,
+schedule and set-helper files, coaching gets the plan and message slices, consent gets relationship kinds (ED-10),
+transfer gets import and export files, identity gets notification preferences and the deletion function (ED-09,
+ED-13). `src/platform` gains camera, media and speech folders as technical services with no business rule (its current
+list is `domains.md:176-181`; the rule that platform imports no domain is `domains.md:46`), `supabase/functions/`
+appears with the first server function (ED-07), and `src/app` holds the compositions that would otherwise need a
+forbidden edge (`domains.md:87`, ED-01 option c). New domains are options only: a body or health domain (ED-02), a
+community or social domain and the deferred discovery and commerce domains (`domains.md:229-230` says no folder is
+created until selected). Each new domain adds its row to the matrix in `domains.md` and in the architecture test
+together (ADR-022 line 40, EN-7) and a SQL test that a denied actor receives no content; the edge is added by the
+change that first needs it (`domains.md:89-90`). `src/shared` stays a small kernel (`domains.md:182`) and `src/ui-kit`
+gains the chart component only if the owner chooses one. Taken late, the same decisions force table renames by new
+migrations, policy rewrites on `private.can_read` and a second deploy path for server code.
+
+### 4. Traceability: early decision to PF entries
+
+| Decision | Title | Entries (count) | Layer 0 and 1 count | Needs ADR |
+| --- | --- | --- | --- | --- |
+| ED-01 | Rule for new domains and domain edges | PF-017, PF-025, PF-027, PF-029, PF-030, PF-031, PF-037, PF-041, PF-043, PF-044, PF-045, PF-047, PF-048, PF-049, PF-050, PF-051, PF-052, PF-057, PF-059, PF-060, PF-061, PF-066, PF-073, PF-077, PF-078, PF-079, PF-081, PF-083, PF-084, PF-085, PF-086, PF-087, PF-090, PF-091, PF-120, PF-121, PF-124, PF-132, PF-133, PF-134, PF-135, PF-137, PF-138, PF-139, PF-140, PF-141, PF-142, PF-143 (48) | 28 | yes (see block) |
+| ED-02 | Placement of body, health and wellbeing data | PF-017, PF-025, PF-027, PF-030, PF-031, PF-041, PF-043, PF-044, PF-045, PF-047, PF-048, PF-050 (12) | 11 | yes |
+| ED-03 | Shared reference data | PF-001, PF-003, PF-006, PF-007, PF-008, PF-010, PF-011, PF-013, PF-016, PF-018, PF-020, PF-035, PF-056, PF-061, PF-069, PF-070, PF-071, PF-097, PF-119 (19) | 13 | yes |
+| ED-04 | Shared entity set for plans, recipes, meal slots | PF-004, PF-005, PF-012, PF-032, PF-037, PF-038, PF-046, PF-054, PF-055, PF-056, PF-057, PF-058, PF-059, PF-061, PF-062, PF-063, PF-064, PF-065, PF-066, PF-067, PF-068, PF-069, PF-070, PF-071, PF-073, PF-074, PF-075, PF-076, PF-079, PF-111, PF-131 (31) | 14 | yes |
+| ED-05 | Contract-type policy for additive tables | PF-001, PF-002, PF-003, PF-004, PF-005, PF-006, PF-007, PF-008, PF-009, PF-011, PF-012, PF-013, PF-014, PF-015, PF-016, PF-017, PF-018, PF-019, PF-020, PF-021, PF-024, PF-025, PF-026, PF-028, PF-029, PF-030, PF-031, PF-032, PF-033, PF-034, PF-036, PF-037, PF-038, PF-039, PF-040, PF-041, PF-042, PF-043, PF-044, PF-045, PF-046, PF-047, PF-048, PF-049, PF-050, PF-052, PF-054, PF-055, PF-056, PF-057, PF-058, PF-059, PF-060, PF-061, PF-062, PF-063, PF-064, PF-065, PF-066, PF-067, PF-069, PF-070, PF-071, PF-072, PF-073, PF-075, PF-076, PF-077, PF-078, PF-079, PF-080, PF-081, PF-082, PF-084, PF-086, PF-087, PF-088, PF-090, PF-091, PF-092, PF-093, PF-095, PF-096, PF-097, PF-098, PF-099, PF-106, PF-107, PF-110, PF-111, PF-112, PF-113, PF-114, PF-115, PF-116, PF-117, PF-118, PF-119, PF-120, PF-121, PF-123, PF-124, PF-125, PF-126, PF-127, PF-128, PF-129, PF-130, PF-131, PF-132, PF-133, PF-134, PF-135, PF-136, PF-137, PF-138, PF-139, PF-140, PF-141, PF-142, PF-143 (121) | 76 | owner reading |
+| ED-06 | Files and private media storage | PF-007, PF-009, PF-035, PF-044, PF-082, PF-097, PF-140, PF-141 (8) | 4 | yes |
+| ED-07 | Server-side runtime and secrets | PF-001, PF-007, PF-069, PF-072, PF-082, PF-087, PF-088, PF-090, PF-092, PF-128, PF-129 (11) | 7 | yes |
+| ED-08 | Outside origins and the network door | PF-001, PF-003, PF-007, PF-013, PF-015, PF-029, PF-036, PF-049, PF-055, PF-058, PF-072, PF-076, PF-081, PF-082, PF-085, PF-086, PF-087, PF-089, PF-090, PF-091, PF-092, PF-096, PF-103, PF-110, PF-135, PF-137, PF-138, PF-139, PF-140, PF-141, PF-142, PF-143 (32) | 18 | yes |
+| ED-09 | Notification and scheduler | PF-047, PF-080, PF-087, PF-092, PF-103, PF-128, PF-129 (7) | 7 | yes |
+| ED-10 | Consent categories and relationship kinds | PF-017, PF-025, PF-027, PF-030, PF-031, PF-041, PF-043, PF-044, PF-045, PF-046, PF-047, PF-048, PF-050, PF-059, PF-066, PF-076, PF-078, PF-080, PF-081, PF-084, PF-098, PF-108, PF-127, PF-130 (24) | 20 | yes |
+| ED-11 | Public, signed-out and anonymous access | PF-029, PF-059, PF-060, PF-081, PF-084, PF-096, PF-132, PF-133 (8) | 5 | yes |
+| ED-12 | Sensitive health data basis | PF-017, PF-025, PF-027, PF-030, PF-031, PF-041, PF-042, PF-043, PF-044, PF-045, PF-046, PF-047, PF-048, PF-050, PF-063, PF-075, PF-078, PF-082 (18) | 14 | owner decision on ADR-021 |
+| ED-13 | Account deletion, export and retention | PF-049, PF-087, PF-088, PF-096 (4) | 3 | yes |
+| ED-14 | Native shell | PF-036, PF-039, PF-091, PF-126 (4) | 3 | yes |
+| ED-15 | Offline and device store | PF-036, PF-039, PF-093, PF-095, PF-100, PF-101, PF-109, PF-116, PF-117, PF-118, PF-125 (11) | 10 | yes |
+
+Entries named by at least one decision: 135 of 143. Entries named by three or more decisions (the ones to read first
+in S26): PF-044 (6), PF-047 (6), PF-087 (6), PF-007 (5), PF-017 (5), PF-025 (5), PF-030 (5), PF-031 (5), PF-041 (5),
+PF-043 (5), PF-045 (5), PF-048 (5), PF-050 (5), PF-059 (5), PF-081 (5), PF-082 (5), PF-001 (4), PF-027 (4), PF-029
+(4), PF-036 (4), PF-046 (4), PF-049 (4), PF-061 (4), PF-066 (4), PF-069 (4), PF-076 (4), PF-078 (4), PF-084 (4),
+PF-090 (4), PF-091 (4), PF-092 (4), PF-096 (4), PF-140 (4), PF-141 (4).
+
+### Script and output (S25)
+
+Run from the repository root with `python3 -I`; the script reads only `docs/research/ritm-feature-proposals.md` and
+this file (the S24 layer table).
+
+```python
+import re, json, collections
+R = '/home/user/RitM/docs/research/'
+lines = open(R + 'ritm-feature-proposals.md', encoding='utf-8').read().split('\n')
+E, N, cur, key = {}, {}, None, None
+for l in lines:                                   # parse the 143 entries and their bullets
+    m = re.match(r'#### (PF-\d+) (.+)', l)
+    if m: cur = E.setdefault(m.group(1), {}); N[m.group(1)] = m.group(2); key = None; continue
+    if re.match(r'#{1,3} ', l): cur = None; continue
+    if cur is None: continue
+    m = re.match(r'- ([A-Z][A-Za-z ]+): ', l)
+    if m: key = m.group(1); cur[key] = l
+    elif key and l.strip(): cur[key] += ' ' + l.strip()
+ALL = sorted(E); PI = 'Possible implementation'
+plan = open(R + 'ritm-implementation-plan.md', encoding='utf-8').read()
+lay, rev = {}, {}
+for m in re.finditer(r'^\| (PF-\d+) \| .*? \| (\d+) \| .*? \| (.*?) \| ', plan, re.M):   # S24 layers, hard "needed by"
+    lay[m.group(1)] = int(m.group(2)); rev[m.group(1)] = re.findall(r'PF-\d+', m.group(3))
+def hit(p, fields=(PI,)):
+    return {i for i in ALL if re.search(p, ' '.join(E[i].get(f, '') for f in fields), re.I)}
+def dep(*a):                                      # anchors plus the entries that hard-need them (S24)
+    s = set(a)
+    for x in a: s |= set(rev[x])
+    return s
+def fin(base, drop=(), add=()):                   # regex hits, then corrections made after reading the hit
+    return sorted((set(base) - {'PF-' + x for x in drop}) | {'PF-' + x for x in add})
+P = lambda *x: ['PF-' + i for i in x]
+no = r'(?<![Nn]o )'
+S = {}
+S['ref'] = sorted(dep('PF-001', 'PF-069', 'PF-035'))
+S['camera'] = fin(hit(r'getUserMedia|barcode|platform/camera|\bOCR\b|LabelScan'))
+S['files'] = fin(hit(r'storage_path|Supabase Storage|storage\.objects|private storage|private bucket|storage bucket|platform/media|signed (read|link)|media_ref|image upload|canvas'), drop=['052', '077'], add=['141'])
+S['fn'] = fin(hit(r'Edge Function|supabase/functions|server function|server-side function|import job|pg_cron|server-side import'), drop=['039'])
+S['ai'] = fin(hit(r'anthropic|recognition service|recogniser|AI guidance|SpeechRecognition|platform/speech|language model|ai-guidance'), drop=['013'])
+S['notify'] = fin(hit(r'NotificationPreference|notification_preferences|web-push|pg_cron|scheduled_messages|digest|scheduler|notification delivery|push or realtime|email-first'), drop=['045', '139'], add=['087'])
+S['device'] = fin(hit(r'Capacitor|capacitor-health|native shell|Health Connect|native app|fit-file-parser|paired-watch|watch companion|Fitbit|Garmin'), add=['126'])
+S['body'] = fin(hit(r'\b(body|health)_[a-z_]+|body-data|health-tracking domain'), drop=['083'], add=['025'])
+S['commerce'] = fin(hit(r'commerce_|stripe|hosted checkout|start checkout|entitlement'), add=['137', '138', '139'])
+S['public'] = fin(hit(r'anonymous|signed-out|readable by anyone|public surface|public reads|readable by the anonymous|not signed in'), add=['133'])
+S['coachplan'] = fin(hit(r'coaching_plans|coaching_plan_assignments|Plan and Assignment'), add=['131'])
+S['foodplan'] = fin(hit(r'food_meal_plan|food_recipes|food_recipe_|food_plan_|food_library_recipes|food_generate_plan|food_meal_ideas|food_plan_templates'), add=['005', '012', '032', '054', '059', '073'])
+S['chart'] = fin(hit(r'chart|uplot|recharts|inline SVG|print stylesheet|print dialog|pdfmake|exceljs|\bPDF\b|navigator\.share|\.csv|CSV'), drop=['001', '101', '104'])
+S['relkind'] = fin(hit(r'consent_friendships|consent_circle|relationship kind|social_|community_|discovery_follows|values trainer|`kind` column'), add=['108', '127'])
+S['msg'] = fin(hit(r'coaching_messages|Realtime|websocket|realtime|coaching_scheduled_messages'))
+S['offline'] = fin(hit(r'device-store|device store|pending queue|IndexedDB|service worker'), drop=['094', '100', '109'], add=['116', '117', '118', '101'])
+S['acct'] = fin(hit(r'identity_delete_account|anonymous sign|purge|identity_link_email|identity_mark_onboarding|account deletion'), add=['049'])
+S['ugc'] = fin(hit(r'moderation|user-generated|report_post|community_reports|discovery_hide_post'), add=['084'])
+S['pilot'] = P('099')
+S['edge'] = P('017','025','027','037','045','049','050','052','057','060','061','066','073','078','079','081','084','086','090','120','121','124','132','134','139','142')
+orig_base = fin(hit(no + r'new (network |runtime )?origins?|new origins|outside origin|vendor (speech )?(service|origin)|hosted (forum|checkout)|calendar provider|video host|provider API|connect-src', (PI, 'Needs ADR')), drop=['010','068','035','052','077','083','036','049','089','130','029','085','013','110','076','081'])
+orig_var = P('013','029','036','049','076','081','085','089','110')
+S['origin'] = sorted(set(orig_base) | set(orig_var) | set(dep('PF-087')))
+newdom = hit(r'new domain|new (body|health|community|social)[a-z -]*folder|new folder `?src/domains|src/domains/(discovery|commerce|health|body|community|social)', (PI, 'Needs ADR')) - set(P('108'))
+adr = {i: ('creates' if E[i]['Needs ADR'].split(': ', 1)[1].startswith('yes, creates') else 'cites' if E[i]['Needs ADR'].split(': ', 1)[1].startswith('yes, cites') else 'creates' if E[i]['Needs ADR'].split(': ', 1)[1].startswith('yes') else 'no') for i in ALL}
+D = collections.OrderedDict()
+D['ED-01'] = sorted(set(S['edge']) | newdom)
+D['ED-02'] = S['body']
+D['ED-03'] = S['ref']
+D['ED-04'] = sorted(set(S['foodplan']) | set(S['coachplan']) | set(P('037', '038')))
+D['ED-05'] = [i for i in ALL if adr[i] in ('creates', 'cites')]
+D['ED-06'] = S['files']
+D['ED-07'] = sorted(set(S['fn']) | set(P('128', '129')))
+D['ED-08'] = S['origin']
+D['ED-09'] = S['notify']
+D['ED-10'] = sorted(set(S['relkind']) | set(S['body']) | hit(r'new (consent|data) categor|consent decision|category check allows only|new category', (PI, 'Needs ADR', 'Conflicts')) | set(P('076', '078', '080', '084')))
+D['ED-11'] = sorted(set(S['public']) | set(S['ugc']))
+D['ED-12'] = sorted(set(S['body']) | hit(r'health data|Article 9|data concerning health|health question|health-related|health-adjacent|sensitive', ('Conflicts', 'Needs ADR', PI)))
+D['ED-13'] = sorted(set(S['acct']) | hit(r'account deletion|identity_delete_account|retention|purge|erasure|stop condition 2', ('Conflicts', 'Needs ADR', PI)))
+D['ED-14'] = S['device']
+D['ED-15'] = sorted(set(S['offline']) | set(P('100', '109')))
+if __name__ == '__main__':
+    c = collections.Counter(adr.values())
+    print('entries', len(ALL), 'layers parsed', len(lay), 'hard edges', sum(len(v) for v in rev.values()), 'needs ADR', dict(c))
+    for k, v in S.items(): print('area', k, len(v), ' '.join(x[3:] for x in v))
+    print('origin base', len(orig_base), 'variants', len(orig_var), 'newdom', len(newdom))
+    print('client-owned table entries (Possible implementation names client_id)', len([i for i in ALL if 'client_id' in E[i][PI]]))
+    for k, v in D.items(): print(k, len(v), 'layers', collections.Counter(lay[i] for i in v).most_common(), 'min', min(lay[i] for i in v))
+```
+
+Output of the script (counts quoted above):
+
+```text
+entries 143 layers parsed 143 hard edges 175 needs ADR {'creates': 99, 'cites': 22, 'no': 22}
+area ref 19 001 003 006 007 008 010 011 013 016 018 020 035 056 061 069 070 071 097 119
+area camera 3 003 097 110
+area files 8 007 009 035 044 082 097 140 141
+area fn 9 001 007 069 072 082 087 088 090 092
+area ai 4 007 015 058 082
+area notify 7 047 080 087 092 103 128 129
+area device 4 036 039 091 126
+area body 12 017 025 027 030 031 041 043 044 045 047 048 050
+area commerce 15 060 083 085 086 087 089 090 091 137 138 139 140 141 142 143
+area public 7 029 059 060 081 096 132 133
+area coachplan 5 066 076 079 111 131
+area foodplan 24 004 005 012 032 046 054 055 056 057 058 059 061 062 063 064 065 067 068 069 070 071 073 074 075
+area chart 9 022 024 049 050 051 052 053 077 079
+area relkind 8 059 076 078 080 081 084 108 127
+area msg 3 076 080 128
+area offline 9 036 039 093 095 101 116 117 118 125
+area acct 4 049 087 088 096
+area ugc 3 059 081 084
+area pilot 1 099
+area edge 26 017 025 027 037 045 049 050 052 057 060 061 066 073 078 079 081 084 086 090 120 121 124 132 134 139 142
+area origin 32 001 003 007 013 015 029 036 049 055 058 072 076 081 082 085 086 087 089 090 091 092 096 103 110 135 137 138 139 140 141 142 143
+origin base 16 variants 9 newdom 38
+client-owned table entries (Possible implementation names client_id) 38
+ED-01 48 layers [(0, 20), (1, 8), (2, 6), (5, 5), (4, 3), (7, 2), (8, 2), (3, 1), (6, 1)] min 0
+ED-02 12 layers [(0, 8), (1, 3), (2, 1)] min 0
+ED-03 19 layers [(1, 11), (2, 4), (0, 2), (3, 2)] min 0
+ED-04 31 layers [(0, 7), (2, 7), (1, 7), (3, 7), (4, 3)] min 0
+ED-05 121 layers [(1, 40), (0, 36), (2, 19), (3, 9), (4, 6), (5, 5), (7, 3), (8, 2), (6, 1)] min 0
+ED-06 8 layers [(0, 4), (2, 2), (5, 2)] min 0
+ED-07 11 layers [(1, 4), (0, 3), (2, 3), (3, 1)] min 0
+ED-08 32 layers [(0, 11), (1, 7), (2, 4), (5, 3), (3, 2), (7, 2), (8, 2), (6, 1)] min 0
+ED-09 7 layers [(1, 4), (0, 3)] min 0
+ED-10 24 layers [(0, 14), (1, 6), (2, 3), (3, 1)] min 0
+ED-11 8 layers [(0, 3), (1, 2), (4, 2), (5, 1)] min 0
+ED-12 18 layers [(0, 11), (1, 3), (3, 2), (2, 1), (4, 1)] min 0
+ED-13 4 layers [(0, 2), (1, 1), (3, 1)] min 0
+ED-14 4 layers [(0, 2), (3, 1), (1, 1)] min 0
+ED-15 11 layers [(0, 5), (1, 5), (2, 1)] min 0
+```

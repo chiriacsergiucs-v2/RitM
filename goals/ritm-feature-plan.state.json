@@ -776,10 +776,10 @@
         "S24"
       ],
       "output": "docs/research/ritm-implementation-plan.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-11",
+      "notes": "21 capability areas and 15 early decisions (ED-01..ED-15), options only, PF counts by script (ED-05: 121 = 99 create + 22 cite, matches recount); owner-only questions listed (reading of 7.2 item 1, ADR-021 still proposed, native shell, catalogue provider, provider spend, retention, public content); PF-per-area ids use regex plus hand corrections, sampled in phase D review; C1-C3 pass",
       "substeps": []
     },
     {
