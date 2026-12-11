@@ -9076,6 +9076,10 @@ Each check is proven in FLOW 11 by a deliberate violation that fails CI, then re
   recovery point stated plainly (RV2-014); exercise names follow readable sessions (RV2-024); export takes no client id
   (RV2-025); window columns recorded as inert (RV2-029); event commit wording corrected (RV2-005); preparation cues are
   soft-deleted (FLOW 03 D-348, RV1-011). New decisions D-426..D-438.
+- **Revision 2026-12-11 (G-114):** `strength_finish_session` takes a transaction-level advisory lock on the session id
+  before its session lookup, so overlapping finishes of one session under two operation ids answer the loser
+  `already_confirmed` (D-426, SM-3 row 11) instead of `operation_conflict` or a raised 23505
+  (`supabase/migrations/20261212000300_strength_finish_serialize.sql`).
 
 #### 1. Conceptual model
 
@@ -10300,6 +10304,11 @@ begin
   return private.op_finish(p_operation_id, v_result);
 end $$;
 ```
+
+Concurrency (G-114, D-426): just before the session lookup the function takes
+`pg_advisory_xact_lock(hashtextextended('strength_finish_session:' || <session id>, 0))`. A second finish of the same
+session id waits for the first transaction to end and then reads the committed session, so it answers
+`already_confirmed` and its receipt stores that answer; finishes of different sessions never wait for each other.
 
 Other strength commands:
 
@@ -19408,7 +19417,7 @@ FLOW 09 is complete as a draft integration. Stop: FLOW 10 needs the owner's sele
 | `docs/flow-05/ui-tests.md` | `5d91e309a171cf84` |
 | `docs/flow-05/design-system.md` | `fee70ee8132cf5a8` |
 | `docs/flow-04/architecture.md` | `b560eab8df273abb` |
-| `docs/flow-04/data-model.md` | `f9a27d541af7b001` |
+| `docs/flow-04/data-model.md` | `ef13b16bc7481a36` |
 | `docs/flow-04/contracts.md` | `d1a9c7889c0b3642` |
 | `docs/flow-03/decisions.md` | `df4f3284e0a02de0` |
 | `docs/flow-04/reconciliation.md` | `6e2e82d46b1336d9` |
