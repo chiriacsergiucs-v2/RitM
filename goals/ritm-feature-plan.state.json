@@ -790,10 +790,10 @@
         "S25"
       ],
       "output": "docs/research/ritm-implementation-plan.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-11",
+      "notes": "22 ADR candidates PA-001..PA-022 (15 from the early decisions, 7 extra), options only; orchestrator recount from the final table: all 99 creates entries appear in at least one row (135 distinct PF ids), 22 of 22 cites resolved; first table printed only the first ten ids of long lists, which hid nine entries, fixed and rechecked; milestone column reads set in S27 and is filled there; owner blockers listed (OD-5/ADR-021, OPEN-314, OPEN-312, OPEN-322, OA-01, OA-06, the reading of 7.2 item 1); C1-C3 pass",
       "substeps": []
     },
     {
