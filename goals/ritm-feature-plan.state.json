@@ -215,10 +215,10 @@
         "S10"
       ],
       "output": "docs/research/competitor-research.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-11",
+      "notes": "Chapter 11 tables: identity 7 rows, pricing 22 rows, pointers to chapter headings; diff touches only chapter 11; C1-C3 pass; cell-level tracing sampled at phase A review (C5)",
       "substeps": []
     },
     {
