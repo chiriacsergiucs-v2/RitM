@@ -64,10 +64,10 @@
         "S04"
       ],
       "output": "docs/research/competitor-research.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-11",
+      "notes": "parts merged into slot by orchestrator; slot content lines equal source range (non-heading, non-blank lines); C1-C3 pass; one commit for S05-S10 (parallel plan B)",
       "substeps": []
     },
     {
@@ -78,10 +78,10 @@
         "S04"
       ],
       "output": "docs/research/competitor-research.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-11",
+      "notes": "parts merged into slot by orchestrator; slot content lines equal source range (non-heading, non-blank lines); C1-C3 pass; one commit for S05-S10 (parallel plan B)",
       "substeps": []
     },
     {
@@ -92,10 +92,10 @@
         "S04"
       ],
       "output": "docs/research/competitor-research.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-11",
+      "notes": "parts merged into slot by orchestrator; slot content lines equal source range (non-heading, non-blank lines); C1-C3 pass; one commit for S05-S10 (parallel plan B)",
       "substeps": [
         {
           "id": "S07.disambiguation",
@@ -104,10 +104,10 @@
             "S04"
           ],
           "output": "docs/research/competitor-research.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "parts merged into slot by orchestrator; slot content lines equal source range (non-heading, non-blank lines); C1-C3 pass; one commit for S05-S10 (parallel plan B)"
         },
         {
           "id": "S07.mero-macro",
@@ -116,10 +116,10 @@
             "S04"
           ],
           "output": "docs/research/competitor-research.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "parts merged into slot by orchestrator; slot content lines equal source range (non-heading, non-blank lines); C1-C3 pass; one commit for S05-S10 (parallel plan B)"
         },
         {
           "id": "S07.mero-aahar",
@@ -128,10 +128,10 @@
             "S04"
           ],
           "output": "docs/research/competitor-research.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "parts merged into slot by orchestrator; slot content lines equal source range (non-heading, non-blank lines); C1-C3 pass; one commit for S05-S10 (parallel plan B)"
         }
       ]
     },
@@ -143,10 +143,10 @@
         "S04"
       ],
       "output": "docs/research/competitor-research.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-11",
+      "notes": "parts merged into slot by orchestrator; slot content lines equal source range (non-heading, non-blank lines); C1-C3 pass; one commit for S05-S10 (parallel plan B)",
       "substeps": []
     },
     {
@@ -157,10 +157,10 @@
         "S04"
       ],
       "output": "docs/research/competitor-research.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-11",
+      "notes": "parts merged into slot by orchestrator; slot content lines equal source range (non-heading, non-blank lines); C1-C3 pass; one commit for S05-S10 (parallel plan B)",
       "substeps": []
     },
     {
@@ -171,10 +171,10 @@
         "S04"
       ],
       "output": "docs/research/competitor-research.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-11",
+      "notes": "parts merged into slot by orchestrator; slot content lines equal source range (non-heading, non-blank lines); C1-C3 pass; one commit for S05-S10 (parallel plan B)",
       "substeps": [
         {
           "id": "S10.lose-it",
@@ -183,10 +183,10 @@
             "S04"
           ],
           "output": "docs/research/competitor-research.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "parts merged into slot by orchestrator; slot content lines equal source range (non-heading, non-blank lines); C1-C3 pass; one commit for S05-S10 (parallel plan B)"
         },
         {
           "id": "S10.rationale-and-review",
@@ -195,10 +195,10 @@
             "S04"
           ],
           "output": "docs/research/competitor-research.md",
-          "status": "pending",
+          "status": "done",
           "commit": null,
-          "date": null,
-          "notes": null
+          "date": "2026-12-11",
+          "notes": "parts merged into slot by orchestrator; slot content lines equal source range (non-heading, non-blank lines); C1-C3 pass; one commit for S05-S10 (parallel plan B)"
         }
       ]
     },
