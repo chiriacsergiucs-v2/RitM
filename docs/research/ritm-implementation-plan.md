@@ -11381,3 +11381,291 @@ open(R+'docs/research/work/s28-section.md','w').write('\n'.join(out)+'\n')
 print(len(ids),len(set(ids)),tot,sum(s23.values()),'missing_pf',missing_pf,'bad',bad[:5],len(bad))
 cnt=collections.Counter(pf_pm[v[0]] for v in tasks.values()); print(sorted(cnt.items()))
 ```
+
+## Risks and OPEN items (S29)
+
+Step S29 of `goals/ritm-feature-plan.md`. Proposals only: nothing here changes the approved scope, and nothing is
+added to a register of the repository. Every count in this section comes from the script at its end, which reads the
+S28 tasks, the S26 owner questions, the proposal table and the repository registers.
+
+### Rule of the section
+
+New risks are proposed with the provisional ids PRK-001 onward and new open items with PO-001 onward. Neither prefix
+is a checked family (`scripts/check-refs.mjs`, `scripts/check-ids.mjs`), and the script below shows that neither
+occurs anywhere else in the repository. The owner decides what enters the repository's registers. The risk register is
+`docs/flow-06/risk-register.md` (RISK-001 to RISK-023; columns ID, Risk, Likelihood, Impact, Owner, Mitigation,
+Trigger; RISK-011 is retired and RISK-015 closed). Open items are defined in `docs/flow-03/decisions.md` (OPEN-301 to
+OPEN-326) and `docs/flow-04/data-model.md` (OPEN-401 to OPEN-404); the highest id read is OPEN-404. Unbuilt items go
+to `docs/gaps.md` (CLAUDE.md, Evidence). `docs/flow-07/change-management.md` says that RISK and OPEN ids are never
+renumbered or reused (section 2), that a change which adds a feature or reverses an owner decision is class C5 and
+needs an assessment record with trigger, owner items and options (sections 3 and 7), and that a change which depends
+on an OD or OPEN item waits and no default is invented (section 4, step 5). It does not say in which file a new OPEN
+item is written [VERIFY]; PT-100, PT-207 and PT-211 carry the same [VERIFY].
+
+A proposed open item is a question, not a fact: no legal, domain or provider fact is stated in it (CLAUDE.md, Facts;
+stop condition 7.2 item 4 of `docs/flow-07/operating-model.md`). Likelihood and impact are the labels low, medium and
+high with a one-line reason, the labels the repository's register uses; no number is invented. The "Existing RISK id"
+and "Existing OPEN id" columns name an item of the repository's registers that was read in this session; "none found"
+means that no row of those registers matches. The column "Needed by milestone" is the lowest milestone among the tasks
+listed for the question; a question with no task is needed by PM-01 because the answer shapes the plan from its start.
+
+### Risks
+
+| PRK id | Risk | Cause (evidence) | Effect on the plan | Likelihood and impact | Mitigation proposed | Owner or stop condition | Existing RISK id |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| PRK-001 | No milestone lies fully inside the approved scope, so most of the plan cannot start without an owner scope decision. | S27 scope reading: no milestone has every entry selected; PM-02, PM-04, PM-06 and PM-10 hold no selected entry. Of the 143 entries 18 are selected, 8 mixed, 62 not selected and 55 not in the register (script); the scope manifest selects 27 of the 90 register features. Hard rule Scope in `CLAUDE.md`; stop condition 7.2 item 7. | PM-01 holds 19 entries (15 selected, 4 mixed, effort 288); 7 more selected or mixed entries sit in later milestones (PF-011, PF-017, PF-019, PF-067, PF-078, PF-079, PF-088). Every other entry needs a scope decision first; 185 of 461 tasks name an owner selection or scope decision (script). | Likelihood high: the register selects 27 of 90 features and the plan lists 143 entries. Impact high: 117 entries cannot be built without a decision of class C5. | PO-010 in one pass before PM-01 closes; until then start only tasks of selected entries (for example PT-001 and PT-002 serve F-017, owner confirmation noted in PT-002); keep the 7.2 item 7 line in every task. | Owner; stop condition 7.2 item 7 | none found |
+| PRK-002 | The research basis is unverified in many places, so a competitor fact may be wrong when an entry is built. | The index of `docs/research/competitor-research.md` (lines 2081-2090) reports 330 [VERIFY] tags in chapters 2 to 10; 196 tags sit in 114 of the 143 entries of `ritm-feature-proposals.md`; 105 of the 461 tasks carry [VERIFY] (script). The goal rule "No assumptions" keeps each tag. | 114 of 143 entries rest on at least one unverified fact. In the S23 rubric each tag adds an unknown, so effort scores of those entries carry uncertainty; a wrong fact changes the entry and the tasks of its milestone, not the milestone order. | Likelihood high: the tags exist by construction. Impact medium: each is local to one entry unless a decision rests on it (PT-100, PT-248). | Verify or close each [VERIFY] before its task starts; never carry a competitor value into a Ritm rule (PT-003 treats the competitor's 7 days as not a Ritm rule); PO-050 and PO-051 let the owner close entries whose store wording names no capability. | Owner; stop condition 7.2 item 4 | none found |
+| PRK-003 | Competitor sources contradict each other, so an entry may copy one side of a conflict. | The same index reports 27 conflict lines over the seven sources (chapters 2 to 10); chapter 12 part B lists the sections. The entries were derived from those chapters. | Which entries rest on a conflict line is not mapped by any script [VERIFY]; the number of affected PF entries and milestones is not determined. | Likelihood medium: 27 conflict lines over seven sources. Impact low: a conflict changes the wording or a threshold of one entry. | Before an entry is selected, read its conflict lines in chapter 12 part B and record the reading chosen as an owner decision; a script that maps conflict lines to PF ids is a possible S30 addition (not built here). | Owner; stop condition 7.2 item 4 | none found |
+| PRK-004 | ADR volume and review load: the entries need many architecture decisions before their first table or function. | S25 script output: 99 entries mark "creates" an ADR, 22 "cites", 22 "no"; S26 proposes 22 candidates (PA-001 to PA-022); 121 entries depend on ED-05. A change of class C4 needs the owner or a human reviewer through an ADR (`change-management.md` section 3) and QG-24 blocks merge when a model, data, schema or network change cites no ADR. The next free number is ADR-023. | PM-01 alone lists 15 candidates before it starts; every entry marked "creates" meets stop condition 7.2 item 1 and halts its task until the ADR exists. If the marks stand, 99 ADR files are written; under another reading the count falls (not determined). | Likelihood high: the marks follow the reading the S22 overview used. Impact high: the ADR queue sits before the first migration of layer 0. | PO-001 as the first owner question (PA-005); one ADR per area if the owner agrees; the decision tasks PT-008, PT-020, PT-024, PT-032 and PT-039 come first in PM-01. | Owner or human reviewer (C4); stop condition 7.2 item 1 | none found |
+| PRK-005 | Entries assume domain edges that the domain table forbids, and a wrong edge costs a new migration. | ED-01: 48 entries depend on it (28 in layers 0 and 1); PF-049, PF-120, PF-121, PF-037, PF-061, PF-060, PF-090, PF-134, PF-139 and PF-073 assume forbidden edges. `docs/flow-04/domains.md` lists the allowed edges and EN-8 checks foreign keys between domains; applied migrations are never edited (QG-10), so the first migration of a new domain fixes its edge (inference of S25, not a measured cost). | Layer 0 and 1 entries wait for PA-001; the tasks PT-020, PT-216, PT-229, PT-245 and PT-249 only settle an edge or a boundary. | Likelihood high: 48 entries assume an edge. Impact medium: a wrong edge is fixed by a new migration and a matrix row, not by editing an applied one. | PO-002 first; if no edge is added, compose cross-domain screens in `src/app` (ED-01 option c); where an edge is added, change `domains.md` and the architecture test in the same change (ADR-022). | Owner; stop condition 7.2 item 1 | none found |
+| PRK-006 | The legal basis for health data is undecided, and a large share of the plan waits for it. | ADR-021 is Proposed (owner decision required, `ADR-000-index.md` register row) and OD-5 is open; ED-12: 18 entries depend on it (14 in layers 0 and 1). 52 tasks cite OD-5 (PM-07 18, PM-08 17, PM-09 7, PM-01 5, PM-10 3, PM-05 1, PM-06 1; script). | PM-07 and PM-08 hold 31 entries and 1477 of 5052 effort; selected entries PF-017 and PF-078 sit in PM-08 and PM-07 behind it. | Likelihood high: ADR-021 is Proposed today. Impact high: no schema for those entries should be built before it (S25 ED-12). | Schedule neither PM-07 nor PM-08 before OD-5 is decided; the ADR index recommends synthetic data only until then; use the record-only tasks PT-812 and PT-839 and ask PO-008. | Owner (OD-5); stop conditions 7.2 items 3 and 4 | RISK-002, RISK-016, RISK-020 |
+| PRK-007 | Finishing a workout offline reverses an accepted ADR and changes the device store. | ADR-010 keeps offline finishing (F-059) not built; decision D-317 refuses a Finish with no connection; OPEN-309 keeps it open. PF-125 (tasks PT-444 and PT-445) queues the finish; ED-15: 11 entries touch the device store, which is at version 1, so each added field is a schema change (7.2 item 1). | PM-04 holds PF-125; PF-116, PF-117 and PF-118 add draft fields in the same milestone and wait on PA-015. | Likelihood medium: OPEN-309 says keep D-317 until F-059 is approved. Impact medium: a device-store schema change and an ADR that reverses ADR-010. | Keep D-317 until the owner approves F-059 (OPEN-309 recommendation); decide PA-015 before PT-444; keep the draft fields of PF-116 to PF-118 separate from the queue. | Owner (scope); stop conditions 7.2 items 1 and 7 | RISK-006 |
+| PRK-008 | Effort scores are relative, so the totals are mistaken for time or cost. | S23 rubric: relative weights per factor; no factor for content authoring, legal review or owner waiting time. S27 sums 5052 over 143 entries; the 461 tasks sum to 5046 (script), and per milestone the entry and task sums differ for PM-01 (288 against 283), PM-04 (486 against 480), PM-07 (936 against 924) and PM-08 (541 against 558). | A milestone share (PM-07 19 percent, PM-05 15 percent) is not a duration. Work that carries no score, such as the content of PT-015 or the legal step of OD-5, is outside every total. | Likelihood medium: totals invite conversion. Impact medium: a wrong plan length or cost is read from a relative scale. | Use scores to order and compare only; before any estimate, compare the score of the first delivered tasks (for example PT-001 at 4 and PT-002 at 6) with the real size of their pull requests, and let the owner decide whether to measure. | Owner | none found |
+| PRK-009 | A few entries are single points: one decision or entry blocks many others. | S24 most needed: PF-034 (16 dependents, PM-01), PF-004 (15, PM-03), PF-076 (12, PM-01), PF-001 (11, PM-05), PF-057 (10, PM-03), PF-026 (9, PM-04), PF-087 (9, PM-09), PF-132 (9, PM-09). Dependents sit in the same milestone or later (S27 rule, script-asserted). | PF-034 is mixed (F-061 not selected) and PF-076 needs OD-5 and a specialist decision; PF-001 waits for OPEN-322; PF-004 and PF-057 sit in PM-03 (1 selected, 2 mixed, 15 outside). A "no" or a delay on one of them leaves its dependents without a start. | Likelihood medium: several of the eight wait for an owner decision. Impact high: 16, 15, 12 and 11 entries hang on the first four. | Decide scope for these eight first (PO-010, PO-012, PO-058); split tasks so the selected part of PF-034 ships alone (PT-009 and PT-013 already carry the owner-selection line). | Owner; stop conditions 7.2 items 3 and 7 | none found |
+| PRK-010 | Provider accounts, plans and spend are owner actions that gate server-side and outbound entries. | OA-01 appears in 13 tasks and OA-06 in 4 (script); OD-1 and OD-2 are accepted but the accounts and payment remain owner actions (S26). ED-07: 11 entries need server code (none exists today); ED-09: 7 need a scheduler or notification path; PM-05 (21 entries, 774) and PM-06 (13 entries, 427) are the provider milestones. | Tasks PT-032, PT-501, PT-550, PT-553 and the commerce tasks wait for a credential, an account or a plan; a plan change can also touch quotas and backups. | Likelihood high: no server function exists today. Impact high: PM-05 and PM-06 carry 1201 of 5052 effort. | PO-017, PO-064 and PO-060 as owner questions before PM-05; keep every outside call behind the single network door (EN-5) and the server-held secret path chosen by PA-007; read plan limits before choosing a plan. | Owner; stop condition 7.2 item 3 | RISK-001, RISK-004, RISK-005, RISK-016 |
+| PRK-011 | The catalogue provider and its licence are undecided, so food search, barcode and their dependents cannot start. | OPEN-322 (provider and rights) is open; PF-001 is a hard prerequisite of 11 entries (S24). S20 records Open Food Facts (ODbL database, 15 product reads per minute per IP) and USDA FoodData Central (public domain, key required); Romanian coverage is [VERIFY]. 12 tasks cite OPEN-322 (script). | PM-05 starts with PT-500 and PT-501; PF-003, PF-006, PF-008, PF-010, PF-011, PF-013, PF-016, PF-018, PF-020 wait. Coverage of Romanian products is unknown. | Likelihood high: the item is open and blocks by register classification. Impact high: eleven entries depend on PF-001. | Ask PO-058 with the S20 table as evidence; keep PT-500 free of any provider name until answered; a Romanian coverage check is an evidence task for the owner. | Owner; stop conditions 7.2 items 3 and 4 | none found |
+| PRK-012 | New runtime origins and dependencies conflict with the one-network-door rule and the dependency rules. | ED-08: 32 entries depend on it, 16 name an origin as an option; EN-5 allows requests only under `src/platform/backend`; QG-08 requires exact pins, licence and telemetry check per dependency and no telemetry package. S20 verified `stripe` 23.3.0, `web-push` 4.0.0 (MPL-2.0), `@anthropic-ai/sdk` 1.20.0 and `zxing-wasm` 3.1.9 (default `.wasm` from a CDN to be overridden). | Tasks that call a provider (PT-625, PT-801, PT-1020, PT-914) are stop condition 7.2 item 1 and may not start before PA-008 is decided. | Likelihood high: 16 entries name an origin. Impact high: a request outside the door fails EN-5. | Decide PA-008 first (one rule for a provider origin); where a library defaults to a CDN, override it as the S20 note says; review each dependency under QG-08 in its task. | Owner or human reviewer; stop condition 7.2 item 1 | RISK-009, RISK-012 |
+| PRK-013 | User-posted content, anonymous use and children's data create duties the repository does not state. | ED-11: 8 entries need a public or anonymous route class; ADR-009 denies by default and QG-13 denies anonymous access. Tasks PT-744, PT-750, PT-760 and PT-1000 name moderation, hosting duty and a child's data as unknown legal facts. | PM-07 (PF-080, PF-081, PF-084, PF-096) and PM-09 (PF-059) are blocked on facts the plan may not invent (7.2 item 4). | Likelihood high: the duties are unnamed in the entries. Impact high: a public surface or a child profile without a basis is a legal exposure the owner holds. | Ask PO-004, PO-005 and PO-006; build no public route, post table or dependent profile before the answers; keep QG-13 anonymous-denied tests unchanged. | Owner and a legal source; stop conditions 7.2 items 3 and 4 | none found |
+| PRK-014 | Letting a trainer read a new data kind widens the consent promise. | ED-10: 24 entries depend on it (20 in layers 0 and 1); the consent category constant has two values today. PA-020 asks whether a new data kind is a new consent category or covered by the derived-data clause; 7 entries carry the trainer-read variant. | Each new data kind (goals, water, activity, measurements) needs an authorization ADR before a trainer path exists; a wrong default exposes data the client did not share (QG-13). | Likelihood medium: 7 entries carry the variant. Impact high: disclosure to a trainer cannot be undone (OPEN-304 rationale). | Default every new kind to owner-only (PA-010 option b, PA-020 option a); add a trainer path only through an ADR; keep the four-access-state tests in front of every new table. | Owner or human reviewer; stop condition 7.2 item 1 | none found (RISK-009 is adjacent) |
+| PRK-015 | CI instability slows the 461 pull requests the plan implies. | Reported for this goal's own pull request and not re-observed in this step: a transient apt-repository 403 and one flaky end-to-end timeout, both on a docs-only pull request. No rate was measured and the two events are not generalised. QG-20 requires a quarantine record for a test that fails and then passes without a code change. | One task is one pull request (S28 rule), so any per-run flake meets 461 runs; this is arithmetic, not a measured rate. | Likelihood medium: two events on one pull request give no rate. Impact medium: reruns and a quarantine record per flake. | Rerun once and record under QG-20; keep authorization tests out of any quarantine (QG-20); treat an apt 403 as an environment fault (7.2 item 5), not a code fault. | Team; stop condition 7.2 item 5 | RISK-018 |
+| PRK-016 | Tasks that only record an owner decision look like delivered work in the counts. | Script of this section: 22 tasks have a title that decides, records, raises, settles or proposes (19 whose In line opens that way); 10 of the 22 sit in PM-03. Examples: PT-003, PT-008, PT-024, PT-100, PT-207, PT-249, PT-839. | PM-03 task counts and effort overstate code delivered; each such task waits on the owner, not on the team, and the following tasks of its entry wait on it. | Likelihood high: 22 exist. Impact medium: milestone progress is misread and the owner queue is hidden. | Report decision tasks separately from code tasks; batch them into one owner session per milestone from the PO table below; record each answer as a decision under `change-management.md` (class C3, C4 or C5). | Owner; stop condition 7.2 item 3 | RISK-016 |
+| PRK-017 | Domain, legal or provider facts the repository does not hold block many tasks, and a default would be an invented fact. | Facts rule (`CLAUDE.md`, 7.2 item 4): 65 questions below name an unresolved fact or decision, 45 tasks use the "to be opened" family of phrases (script). Examples: energy per gram, reference intakes, formulas, allergen source, recipe rights. | Needed-by counts of the PO table: PM-01 13, PM-02 4, PM-03 9, PM-04 7, PM-05 11, PM-06 8, PM-07 7, PM-08 4, PM-09 2. | Likelihood high: the questions exist in the entries. Impact medium: each blocks its own tasks; a default would break the Facts rule. | Raise the PO items in batches ahead of each milestone; keep an unknown value unknown and typed (QG-15); never fill a task with a plausible default. | Owner; stop condition 7.2 item 4 | none found |
+| PRK-018 | Selected entries land behind unselected or legal gates, so approved scope arrives late. | S27 scope reading: PF-017 (selected) is in PM-08 by a hard need; PF-078 (selected) is in PM-07; PF-088 (mixed) is in PM-09 because its membership screen reads PF-090 (the S24 edge is [VERIFY]); PF-019, PF-067 and PF-079 sit in PM-03. | Approved-scope features move to milestones whose gate is OD-5 or the deferred commerce domain. | Likelihood medium: seven selected or mixed entries are placed outside PM-01. Impact medium: delivery order differs from the approved scope order. | Ask PO-011; re-run the S27 assignment after the owner scope decision; split an entry when its selected part has no hard need on the gate. | Owner; stop condition 7.2 item 7 | none found (RISK-016 is adjacent) |
+| PRK-019 | The plan's own ids are not validated by CI and were written in parallel, so they can drift from the repository. | PF, PT, PA, PM, PO and PRK are not families of `scripts/check-refs.mjs` or `scripts/check-ids.mjs`; uniqueness is by script in this goal (S30). S28 was written by eight workers and merged by script. | If the owner adopts items, ids must map to real F, WP and ADR numbers, which are never renumbered or reused (`change-management.md` section 2). | Likelihood medium: no automatic check exists. Impact low: an id clash is found by the S30 script before adoption. | Keep the S30 uniqueness script in the goal report; map each adopted id through a C5 record (`change-management.md` section 7). | Owner (C5) | RISK-008 |
+| PRK-020 | SQL tests cannot run in this environment, so most migration tasks are verified only in CI. | S01 observed that the Docker daemon is not reachable here (`context.md` section 1); CLAUDE.md says SQL tests then run in CI only (D-714). 153 of 461 tasks touch `supabase/migrations` and 159 list SQL tests (script). | Feedback on RLS and policy tasks arrives per CI run, not per edit; PM-03 to PM-08 are table-heavy. | Likelihood high: observed. Impact medium: slower feedback; the checks still run in CI. | Use a Docker-capable environment for migration milestones; keep CI as the source of truth; do not weaken a check to get a pass. | Team; stop condition 7.2 item 5 | RISK-018 |
+
+### Proposed OPEN items
+
+Questions are merged by script: a question that several tasks ask is one row with all their PT ids. The sources are
+the tasks whose text says an OPEN item is to be opened, raised or recorded, or names an owner item with no id (45
+tasks), the tasks that only record an owner decision, the [VERIFY] facts that block a task, and the owner questions of
+S22, S25 and S26. Open items that already exist in the repository (for example OPEN-301, OPEN-309, OPEN-312, OPEN-314,
+OPEN-315, OPEN-317, OPEN-318, OPEN-322, OPEN-323, OPEN-325 and OPEN-401) are not repeated; the tasks that need them
+keep citing them.
+
+| PO id | Question | Why it blocks (PF, PA, PT, PM ids) | Options if known | Owner or evidence needed | Existing OPEN id it overlaps | Needed by milestone |
+| --- | --- | --- | --- | --- | --- | --- |
+| PO-001 | Reading of stop condition 7.2 item 1 (S22 questions Q1 and Q2): does a new type for an additive table need its own ADR, and does "contract type" mean a TypeScript type or any contract entry? | PA-005, PA-016, PA-017, PA-018; 121 entries (ED-05); 97 tasks cite PA-005 (first PT-001) | (a) an ADR per entry that creates a type (99 entries) and a cite for 22; (b) one ADR per area; (c) "not additive" also qualifies a contract type (ED-05) | Owner reading; the answer goes into `operating-model.md` or `change-management.md` [VERIFY which file] | none found | PM-01 |
+| PO-002 | Reading of stop condition 7.2 item 1 (S22 question Q3): is a domain edge that `domains.md` forbids an ADR trigger by itself? | PA-001; 48 entries (ED-01, 28 in layers 0 and 1); PT: PT-020, PT-216, PT-229, PT-245, PT-249 (PF: PF-037, PF-049, PF-057, PF-073, PF-079) | (a) keep the ADR-022 rule per entry; (b) one ADR for the new domains and edges; (c) compose in `src/app`, no edge; (d) change a domain table row (ED-01) | Owner reading | none found | PM-01 |
+| PO-003 | Is a native or hybrid shell (for example a store app or a watch companion) in scope at all? | PA-014; PF-036, PF-039, PF-091, PF-126 (ED-14); PT: PT-413, PT-414 | (a) PWA and file import only; (b) a Capacitor shell with a health plugin; (c) a separate watch companion; (d) none (ED-14) | Owner scope decision | none found (OPEN-309 is offline finishing only) | PM-04 |
+| PO-004 | Is signed-out or anonymous use wanted, in which form, and which service guards it against abuse? | PA-011; PF-029, PF-059, PF-060, PF-081, PF-084, PF-096, PF-132, PF-133 (ED-11); PT: PT-765, PT-767 | (a) static signed-out pages; (b) published-only views for the anonymous role; (c) anonymous sign-in; (d) none (ED-11) | Owner; abuse-protection service and spend are owner actions (7.2 item 3) | none found | PM-07 |
+| PO-005 | Who moderates user-posted content, and what legal duties does hosting it create for Ritm? | PA-011; PF-059, PF-081; PT: PT-750, PT-1000, PT-1004 | not stated in the entries | Owner and a legal source; a legal duty is not stated by the plan (7.2 item 4) | none found | PM-07 |
+| PO-006 | Is feeding a child in scope, how is a child's data processed, and what may friends see under which privacy and child-protection rules? | PA-010, PA-001, PA-012, OD-5; PF-080, PF-084; PT: PT-744, PT-760 | not stated in the entries | Owner and a legal source (7.2 items 3 and 4) | none found | PM-07 |
+| PO-007 | Is social sharing between athletes (a friend relationship kind) in scope? | PA-010, PA-012; PF-078; PT: PT-740 | not stated in the entries | Owner scope decision (7.2 item 7) | none found | PM-07 |
+| PO-008 | Which of the new data kinds count as data concerning health under the OD-5 decision (fasting, weight, measurements, cycle, medication, photos, a grocery list sent out, a stored place or link)? | PA-012; ED-12 (18 entries); PT: PT-624, PT-715, PT-823, PT-826, PT-900, PT-906, PT-909 (PF: PF-042, PF-046, PF-050, PF-072, PF-135, PF-137, PF-138) | (a) health data with explicit-consent flows; (b) non-health data; (c) keep such data out (ED-12) | Owner with a legal source; the classification is a legal fact and is not given here | none found (OD-5 is the decision this question feeds; RISK-002 and RISK-020 are the existing risks) | PM-06 |
+| PO-009 | Does a signed-URL read from private file storage count as a new runtime origin, and is the Files clause of ADR-021 accepted? | PA-008, PA-007; ED-06 (8 entries); ADR-021 Proposed; PT: PT-627, PT-629, PT-701 (PF: PF-009, PF-097) | not stated in the entries | Owner reading; evidence: the Supabase Storage access-control page opened in S20 and the ADR-021 text | none found | PM-06 |
+| PO-010 | Which entries that the approved scope does not select does the owner select (62 not selected, 55 not in the register, the unselected part of 8 mixed entries)? | all milestones; 185 tasks name an owner selection or scope decision (first PT-002); 7.2 item 7 | select, defer or reject per entry (change-management section 7 options) | Owner (class C5 of `change-management.md`) | none found | PM-01 |
+| PO-011 | Is the membership screen of PF-088 split from its deletion and privacy part, so that the selected part stays out of the deferred commerce milestones? | PF-088, PF-090; PM-09 placement (S27 scope reading, [VERIFY the edge]); PT: PT-1024, PT-1025, PT-1026, PT-1027 | split the entry or keep it whole | Owner scope decision; the S24 edge to PF-090 is to be re-checked | none found | PM-01 |
+| PO-012 | Is a specialist position (a second kind of position in an accepted relationship) in scope? | PA-010, PA-004; PF-076 (12 entries need it); PT: PT-024 | not stated beyond "a `kind` on `consent_relationships`" | Owner scope decision; OD-5 for the legal basis (7.2 items 1 and 3) | none found (OPEN-317, OPEN-318 and OPEN-325 are about ending a connection) | PM-01 |
+| PO-013 | Which formula gives a calorie-burn estimate for activity entries? | PF-034; PT: PT-008 | not stated; the task lists the estimate as an OPEN item, not designed | Owner supplies the source (7.2 item 4) | none found | PM-01 |
+| PO-014 | How many days may a repeat run, and does it show a preview and need a confirm (the competitor's 7 is not a Ritm rule)? | PA-005; PF-014; PT: PT-003 | not stated | Owner decision (7.2 item 3) | none found | PM-01 |
+| PO-015 | Who writes and who reviews Romanian content (workout ideas, coach content, questionnaire questions, the sample content of a paid-offer preview)? | PF-035, PF-130, PF-060, PF-083; PT: PT-015, PT-848, PT-1006, PT-1012 | not stated in the entries | Owner (7.2 items 3 and 4) | none found (OPEN-315 asks for exercise library seed content only) | PM-01 |
+| PO-016 | How does the pilot operator hold access to the pilot read functions from the client? | PA-005, PA-020; PF-099; PT: PT-039, PT-041 | not stated; how the role is held is [VERIFY] | Evidence: a read of the operator functions and roles (7.2 item 1 if authorization changes) | none found | PM-01 |
+| PO-017 | Is `pg_cron` (or another scheduler) available on the plan the owner picks under OD-1? | PA-007, PA-009; PF-092, PF-128; PT: PT-032, PT-550 | not stated | Evidence: the provider documentation for the chosen plan; OA-01 for the plan and spend | none found | PM-01 |
+| PO-018 | Which credential and provider deliver a push notification at the end of a rest timer? | PA-008, PA-009; PF-103; PT: PT-049 | not stated; `web-push` 4.0.0 (MPL-2.0) was verified in S20, no provider was | Owner (credential, 7.2 item 3) | none found | PM-01 |
+| PO-019 | What does the platform do with background timers and the screen wake lock during a rest countdown? | PF-103; PT: PT-047 | not stated | Evidence: platform documentation or a device test ([VERIFY] in the task) | none found | PM-01 |
+| PO-020 | What energy per gram does each macro carry in the macro breakdown and in nutrient targets? | PF-022, PF-028; PT: PT-006, PT-604 | not stated | Owner supplies the source (7.2 item 4) | none found (OPEN-301 is kJ to kcal only) | PM-01 |
+| PO-021 | Which reference intake values, from which source and for which nutrients, does the nutrient analysis compare against? | PF-019; PT: PT-211, PT-213 | not stated | Owner supplies the source (7.2 item 4) | none found | PM-03 |
+| PO-022 | What is a saved meal, and how does it relate to the undefined meal group of the register? | PF-005; PT: PT-207 | not stated | Owner scope answer against the two nearest register rows | none found | PM-03 |
+| PO-023 | What is the carbohydrate timing rule (hours before a session, grams), who writes the rules, and what is the weekly cap? | PA-004, PA-017; PF-038; PT: PT-220, PT-221 | not stated; "up to 3 a week" is a competitor description | Owner supplies the rule (7.2 item 4) | none found | PM-03 |
+| PO-024 | What rule combines ingredient quantities across recipes (units, rounding)? | PA-004, PA-017; PF-054; PT: PT-224, PT-226 | not stated | Owner supplies the rule (7.2 item 4) | none found | PM-03 |
+| PO-025 | In which order are prep tasks sequenced? | PA-004, PA-017; PF-065; PT: PT-237, PT-239 | not stated | Owner supplies the rule (7.2 item 4) | none found | PM-03 |
+| PO-026 | What is the cost scale for recipes? | PA-003, PA-004; PF-071; PT: PT-621 | not stated | Owner supplies the scale (7.2 item 4) | none found | PM-06 |
+| PO-027 | What subtraction rule gives net carbohydrate from carbohydrate, fibre and sugar alcohols? | PF-021, PF-020; PT: PT-601 | not stated | Owner supplies the rule (7.2 item 4) | none found | PM-06 |
+| PO-028 | Which nutrition rules, baseline targets and goal rules drive the plan generator? | PA-022, PA-004; PF-061, PF-062, PF-070; PT: PT-614, PT-617, PT-618 | not stated | Owner supplies the rules (7.2 item 4) | none found | PM-06 |
+| PO-029 | What is the source of recipe and diet content (library recipes, plan templates, meal ideas), and what rights does Ritm hold over it? | PA-022, PA-007; PF-056, PF-069, PF-070, PF-075; PT: PT-534, PT-610, PT-839, PT-840 | not stated | Owner and a rights source (7.2 items 3 and 4) | none found (OPEN-322 covers the food catalog provider, not recipe content [VERIFY]) | PM-05 |
+| PO-030 | What is the source of allergen and cooking-time tags? | PA-022, PA-012; PF-063; PT: PT-832, PT-833 | not stated | Owner supplies a safety source (7.2 item 4); OD-5 | none found | PM-08 |
+| PO-031 | How many meals and at which times does the three-meal plan variant use? | PA-022; PF-046; PT: PT-824 | not stated | Owner supplies the rule (7.2 item 4) | none found | PM-08 |
+| PO-032 | Which formulas and activity factors does the body-stat calculator use, what are the sample-week rules, and who may set goals? | PA-002, PA-001; PF-026, PF-027, PF-029; PT: PT-403, PT-705, PT-816 | not stated | Owner supplies the formulas (7.2 item 4) | none found | PM-04 |
+| PO-033 | What are the weekly weight check-in adjustment rule and its limits, and the life-stage adjustment rule? | PA-010, PA-020; PF-030, PF-098; PT: PT-819, PT-842, PT-843, PT-844 | not stated | Owner supplies the rule (7.2 item 4); OD-5 | none found | PM-08 |
+| PO-034 | Which ranges and pattern rules does the trend analysis use? | PA-005; PF-024; PT: PT-102 | not stated | Owner choice | none found | PM-02 |
+| PO-035 | Which formula estimates a one-rep max? | PF-122; PT: PT-107 | not stated | Owner choice (7.2 item 4) | none found | PM-02 |
+| PO-036 | Do volume totals include warm-up sets by default? | PA-015; PF-117; PT: PT-437, PT-438 | not stated | Owner records the totals rule | none found | PM-04 |
+| PO-037 | Which scale records perceived effort on a set? | PF-118; PT: PT-439, PT-441 | not stated | Owner choice | none found | PM-04 |
+| PO-038 | Which meal slots exist, and what is the split rule for per-meal targets? | PA-004, PA-016; PF-012, PF-032; PT: PT-400, PT-406 | not stated | Owner choice | none found (OPEN-302 is the late-entry prompt) | PM-04 |
+| PO-039 | When does a week start, and what carries over in the flexible weekly calorie budget? | PF-033; PT: PT-409, PT-410 | not stated | Owner supplies the rule | none found | PM-04 |
+| PO-040 | What does the weekly summary contain, and what is its scope? | PF-052; PT: PT-419, PT-420, PT-421, PT-422 | not stated | Owner choice; F-025 selection for the trainer table | none found | PM-04 |
+| PO-041 | Which values does the food comparison compare? | PF-010; PT: PT-512 | not stated | Owner choice | none found | PM-05 |
+| PO-042 | What does a food rating mean (taste or health)? | PA-017; PF-016; PT: PT-519, PT-520 | (a) taste; (b) health | Owner decision | none found | PM-05 |
+| PO-043 | What is the source and formula of the Nutri-Score grade? | PA-016, PA-017, OPEN-322; PF-006; PT: PT-508, PT-509 | not stated | Owner supplies the source and formula (7.2 item 4) | none found | PM-05 |
+| PO-044 | Which source field maps to the verified-foods quality flag? | PA-016, PA-017, OPEN-322; PF-018; PT: PT-521 | not stated | Owner confirms the source field | none found | PM-05 |
+| PO-045 | Which nutrients does micronutrient tracking list? | PA-016, PA-021; PF-020; PT: PT-523 | not stated | Owner supplies the list (7.2 item 4) | none found | PM-05 |
+| PO-046 | What is the source of the exercise-to-equipment content? | PA-018; PF-119; PT: PT-544 | not stated | Owner supplies the content source (7.2 item 4) | none found (OPEN-315 asks for seed content of the exercise library) | PM-05 |
+| PO-047 | Which measurement, digestion, side-effect and health-metric kinds exist, and which domain holds them? | PA-002, PA-010, PA-012, OD-5; PF-025, PF-041, PF-045, PF-047, PF-048; PT: PT-712, PT-728, PT-732, PT-736, PT-812 | not stated | Owner supplies the lists; OD-5 first (7.2 items 3 and 4) | none found | PM-07 |
+| PO-048 | What health wording may the fasting screen use? | PF-042; PT: PT-717 | not stated | Owner supplies the wording; a legal source where it is a health claim | none found | PM-07 |
+| PO-049 | How are planned meals created for the Today checklist? | PF-066; PT: PT-835 | not stated | Owner choice | none found | PM-08 |
+| PO-050 | Which concrete capability does the store wording "advanced calorie tools" promise? | PF-023; PT: PT-100 | record the answer or close the entry | Owner (7.2 items 4 and 7) | none found | PM-02 |
+| PO-051 | Which concrete capability does the Meal Prep Mode and Diet Preference help text mean (batch prep, a diet type for plans, or something else)? | PF-074; PT: PT-248 | record the answer or close the entry | Owner (7.2 items 4 and 7) | none found | PM-03 |
+| PO-052 | Which devices, tablet widths and phones does the plan target, and may a device be bought for the decoder check? | PF-094, PF-039, PF-093, PF-003; PT: PT-106, PT-412, PT-423, PT-507 | not stated | Owner (expenditure, 7.2 item 3) | none found | PM-02 |
+| PO-053 | What are the support channel and address shown on the account screen? | PF-089; PT: PT-537 | not stated | Owner | none found | PM-05 |
+| PO-054 | Who owns the routine entity (register feature F-010 has no PF entry)? | PF-123, PF-124; S26 note on the routine entity; PT: PT-261 | not stated | Owner decision, not specified in any task | none found | PM-03 |
+| PO-055 | How is authorship stored when a routine is updated from a session? | PF-124; PT: PT-636 | not stated | Evidence: a read of the coaching tables ([VERIFY] in the task) | none found | PM-06 |
+| PO-056 | May a per-portion value be divided on the device, or must a SQL view derive it (derived-values rule)? | PF-067; PT: PT-241 | (a) SQL view; (b) device division with the decimal type (the entry) | Owner reading of the derived-values rule ([VERIFY] in the task) | none found | PM-03 |
+| PO-057 | Which file format does the specialist plan export use (a printed or saved PDF from the browser, or a built PDF or Word file)? | PA-001, PA-004, PA-018; PF-079; PT: PT-249, PT-252 | (a) browser print; (b) built PDF or Word file (`pdfmake` 0.3.16 and `docx` 9.16.2 verified in S20) | Owner decision (7.2 item 3) | none found (OPEN-312 is the CSV export format of F-060) | PM-03 |
+| PO-058 | Which obligations do the licence terms, rate limits, attribution and keys of the chosen catalogue source place on Ritm, and what does it cost? | PA-003, PA-007, PA-008, OA-01; PF-001, PF-003 (11 entries need PF-001); PT: PT-500, PT-501, PT-504 | (a) Open Food Facts export (ODbL, 15 product reads per minute per IP); (b) USDA FoodData Central (public domain, key needed) (S20 table) | Owner; licence reading by a legal source (7.2 items 3 and 4) | OPEN-322 (provider and rights; this question adds terms, keys and cost) | PM-05 |
+| PO-059 | Which device-side OCR engine, at what cost and licence, reads nutrition labels? | PA-008; PF-110; PT: PT-538 | not stated; no engine was verified | Owner (7.2 item 3); dependency review under QG-08 | none found | PM-05 |
+| PO-060 | Which recognition or guidance provider, at what cost, with which credential, content-safety review and processing basis? | PA-007, PA-008, PA-012, OD-5; PF-007, PF-082; PT: PT-755, PT-757, PT-801 | not stated; `@anthropic-ai/sdk` 1.20.0 was verified in S20, no provider was chosen | Owner (credential, expenditure, 7.2 item 3); legal source for the processor | none found | PM-07 |
+| PO-061 | Which grocery-delivery provider, account and spend, and which privacy basis for the list sent out? | PA-007, PA-008, OD-5; PF-072, PF-054; PT: PT-624, PT-625 | not stated | Owner (7.2 item 3) | none found | PM-06 |
+| PO-062 | What is the reviewer and correction process for catalogue issue reports? | PF-097; PT: PT-627, PT-632 | not stated | Owner | none found | PM-06 |
+| PO-063 | Does Ritm charge, what is sold, at what price and trial length, and what does a paid tier unlock? | PF-085, PF-083, PF-086, PF-087, PF-090, PF-091; PT: PT-536, PT-1014, PT-1015, PT-1019, PT-1021, PT-1028, PT-1029, PT-1032 | not stated | Owner (7.2 items 3 and 7) | none found | PM-05 |
+| PO-064 | Which payment provider, account, spend and webhook arrangement? | PA-007, PA-008, OA-01; PF-087, PF-140, PF-137, PF-143; PT: PT-1019, PT-1020, PT-1046, PT-906, PT-913, PT-914 | not stated; `stripe` 23.3.0 was verified in S20, no provider was chosen | Owner (credential, expenditure, 7.2 item 3) | none found (OA-01 is the provider account action) | PM-09 |
+| PO-065 | What are the marketplace scope and commercial rules (published trainer profiles, offers, response times, bundles, booking time-zone semantics, a stored place for in-person offers)? | PA-019, PA-001, OD-5; PF-132, PF-135, PF-138, PF-139, PF-142; PT: PT-900, PT-909, PT-911, PT-1035, PT-1043, PT-1044 | not stated | Owner (7.2 items 3 and 7); legal source for published personal data | none found | PM-09 |
+
+### Script (S29)
+
+Run from the repository root with `python3 -I`. It reads this file, `docs/research/ritm-feature-proposals.md` and the
+registers named above, and prints the counts that the risk table uses and the cross-check. The first line of the check
+is the whitespace-normalised search of the S28 text, because the phrase "OPEN item to be opened" is wrapped across
+lines in the file.
+
+```python
+import re, json, collections, subprocess
+
+PLAN = 'docs/research/ritm-implementation-plan.md'
+PROP = 'docs/research/ritm-feature-proposals.md'
+text = open(PLAN).read().split('\n')
+
+def slice_from(start, end):
+    a = next(i for i, l in enumerate(text) if l.startswith(start))
+    b = next(i for i, l in enumerate(text) if i > a and l.startswith(end))
+    return text[a:b]
+
+def cells(l):
+    return [c.strip() for c in l.strip().strip('|').split(' | ')]
+
+# 1. the tasks of the S28 section; a '###' or '####' heading closes a task
+tasks, titles, cur = {}, {}, None
+for l in slice_from('## Tasks (S28)', '### Index: entry to tasks'):
+    m = re.match(r'##### (PT-\d+) (.*)', l)
+    if m:
+        cur = m.group(1); tasks[cur] = []; titles[cur] = m.group(2); continue
+    if l.startswith('### ') or l.startswith('#### '):
+        cur = None
+    if cur:
+        tasks[cur].append(l)
+pm_of, pm = {}, None
+for l in slice_from('## Tasks (S28)', '### Index: entry to tasks'):
+    m = re.match(r'### (PM-\d+) tasks', l)
+    if m: pm = m.group(1)
+    m = re.match(r'##### (PT-\d+) ', l)
+    if m: pm_of[m.group(1)] = pm
+tasks = {k: ' '.join(' '.join(v).split()) for k, v in tasks.items()}
+PHRASE = re.compile(r'(to be opened|to be raised|OPEN items? to (?:open|be)|new OPEN (?:item|row)|no id yet|no id found|'
+                    r'no id exists|Raises one OPEN item|OPEN items? without an id|as an OPEN item|to become an OPEN item|'
+                    r'OPEN item \(id assigned|OPEN item for the|OPEN items? \()', re.I)
+OWNER_TITLE = re.compile(r'^(Decide|Record|Settle|Raise|Open|Propose|Write the ADR|Choose|Confirm)')
+OWNER_IN = re.compile(r'- In: (Raises|Records|Proposes|Asks|Writes the ADR|Takes)')
+flagged = sorted(k for k, v in tasks.items() if PHRASE.search(v))
+literal = sorted(k for k, v in tasks.items() if 'to be opened' in v)
+by_title = sorted(k for k in tasks if OWNER_TITLE.match(titles[k]))
+by_in = sorted(k for k, v in tasks.items() if OWNER_IN.search(v))
+print('tasks', len(tasks), '| phrase family', len(flagged), '| literal "to be opened" (whitespace normalised)', len(literal))
+print('owner-decision tasks: by title', len(by_title), '| by In line', len(by_in), '| by title in PM-03',
+      sum(1 for k in by_title if pm_of[k] == 'PM-03'))
+
+# 2. counts used in the risk table
+def n(p): return sorted(k for k, v in tasks.items() if re.search(p, v))
+print('tasks citing: OD-5', len(n(r'OD-5')), collections.Counter(pm_of[k] for k in n(r'OD-5')).most_common(),
+      '| PA-005', len(n(r'PA-005')), '| OA-01', len(n(r'OA-01')), '| OA-06', len(n(r'OA-06')),
+      '| OPEN-322', len(n(r'OPEN-322')), '| [VERIFY]', len(n(r'\[VERIFY')),
+      '| supabase/migrations', len(n(r'supabase/migrations')), '| SQL tests', len(n(r'SQL \(stage S3\)|SQL \(S3\)|SQL test')),
+      '| owner selection or scope decision', len(n(r'(has not selected|owner selection|decision to select|owner scope decision|scope decision|owner scope confirmation|not selected|not in the register)')))
+eff = {k: int(re.search(r'- Effort: (\d+)', v).group(1)) for k, v in tasks.items()}
+print('task effort total', sum(eff.values()), '| per milestone', sorted((m, sum(e for k, e in eff.items() if pm_of[k] == m)) for m in set(pm_of.values())))
+prop = open(PROP).read().split('\n')
+sel = collections.Counter()
+for l in prop:
+    c = cells(l) if l.startswith('| PF-') else None
+    if c and len(c) > 8: sel[c[6].split(':')[0]] += 1
+print('entries by scope column', dict(sel), '| total', sum(sel.values()))
+ents = {}
+for i, l in enumerate(prop):
+    m = re.match(r'#### (PF-\d+)', l)
+    if m: ents[m.group(1)] = i
+idx = sorted(ents.values()) + [next(i for i, l in enumerate(prop) if l.startswith('## Dependencies, conflicts and ADR marks'))]
+tags = [sum(l.count('[VERIFY') for l in prop[a:b]) for a, b in zip(idx, idx[1:])]
+print('entries', len(tags), '| with [VERIFY]', sum(1 for t in tags if t), '| tags', sum(tags))
+
+# 3. mapping of the flagged tasks to the PO table
+sec = slice_from('## Risks and OPEN items (S29)', '### Script (S29)')
+po_rows = [l for l in sec if l.startswith('| PO-')]
+prk_rows = [l for l in sec if l.startswith('| PRK-')]
+mapped = {}
+for l in po_rows:
+    c = cells(l)
+    for pt in re.findall(r'PT-\d+', c[2]):
+        mapped.setdefault(pt, []).append(c[0])
+unmapped = sorted(set(k for k in flagged + literal + by_title + by_in if k not in mapped))
+print('PO rows', len(po_rows), '| PRK rows', len(prk_rows))
+print('flagged or owner-decision tasks without a PO:', unmapped or 'none (0)')
+print('PO cells that cite a PT id that does not exist:', [p for p in mapped if p not in tasks] or 'none')
+print('PO rows by milestone needed:', sorted(collections.Counter(cells(l)[6] for l in po_rows).items()))
+
+# 4. unique proposed ids, none used elsewhere in the repository
+ids = [cells(l)[0] for l in po_rows + prk_rows]
+print('proposed ids', len(ids), '| duplicates:', [i for i, c in collections.Counter(ids).items() if c > 1] or 'none')
+hits = subprocess.run(['grep', '-rEl', r'\b(PRK|PO)-[0-9]+', 'docs', 'goals', 'src', 'supabase', 'scripts', 'tests', 'e2e',
+                       'CLAUDE.md', '.claude'], capture_output=True, text=True).stdout.split()
+print('files other than the plan file with a PRK or PO id:', [h for h in hits if h != PLAN] or 'none')
+
+# 5. existing ids cited in this section exist in the repository registers
+def found(path, pat):
+    return set(re.findall(pat, open(path).read(), re.M))
+reg = {'OPEN': found('docs/flow-03/decisions.md', r'^\| (OPEN-\d+) ') | found('docs/flow-04/data-model.md', r'^\| (OPEN-\d+) '),
+       'RISK': found('docs/flow-06/risk-register.md', r'^\| (RISK-\d+) '),
+       'OD': found('docs/flow-04/adr/ADR-000-index.md', r'^\| (OD-\d+) '),
+       'OA': set(re.findall(r'"(OA-\d+)"', open('docs/flow-07/work-packages.json').read()))}
+print('registers read: highest OPEN', max(reg['OPEN']), '| highest RISK', max(reg['RISK']), '| OD', sorted(reg['OD']),
+      '| OA ids', len(reg['OA']))
+body = '\n'.join(sec)
+for k in reg:
+    cited = sorted(set(re.findall(k + r'-\d+', body)))
+    print(k, 'cited', len(cited), '| not in the register:', [x for x in cited if x not in reg[k]] or 'none')
+
+# 6. owner blockers named in S26
+s26 = slice_from('### Owner questions that block candidates', '### Script and output (S26)')
+rows = [cells(l) for l in s26 if l.startswith('| ') and not l.startswith('| Owner question') and not l.startswith('| ---')]
+carry = {  # S26 row (first words) -> existing ids and PO questions (a substring of the PO question) that carry it
+    'Controller identity': ['OD-5'], 'Account deletion': ['OPEN-314'], 'Export file format': ['OPEN-312'],
+    'Food catalogue provider': ['OPEN-322', 'PO:chosen catalogue source'],
+    'Provider accounts and spending': ['OA-01', 'OA-06', 'OD-1', 'OD-2', 'PO:chosen catalogue source'],
+    'Does a new type': ['PO:(S22 questions Q1 and Q2)'], 'Is a domain edge': ['PO:(S22 question Q3)'],
+    'Are native apps': ['PO:native or hybrid shell', 'OPEN-309'], 'Trainer-side disconnect': ['OPEN-317', 'OPEN-318', 'OPEN-325'],
+    'Length bound': ['OPEN-401', 'OPEN-323'], 'Whether anonymous use': ['PO:signed-out or anonymous use', 'PO:moderates user-posted content'],
+    'Source and rights of recipe': ['PO:source of recipe and diet content']}
+allreg = set().union(*reg.values())
+problems = []
+for r in rows:
+    key = next((k for k in carry if r[0].startswith(k)), None)
+    if key is None: problems.append('row without a carrier: ' + r[0][:40]); continue
+    for x in carry[key]:
+        if x.startswith('PO:'):
+            hit = [cells(l)[0] for l in po_rows if x[3:] in cells(l)[1]]
+            if len(hit) != 1: problems.append(key + ' -> ' + x + ' matches ' + str(hit))
+        elif x not in allreg:
+            problems.append(key + ' -> ' + x + ' not in a register')
+print('S26 owner-question rows', len(rows), '| rows with a missing carrier:', problems or 'none')
+```
+
+### Output (S29)
+
+```text
+tasks 461 | phrase family 45 | literal "to be opened" (whitespace normalised) 8
+owner-decision tasks: by title 22 | by In line 19 | by title in PM-03 10
+tasks citing: OD-5 52 [('PM-07', 18), ('PM-08', 17), ('PM-09', 7), ('PM-01', 5), ('PM-10', 3), ('PM-05', 1), ('PM-06', 1)] | PA-005 97 | OA-01 13 | OA-06 4 | OPEN-322 12 | [VERIFY] 105 | supabase/migrations 153 | SQL tests 159 | owner selection or scope decision 185
+task effort total 5046 | per milestone [('PM-01', 283), ('PM-02', 87), ('PM-03', 707), ('PM-04', 480), ('PM-05', 774), ('PM-06', 427), ('PM-07', 924), ('PM-08', 558), ('PM-09', 654), ('PM-10', 152)]
+entries by scope column {'not selected': 62, 'selected': 18, 'not in register': 55, 'mixed': 8} | total 143
+entries 143 | with [VERIFY] 114 | tags 196
+PO rows 65 | PRK rows 20
+flagged or owner-decision tasks without a PO: none (0)
+PO cells that cite a PT id that does not exist: none
+PO rows by milestone needed: [('PM-01', 13), ('PM-02', 4), ('PM-03', 9), ('PM-04', 7), ('PM-05', 11), ('PM-06', 8), ('PM-07', 7), ('PM-08', 4), ('PM-09', 2)]
+proposed ids 85 | duplicates: none
+files other than the plan file with a PRK or PO id: none
+registers read: highest OPEN OPEN-404 | highest RISK RISK-023 | OD ['OD-1', 'OD-2', 'OD-3', 'OD-4', 'OD-5'] | OA ids 14
+OPEN cited 15 | not in the register: none
+RISK cited 14 | not in the register: none
+OD cited 3 | not in the register: none
+OA cited 2 | not in the register: none
+S26 owner-question rows 12 | rows with a missing carrier: none
+```

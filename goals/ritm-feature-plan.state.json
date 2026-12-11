@@ -953,10 +953,10 @@
         "S28"
       ],
       "output": "docs/research/ritm-implementation-plan.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-11",
+      "notes": "20 proposed risks (PRK-001..020) and 65 proposed OPEN items (PO-001..065) merged by script across tasks, needed-by milestone counts given; orchestrator recount: ids unique and found nowhere else in the repo, section appended only; 0 unmapped to-be-opened phrases per the worker script; existing RISK/OPEN/OD/OA ids cited were checked by the worker; where a new OPEN item is written is not stated in change-management.md (VERIFY); CI-flakiness risk rests on what this session observed; C1-C3 pass",
       "substeps": []
     },
     {
