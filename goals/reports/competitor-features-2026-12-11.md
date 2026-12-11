@@ -29,3 +29,15 @@
 - Independent review ran; findings applied (commit `574e89f`). The reviewer read only 3 to 8 pages per app, below the
   10-URL minimum, because pricing and help pages returned 403 and Google Play pages returned titles only. The fixes were
   not re-reviewed. Android and web tiers remain largely `[VERIFY]`.
+
+## Extension: third-party report merged (owner request, same day)
+
+- Source: the owner's "Eat and Track Mero Analysis" report (40-page PDF, and the same report as .docx; the .docx text
+  was merged). Google Drive was not reachable from the session; the owner attached the file.
+- Output: `docs/research/competitor-features.md` grew by about 740 lines (commit `e9853ff`). Added: 44 missing items
+  for Eat & Track (S.R.L.), 7 conflicts recorded in its section F, and new sections for Eat and Track (Campbell
+  Ventures LLC), Mero: Macro Meal Planner (with our own earlier research under "Our research") and Mero Aahar.
+- Existing text was not removed; five tree lines changed only their connector glyphs.
+- Not verified and not independently reviewed: every added line is "per report". The report's trees were flattened in
+  the .docx, so line breaks were rebuilt from the Theme > Epic > Feature > Story keywords.
+- `docs/research/top-apps-feature-trees.md` is unchanged: the report has no content on MyFitnessPal, YAZIO or Lose It!.
