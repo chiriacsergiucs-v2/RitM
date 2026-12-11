@@ -8,10 +8,10 @@
       "step": "Gather the context: what can be reached; the guide files and what they say to read first; conventions, ids and verification commands; every input the goal names (exists, size, structure); earlier work on this goal. Each fact with path and line; a missing fact is written 'not found' with where it was looked for",
       "needs": [],
       "output": "docs/research/work/context.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-11",
+      "notes": "context.md written (477 lines); C1-C3 pass; node v22 vs >=24 and no Docker daemon recorded; docs/research is scanned by check:refs, check:ids and check:ledgers (only ids seen in repo may be written); PF/PT/PA/PM free",
       "substeps": []
     },
     {
