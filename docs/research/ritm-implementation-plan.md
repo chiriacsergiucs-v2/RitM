@@ -793,3 +793,278 @@ ED-13 4 layers [(0, 2), (1, 1), (3, 1)] min 0
 ED-14 4 layers [(0, 2), (3, 1), (1, 1)] min 0
 ED-15 11 layers [(0, 5), (1, 5), (2, 1)] min 0
 ```
+
+## ADR candidates (S26)
+
+Step S26 of `goals/ritm-feature-plan.md`. Proposals only: no candidate below is decided, and nothing here changes the
+approved scope. Every count and id list comes from the script at the end of this section, which reads the 143 entries
+of `docs/research/ritm-feature-proposals.md`, the marks of its S22 overview and the lists of the S25 section above.
+
+### Rule of the section
+
+An ADR candidate is a question that the repository's rules say needs an ADR (stop condition 7.2 item 1 of
+`docs/flow-07/operating-model.md`, gate QG-24, change class C4 of `docs/flow-07/change-management.md`) or an owner
+decision, and that two or more entries share or that comes first in the build order. It is proposed here only. Nothing
+is decided: the owner, or an ADR that a later package writes and the owner or a human reviewer approves, decides each
+one. The real ADR ids are assigned then, as the next free numbers after the index (`docs/flow-04/adr/ADR-000-index.md`
+ends at ADR-022; `scripts/refs-allow.json` line 10 names ADR-023 as the next free number). The provisional ids PA-001
+to PA-022 are not ADR numbers and are not checked by CI. PA-001 to PA-015 are the early decisions ED-01 to ED-15 of
+S25, in the same order and with the same options; PA-016 to PA-022 are extra candidates found by the coverage rule of
+the next but one subsection. ADR-021 is Proposed (owner decision required, OD-5): a candidate "depends on ADR-021" when
+the question cannot be answered before the owner decides it. The milestone column is `set in S27`, because milestones
+(PM ids) do not exist yet; the earliest layer of the S24 graph and the earliest PF entry that needs the decision stand
+in its place.
+
+### Candidate table
+
+Columns: question; options (each with its trade-off and the ADR clause or repository fact it rests on); evidence (the
+rules that make it an ADR matter, and the competitor lines that the first entries of the candidate cite in the text of
+`docs/research/competitor-research.md`); the PF entries that need it (count and ids, from the script); the earliest layer
+and the lowest-numbered entry in that layer; the milestone; the owner items named in the entries' Needs ADR bullets (id
+and the number of entries naming it, at most five); the relation to existing ADRs. Lists longer than 24 ids are cut in
+the table and complete in the script output.
+
+| PA | Question | Options | Evidence | PF entries that need it | Earliest layer, entry | Milestone | Owner item | Relation to existing ADRs |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PA-001 | How is a new domain, or a cross-domain edge that the matrix forbids, added, and which new domains are planned at all? | (a) keep the ADR-022 rule and decide per entry: matrix row and architecture-test row move together in the change that first needs the domain (ADR-022 line 40) - least up-front work, the argument repeats per entry; (b) one ADR fixes the set of new domains and their edges before the first is built - one argument, but it decides domains the owner may never select (`domains.md` lines 229-230: no folder until selected); (c) compose every cross-domain screen in `src/app`, the one place that may import every domain index (`domains.md` line 87) - no new edge, but a SQL join across two domains is not solved; (d) change an existing matrix row - only the owner can. | ADR-022 line 40; `domains.md` rows 46-54, lines 89-90 (an edge is added by the change that first needs it), checks EN-1, EN-7, EN-8; S22 question Q3 (is an edge alone an ADR trigger) is open; entries assume edges the matrix forbids (PF-049, PF-120, PF-121).; competitor research (`competitor-research.md` lines as cited in the entry): PF-027 lines 211, 349, 1196, 1250; PF-031 lines 1195, 1269 | 48: PF-017, PF-025, PF-027, PF-029, PF-030, PF-031, PF-037, PF-041, PF-043, PF-044, ... (full list in the script output) | layer 0, PF-027 | set in S27 | OD-5 (16), OPEN-314 (2), OPEN-312 (1), OPEN-307 (1), OA-01 (1) | Sits beside ADR-022; (b) or (d) would amend its matrix rule. Does not depend on ADR-021. |
+| PA-002 | Which folder and table prefix hold weight, measurements, cycle, digestion, medication, mood and the body profile? | (a) one new body domain - one consent and deletion rule for all of it; (b) a body domain plus a separate health domain, so consent and deletion rules differ (PF-043 asks for this) - more folders and matrix rows; (c) a second journal inside food or strength (PF-031 names it) - no new domain, but food and strength then hold data the matrix assigns elsewhere; (d) the existing measurement domain - `domains.md` line 47 defines it as pilot evidence only (PF-050 records the conflict). | `domains.md` line 47; ADR-009 line 37 (two categories only); EN-8 (table prefix fixes the owning domain); QG-05 (no personal data in logs); 12 entries, PF-031 is a hard prerequisite of PF-017, PF-030, PF-050.; competitor research (`competitor-research.md` lines as cited in the entry): PF-027 lines 211, 349, 1196, 1250; PF-031 lines 1195, 1269 | 12: PF-017, PF-025, PF-027, PF-030, PF-031, PF-041, PF-043, PF-044, PF-045, PF-047, PF-048, PF-050 | layer 0, PF-027 | set in S27 | OD-5 (11), OPEN-314 (1) | Sits beside ADR-009 and ADR-022. Depends on ADR-021 (Proposed) through PA-012, and on PA-010 and PA-001. |
+| PA-003 | Where does a read-only catalogue (foods, library recipes, workout ideas) live, who may read it, and how is it loaded? | (a) a food-owned table readable by every signed-in user, no client write policy, filled by a server-side bulk import (PF-001 text) - fits EN-8 but a table without `client_id` is a new class under ADR-009 line 57; (b) a separate reference domain or schema - clean ownership, a new domain (PA-001); (c) read an outside catalogue through a server function without storing it (PF-001 lists a 15-reads-per-minute limit for one source) - no import job, but a runtime dependency and an origin (PA-008); (d) no shared catalogue, personal foods only (PF-004) - no ADR, smaller product. | ADR-009 line 57; ADR-006 line 31 (Edge Functions only where SQL cannot); EN-8; QG-12 (a USDA key is a server secret); `domains.md` line 49 lists CatalogProduct as a later food entity; PF-001 licence and Romanian coverage are [VERIFY].; competitor research (`competitor-research.md` lines as cited in the entry): PF-001 lines 169, 289, 1187, 1328; PF-035 lines 189, 373 | 19: PF-001, PF-003, PF-006, PF-007, PF-008, PF-010, PF-011, PF-013, PF-016, PF-018, PF-020, PF-035, PF-056, PF-061, PF-069, PF-070, PF-071, PF-097, PF-119 | layer 0, PF-001 | set in S27 | OPEN-322 (7), OD-5 (1), OPEN-315 (1) | Sits beside ADR-009 and ADR-006. Depends on PA-007 (import job) and PA-008 (if an outside source is read). Not dependent on ADR-021. |
+| PA-004 | Which domain owns the Recipe, the meal plan and the meal slot, and do trainer-authored and client plans share one set of tables? | (a) food owns Recipe, plan and meal slot, coaching owns trainer plans in separate tables, a `src/app` screen joins them - respects `domains.md` lines 49 and 51, duplicates the plan concept; (b) one shared Plan entity with a source (self, generator, trainer) in one domain - one model, needs an edge change (PA-001); (c) a new planning domain - clearest owner, a new matrix row; (d) coaching owns every plan and food reads it - no duplicate, food then depends on coaching, which the matrix forbids. | `domains.md` lines 49 and 51 (Plan and Assignment are later coaching entities); EN-8; `domains.md` Derived values (SQL views only); PF-057 records a client-owned plan in food next to coaching Plan, PF-066 that no domain owns a plan across food and strength.; competitor research (`competitor-research.md` lines as cited in the entry): PF-004 lines 173, 322, 1198; PF-005 lines 174, 324, 1332 | 31: PF-004, PF-005, PF-012, PF-032, PF-037, PF-038, PF-046, PF-054, PF-055, PF-056, ... (full list in the script output) | layer 0, PF-004 | set in S27 | OD-5 (5), OPEN-302 (1) | Sits beside ADR-022 (amends the matrix if (b), (c) or (d)). Depends on PA-001. Not dependent on ADR-021. |
+| PA-005 | Does a new table, view or command over a new row shape need its own ADR, or may it cite an accepted ADR (S22 questions Q1 to Q3)? | (a) as the marks stand: a new ADR per entry that creates a type (99 entries) and a cite for additive columns (22) - strict reading of 7.2 item 1, most ADRs; (b) one ADR per area that covers its additive tables, later entries cite it - fewer ADRs, a wider first ADR; (c) the owner reads "not additive" in 7.2 item 1 as qualifying contract types as well as migrations - the 99 and 22 change, fewest ADRs. | `docs/flow-07/operating-model.md` 7.2 item 1; QG-24; `docs/flow-07/change-management.md` classes C2 (query shape inside a contract) and C4 (stop condition); `contracts.md` line 21 and lines 230-239 (each table has its own type); ADR-006 line 39.; competitor research (`competitor-research.md` lines as cited in the entry): PF-001 lines 169, 289, 1187, 1328; PF-002 lines 170, 320, 1186, 1327 | 121: PF-001, PF-002, PF-003, PF-004, PF-005, PF-006, PF-007, PF-008, PF-009, PF-011, ... (full list in the script output) | layer 0, PF-001 | set in S27 | OD-5 (29), OPEN-322 (8), OA-01 (3), OD-1 (3), OPEN-314 (3) | No ADR of the plan: an owner reading that would be written into the operating model or change management [VERIFY which file]. Sits beside ADR-006. Not dependent on ADR-021. PA-016, PA-017 and PA-018 depend on its answer. |
+| PA-006 | Does the app store files on the server, in which bucket layout, with which read rule and delete rule? | (a) private Supabase Storage buckets with policies that call `private.can_read` and short-lived signed reads (PF-009, PF-044) - reuses the one predicate, adds a storage surface, backup scope and CSP entry; (b) device-only images that never reach the server (PF-052, PF-077) - no storage, no sharing across devices; (c) no files in the product - nothing to decide, drops PF-009 and PF-044. | ADR-009 lines 46-47 (private files only through a permission-checked request; no V1-eligible feature needs files); `data-model.md` line 1810 (D-418, no file storage); ADR-016, EN-5; ADR-020 (backup scope); QG-05.; competitor research (`competitor-research.md` lines as cited in the entry): PF-009 lines 191, 326; PF-035 lines 189, 373 | 8: PF-007, PF-009, PF-035, PF-044, PF-082, PF-097, PF-140, PF-141 | layer 0, PF-009 | set in S27 | OD-5 (4), OA-01 (2), OD-1 (2), OPEN-322 (1) | Sits beside ADR-009 (extends its Files clause) and ADR-020. Depends on ADR-021 for the personal-data basis of photos and on PA-008 (CSP).  |
+| PA-007 | Where does code run that SQL cannot do (imports, webhooks, provider calls, auth-user deletion, scheduled sends) and how are its secrets held? | (a) SQL functions only, plus a scheduled database job where the plan allows it (availability of `pg_cron` is [VERIFY]) - no new runtime, limited to what SQL can do; (b) Supabase Edge Functions with project secrets (PF-082, PF-087, PF-088, PF-092 name them) - matches ADR-006 only where SQL cannot, adds a deploy path and secret store; (c) a separate worker host - most flexible, a new origin (PA-008) and a new deploy target. | ADR-006 line 31; ADR-015 line 30 (no server function deployed for a disabled feature); QG-12; ADR-019 (deploy after CI); ADR-017 (tests). No server function exists today.; competitor research (`competitor-research.md` lines as cited in the entry): PF-001 lines 169, 289, 1187, 1328; PF-082 lines 1205, 1255 | 11: PF-001, PF-007, PF-069, PF-072, PF-082, PF-087, PF-088, PF-090, PF-092, PF-128, PF-129 | layer 0, PF-001 | set in S27 | OD-5 (3), OD-2 (3), OA-06 (3), OPEN-314 (1), OA-01 (1) | Sits beside ADR-006 (extends its Edge Function clause) and ADR-015. Not dependent on ADR-021. PA-003, PA-009 and PA-013 depend on it. |
+| PA-008 | Under which rule may a provider origin be added: every call behind a server function, or an allow-listed origin in the client? | (a) the client never contacts a provider, only a server function does, so EN-5 stays as it is - one door, needs PA-007; (b) an allow-list of origins, one ADR per origin and a content-security-policy entry - direct calls, each origin argued separately; (c) no outside origin at all, so affected entries are dropped or kept on-device - no ADR, smaller product. | EN-5 (`domains.md` line 243, one network door); `domains.md` line 161 (no other runtime origin); QG-08; QG-12; ADR-016; 16 entries name an origin as the base case, 9 as a variant (S25 script).; competitor research (`competitor-research.md` lines as cited in the entry): PF-001 lines 169, 289, 1187, 1328; PF-036 lines 198, 371, 575, 1201 | 32: PF-001, PF-003, PF-007, PF-013, PF-015, PF-029, PF-036, PF-049, PF-055, PF-058, ... (full list in the script output) | layer 0, PF-001 | set in S27 | OD-5 (6), OPEN-322 (2), OPEN-314 (1), OPEN-312 (1), OD-2 (1) | Sits beside ADR-016 and ADR-021 (both named in `domains.md` line 161); would amend that line if (b). Depends on PA-007 for (a); ADR-021 lists processors, so providers that receive personal data depend on it. |
+| PA-009 | How is a reminder, scheduled message or digest delivered and what triggers it? | (a) email through the existing SMTP sender, triggered by a scheduled database job and a server function - reuses ADR-008, needs PA-007; (b) opt-in web push for installed apps with a signing library and a service-worker handler - instant, iPhone only after install, and no feature may depend on it; (c) in-app prompts when the app opens (PF-130) - no new infrastructure, no unprompted reminder; (d) none. | ADR-002 lines 48-49 (email first, no feature may depend on push); ADR-008; QG-05 (no journal content in a message); F-009 is conditional and has no table.; competitor research (`competitor-research.md` lines as cited in the entry): PF-047 lines 1208, 1257, 1476, 1536; PF-080 lines 577, 651, 652 | 7: PF-047, PF-080, PF-087, PF-092, PF-103, PF-128, PF-129 | layer 0, PF-047 | set in S27 | OD-2 (3), OA-06 (3), OD-5 (2), OA-01 (1), OD-1 (1) | Sits beside ADR-002 and ADR-008. Depends on PA-007. Not dependent on ADR-021 unless the message carries personal data (PF-129). |
+| PA-010 | How does a new data kind or a new kind of relationship (specialist, friend, circle) enter the single authorization predicate? | (a) add a category to the constant and to every journal table - one predicate, a migration per table; (b) an owner-only class with no trainer path, so no grant is needed (PF-043, PF-047 propose it first) - no predicate change, no sharing; (c) a `kind` column on `consent_relationships` (PF-076, PF-078) - one table, the grant model grows; (d) separate relationship tables per kind (PF-078 alternative, PF-080 circles) - isolated rules, more tables and policies. | ADR-009 lines 37, 57, 96-97 (one predicate `private.can_read`, two categories); ADR-007 (trainer is a position, not a role); `data-model.md` line 192; stop condition 7.2 item 1 (authorization).; competitor research (`competitor-research.md` lines as cited in the entry): PF-027 lines 211, 349, 1196, 1250; PF-031 lines 1195, 1269 | 24: PF-017, PF-025, PF-027, PF-030, PF-031, PF-041, PF-043, PF-044, PF-045, PF-046, PF-047, PF-048, PF-050, PF-059, PF-066, PF-076, PF-078, PF-080, PF-081, PF-084, PF-098, PF-108, PF-127, PF-130 | layer 0, PF-027 | set in S27 | OD-5 (17), OPEN-314 (1), OPEN-317 (1), OPEN-325 (1), OPEN-318 (1) | Amends ADR-009 if (a), (c) or (d); sits beside ADR-007. Depends on ADR-021 (Proposed) through PA-012 and feeds PA-002 and PA-020. |
+| PA-011 | Is any read or route allowed without a signed-in actor, and in which form? | (a) static signed-out pages with compiled data and no database read (PF-060, PF-083) - no policy change; (b) published-only views readable by the anonymous role (PF-132) - a public read class, contradicts deny by default unless scoped; (c) Supabase anonymous sign-ins so every row still has an owner (PF-096) - one account type kept, a new account state and a CAPTCHA origin; (d) none. | ADR-009 (deny by default); ADR-007 (one account type); QG-13 (anonymous is denied, quoted in PF-060); `domains.md` line 53 (public link exposes only published information); ADR-016 (no analytics on a public page).; competitor research (`competitor-research.md` lines as cited in the entry): PF-081 lines 1200, 1278; PF-084 lines 1466, 1540, 1560 | 8: PF-029, PF-059, PF-060, PF-081, PF-084, PF-096, PF-132, PF-133 | layer 0, PF-081 | set in S27 | OD-5 (4) | Amends ADR-009 for (b) and ADR-007 for (c). Not dependent on ADR-021 as such; moderation duty is an owner item. |
+| PA-012 | Does Ritm store data the entries call health data, and under which consent basis? | (a) treat it as data concerning health and add explicit-consent flows - safest, more flows; (b) treat it as non-health data - ADR-021 lists this as legal exposure if wrong; (c) keep such data out of the product - removes 18 entries. | ADR-021 (Proposed, owner decision required), lines 14-17 (GDPR Article 9 question "not decided here") and 44 (export and deletion in-app); OD-5; the Facts rule (no invented legal fact); QG-05.; competitor research (`competitor-research.md` lines as cited in the entry): PF-027 lines 211, 349, 1196, 1250; PF-031 lines 1195, 1269 | 18: PF-017, PF-025, PF-027, PF-030, PF-031, PF-041, PF-042, PF-043, PF-044, PF-045, PF-046, PF-047, PF-048, PF-050, PF-063, PF-075, PF-078, PF-082 | layer 0, PF-027 | set in S27 | OD-5 (16), OPEN-314 (1) | This candidate is the open owner decision on ADR-021 itself, not a new ADR; ADR-021 stays Proposed until the owner decides. PA-002, PA-010 and PA-013 depend on it. |
+| PA-013 | What is the one rule for deleting a person's rows across domains and the auth user, for what a data export contains, and for how long receipts and pilot events are kept? | (a) one `identity_delete_account` function cascading over every owning domain - one place, grows with each new table; (b) a delete function per domain called in order - each domain owns its rule, ordering must be tested; (c) soft delete with a retention period - recoverable, the period is a legal fact and an OPEN item. | ADR-021 line 44 (in-app export and deletion); stop condition 7.2 item 2 (deletes user data); QG-10; EN-8 (checks foreign keys between tables); OPEN-314 and OD-5.; competitor research (`competitor-research.md` lines as cited in the entry): PF-049 lines 195, 400, 1352; PF-096 lines 1351 | 4: PF-049, PF-087, PF-088, PF-096 | layer 0, PF-049 | set in S27 | OPEN-314 (2), OD-5 (2), OPEN-312 (1) | Sits beside ADR-021 and ADR-007. Depends on ADR-021 (retention and legal basis) and PA-007 (auth-user deletion is a privileged call). |
+| PA-014 | Is a native or hybrid shell in scope at all? | (a) stay a PWA and use file import only (PF-036 path A) - no store accounts, no automatic sync; (b) a Capacitor shell with a health plugin, ADR-002 option C (PF-036 path B) - native APIs, store accounts and a second release process; (c) a separate native watch companion (PF-039) - widest reach, a second code base; (d) none. | ADR-002 option C (line 38) and line 50 (Health Connect needs Option C for Android only); ADR-010; ADR-007 (sign-in storage).; competitor research (`competitor-research.md` lines as cited in the entry): PF-036 lines 198, 371, 575, 1201; PF-039 lines 290, 1218, 1350, 1410 | 4: PF-036, PF-039, PF-091, PF-126 | layer 0, PF-036 | set in S27 | none found | Would supersede or amend ADR-002 (platform) if (b) or (c); sits beside ADR-010 and ADR-007. Not dependent on ADR-021 unless health data is read (PA-012). |
+| PA-015 | Does more than the workout draft become device-durable, and may finishing a workout be queued? | (a) keep ADR-010 as it is - no change, offline finishing stays unbuilt; (b) extend the pending queue to the finish command (PF-125) - reverses an accepted ADR, needs the OPEN-309 decision; (c) allow a few device-only settings and caches (PF-095 theme, PF-093 cached summary, PF-101 wizard state) - each field is a device store schema change (store is at version 1). | ADR-010 lines 45 and 97 (only the workout draft is device-durable; offline finishing not built); `data-model.md` lines 1811 and 1820 (D-419, D-429); device store schema is a 7.2 item 1 trigger.; competitor research (`competitor-research.md` lines as cited in the entry): PF-036 lines 198, 371, 575, 1201; PF-039 lines 290, 1218, 1350, 1410 | 11: PF-036, PF-039, PF-093, PF-095, PF-100, PF-101, PF-109, PF-116, PF-117, PF-118, PF-125 | layer 0, PF-036 | set in S27 | OPEN-306 (1), OPEN-309 (1) | Amends or supersedes ADR-010 for (b); sits beside ADR-010 for (c). Not dependent on ADR-021. |
+| PA-016 | When an entry references a food, recipe, nutrient set or meal slot, does the FoodEntry contract type change once for all of them or once per entry? | (a) one ADR widens FoodEntry for every linked-reference entry - one migration shape, a wide first decision; (b) one ADR per entry, as the marks stand - small steps, repeated reasoning and ordering between ADRs (PF-021 and PF-028 wait on the one of PF-020); (c) leave FoodEntry as it is and keep references in side tables joined by id - no type change, adds tables (PA-017). | `contracts.md` line 177 (`FoodEntry` type); 7.2 item 1 (a model or contract type); QG-24; entries PF-004, PF-011, PF-012, PF-019, PF-020, PF-021, PF-032, PF-067 name the FoodEntry type in their ADR mark.; competitor research (`competitor-research.md` lines as cited in the entry): PF-004 lines 173, 322, 1198; PF-012 lines 565, 613 | 8: PF-004, PF-011, PF-012, PF-019, PF-020, PF-021, PF-032, PF-067 | layer 0, PF-004 | set in S27 | OPEN-322 (1), OPEN-302 (1) | Sits beside ADR-006 and ADR-012; depends on PA-005 (granularity) and PA-004 (recipe and slot ownership). |
+| PA-017 | Does each additive food table or view get its own ADR for its row shape, or does one ADR fix the pattern that later entries cite? | (a) one ADR per entry (20 entries today), as rule A marks stand - exact, most ADRs; (b) one food additive-table ADR stating the pattern (own type, `client_id`, row-level security, command with operation id) and each entry cites it as rule B - fewer ADRs, reviewer must still check each shape; (c) follow whatever the owner answers under PA-005. | `contracts.md` lines 230-239 (each table has its own type) and line 190 (energy-only `DayTotals`); ADR-006 line 39; ADR-009 line 57 (`client_id` on every journal table); ADR-010 (idempotent commands); ADR-012 (SQL constraints); QG-24.; competitor research (`competitor-research.md` lines as cited in the entry): PF-002 lines 170, 320, 1186, 1327; PF-005 lines 174, 324, 1332 | 20: PF-002, PF-005, PF-008, PF-016, PF-021, PF-026, PF-028, PF-032, PF-033, PF-038, PF-040, PF-042, PF-052, PF-054, PF-065, PF-067, PF-095, PF-113, PF-114, PF-115 | layer 0, PF-002 | set in S27 | OPEN-322 (1), OPEN-303 (1) | Sits beside ADR-006, ADR-009, ADR-010 and ADR-012. Depends on PA-005. Not dependent on ADR-021 except goals and targets that may be health-adjacent (PA-012). |
+| PA-018 | Does each additive strength, coaching, discovery or transfer table (or a new field on an existing type) get its own ADR, or one per domain? | (a) one ADR per entry, as the marks stand - exact, most ADRs; (b) one ADR per domain stating its table pattern and widening of `SetInput` or `Equipment`, entries cite it - fewer ADRs; (c) follow the PA-005 answer. | `contracts.md` lines 214 (`SetInput`) and 230-239 (strength tables with their own types), as quoted in PF-118 and PF-119; `domains.md` rows 49-54; QG-24; 7.2 item 1.; competitor research (`competitor-research.md` lines as cited in the entry): PF-034 lines 178, 369, 1197, 1333; PF-037 lines 748, 829, 983, 1035 | 8: PF-034, PF-037, PF-052, PF-077, PF-079, PF-118, PF-119, PF-131 | layer 0, PF-034 | set in S27 | OPEN-315 (1) | Sits beside ADR-006, ADR-009, ADR-010 and ADR-022. Depends on PA-005 and, for a new discovery table, on PA-001. Not dependent on ADR-021. |
+| PA-019 | Does a booking slot or lead time need a new time model beyond ADR-013? | (a) store a UTC instant plus the IANA zone of the trainer and render in the viewer zone, as ADR-013 does for entries - one rule, recurring availability needs care; (b) store a civil date, time and zone for recurring availability and derive instants - handles daylight changes, a second form; (c) cite ADR-013 unchanged and add no time kind - least work, only valid if the slot is just another entry. | ADR-013 Decision (UTC instants, civil date, IANA zone; "the Temporal API or a library is reconsidered when booking (F-079, deferred) is selected"); 7.2 item 1 in PF-135 and PF-136; ADR-014 (`ro-RO` formatting).; no competitor line cited by the entry text | 2: PF-135, PF-136 | layer 6, PF-135 | set in S27 | none found | Amends ADR-013 for (a) or (b) (it names booking itself); depends on PA-001 (discovery domain) and PA-008 (calendar provider). Not dependent on ADR-021. |
+| PA-020 | When a trainer may read a new data kind (goals, water, activity, measurements, weekly summary, pilot views), is it a new consent category or covered by the derived-data clause? | (a) owner-only by default, no trainer path - no authorization change; (b) a new category through PA-010 - explicit consent per kind, a policy change on each table; (c) the ADR-009 derived-data clause: totals and counts computed at request time from rows that pass the predicate - no new category, only for derived values, not raw rows. | ADR-009 line 44 (derived data computed at request time from rows that pass the predicate); ADR-009 lines 96-97; 7.2 item 1 (authorization); the trainer variant is named in the Needs ADR bullet of each listed entry.; competitor research (`competitor-research.md` lines as cited in the entry): PF-051 lines 212, 356, 1335, 1379; PF-052 lines 576, 645 | 7: PF-026, PF-040, PF-050, PF-051, PF-052, PF-098, PF-099 | layer 0, PF-051 | set in S27 | OD-5 (3), OPEN-304 (1), OPEN-316 (1), OPEN-312 (1), OPEN-321 (1) | Sits beside ADR-009; depends on PA-010. Depends on ADR-021 through PA-012 for health-adjacent kinds. |
+| PA-021 | How is a constraint or event-type migration handled when existing rows may break it? | (a) treat it as additive and cite ADR-012 when no existing row breaks the bound, checked before the migration - cheapest, the check is manual; (b) a separate ADR when existing rows break the bound (not additive, stop conditions 7.2 item 1 and 2) - safest, slower; (c) never tighten a stored bound, validate only in the client - conflicts with ADR-012 (SQL constraints, no silent clamping). | QG-10 (forward-only, applied migration never edited); ADR-012; ADR-016 (pilot event types); ADR-019 (forward-only migrations); 7.2 items 1 and 2; PF-106 and PF-107 length bound is OPEN-401; PF-099 widens the pilot event type.; competitor research (`competitor-research.md` lines as cited in the entry): PF-020 lines 1188, 1471, 1518; PF-088 lines 753, 846 | 5: PF-020, PF-088, PF-099, PF-106, PF-107 | layer 0, PF-099 | set in S27 | OD-5 (2), OPEN-304 (2), OPEN-401 (2), OPEN-314 (1), OPEN-316 (1) | Sits beside ADR-012, ADR-016 and ADR-019. Not dependent on ADR-021 except retention of pilot events (PA-013). |
+| PA-022 | Where do generated meal plans and imported recipe content come from, under which rule and licence, and is a generator a new model type? | (a) a pure function in `food/model` over typed inputs, no stored content - no import, rules are domain facts and must come from the owner; (b) a SQL function - testable in SQL tests, harder to change; (c) a content import from a licensed source through a server job (PA-007) with a review step - largest, licence and rights unknown; (d) no generator, user-built plans only (PF-057) - no ADR. | The Facts rule and 7.2 item 4 (a recipe, nutrition or licence fact is never invented, it becomes an OPEN item); `domains.md` Derived values; ADR-006 line 31; entries PF-061, PF-062, PF-069, PF-070, PF-075.; competitor research (`competitor-research.md` lines as cited in the entry): PF-069 lines 1199, 1210, 1338; PF-061 lines 744, 974, 989 | 5: PF-061, PF-062, PF-069, PF-070, PF-075 | layer 1, PF-069 | set in S27 | OD-5 (1) | Sits beside ADR-006 and ADR-022. Depends on PA-004, PA-003 and PA-007. Depends on ADR-021 for PF-075 (OD-5). |
+
+### Coverage
+
+Two sources give candidates. (a) The 15 early decisions of S25, one candidate each. (b) The entries whose Needs ADR bullet
+says it creates an ADR (99 entries; the script counts a bullet that starts "yes" and does not start "yes, cites" as
+creates, the rule of the S25 script) but whose trigger no early decision covers. PA-005 (the policy for contract
+types) is an owner reading that decides how many ADRs the plan needs, so it is not counted as covering an entry: an entry
+counts as covered when it is in the list of any other candidate. 87 of the 99 are covered by an early decision other
+than PA-005; 12 are not. Those 12 are grouped by trigger kind below into extra candidates; three more extras come from
+variants that an entry's bullet names after its base-case mark (a trainer read, a migration over existing rows, a
+generator), which are the other triggers of 7.2 item 1 that the early decisions leave to the entries.
+
+| PA | Trigger kind (7.2 item 1) | Entries not covered by any early decision | Entries in the candidate |
+| --- | --- | --- | --- |
+| PA-016 | model or contract type: FoodEntry widened | PF-019, PF-021 | 8 |
+| PA-017 | model or contract type: row shape of an additive food table, view or command | PF-002, PF-021, PF-026, PF-028, PF-033, PF-040, PF-113, PF-114, PF-115 | 20 |
+| PA-018 | model or contract type: row shape of a table in another domain, or a new field on an existing type | PF-034 | 8 |
+| PA-019 | model or contract type: the time model of booking | PF-136 | 2 |
+| PA-020 | authorization: a trainer reads an additive or derived data kind (variant) | none (variant only) | 7 |
+| PA-021 | migration that is not additive: constraint or event type over existing rows (variant) | none (variant only) | 5 |
+| PA-022 | model type: a generator, and a content import with licence terms (variant) | none (variant only) | 5 |
+
+The other trigger kinds of 7.2 item 1 are covered by early decisions: a new runtime origin or network boundary by
+PA-008, authentication or authorization by PA-010 and PA-011, the device store schema by PA-015, a new domain by PA-001
+and PA-002. Coverage result: all 99 "creates" entries map to at least one candidate when PA-005 is left out, and to at
+least one when it is counted; the list of unmapped entries is empty. Of the 22 "cites" entries, 13 name an existing ADR
+in the cite clause (before the "rule B" parenthesis) and 9 cite only the ADR that another entry creates; each of these 9
+resolves to the candidate of that entry (script output), so none is unresolved, but they name no existing ADR yet. Two of
+the 13 (PF-123, PF-124) also cite "the ADR that the routine entity creates", the routine entity being a register feature
+(F-010, `docs/flow-02/feature-register.md` line 20) with no PF entry and so no candidate here [VERIFY whether a package
+for it exists].
+
+### Cites summary
+
+The existing ADR named in the cite clause of each of the 22 "cites" entries (the clause before "rule B"; ADRs named
+later in a variant, such as ADR-022 in PF-120, are not cites). 4 distinct existing ADRs are named.
+
+| Cited existing ADR | Entries citing it (count) | Entries |
+| --- | --- | --- |
+| cited ADR-006 (writes through named SQL functions, reads under row-level security) | 10 | PF-003, PF-013, PF-014, PF-024, PF-056, PF-111, PF-120, PF-121, PF-123, PF-124 |
+| cited ADR-012 (pure validators and SQL constraints) | 2 | PF-106, PF-107 |
+| cited ADR-010 (idempotent commands) | 1 | PF-014 |
+| cited ADR-016 (pilot events) | 1 | PF-099 |
+| cites a candidate ADR only, none named | 9 | PF-006, PF-018, PF-055, PF-062, PF-064, PF-071, PF-098, PF-112, PF-126 |
+
+The 9 entries that cite a candidate ADR, and the candidates their cited entry belongs to (PA-005 excluded):
+
+| Entry | Cites the ADR of | Candidates |
+| --- | --- | --- |
+| PF-006, PF-018 | PF-001 | PA-003, PA-007, PA-008 |
+| PF-055, PF-112 | PF-004 | PA-004, PA-016 |
+| PF-062, PF-064 | PF-057 | PA-001, PA-004 |
+| PF-071 | PF-004 and PF-069 | PA-003, PA-004, PA-007, PA-016, PA-022 |
+| PF-098 | PF-026 | PA-017, PA-020 |
+| PF-126 | PF-036 | PA-008, PA-014, PA-015 |
+
+### Owner questions that block candidates
+
+Sources: the Owner item sentence of the entries' Needs ADR bullets, the "Needs ADR" lines of S25 and the questions Q1 to
+Q3 of the S22 overview. "Blocks" lists the candidates whose entries name the item (script) or that the source says wait
+for it. No new owner item is invented; where an entry says "an OPEN item" without an id, it stays unnamed here.
+
+| Owner question | Source | Blocks |
+| --- | --- | --- |
+| Controller identity, legal basis, whether journal data is data concerning health (GDPR Article 9), processors, retention: OD-5, ADR-021 Proposed; the owner gates the pilot with it, not Gate E (`docs/flow-10/owner-decisions.md`) | S25 ED-12, ED-02, ED-10; ADR-021 lines 14-17 | PA-012 is the decision itself. S25 says no schema for body or health entries before it: PA-002, PA-010. Named by entries of PA-001, PA-003, PA-004, PA-006, PA-007, PA-008, PA-009, PA-011, PA-013, PA-020, PA-021, PA-022 |
+| Account deletion, export rights, retention: OPEN-314, decided with OD-5 (`docs/flow-10/owner-decisions.md`) | S25 ED-13 | PA-013; named by entries of PA-001, PA-002, PA-007, PA-008, PA-010, PA-012, PA-021 |
+| Export file format: OPEN-312 | `docs/flow-10/owner-decisions.md`; PF-049 | PA-013; named by entries of PA-001, PA-008, PA-020, PA-021 |
+| Food catalogue provider, usage rights, cost: OPEN-322 (outside the selected scope, `docs/flow-10/owner-decisions.md`) | S25 ED-03; PF-001 | PA-003; named by entries of PA-006, PA-008, PA-016, PA-017 |
+| Provider accounts and spending: OA-01 (projects and plan), OA-06 (email account and domain); OD-1 and OD-2 are accepted, the accounts and payment remain owner actions | S22 overview; entries of PF-009, PF-092, PF-128, PF-129 | Both named by PA-007, PA-008, PA-009; OA-01 only by PA-001 and PA-006 |
+| Does a new type for an additive table need a new ADR, does "contract type" in 7.2 item 1 mean a TypeScript type or any new contract entry (S22 questions Q1 and Q2) | S22 overview; S25 ED-05 | PA-005 decides; PA-016, PA-017 and PA-018 wait for it |
+| Is a domain edge alone an ADR trigger (S22 question Q3) | S22 overview; S25 ED-01 | PA-001 |
+| Are native apps in scope (PF-039); is offline finishing wanted (OPEN-309) | PF-039 and PF-125 Needs ADR bullets | PA-014; PA-015 |
+| Ending a coaching connection: OPEN-317, OPEN-318, OPEN-325 (the last: no trainer-side disconnect in V1, `docs/flow-10/owner-decisions.md`) | PF-127 Needs ADR bullet | PA-010 |
+| Length bound of free text: OPEN-401; whether the private comment option exists: OPEN-323 | PF-106 and PF-107 Needs ADR bullets | PA-021 |
+| Whether anonymous use is wanted, who moderates and the legal duty of hosting user content (named without an OPEN id in the entries) | PF-096, PF-081, PF-059 Needs ADR bullets | PA-011 |
+| Source and rights of recipe and diet content, nutrition rules: owner items without an id in the entries; a domain fact the Facts rule keeps out of the plan | PF-069, PF-070, PF-075 Needs ADR bullets | PA-022 |
+
+### Script and output (S26)
+
+Run from the repository root with `python3 -I`. It reuses the S25 script (read from the section above), the Needs ADR
+bullets and the S24 layers. The extra candidates PA-016 to PA-022 are regular expressions over the Needs ADR bullet,
+read against the hits (for example the food pattern keeps only entries whose bullet names a `food_` table or view); the
+owner ids are those in the Owner item sentence of the bullet, and the last line checks each of them against a file
+outside `docs/research/`.
+
+```python
+import re, collections, subprocess
+R = '/home/user/RitM/docs/research/'
+plan = open(R + 'ritm-implementation-plan.md', encoding='utf-8').read()
+blk = plan.split('### Script and output (S25)')[1].split('```python\n')[1].split('\n```')[0]
+g = {'__name__': 's25'}
+exec(blk, g)                      # reuse the S25 definitions: E (entries), D (ED lists), adr (marks), lay, rev, ALL
+E, D, adr, lay, ALL = g['E'], g['D'], g['adr'], g['lay'], g['ALL']
+NA = lambda i: E[i]['Needs ADR'][len('- Needs ADR: '):]
+def rx(p, pool=ALL, f=NA):
+    return [i for i in pool if re.search(p, f(i))]
+creates = [i for i in ALL if adr[i] == 'creates']
+cites = [i for i in ALL if adr[i] == 'cites']
+PA = collections.OrderedDict()
+for n in range(1, 16):
+    PA['PA-%03d' % n] = list(D['ED-%02d' % n])                       # PA-001..PA-015 = ED-01..ED-15
+ruleA = lambda i: 'rule A' in NA(i) or not NA(i).startswith('yes, c')
+PA['PA-016'] = rx(r'FoodEntry contract')
+PA['PA-017'] = [i for i in creates if 'rule A' in NA(i) and re.search(r'food_[a-z_]+', NA(i))]
+PA['PA-018'] = [i for i in creates if 'rule A' in NA(i) and re.search(r'\b(strength|coaching|discovery|transfer|identity|consent)_[a-z_]+|SetInput', NA(i))]
+PA['PA-019'] = rx(r'time model|ADR-013')
+PA['PA-020'] = rx(r'trainer')
+PA['PA-021'] = rx(r'not additive|existing rows break|non-additive|forward-only migration|length bound')
+PA['PA-022'] = rx(r'generator|content import|import job')
+EXTRA = ['PA-%03d' % n for n in range(16, 23)]
+covered_by_ed = set().union(*[set(PA['PA-%03d' % n]) for n in range(1, 16) if n != 5])
+uncovered = [i for i in creates if i not in covered_by_ed]
+def pas_of(i, skip5=True):
+    return [k for k, v in PA.items() if i in v and not (skip5 and k == 'PA-005')]
+unmapped = [i for i in creates if not pas_of(i)]
+unmapped_with5 = [i for i in creates if not pas_of(i, False)]
+def first_layer(v):
+    m = min(lay[i] for i in v); return m, sorted(i for i in v if lay[i] == m)[0]
+def cite_clause(i):                                # ADR ids named in the cite clause, before the "(rule B" parenthesis
+    return sorted(set(re.findall(r'ADR-\d{3}', NA(i).split('(rule B')[0])))
+def cite_pf(i):                                    # PF entries whose ADR the entry cites
+    return sorted(set(re.findall(r'PF-\d{3}', NA(i).split('(rule B')[0])))
+direct = [i for i in cites if cite_clause(i)]
+viapa = [i for i in cites if not cite_clause(i)]
+cite_count = collections.Counter(a for i in cites for a in cite_clause(i))
+def owner_ids(v):
+    c = collections.Counter()
+    for i in v:
+        t = NA(i); t = t.split('Owner item', 1)[1] if 'Owner item' in t else ''
+        for x in set(re.findall(r'\b(?:OD-\d+|OPEN-\d+|OA-\d+)\b', t)): c[x] += 1
+    return c
+def chapter_lines(i):
+    p = E[i].get('Plain explanation', '')
+    return sorted({int(x) for m in re.findall(r'lines? ([\d][\d, and]*)', p) for x in re.findall(r'\d+', m)})
+if __name__ == '__main__':
+    print('entries', len(ALL), 'creates', len(creates), 'cites', len(cites), 'no', len([i for i in ALL if adr[i] == 'no']))
+    print('candidates', len(PA), 'from ED', 15, 'extra', len(EXTRA))
+    for k, v in PA.items():
+        L, e = first_layer(v)
+        print(k, len(v), 'layer', L, e, 'entries', ' '.join(x[3:] for x in v))
+    print('creates covered by a candidate other than PA-005:', len(creates) - len(unmapped), 'unmapped:', unmapped)
+    print('creates covered when PA-005 counts too:', len(creates) - len(unmapped_with5), 'unmapped:', unmapped_with5)
+    print('creates covered by an ED candidate other than PA-005:', len([i for i in creates if i in covered_by_ed]),
+          'not covered by any ED (need an extra candidate):', len(uncovered))
+    for i in uncovered: print('  ', i, 'layer', lay[i], '->', ' '.join(pas_of(i)))
+    print('creates by number of candidates (PA-005 excluded):', sorted(collections.Counter(len(pas_of(i)) for i in creates).items()))
+    print('cites entries', len(cites), 'name an existing ADR in the cite clause', len(direct), 'cite a candidate ADR only', len(viapa))
+    for a, c in sorted(cite_count.items()): print('  cited', a, 'by', c, 'entries:', ' '.join(i[3:] for i in direct if a in cite_clause(i)))
+    print('distinct existing ADRs cited', len(cite_count))
+    for i in viapa:
+        print('  ', i, 'cites ADR of', ' '.join(cite_pf(i)), '-> candidates', ' '.join(sorted({p for f in cite_pf(i) for p in pas_of(f)})))
+    print('cites entries with no existing ADR and no PF named:', [i for i in viapa if not cite_pf(i)])
+    print('cites entries naming the routine entity (F-010) ADR:', [i for i in cites if 'F-010' in NA(i)])
+    oi = set().union(*[set(owner_ids(v)) for v in PA.values()])
+    miss = [x for x in sorted(oi) if not subprocess.run(['grep', '-rqE', r'\b' + x + r'\b', '/home/user/RitM/docs', '/home/user/RitM/src', '/home/user/RitM/supabase', '--exclude-dir=research']).returncode == 0]
+    print('owner ids used', len(oi), 'not found outside docs/research:', miss)
+```
+
+Output of the script:
+
+```text
+entries 143 creates 99 cites 22 no 22
+candidates 22 from ED 15 extra 7
+PA-001 48 layer 0 PF-027 entries 017 025 027 029 030 031 037 041 043 044 045 047 048 049 050 051 052 057 059 060 061 066 073 077 078 079 081 083 084 085 086 087 090 091 120 121 124 132 133 134 135 137 138 139 140 141 142 143
+PA-002 12 layer 0 PF-027 entries 017 025 027 030 031 041 043 044 045 047 048 050
+PA-003 19 layer 0 PF-001 entries 001 003 006 007 008 010 011 013 016 018 020 035 056 061 069 070 071 097 119
+PA-004 31 layer 0 PF-004 entries 004 005 012 032 037 038 046 054 055 056 057 058 059 061 062 063 064 065 066 067 068 069 070 071 073 074 075 076 079 111 131
+PA-005 121 layer 0 PF-001 entries 001 002 003 004 005 006 007 008 009 011 012 013 014 015 016 017 018 019 020 021 024 025 026 028 029 030 031 032 033 034 036 037 038 039 040 041 042 043 044 045 046 047 048 049 050 052 054 055 056 057 058 059 060 061 062 063 064 065 066 067 069 070 071 072 073 075 076 077 078 079 080 081 082 084 086 087 088 090 091 092 093 095 096 097 098 099 106 107 110 111 112 113 114 115 116 117 118 119 120 121 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143
+PA-006 8 layer 0 PF-009 entries 007 009 035 044 082 097 140 141
+PA-007 11 layer 0 PF-001 entries 001 007 069 072 082 087 088 090 092 128 129
+PA-008 32 layer 0 PF-001 entries 001 003 007 013 015 029 036 049 055 058 072 076 081 082 085 086 087 089 090 091 092 096 103 110 135 137 138 139 140 141 142 143
+PA-009 7 layer 0 PF-047 entries 047 080 087 092 103 128 129
+PA-010 24 layer 0 PF-027 entries 017 025 027 030 031 041 043 044 045 046 047 048 050 059 066 076 078 080 081 084 098 108 127 130
+PA-011 8 layer 0 PF-081 entries 029 059 060 081 084 096 132 133
+PA-012 18 layer 0 PF-027 entries 017 025 027 030 031 041 042 043 044 045 046 047 048 050 063 075 078 082
+PA-013 4 layer 0 PF-049 entries 049 087 088 096
+PA-014 4 layer 0 PF-036 entries 036 039 091 126
+PA-015 11 layer 0 PF-036 entries 036 039 093 095 100 101 109 116 117 118 125
+PA-016 8 layer 0 PF-004 entries 004 011 012 019 020 021 032 067
+PA-017 20 layer 0 PF-002 entries 002 005 008 016 021 026 028 032 033 038 040 042 052 054 065 067 095 113 114 115
+PA-018 8 layer 0 PF-034 entries 034 037 052 077 079 118 119 131
+PA-019 2 layer 6 PF-135 entries 135 136
+PA-020 7 layer 0 PF-051 entries 026 040 050 051 052 098 099
+PA-021 5 layer 0 PF-099 entries 020 088 099 106 107
+PA-022 5 layer 1 PF-069 entries 061 062 069 070 075
+creates covered by a candidate other than PA-005: 99 unmapped: []
+creates covered when PA-005 counts too: 99 unmapped: []
+creates covered by an ED candidate other than PA-005: 87 not covered by any ED (need an extra candidate): 12
+   PF-002 layer 0 -> PA-017
+   PF-019 layer 0 -> PA-016
+   PF-021 layer 2 -> PA-016 PA-017
+   PF-026 layer 1 -> PA-017 PA-020
+   PF-028 layer 2 -> PA-017
+   PF-033 layer 2 -> PA-017
+   PF-034 layer 0 -> PA-018
+   PF-040 layer 3 -> PA-017 PA-020
+   PF-113 layer 1 -> PA-017
+   PF-114 layer 1 -> PA-017
+   PF-115 layer 1 -> PA-017
+   PF-136 layer 7 -> PA-019
+creates by number of candidates (PA-005 excluded): [(1, 19), (2, 37), (3, 24), (4, 15), (5, 4)]
+cites entries 22 name an existing ADR in the cite clause 13 cite a candidate ADR only 9
+  cited ADR-006 by 10 entries: 003 013 014 024 056 111 120 121 123 124
+  cited ADR-010 by 1 entries: 014
+  cited ADR-012 by 2 entries: 106 107
+  cited ADR-016 by 1 entries: 099
+distinct existing ADRs cited 4
+   PF-006 cites ADR of PF-001 -> candidates PA-003 PA-007 PA-008
+   PF-018 cites ADR of PF-001 -> candidates PA-003 PA-007 PA-008
+   PF-055 cites ADR of PF-004 -> candidates PA-004 PA-016
+   PF-062 cites ADR of PF-057 -> candidates PA-001 PA-004
+   PF-064 cites ADR of PF-057 -> candidates PA-001 PA-004
+   PF-071 cites ADR of PF-004 PF-069 -> candidates PA-003 PA-004 PA-007 PA-016 PA-022
+   PF-098 cites ADR of PF-026 -> candidates PA-017 PA-020
+   PF-112 cites ADR of PF-004 -> candidates PA-004 PA-016
+   PF-126 cites ADR of PF-036 -> candidates PA-008 PA-014 PA-015
+cites entries with no existing ADR and no PF named: []
+cites entries naming the routine entity (F-010) ADR: ['PF-123', 'PF-124']
+owner ids used 22 not found outside docs/research: []
+```
