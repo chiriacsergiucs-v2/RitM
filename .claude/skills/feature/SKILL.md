@@ -35,7 +35,11 @@ its tables and functions (`docs/flow-04/data-model.md`); its threats (`docs/flow
 2. SQL tests, authorization first (`test`).
 3. Domain model and pure logic with unit tests.
 4. Data adapter in the domain's `data/` folder.
-5. Screens from design-system components, visible text through typed keys.
+5. Screens from design-system components, visible text through typed keys. Apply the vendored React skills
+   (D-718): `.claude/skills/react-best-practices/SKILL.md` and `.claude/skills/composition-patterns/SKILL.md` for every
+   component, and `.claude/skills/react-view-transitions/SKILL.md` for a transition the screen spec names. Their
+   Next.js and server-component rules do not apply; where a rule conflicts with a spec, ADR or QG, the repository
+   source wins and the pull request names the rule set aside.
 6. Find-it tests at the widths of `docs/flow-05/ui-tests.md`.
 7. Register the feature in the feature registry (ADR-015).
 8. Docs sync through `documentation`.

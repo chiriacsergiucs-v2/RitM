@@ -30,8 +30,11 @@ ids the diff touches in `docs/flow-06/threat-model.md`.
 1. For each AC of the package, find the test that proves it.
 2. Walk the QG checklist of the pull request template; mark each gate met, not met or not applicable.
 3. Security pass: RLS and grants, secrets, origins, input validation, logging.
-4. Look for duplicated rule text (a rule restated instead of cited by id) and dead code.
-5. Report each finding with file, line, the rule id it breaks and a severity: blocking, should fix, note.
+4. UI pass when the diff touches `src/ui-kit` or a domain's `ui/` folder (D-718): apply
+   `.claude/skills/web-design-guidelines/SKILL.md` and `.claude/skills/react-best-practices/SKILL.md`; a finding cites
+   the vendored rule name, and is blocking only when it also breaks a QG id.
+5. Look for duplicated rule text (a rule restated instead of cited by id) and dead code.
+6. Report each finding with file, line, the rule id it breaks and a severity: blocking, should fix, note.
 
 ## Checks
 
