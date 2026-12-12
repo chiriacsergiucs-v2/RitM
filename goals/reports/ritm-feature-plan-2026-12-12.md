@@ -5,9 +5,9 @@ One section per phase: the steps run, the commits, each check's result with its 
 
 ## Result in numbers
 
-Steps done: 33 of 34. Commits on the branch ahead of main when this report was generated: 43; later commits (the one that holds this report and the final check) are not listed under a step.
+Steps done: 34 of 34. Commits on the branch ahead of main when this report was generated: 47; later commits (the one that holds this report and the final check) are not listed under a step.
 Open `[VERIFY]` tags (count of the string `[VERIFY` at generation time): competitor-research.md 886, ritm-feature-proposals.md 203, ritm-implementation-plan.md 165, ritm-execution-traceability.md 24. Tags in the competitor file are carried from the source research; none was resolved by this goal.
-Pull request head CI state at generation time (GitHub check runs, queried then): verify=success, S5 e2e=success, S2 ui=success, S4 build=success, S3 sql=success, S0 static=success, S1 unit=success.
+Pull request head CI state at generation time (GitHub check runs, queried then): S2 ui=in_progress, S3 sql=queued, S4 build=in_progress, S0 static=in_progress, S1 unit=in_progress.
 Outputs: `docs/research/competitor-research.md` (unified research, 7 apps, catalogue of 96 features), `docs/research/ritm-feature-proposals.md` (143 feature entries PF-001..PF-143), `docs/research/ritm-implementation-plan.md` (dependency graph, architecture and 15 early decisions, 22 ADR candidates, 10 milestones, 461 tasks, 20 risks, 65 proposed open questions), `docs/research/ritm-execution-traceability.md` (matrix, approval sheet, procedures, run method), `docs/research/work/` (context, analysis, baseline, coverage, raw features, current state, plan check, final check).
 
 ## Phase 0 Prepare
@@ -271,8 +271,10 @@ Evidence and result: Running the plan (S33) appended: recommended unit one PT = 
 
 ### S34: Final check
 
-Status: pending, no date. Output: `docs/research/work/final-check.md`.
-Commits: none recorded under this step id (see sub-step commits).
+Status: done, 2026-12-12. Output: `docs/research/work/final-check.md`.
+Commits: `a655112`, `8626a34`, `b4aa6b5`, `3628347`.
+
+Evidence and result: final-check.md: 17 script checks pass (96 of 96 catalogue features followed from research source via raw rows and chapter lines to entries and tasks; 143 entries and 461 tasks on the approval sheet with empty Decision cells; goal report has all 34 step sections, five phase sections, existing commit hashes each carrying its step id, a Left-open list); phase E review: C4 pass (0 breaks), C5 24 of 27 supported, findings fixed by a writer and re-counted by the orchestrator: 19 Missing cells reworded (14 no test named, 5 no T id), 13 cut stories restored, order of owner decisions rebuilt with PO counts (PO-010 scope question first, 131 entries), step-2 and Q7-Q9 wording made conditional proposals, effort totals stated (tasks 5046, entries 5052), conditional ids starred in Needs-first (21 tasks, 19 entries), Q16 added; goal report written to goals/reports/ (the directory is gitignored, force-added); no second review of the phase E fixes (counts re-run by orchestrator); the goal report cannot list the commit that contains it
 
 ## Observations on the process
 

@@ -1023,10 +1023,10 @@
         "S33"
       ],
       "output": "docs/research/work/final-check.md",
-      "status": "pending",
+      "status": "done",
       "commit": null,
-      "date": null,
-      "notes": null,
+      "date": "2026-12-12",
+      "notes": "final-check.md: 17 script checks pass (96 of 96 catalogue features followed from research source via raw rows and chapter lines to entries and tasks; 143 entries and 461 tasks on the approval sheet with empty Decision cells; goal report has all 34 step sections, five phase sections, existing commit hashes each carrying its step id, a Left-open list); phase E review: C4 pass (0 breaks), C5 24 of 27 supported, findings fixed by a writer and re-counted by the orchestrator: 19 Missing cells reworded (14 no test named, 5 no T id), 13 cut stories restored, order of owner decisions rebuilt with PO counts (PO-010 scope question first, 131 entries), step-2 and Q7-Q9 wording made conditional proposals, effort totals stated (tasks 5046, entries 5052), conditional ids starred in Needs-first (21 tasks, 19 entries), Q16 added; goal report written to goals/reports/ (the directory is gitignored, force-added); no second review of the phase E fixes (counts re-run by orchestrator); the goal report cannot list the commit that contains it",
       "substeps": []
     }
   ]

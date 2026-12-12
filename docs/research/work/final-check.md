@@ -17,7 +17,7 @@ Script-checked traceability and completeness at the end of the goal. Proposals o
 | goal report has a section for every step S01-S34 | PASS | 34 of 34 |
 | goal report has a section for every phase | PASS | phases 0 Prepare, A Unify, B Catalogue, C Ritm features, D Plan, E Execution |
 | every commit listed under a step carries that step id in its subject | PASS | 0 mismatches [] |
-| every commit hash in the report exists | PASS | 43 hashes |
+| every commit hash in the report exists | PASS | 47 hashes |
 | goal report lists what is left open | PASS | section present |
 | every step has evidence text in the report (except the step being closed) | PASS | 33 steps |
 | state file: S01-S33 done | PASS | 33 steps done |
