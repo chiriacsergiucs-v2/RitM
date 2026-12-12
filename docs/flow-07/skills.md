@@ -9,7 +9,7 @@
 - Revision 2026-12-09 (FLOW 09): §1.3 drops the numeric size cap (D-713 supersedes D-704, RV5-022). Local SQL tests follow
   `operating-model.md` §3 step 8 as revised by D-714 (RV4-016).
 - Revision 2026-12-12 (owner instruction): §1.1 allows vendored third-party skills listed in
-  `.claude/vendored-skills.json` (D-717).
+  `.claude/vendored-skills.json` (D-717). §2.4 step 5 and §2.5 step 4 apply named vendored skills (D-718).
 
 ## 1. Root agent instruction file
 
@@ -117,7 +117,7 @@ Seven skills (D-705). Common rules for all of them:
 | Trigger | A Phase 3 package (one feature) or any package that adds a user-visible capability |
 | Required context | The feature row in `features.json`, its ACs and UIACs, its screens (SCR) and components (CMP), its contracts (C ids), its tables and functions in `data-model.md`, its threats (TH) |
 | Preconditions | The `build` preconditions; the foundations its feature needs are merged (F-001, F-002, F-003, F-013 through WP-020..WP-028) |
-| Sequence | 1. Migration and SQL functions with RLS. 2. SQL tests (authorization first). 3. Domain model and pure logic with unit tests. 4. Data adapter. 5. Screens with typed text keys and design-system components. 6. Find-it tests at 390 and 1280 px. 7. Register the feature in the feature registry (ADR-015). 8. Docs sync |
+| Sequence | 1. Migration and SQL functions with RLS. 2. SQL tests (authorization first). 3. Domain model and pure logic with unit tests. 4. Data adapter. 5. Screens with typed text keys and design-system components, applying the vendored React skills (D-718). 6. Find-it tests at 390 and 1280 px. 7. Register the feature in the feature registry (ADR-015). 8. Docs sync |
 | Permitted decisions | Component composition inside the screen spec; query shape inside the contract |
 | Prohibitions | Common; computing authorization in the client; a component not in `components.md` without a change request; a new origin |
 | Verification | The package's tests and ACs; EN checks; build; disabled features absent from the build and chunk sizes reported (QG-18) |
@@ -131,7 +131,7 @@ Seven skills (D-705). Common rules for all of them:
 | Trigger | Step 12 of every package; "review this"; always for `supabase/` and `src/platform/backend` changes (QG-25) |
 | Required context | The diff, the package, its ACs, the QG checklist, the threat ids it touches |
 | Preconditions | The reviewer did not write the diff; tools are read-only |
-| Sequence | 1. Check each AC against a test. 2. Walk the QG checklist. 3. Check security items (RLS, secrets, origins, input validation). 4. Check for duplicated rule text and dead code. 5. Report |
+| Sequence | 1. Check each AC against a test. 2. Walk the QG checklist. 3. Check security items (RLS, secrets, origins, input validation). 4. UI pass with the vendored review skills when the diff touches UI; blocking only with a QG id (D-718). 5. Check for duplicated rule text and dead code. 6. Report |
 | Permitted decisions | Severity of each finding |
 | Prohibitions | Common; editing; approving when a blocking finding is open |
 | Verification | Each finding has file, line and the rule id it breaks |
