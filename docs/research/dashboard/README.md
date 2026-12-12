@@ -1,31 +1,39 @@
-# Plan dashboard: design and data
+# Plan dashboard
 
-Design for the interactive dashboard that navigates the feature-plan results (see
-`docs/research/chain-of-thought-guide.md` for the data model and parsing contract).
+An interactive dashboard over the feature-plan research (`docs/research/`), made for walking a product owner through
+the result: what the competing apps do, what is proposed for Ritm, in which order, and what has to be decided. It is
+published beside the app and the FLOW 08 docs dashboard at `/RitM/dashboard/plan/` by `.github/workflows/pages.yml`
+(the service worker leaves every path under `dashboard/` to the network, `src/app/pwa/sw.js`). Proposals only: nothing
+in it approves anything.
 
-- `design-tokens.css`: the "Observatory" look as CSS custom properties and base classes. Source of truth for the
-  dashboard; the design canvas "Ritm plan dashboard design" (three artboards: overview page, entry page, tokens
-  board) shows the same values.
-- `build-data.py`: reads the result documents and writes one JSON file with every entity and edge of the plan
-  (catalogue features, raw rows, entries, dependencies, early decisions, ADR candidates, milestones, tasks, risks,
-  open questions, matrix and sheet rows). Run `python3 docs/research/dashboard/build-data.py <out.json>` from the
-  repository root. The output is not committed: it is derived, and the dashboard page loads it as a file.
+## Parts
 
-The look: dark instrument panel (ground `#070B14` with a 48 px grid of `#0D1522`), glass panels with hairline
-borders, one cold accent (`#38E0FF`) for ids and links, one warm warning colour (`#FFB347`) for decisions, proposals
-and `[VERIFY]`, a pass green for check results, Space Grotesk display, Inter body, JetBrains Mono for ids and numbers.
-Accent and warning differ in lightness as well as hue; muted text keeps 4.6:1 on the ground.
+- `build-data.mjs`: reads the result documents and the goal state file and writes two JSON files, `plan.json` (every
+  entity and edge: apps, raw rows, catalogue, entries, dependency graph, early decisions, ADR candidates, milestones,
+  tasks, risks, open questions, matrix and sheet rows, checks, goal steps) and `research.json` (the research document's
+  lines and headings, loaded only by the source views). Parsing contract: `../chain-of-thought-guide.md` section 4. The
+  output folder `app/public/data/` is generated and not committed.
+- `app/`: a React 19 + Vite app with its own `vite.config.ts` (base `/RitM/dashboard/plan/`), hash routing, Romanian
+  labels with an English toggle (`src/copy.ts`; the research content stays English), a dark and a light theme
+  (`src/theme.css`, the Observatory look of `design-tokens.css`), and six sections: Acasă (the story and the glossary),
+  Competitori (app cards, coverage heatmap, catalogue, raw rows, chapters and lines of the research document),
+  Propuneri (filterable proposal cards and the proposal and task pages), Drum (milestone timeline, dependency layers,
+  early decisions, every task), Decizii (the ordered decision queue with a browser-only decision field and a JSON
+  export, ADR candidates, open questions, risks, the approval sheet) and Încredere (check tables, VERIFY counts, goal
+  steps). Decisions recorded in the browser stay there; the exported file is what the team carries into the repository
+  by the procedure in `../ritm-execution-traceability.md` section 4.
+- `design-tokens.css`: the design tokens of the Observatory look, mirrored from the design canvas
+  (https://claude.ai/artifact/MJdqnQcg9BFtwNrRooJRxS, boards Story, Roadmap and Decision for the product-owner
+  version).
 
-## Page
+## Commands
 
-- `page.html`: the dashboard page itself, written against the tokens above. It is the body of the published artifact
-  (the artifact viewer adds the document skeleton), so it starts with `<title>` and has no `<html>` or `<body>`.
-  It fetches `data.json` from its own folder.
-- Published copy: https://claude.ai/artifact/Qcr7PP6o47T7HD8PhTGcn7 (private artifact; the design canvas it follows is
-  https://claude.ai/artifact/MJdqnQcg9BFtwNrRooJRxS).
-- To rebuild after the research documents change: run `build-data.py` into a folder next to a copy of `page.html`,
-  then publish both files again. Views: overview, research (chapters, lines, raw rows, VERIFY index), catalogue,
-  entries, plan (milestones, layers, early decisions, tasks), decisions (order, ADR candidates, open questions,
-  risks, approval sheet with a browser-only decision field and JSON export) and checks (plan and final checks, VERIFY
-  counts, goal steps). Every id in the page links to its own view; research line numbers open the cited line.
+| Command          | What it does                                                                     |
+| ---------------- | -------------------------------------------------------------------------------- |
+| `pnpm plan:data` | Writes `app/public/data/plan.json` and `research.json` from the result documents |
+| `pnpm plan:dev`  | Data, then the Vite dev server for the app                                       |
+| `pnpm plan:build`| Data, then the production build into `app/dist/` (run by CI stage S4 and Pages) |
 
+`pnpm lint`, `pnpm format:check` and `pnpm typecheck` cover the app and the data script like the rest of the code
+(`eslint.config.js`, `.prettierignore`, `tsconfig.json`). After the research documents change, `pnpm plan:build` and
+a push to `main` republish the dashboard.

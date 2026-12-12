@@ -176,6 +176,8 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: pnpm build
+      - name: Plan dashboard build (docs/research/dashboard; published by pages.yml)
+        run: pnpm plan:build
         env:
           VITE_BUILD_SHA: ${{ github.sha }}
       - name: Bundle size report of this build (T-201, QG-18)

@@ -174,6 +174,10 @@ export default defineConfig(
       'coverage/',
       'reports/',
       'docs/',
+      // The plan dashboard app (docs/research/dashboard/README.md) is code, linted like the app.
+      '!docs/research/dashboard/',
+      'docs/research/dashboard/app/dist/',
+      'docs/research/dashboard/app/public/',
       'goals/',
       '.claude/worktrees/',
       // Vendored third-party skills, copied unchanged (D-717, .claude/vendored-skills.json).
@@ -213,6 +217,19 @@ export default defineConfig(
       ...reactHooks.configs.recommended.rules,
       'no-restricted-syntax': ['error', ...RAW_HTML, ...JSX_TEXT, ...NETWORK],
     },
+  },
+  {
+    // The plan dashboard app: browser code with the same raw-HTML and hook rules; its labels live in its own copy
+    // table (docs/research/dashboard/app/src/copy.ts), so the t() literal rule of QG-07 does not apply to it.
+    files: ['docs/research/dashboard/app/src/**/*.{ts,tsx}'],
+    languageOptions: { globals: globals.browser },
+    plugins: { 'react-hooks': reactHooks },
+    rules: { ...reactHooks.configs.recommended.rules, 'no-restricted-syntax': ['error', ...RAW_HTML] },
+  },
+  {
+    files: ['docs/research/dashboard/build-data.mjs', 'docs/research/dashboard/app/vite.config.ts'],
+    languageOptions: { globals: globals.node },
+    rules: { 'no-console': 'off' },
   },
   {
     files: ['src/platform/backend/**/*.{ts,tsx}'],
