@@ -1,11 +1,11 @@
 // The shell: header with navigation, search and the language and theme toggles; the data loader; the hash router.
 import { useEffect, useMemo, useState, type ReactElement } from 'react';
-import { AppContext, readStored, useApp, useT, writeStored, type Theme } from './ctx.tsx';
-import type { Lang } from './copy.ts';
+import { AppContext, readStored, useApp, useLocale, useT, writeStored, type Theme } from './ctx.tsx';
+import { copy, type Lang } from './copy.ts';
 import { index, loadPlan, type Data } from './data.ts';
 import { useRoute } from './router.ts';
 import { Search } from './components/Search.tsx';
-import { Empty } from './components/ui.tsx';
+import { Empty, formatDate } from './components/ui.tsx';
 import { Competitors, CatalogueDetail, RawDetail } from './views/Competitors.tsx';
 import { Decisions, DecisionDetail, AdrDetail, QuestionDetail, RiskDetail } from './views/Decisions.tsx';
 import { Home } from './views/Home.tsx';
@@ -81,7 +81,7 @@ function Shell(): ReactElement {
   const t = useT();
   const { path } = useRoute();
   const current = sectionOf(path);
-  const locale = lang === 'ro' ? 'ro-RO' : 'en-GB';
+  const locale = useLocale();
   return (
     <div>
       <a className="skip" href="#main">
@@ -91,7 +91,7 @@ function Shell(): ReactElement {
         <a className="brand" href="#/" translate="no">
           {t('brand')}
         </a>
-        <nav className="nav" aria-label={t('navHome')}>
+        <nav className="nav" aria-label={t('navLabel')}>
           {NAV.map(([to, key]) => (
             <a key={to} href={`#${to}`} aria-current={current === to ? 'page' : undefined}>
               {t(key)}
@@ -100,17 +100,30 @@ function Shell(): ReactElement {
         </nav>
         <div className="tools">
           <Search />
-          <button type="button" className="pill" aria-pressed={lang === 'en'} onClick={() => setLang(lang === 'ro' ? 'en' : 'ro')} aria-label={lang === 'ro' ? 'Switch to English' : 'Schimbă în română'} translate="no">
+          <button
+            type="button"
+            className="pill"
+            aria-pressed={lang === 'en'}
+            onClick={() => setLang(lang === 'ro' ? 'en' : 'ro')}
+            aria-label={lang === 'ro' ? t('toEnglish') : t('toRomanian')}
+            translate="no"
+          >
             {lang === 'ro' ? 'RO · en' : 'ro · EN'}
           </button>
-          <button type="button" className="pill" aria-pressed={theme === 'light'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={`${t('theme')}: ${theme === 'dark' ? t('themeLight') : t('themeDark')}`}>
+          <button
+            type="button"
+            className="pill"
+            aria-pressed={theme === 'light'}
+            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            aria-label={`${t('theme')}: ${theme === 'dark' ? t('themeLight') : t('themeDark')}`}
+          >
             {theme === 'dark' ? '☾' : '☀'}
           </button>
           <span className="pill warn" title={t('proposalsOnlyTitle')} translate="no">
             {t('proposalsOnly')}
           </span>
           <span className="muted generated" style={{ fontFamily: 'var(--mono)', fontSize: 11 }} translate="no">
-            {t('generated', { date: new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(data.plan.meta.generatedAt)), head: data.plan.meta.head })}
+            {t('generated', { date: formatDate(locale, data.plan.meta.generatedAt), head: data.plan.meta.head })}
           </span>
         </div>
       </header>
@@ -134,7 +147,18 @@ export function App(): ReactElement {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.lang = lang;
+    document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {
+      m.content = theme === 'dark' ? '#070b14' : '#f4f6fa';
+    });
   }, [theme, lang]);
+  useEffect(() => {
+    // Follow the system until the viewer picks a theme.
+    if (readStored('ritm-plan-theme')) return;
+    const mq = window.matchMedia('(prefers-color-scheme: light)');
+    const onChange = () => setThemeState(mq.matches ? 'light' : 'dark');
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
   useEffect(() => {
     let live = true;
     loadPlan()
@@ -165,8 +189,13 @@ export function App(): ReactElement {
       },
     [lang, theme, data],
   );
-  if (error) return <Empty>{lang === 'ro' ? 'Datele planului nu s-au putut încărca.' : 'The plan data could not be loaded.'} <code>{error}</code></Empty>;
-  if (!value) return <Empty aria-live="polite">{lang === 'ro' ? 'Se încarcă planul…' : 'Loading the plan…'}</Empty>;
+  if (error)
+    return (
+      <Empty>
+        {copy(lang, 'loadError')} <code>{error}</code>
+      </Empty>
+    );
+  if (!value) return <Empty aria-live="polite">{copy(lang, 'loading')}</Empty>;
   return (
     <AppContext.Provider value={value}>
       <Shell />

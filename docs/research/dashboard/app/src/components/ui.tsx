@@ -7,21 +7,35 @@ import { to } from '../router.ts';
 
 export const ID_RE = /\b(?:CAT|RAW-[A-Z]+|PF|PA|PM|PT|PRK|PO|ED)-\d+\b/g;
 const LINE_RE = /competitor-research\.md:(\d+)/g;
+const TOKEN_RE = new RegExp(`${ID_RE.source}|${LINE_RE.source}|\\[VERIFY[^\\]]*\\]`, 'g');
 
 /** Text with entity ids and research-line citations turned into links and `[VERIFY]` tags into chips. */
 export function Linked({ text, known }: { text: string; known?: ((id: string) => boolean) | undefined }): ReactElement {
   const parts: ReactNode[] = [];
-  const re = new RegExp(`${ID_RE.source}|${LINE_RE.source}|\\[VERIFY[^\\]]*\\]`, 'g');
   let last = 0;
   let key = 0;
-  for (const m of text.matchAll(re)) {
+  for (const m of text.matchAll(TOKEN_RE)) {
     const s = m[0];
     const i = m.index ?? 0;
     if (i > last) parts.push(text.slice(last, i));
-    if (s.startsWith('[VERIFY')) parts.push(<span key={key++} className="verify">{s}</span>);
+    if (s.startsWith('[VERIFY'))
+      parts.push(
+        <span key={key++} className="verify">
+          {s}
+        </span>,
+      );
     else if (s.startsWith('competitor-research.md:'))
-      parts.push(<a key={key++} href={to(`/linie/${s.slice(23)}`)}>{s}</a>);
-    else if (!known || known(s)) parts.push(<a key={key++} className="id" href={to(`/${s}`)}>{s}</a>);
+      parts.push(
+        <a key={key++} href={to(`/linie/${s.slice(23)}`)}>
+          {s}
+        </a>,
+      );
+    else if (!known || known(s))
+      parts.push(
+        <a key={key++} className="id" href={to(`/${s}`)}>
+          {s}
+        </a>,
+      );
     else parts.push(s);
     last = i + s.length;
   }
@@ -70,7 +84,15 @@ export function Field({ label, children }: { label: ReactNode; children: ReactNo
 }
 
 export type Tone = 'ok' | 'warn' | 'acc' | 'mix' | 'dim';
-export function Chip({ tone, children, title }: { tone?: Tone | undefined; children: ReactNode; title?: string | undefined }): ReactElement {
+export function Chip({
+  tone,
+  children,
+  title,
+}: {
+  tone?: Tone | undefined;
+  children: ReactNode;
+  title?: string | undefined;
+}): ReactElement {
   return (
     <span className={tone ? `chip ${tone}` : 'chip'} title={title}>
       {children}
@@ -87,16 +109,30 @@ const SCOPE_TONE: Record<ScopeClass, 'ok' | 'mix' | 'warn' | 'dim' | 'acc'> = {
 };
 export function ScopeChip({ scope }: { scope: ScopeClass }): ReactElement {
   const t = useT();
-  const key = { selected: 'scopeSelected', mixed: 'scopeMixed', 'nearest selected': 'scopeNearest', 'not selected': 'scopeNot', 'not in register': 'scopeNew' } as const;
+  const key = {
+    selected: 'scopeSelected',
+    mixed: 'scopeMixed',
+    'nearest selected': 'scopeNearest',
+    'not selected': 'scopeNot',
+    'not in register': 'scopeNew',
+  } as const;
   return <Chip tone={SCOPE_TONE[scope]}>{t(key[scope])}</Chip>;
 }
 export function AdrChip({ value }: { value: NeedsAdr }): ReactElement {
   const t = useT();
-  return <Chip tone={value === 'creates' ? 'warn' : value === 'cites' ? 'acc' : 'dim'}>{t(value === 'creates' ? 'adrCreates' : value === 'cites' ? 'adrCites' : 'adrNo')}</Chip>;
+  return (
+    <Chip tone={value === 'creates' ? 'warn' : value === 'cites' ? 'acc' : 'dim'}>
+      {t(value === 'creates' ? 'adrCreates' : value === 'cites' ? 'adrCites' : 'adrNo')}
+    </Chip>
+  );
 }
 export function RegisterChip({ status }: { status: string }): ReactElement {
   const t = useT();
-  return <Chip tone={status === 'new' ? 'acc' : status === 'partly covered' ? 'mix' : undefined}>{t(status === 'new' ? 'regNew' : status === 'partly covered' ? 'regPartly' : 'regIn')}</Chip>;
+  return (
+    <Chip tone={status === 'new' ? 'acc' : status === 'partly covered' ? 'mix' : undefined}>
+      {t(status === 'new' ? 'regNew' : status === 'partly covered' ? 'regPartly' : 'regIn')}
+    </Chip>
+  );
 }
 
 export function EffortChip({ effort }: { effort: number | null }): ReactElement {
@@ -109,7 +145,17 @@ export function EffortChip({ effort }: { effort: number | null }): ReactElement 
 }
 
 export type BarTone = 'warn' | 'pass' | 'acc' | 'mix';
-export function Bar({ value, max, tone, label }: { value: number; max: number; tone?: BarTone | undefined; label?: string | undefined }): ReactElement {
+export function Bar({
+  value,
+  max,
+  tone,
+  label,
+}: {
+  value: number;
+  max: number;
+  tone?: BarTone | undefined;
+  label?: string | undefined;
+}): ReactElement {
   const w = max > 0 ? Math.max(1, Math.round((100 * value) / max)) : 0;
   return (
     <div className="bar" role="img" aria-label={label ?? `${value} / ${max}`} title={label ?? `${value} / ${max}`}>
@@ -118,7 +164,19 @@ export function Bar({ value, max, tone, label }: { value: number; max: number; t
   );
 }
 
-export function BarRow({ label, value, max, tone, format }: { label: ReactNode; value: number; max: number; tone?: BarTone | undefined; format: (n: number) => string }): ReactElement {
+export function BarRow({
+  label,
+  value,
+  max,
+  tone,
+  format,
+}: {
+  label: ReactNode;
+  value: number;
+  max: number;
+  tone?: BarTone | undefined;
+  format: (n: number) => string;
+}): ReactElement {
   return (
     <div className="barrow">
       <span style={{ minWidth: 0 }}>{label}</span>
@@ -128,7 +186,19 @@ export function BarRow({ label, value, max, tone, format }: { label: ReactNode; 
   );
 }
 
-export function Kpi({ value, label, sub, href, tone }: { value: ReactNode; label: string; sub?: string | undefined; href?: string | undefined; tone?: 'warn' | 'pass' | 'plain' | undefined }): ReactElement {
+export function Kpi({
+  value,
+  label,
+  sub,
+  href,
+  tone,
+}: {
+  value: ReactNode;
+  label: string;
+  sub?: string | undefined;
+  href?: string | undefined;
+  tone?: 'warn' | 'pass' | 'plain' | undefined;
+}): ReactElement {
   const body = (
     <Fragment>
       <b className={tone}>{value}</b>
@@ -145,7 +215,15 @@ export function Kpi({ value, label, sub, href, tone }: { value: ReactNode; label
   );
 }
 
-export function IdLinks({ ids, tone, empty }: { ids: string[]; tone?: Tone | undefined; empty?: string | undefined }): ReactElement {
+export function IdLinks({
+  ids,
+  tone,
+  empty,
+}: {
+  ids: string[];
+  tone?: Tone | undefined;
+  empty?: string | undefined;
+}): ReactElement {
   const t = useT();
   if (!ids.length) return <span className="muted">{empty ?? t('none')}</span>;
   return (
@@ -160,8 +238,9 @@ export function IdLinks({ ids, tone, empty }: { ids: string[]; tone?: Tone | und
 }
 
 export function Crumbs({ items }: { items: [string, (string | undefined)?][] }): ReactElement {
+  const t = useT();
   return (
-    <nav className="crumbs" aria-label="breadcrumb">
+    <nav className="crumbs" aria-label={t('breadcrumb')}>
       {items.map(([label, href], i) => (
         <Fragment key={i}>
           {i > 0 ? <span aria-hidden="true">›</span> : null}
@@ -177,8 +256,33 @@ export function Empty({ children }: { children: ReactNode }): ReactElement {
 }
 
 /** A sortable table over plain rows. */
-export type Col<R> = { key: string; label: string; num?: boolean; sort?: (r: R) => string | number; render: (r: R) => ReactNode };
-export function Table<R>({ cols, rows, sort, onSort, rowKey, limit, onMore, moreLabel }: { cols: Col<R>[]; rows: R[]; sort?: { key: string; dir: 1 | -1 } | undefined; onSort?: ((key: string) => void) | undefined; rowKey: (r: R) => string; limit?: number | undefined; onMore?: (() => void) | undefined; moreLabel?: string | undefined }): ReactElement {
+export type Col<R> = {
+  key: string;
+  label: string;
+  num?: boolean;
+  sort?: (r: R) => string | number;
+  render: (r: R) => ReactNode;
+};
+export function Table<R>({
+  cols,
+  rows,
+  sort,
+  onSort,
+  rowKey,
+  limit,
+  onMore,
+  moreLabel,
+}: {
+  cols: Col<R>[];
+  rows: R[];
+  sort?: { key: string; dir: 1 | -1 } | undefined;
+  onSort?: ((key: string) => void) | undefined;
+  rowKey: (r: R) => string;
+  limit?: number | undefined;
+  onMore?: (() => void) | undefined;
+  moreLabel?: string | undefined;
+}): ReactElement {
+  const t = useT();
   let sorted = rows;
   if (sort) {
     const col = cols.find((c) => c.key === sort.key);
@@ -195,12 +299,17 @@ export function Table<R>({ cols, rows, sort, onSort, rowKey, limit, onMore, more
   const shown = limit ? sorted.slice(0, limit) : sorted;
   return (
     <Fragment>
-      <div className="twrap" tabIndex={0}>
+      <div className="twrap" tabIndex={0} role="region" aria-label={t('tableRegion')}>
         <table className="t">
           <thead>
             <tr>
               {cols.map((c) => (
-                <th key={c.key} className={c.num ? 'num' : undefined} aria-sort={sort?.key === c.key ? (sort.dir > 0 ? 'ascending' : 'descending') : undefined}>
+                <th
+                  key={c.key}
+                  scope="col"
+                  className={c.num ? 'num' : undefined}
+                  aria-sort={sort?.key === c.key ? (sort.dir > 0 ? 'ascending' : 'descending') : undefined}
+                >
                   {c.sort && onSort ? (
                     <button type="button" onClick={() => onSort(c.key)}>
                       {c.label}
@@ -245,10 +354,23 @@ export function useSort(initial: string): [{ key: string; dir: 1 | -1 }, (key: s
   return [sort, (key) => setSort((s) => ({ key, dir: s.key === key ? ((s.dir * -1) as 1 | -1) : 1 }))];
 }
 
+const numberFormats = new Map<string, Intl.NumberFormat>();
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
 export function formatNumber(locale: string, n: number): string {
-  return new Intl.NumberFormat(locale).format(n);
+  let f = numberFormats.get(locale);
+  if (!f) {
+    f = new Intl.NumberFormat(locale);
+    numberFormats.set(locale, f);
+  }
+  return f.format(n);
 }
 export function formatDate(locale: string, iso: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(d);
+  if (Number.isNaN(d.getTime())) return iso;
+  let f = dateFormats.get(locale);
+  if (!f) {
+    f = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
+    dateFormats.set(locale, f);
+  }
+  return f.format(d);
 }

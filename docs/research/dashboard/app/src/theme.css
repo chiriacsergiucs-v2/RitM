@@ -79,7 +79,8 @@ body {
   min-height: 100vh;
   background-color: var(--ground);
   background-image:
-    linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   background-size: 48px 48px;
   color: var(--text);
   font: 15px/1.55 var(--font);
@@ -240,6 +241,7 @@ code {
   color: var(--text-2);
 }
 .search li a:hover,
+.search li.active a,
 .search li a:focus-visible {
   background: var(--raised);
   text-decoration: none;
@@ -338,6 +340,8 @@ main {
   gap: 12px;
 }
 .card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 190px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -720,6 +724,8 @@ table.t tbody tr:last-child td {
   background: var(--accent-bg);
 }
 .timeline {
+  list-style: none;
+  margin: 0;
   display: grid;
   grid-template-columns: repeat(10, minmax(130px, 1fr));
   gap: 6px;
@@ -736,7 +742,12 @@ table.t tbody tr:last-child td {
   height: 2px;
   background: linear-gradient(90deg, var(--accent), var(--arrow));
 }
+.timeline li {
+  display: flex;
+  min-width: 0;
+}
 .ms {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 8px;

@@ -115,7 +115,14 @@ export type Question = {
   neededBy: string;
   refs: { pf: string[]; pa: string[]; pt: string[]; pm: string[] };
 };
-export type OrderRow = { order: string; decision: string; kind: string; neededBy: string; entries: string; source: string };
+export type OrderRow = {
+  order: string;
+  decision: string;
+  kind: string;
+  neededBy: string;
+  entries: string;
+  source: string;
+};
 export type SheetEntry = {
   entry: string;
   name: string;
@@ -155,7 +162,10 @@ export type Step = {
   date: string | null;
   notes: string | null;
 };
-export type AppIdentity = Record<'app' | 'publisher' | 'appStore' | 'googlePlay' | 'web' | 'platforms' | 'regions', string>;
+export type AppIdentity = Record<
+  'app' | 'publisher' | 'appStore' | 'googlePlay' | 'web' | 'platforms' | 'regions',
+  string
+>;
 export type Pricing = Record<'tier' | 'price' | 'period' | 'includes' | 'trial' | 'source', string>;
 export type CompetitorApp = {
   id: string;
@@ -290,10 +300,15 @@ export async function loadPlan(): Promise<Plan> {
 let researchPromise: Promise<Research> | null = null;
 /** The research document is 450 KB and only the source views need it, so it loads on first use. */
 export function loadResearch(): Promise<Research> {
-  researchPromise ??= fetch(dataUrl('research.json')).then((res) => {
-    if (!res.ok) throw new Error(`research.json ${res.status}`);
-    return res.json() as Promise<Research>;
-  });
+  researchPromise ??= fetch(dataUrl('research.json'))
+    .then((res) => {
+      if (!res.ok) throw new Error(`research.json ${res.status}`);
+      return res.json() as Promise<Research>;
+    })
+    .catch((e: unknown) => {
+      researchPromise = null;
+      throw e;
+    });
   return researchPromise;
 }
 

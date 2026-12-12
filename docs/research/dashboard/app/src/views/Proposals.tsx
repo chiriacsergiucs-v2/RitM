@@ -1,9 +1,26 @@
 // Proposals: filterable cards with the plain explanation first; the proposal page; the task page.
 import { useState, type ReactElement } from 'react';
-import { useApp, useT } from '../ctx.tsx';
+import { useApp, useLocale, useT } from '../ctx.tsx';
 import { band, needsFirst, type Entry, type NeedsAdr, type ScopeClass, type Task } from '../data.ts';
 import { replaceParams, to } from '../router.ts';
-import { AdrChip, Chip, Crumbs, EffortChip, Empty, Field, IdLinks, Kicker, Kpi, Linked, Panel, Para, RegisterChip, ScopeChip, Table, formatNumber } from '../components/ui.tsx';
+import {
+  AdrChip,
+  Chip,
+  Crumbs,
+  EffortChip,
+  Empty,
+  Field,
+  IdLinks,
+  Kicker,
+  Kpi,
+  Linked,
+  Panel,
+  Para,
+  RegisterChip,
+  ScopeChip,
+  Table,
+  formatNumber,
+} from '../components/ui.tsx';
 
 const SCOPES: ScopeClass[] = ['selected', 'mixed', 'nearest selected', 'not selected', 'not in register'];
 const REGISTERS = ['in register', 'partly covered', 'new'];
@@ -35,11 +52,21 @@ export function ProposalCard({ e }: { e: Entry }): ReactElement {
 }
 
 export function Proposals({ params }: { params: URLSearchParams }): ReactElement {
-  const { data, lang } = useApp();
+  const { data } = useApp();
   const t = useT();
-  const n = (x: number) => formatNumber(lang === 'ro' ? 'ro-RO' : 'en-GB', x);
+  const locale = useLocale();
+  const n = (x: number) => formatNumber(locale, x);
   const f = (k: string) => params.get(k) ?? '';
-  const state = { scope: f('scope'), reg: f('reg'), adr: f('adr'), pm: f('pm'), domain: f('domain'), band: f('band'), q: f('q'), sort: f('sort') || 'id' };
+  const state = {
+    scope: f('scope'),
+    reg: f('reg'),
+    adr: f('adr'),
+    pm: f('pm'),
+    domain: f('domain'),
+    band: f('band'),
+    q: f('q'),
+    sort: f('sort') || 'id',
+  };
   const set = (patch: Record<string, string>) => replaceParams({ ...state, ...patch });
   const [limit, setLimit] = useState(48);
   const domains = [...new Set(data.plan.entries.map((e) => e.domain))].sort();
@@ -52,18 +79,32 @@ export function Proposals({ params }: { params: URLSearchParams }): ReactElement
       (!state.pm || e.milestone === state.pm) &&
       (!state.domain || e.domain === state.domain) &&
       (!state.band || band(e.effort) === state.band) &&
-      (!q || `${e.id} ${e.name} ${e.domain} ${e.bullets['Plain explanation'] ?? ''} ${e.registerIds.join(' ')} ${e.catalogue ?? ''}`.toLowerCase().includes(q)),
+      (!q ||
+        `${e.id} ${e.name} ${e.domain} ${e.bullets['Plain explanation'] ?? ''} ${e.registerIds.join(' ')} ${e.catalogue ?? ''}`
+          .toLowerCase()
+          .includes(q)),
   );
   const sorted = rows.slice().sort((a, b) => {
     if (state.sort === 'effort') return (b.effort ?? 0) - (a.effort ?? 0);
     if (state.sort === 'tasks') return b.tasks.length - a.tasks.length;
-    if (state.sort === 'milestone') return (a.milestone ?? '').localeCompare(b.milestone ?? '') || a.id.localeCompare(b.id);
+    if (state.sort === 'milestone')
+      return (a.milestone ?? '').localeCompare(b.milestone ?? '') || a.id.localeCompare(b.id);
     return a.id.localeCompare(b.id, undefined, { numeric: true });
   });
   const effort = rows.reduce((s, e) => s + (e.effort ?? 0), 0);
   const tasks = rows.reduce((s, e) => s + e.tasks.length, 0);
-  const scopeLabel: Record<ScopeClass, string> = { selected: t('scopeSelected'), mixed: t('scopeMixed'), 'nearest selected': t('scopeNearest'), 'not selected': t('scopeNot'), 'not in register': t('scopeNew') };
-  const regLabel: Record<string, string> = { 'in register': t('regIn'), 'partly covered': t('regPartly'), new: t('regNew') };
+  const scopeLabel: Record<ScopeClass, string> = {
+    selected: t('scopeSelected'),
+    mixed: t('scopeMixed'),
+    'nearest selected': t('scopeNearest'),
+    'not selected': t('scopeNot'),
+    'not in register': t('scopeNew'),
+  };
+  const regLabel: Record<string, string> = {
+    'in register': t('regIn'),
+    'partly covered': t('regPartly'),
+    new: t('regNew'),
+  };
   const adrLabel: Record<NeedsAdr, string> = { creates: t('adrCreates'), cites: t('adrCites'), no: t('adrNo') };
   const select = (id: string, label: string, options: [string, string][], value: string) => (
     <label>
@@ -82,26 +123,79 @@ export function Proposals({ params }: { params: URLSearchParams }): ReactElement
     <div className="story">
       <Crumbs items={[[t('navHome'), '#/'], [t('navProposals')]]} />
       <h1>{t('propTitle', { n: data.plan.entries.length })}</h1>
-      <p className="lead">{t('propLead', { cat: data.plan.catalogue.length, beyond: data.plan.entries.length - data.plan.catalogue.length })}</p>
+      <p className="lead">
+        {t('propLead', {
+          cat: data.plan.catalogue.length,
+          beyond: data.plan.entries.length - data.plan.catalogue.length,
+        })}
+      </p>
       <Panel>
         <div className="filters">
-          {select('scope', t('fScope'), SCOPES.map((s) => [s, scopeLabel[s]]), state.scope)}
-          {select('reg', t('fRegister'), REGISTERS.map((r) => [r, regLabel[r] ?? r]), state.reg)}
-          {select('adr', t('fAdr'), ADRS.map((a) => [a, adrLabel[a]]), state.adr)}
-          {select('pm', t('fMilestone'), data.plan.milestones.map((m) => [m.id, `${m.id} ${m.name}`]), state.pm)}
-          {select('domain', t('fDomain'), domains.map((d) => [d, d]), state.domain)}
-          {select('band', t('fBand'), BANDS.map((b) => [b, b]), state.band)}
-          {select('sort', t('sortBy'), [['id', t('sortId')], ['effort', t('sortEffort')], ['tasks', t('sortTasks')], ['milestone', t('sortMilestone')]], state.sort)}
+          {select(
+            'scope',
+            t('fScope'),
+            SCOPES.map((s) => [s, scopeLabel[s]]),
+            state.scope,
+          )}
+          {select(
+            'reg',
+            t('fRegister'),
+            REGISTERS.map((r) => [r, regLabel[r] ?? r]),
+            state.reg,
+          )}
+          {select(
+            'adr',
+            t('fAdr'),
+            ADRS.map((a) => [a, adrLabel[a]]),
+            state.adr,
+          )}
+          {select(
+            'pm',
+            t('fMilestone'),
+            data.plan.milestones.map((m) => [m.id, `${m.id} ${m.name}`]),
+            state.pm,
+          )}
+          {select(
+            'domain',
+            t('fDomain'),
+            domains.map((d) => [d, d]),
+            state.domain,
+          )}
+          {select(
+            'band',
+            t('fBand'),
+            BANDS.map((b) => [b, b]),
+            state.band,
+          )}
+          {select(
+            'sort',
+            t('sortBy'),
+            [
+              ['id', t('sortId')],
+              ['effort', t('sortEffort')],
+              ['tasks', t('sortTasks')],
+              ['milestone', t('sortMilestone')],
+            ],
+            state.sort,
+          )}
           <label>
             {t('search')}
-            <input type="search" name="q" placeholder={t('search')} value={state.q} autoComplete="off" onChange={(e) => set({ q: e.target.value })} />
+            <input
+              type="search"
+              name="q"
+              placeholder={t('search')}
+              value={state.q}
+              autoComplete="off"
+              onChange={(e) => set({ q: e.target.value })}
+            />
           </label>
           <button type="button" className="btn" onClick={() => replaceParams({})}>
             {t('clear')}
           </button>
         </div>
         <p className="muted">
-          {t('showing', { shown: n(rows.length), total: n(data.plan.entries.length) })} · {t('effort')} {n(effort)} · {n(tasks)} {t('tasks')}
+          {t('showing', { shown: n(rows.length), total: n(data.plan.entries.length) })} · {t('effort')} {n(effort)} ·{' '}
+          {n(tasks)} {t('tasks')}
         </p>
       </Panel>
       {sorted.length ? (
@@ -129,12 +223,13 @@ function Prose({ text, known }: { text: string | undefined; known: (id: string) 
 }
 
 export function EntryDetail({ id }: { id: string }): ReactElement {
-  const { data, lang } = useApp();
+  const { data } = useApp();
   const t = useT();
+  const locale = useLocale();
   const e = data.entry.get(id);
   if (!e) return <Empty>{t('notFound')}</Empty>;
   const known = (x: string) => data.byId.has(x);
-  const n = (x: number) => formatNumber(lang === 'ro' ? 'ro-RO' : 'en-GB', x);
+  const n = (x: number) => formatNumber(locale, x);
   const b = e.bullets;
   const tasks = e.tasks.map((x) => data.task.get(x)).filter((x): x is Task => Boolean(x));
   const pas = data.plan.adrCandidates.filter((p) => p.entries.includes(id));
@@ -150,15 +245,33 @@ export function EntryDetail({ id }: { id: string }): ReactElement {
   const next = num < data.plan.entries.length ? `PF-${String(num + 1).padStart(3, '0')}` : null;
   const lines = (mx?.source.match(/\d+/g) ?? []).filter((x) => Number(x) > 20);
   const taskCols = [
-    { key: 'id', label: 'Id', render: (r: Task) => <a className="id" href={to(`/${r.id}`)}>{r.id}</a> },
-    { key: 'story', label: t('story'), render: (r: Task) => <a href={to(`/${r.id}`)} style={{ color: 'var(--text)' }}>{r.story || r.title}</a> },
+    {
+      key: 'id',
+      label: 'Id',
+      render: (r: Task) => (
+        <a className="id" href={to(`/${r.id}`)}>
+          {r.id}
+        </a>
+      ),
+    },
+    {
+      key: 'story',
+      label: t('story'),
+      render: (r: Task) => (
+        <a href={to(`/${r.id}`)} style={{ color: 'var(--text)' }}>
+          {r.story || r.title}
+        </a>
+      ),
+    },
     { key: 'effort', label: t('effort'), num: true, render: (r: Task) => r.effort },
     { key: 'waits', label: t('waitsFor'), render: (r: Task) => <IdLinks ids={[...r.depsPa, ...r.depsPt]} /> },
   ];
   return (
     <div className="story">
       <Crumbs items={[[t('navHome'), '#/'], [t('navProposals'), '#/propuneri'], [id]]} />
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end', justifyContent: 'space-between' }}>
+      <div
+        style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end', justifyContent: 'space-between' }}
+      >
         <div className="story" style={{ gap: 10 }}>
           <Kicker>
             <span translate="no">{id}</span> · {e.domain}
@@ -178,9 +291,26 @@ export function EntryDetail({ id }: { id: string }): ReactElement {
       </div>
       <section className="kpis">
         <Kpi value={band(e.effort)} label={t('effortBand')} sub={`${e.effort ?? '–'} · ${t('effortScale')}`} />
-        <Kpi value={ms ? String(data.plan.milestones.indexOf(ms) + 1) : '–'} label={t('milestone')} sub={ms?.name} href={ms ? to(`/${ms.id}`) : undefined} tone="plain" />
-        <Kpi value={e.layer ?? '–'} label={t('layer')} sub={t('layerSub', { hard: e.hard.length, by: e.neededBy.length })} tone="plain" />
-        <Kpi value={tasks.length} label={t('tasks')} sub={`${t('effort')} ${n(tasks.reduce((s, x) => s + (x.effort ?? 0), 0))}`} href="#tasks" tone="plain" />
+        <Kpi
+          value={ms ? String(data.plan.milestones.indexOf(ms) + 1) : '–'}
+          label={t('milestone')}
+          sub={ms?.name}
+          href={ms ? to(`/${ms.id}`) : undefined}
+          tone="plain"
+        />
+        <Kpi
+          value={e.layer ?? '–'}
+          label={t('layer')}
+          sub={t('layerSub', { hard: e.hard.length, by: e.neededBy.length })}
+          tone="plain"
+        />
+        <Kpi
+          value={tasks.length}
+          label={t('tasks')}
+          sub={`${t('effort')} ${n(tasks.reduce((s, x) => s + (x.effort ?? 0), 0))}`}
+          href="#tasks"
+          tone="plain"
+        />
       </section>
       <Panel title={t('plain')}>
         <Prose text={b['Plain explanation']} known={known} />
@@ -238,10 +368,32 @@ export function EntryDetail({ id }: { id: string }): ReactElement {
             <Linked text={b['Needs ADR'] ?? ''} known={known} />
           </Field>
           <Field label={t('adrTitle', { n: pas.length })}>
-            {pas.length ? pas.map((p) => <div key={p.id}><a className="id" href={to(`/${p.id}`)}>{p.id}</a> {p.question.length > 140 ? `${p.question.slice(0, 139)}…` : p.question}</div>) : <span className="muted">{t('none')}</span>}
+            {pas.length ? (
+              pas.map((p) => (
+                <div key={p.id}>
+                  <a className="id" href={to(`/${p.id}`)}>
+                    {p.id}
+                  </a>{' '}
+                  {p.question.length > 140 ? `${p.question.slice(0, 139)}…` : p.question}
+                </div>
+              ))
+            ) : (
+              <span className="muted">{t('none')}</span>
+            )}
           </Field>
           <Field label={t('openTitle', { n: pos.length })}>
-            {pos.length ? pos.map((p) => <div key={p.id}><a className="id" href={to(`/${p.id}`)}>{p.id}</a> {p.question.length > 140 ? `${p.question.slice(0, 139)}…` : p.question}</div>) : <span className="muted">{t('none')}</span>}
+            {pos.length ? (
+              pos.map((p) => (
+                <div key={p.id}>
+                  <a className="id" href={to(`/${p.id}`)}>
+                    {p.id}
+                  </a>{' '}
+                  {p.question.length > 140 ? `${p.question.slice(0, 139)}…` : p.question}
+                </div>
+              ))
+            ) : (
+              <span className="muted">{t('none')}</span>
+            )}
           </Field>
           <Field label={t('earlyDecisions')}>
             <IdLinks ids={eds.map((d) => d.id)} />
@@ -325,8 +477,17 @@ export function TaskDetail({ id }: { id: string }): ReactElement {
   const i = sib.indexOf(id);
   return (
     <div className="story">
-      <Crumbs items={[[t('navHome'), '#/'], [t('navProposals'), '#/propuneri'], e ? [e.id, to(`/${e.id}`)] : [t('tasks')], [id]]} />
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end', justifyContent: 'space-between' }}>
+      <Crumbs
+        items={[
+          [t('navHome'), '#/'],
+          [t('navProposals'), '#/propuneri'],
+          e ? [e.id, to(`/${e.id}`)] : [t('tasks')],
+          [id],
+        ]}
+      />
+      <div
+        style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end', justifyContent: 'space-between' }}
+      >
         <div className="story" style={{ gap: 10 }}>
           <Kicker>
             <span translate="no">{id}</span> · {task.milestone}
@@ -349,7 +510,10 @@ export function TaskDetail({ id }: { id: string }): ReactElement {
         <p style={{ fontSize: 18, lineHeight: 1.5, textWrap: 'pretty' }}>{task.story}</p>
         {e ? (
           <p className="muted">
-            {t('serves')}: <a href={to(`/${e.id}`)}>{e.id} {e.name}</a>
+            {t('serves')}:{' '}
+            <a href={to(`/${e.id}`)}>
+              {e.id} {e.name}
+            </a>
           </p>
         ) : null}
       </Panel>
@@ -370,10 +534,17 @@ export function TaskDetail({ id }: { id: string }): ReactElement {
             <IdLinks ids={[...task.depsPa, ...task.depsPt]} tone="warn" />
           </Field>
           <Field label={t('neededBy')}>
-            <IdLinks ids={needsFirst(sheet?.unblocks ?? '').concat((sheet?.unblocks.match(/\bPT-\d+\b/g) ?? []))} tone="acc" />
+            <IdLinks
+              ids={needsFirst(sheet?.unblocks ?? '').concat(sheet?.unblocks.match(/\bPT-\d+\b/g) ?? [])}
+              tone="acc"
+            />
           </Field>
           <Field label={t('ownerItems')}>
-            {task.owner.length ? task.owner.map((x) => <code key={x}>{x}</code>) : <span className="muted">{t('none')}</span>}
+            {task.owner.length ? (
+              task.owner.map((x) => <code key={x}>{x}</code>)
+            ) : (
+              <span className="muted">{t('none')}</span>
+            )}
           </Field>
           <Prose text={f.Dependencies} known={known} />
         </Panel>

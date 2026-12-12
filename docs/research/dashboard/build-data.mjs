@@ -8,12 +8,19 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const read = (p) => readFileSync(p, 'utf8');
+// Table cells: split on unescaped pipes; an escaped `\|` inside a cell is a literal pipe.
 const cells = (l) =>
   l
     .trim()
     .replace(/^\|+|\|+$/g, '')
-    .split('|')
-    .map((c) => c.trim());
+    .split(/(?<!\\)\|/)
+    .map((c) => c.trim().replace(/\\\|/g, '|'));
+/** Rows of a table must all have the expected width; a malformed row fails the build instead of vanishing. */
+const widths = (list, n, label) =>
+  list.map(([i, c]) => {
+    if (c.length !== n) throw new Error(`${label}: line ${i} has ${c.length} cells, expected ${n}`);
+    return c;
+  });
 const rows = (text, pat) =>
   text
     .split('\n')
@@ -103,7 +110,15 @@ for (const l of catSec.split('\n')) {
   }
   if (l.startsWith('| CAT-')) {
     const c = cells(l);
-    catalogue.push({ id: c[0], name: c[1], names: c[2], apps: c[3], rawIds: ids(c[4], 'RAW-[A-Z]+'), tags: c[5], area });
+    catalogue.push({
+      id: c[0],
+      name: c[1],
+      names: c[2],
+      apps: c[3],
+      rawIds: ids(c[4], 'RAW-[A-Z]+'),
+      tags: c[5],
+      area,
+    });
   }
 }
 const implSec = section(
@@ -142,12 +157,7 @@ for (const l of implSec.split('\n')) {
       });
   }
   if (l.startsWith('What users say:')) implementation[cur].usersSay = l.slice('What users say:'.length).trim();
-  else if (
-    implementation[cur].usersSay &&
-    !/^[|#-]/.test(l) &&
-    l.trim() &&
-    !l.startsWith('Catalogue feature')
-  )
+  else if (implementation[cur].usersSay && !/^[|#-]/.test(l) && l.trim() && !l.startsWith('Catalogue feature'))
     implementation[cur].usersSay += ` ${l.trim()}`;
 }
 
@@ -232,22 +242,27 @@ const eds = s25
 
 // ADR candidates (S26)
 const s26 = section(pl, '## ADR candidates (S26)', '## Milestones (S27)');
-const pas = rows(s26, /^\| PA-\d+ \| /)
-  .filter(([, c]) => c.length >= 9)
-  .map(([, c]) => ({
-    id: c[0],
-    question: c[1],
-    options: c[2],
-    evidence: c[3],
-    entries: ids(c[4], 'PF'),
-    earliest: c[5],
-    milestone: first(c[6], /PM-\d+/) ?? c[6],
-    owner: c[7],
-    relation: c[8],
-  }));
-const citedAdrs = rows(s26, /^\| cited ADR-/)
-  .filter(([, c]) => c.length === 3)
-  .map(([, c]) => ({ adr: c[0], count: c[1], entries: ids(c[2], 'PF') }));
+// S26 holds two tables that start with a PA id: the candidates (9 cells) and the coverage summary (4 cells).
+const pas = widths(
+  rows(s26, /^\| PA-\d+ \| /).filter(([, c]) => c.length !== 4),
+  9,
+  'S26 ADR candidates',
+).map((c) => ({
+  id: c[0],
+  question: c[1],
+  options: c[2],
+  evidence: c[3],
+  entries: ids(c[4], 'PF'),
+  earliest: c[5],
+  milestone: first(c[6], /PM-\d+/) ?? c[6],
+  owner: c[7],
+  relation: c[8],
+}));
+const citedAdrs = widths(rows(s26, /^\| cited ADR-/), 3, 'S26 cited ADRs').map((c) => ({
+  adr: c[0],
+  count: c[1],
+  entries: ids(c[2], 'PF'),
+}));
 
 // milestones (S27)
 const s27 = section(pl, '## Milestones (S27)', '## Tasks (S28)');
@@ -259,9 +274,12 @@ const milestones = s27
   .map((blk) => {
     const m = /^### (PM-\d+) (.+)/.exec(blk);
     const pid = m[1];
-    const feats = rows(blk, /^\| PF-\d+ \|/)
-      .filter(([, c]) => c.length === 4)
-      .map(([, c]) => ({ id: c[0], name: c[1], effort: isInt(c[2]) ? Number(c[2]) : null, scope: c[3] }));
+    const feats = widths(rows(blk, /^\| PF-\d+ \|/), 4, `S27 ${pid} entries`).map((c) => ({
+      id: c[0],
+      name: c[1],
+      effort: isInt(c[2]) ? Number(c[2]) : null,
+      scope: c[3],
+    }));
     const secs = { intro: [] };
     let curSec = 'intro';
     for (const l of blk.split('\n').slice(1)) {
@@ -320,83 +338,97 @@ for (const t of tasks) if (t.entry && entries.has(t.entry)) entries.get(t.entry)
 
 // risks and open questions (S29)
 const s29 = pl.slice(pl.indexOf('## Risks and OPEN items (S29)'));
-const risks = rows(s29, /^\| PRK-\d+ \|/)
-  .filter(([, c]) => c.length >= 8)
-  .map(([, c]) => ({
-    id: c[0],
-    risk: c[1],
-    cause: c[2],
-    effect: c[3],
-    likelihood: c[4],
-    mitigation: c[5],
-    owner: c[6],
-    existing: c[7],
-  }));
-const questions = rows(s29, /^\| PO-\d+ \|/)
-  .filter(([, c]) => c.length >= 7)
-  .map(([, c]) => ({
-    id: c[0],
-    question: c[1],
-    why: c[2],
-    options: c[3],
-    owner: c[4],
-    existing: c[5],
-    neededBy: c[6],
-    refs: { pf: ids(c[2], 'PF'), pa: ids(c[2], 'PA'), pt: ids(c[2], 'PT'), pm: ids(c[2], 'PM') },
-  }));
+const risks = widths(rows(s29, /^\| PRK-\d+ \|/), 8, 'S29 risks').map((c) => ({
+  id: c[0],
+  risk: c[1],
+  cause: c[2],
+  effect: c[3],
+  likelihood: c[4],
+  mitigation: c[5],
+  owner: c[6],
+  existing: c[7],
+}));
+const questions = widths(rows(s29, /^\| PO-\d+ \|/), 7, 'S29 open questions').map((c) => ({
+  id: c[0],
+  question: c[1],
+  why: c[2],
+  options: c[3],
+  owner: c[4],
+  existing: c[5],
+  neededBy: c[6],
+  refs: { pf: ids(c[2], 'PF'), pa: ids(c[2], 'PA'), pt: ids(c[2], 'PT'), pm: ids(c[2], 'PM') },
+}));
 
 // traceability matrix and approval sheet (S31, S32)
 const zip = (keys, c) => Object.fromEntries(keys.map((k, i) => [k, c[i]]));
-const A = rows(section(tr, '### A. Entry to tasks', '### B. Task to entry'), /^\| PF-\d+ \|/)
-  .filter(([, c]) => c.length === 10)
-  .map(([, c]) =>
-    zip(['entry', 'name', 'catalogue', 'source', 'milestone', 'tasks', 'pa', 'tests', 'gates', 'missing'], c),
-  );
-const B = rows(section(tr, '### B. Task to entry', '### Matrix script'), /^\| PT-\d+ \|/)
-  .filter(([, c]) => c.length === 10)
-  .map(([, c]) =>
-    zip(['task', 'title', 'milestone', 'entry', 'catalogue', 'story', 'pa', 'tests', 'gates', 'missing'], c),
-  );
-const order = rows(section(tr, '### 1. Order of owner decisions', '### 2. Entries'), /^\| \d+ \|/)
-  .filter(([, c]) => c.length === 6)
-  .map(([, c]) => zip(['order', 'decision', 'kind', 'neededBy', 'entries', 'source'], c));
-const sheetE = rows(section(tr, '### 2. Entries (decision per entry)', '### 3. Tasks'), /^\| PF-\d+ \|/)
-  .filter(([, c]) => c.length === 8)
-  .map(([, c]) => zip(['entry', 'name', 'milestone', 'effort', 'scope', 'needsFirst', 'unblocks', 'decision'], c));
-const sheetT = rows(section(tr, '### 3. Tasks (decision per task)', '### Sheet script'), /^\| PT-\d+ \|/)
-  .filter(([, c]) => c.length === 8)
-  .map(([, c]) => zip(['task', 'title', 'entry', 'milestone', 'effort', 'needsFirst', 'unblocks', 'decision'], c));
+const A = widths(rows(section(tr, '### A. Entry to tasks', '### B. Task to entry'), /^\| PF-\d+ \|/), 10, 'S31 A').map(
+  (c) => zip(['entry', 'name', 'catalogue', 'source', 'milestone', 'tasks', 'pa', 'tests', 'gates', 'missing'], c),
+);
+const B = widths(rows(section(tr, '### B. Task to entry', '### Matrix script'), /^\| PT-\d+ \|/), 10, 'S31 B').map(
+  (c) => zip(['task', 'title', 'milestone', 'entry', 'catalogue', 'story', 'pa', 'tests', 'gates', 'missing'], c),
+);
+const order = widths(
+  rows(section(tr, '### 1. Order of owner decisions', '### 2. Entries'), /^\| \d+ \|/),
+  6,
+  'S32 order',
+).map((c) => zip(['order', 'decision', 'kind', 'neededBy', 'entries', 'source'], c));
+const sheetE = widths(
+  rows(section(tr, '### 2. Entries (decision per entry)', '### 3. Tasks'), /^\| PF-\d+ \|/),
+  8,
+  'S32 entries',
+).map((c) => zip(['entry', 'name', 'milestone', 'effort', 'scope', 'needsFirst', 'unblocks', 'decision'], c));
+const sheetT = widths(
+  rows(section(tr, '### 3. Tasks (decision per task)', '### Sheet script'), /^\| PT-\d+ \|/),
+  8,
+  'S32 tasks',
+).map((c) => zip(['task', 'title', 'entry', 'milestone', 'effort', 'needsFirst', 'unblocks', 'decision'], c));
 const checks = (p) =>
-  rows(read(p), /^\| (?!Check|---)/)
-    .filter(([, c]) => c.length === 3)
-    .map(([, c]) => ({ check: c[0], result: c[1], detail: c[2] }));
+  widths(rows(read(p), /^\| (?!Check|---)/), 3, p).map((c) => ({ check: c[0], result: c[1], detail: c[2] }));
 
 // The raw id prefix of each app chapter (work/raw-features.md ids RAW-<prefix>-nnn).
 const RAW_PREFIX = { 2: 'SRL', 4: 'CV', 5: 'MERO', 6: 'AAHAR', 7: 'MFP', 8: 'YAZIO', 9: 'LOSEIT' };
 
 // apps: chapter 1.2 list, chapter 11 identity and pricing, per-chapter sections and raw rows
-const appList = rows(section(cr, '### 1.2 The apps', '### 1.3'), /^\| (?!App \||---)/)
-  .filter(([, c]) => c.length === 4)
-  .map(([, c]) => ({ short: c[0], line: c[1], chapter: Number(c[3]) }));
-const identity = rows(section(cr, '### 11.1 App identity', '### 11.2'), /^\| (?!App \||---)/)
-  .filter(([, c]) => c.length === 7)
-  .map(([, c]) => zip(['app', 'publisher', 'appStore', 'googlePlay', 'web', 'platforms', 'regions'], c));
-const pricing = rows(section(cr, '### 11.2 Pricing and tiers', '<!-- SLOT: cross-app-tables END -->'), /^\| (?!App and tier|---)/)
-  .filter(([, c]) => c.length === 6)
-  .map(([, c]) => zip(['tier', 'price', 'period', 'includes', 'trial', 'source'], c));
-const apps = appList.map((a, i) => {
+const appList = widths(rows(section(cr, '### 1.2 The apps', '### 1.3'), /^\| (?!App \||---)/), 4, '1.2 apps').map(
+  (c) => ({ short: c[0], line: c[1], chapter: Number(c[3]) }),
+);
+const identity = widths(
+  rows(section(cr, '### 11.1 App identity', '### 11.2'), /^\| (?!App \||---)/),
+  7,
+  '11.1 identity',
+).map((c) => zip(['app', 'publisher', 'appStore', 'googlePlay', 'web', 'platforms', 'regions'], c));
+const pricing = widths(
+  rows(section(cr, '### 11.2 Pricing and tiers', '<!-- SLOT: cross-app-tables END -->'), /^\| (?!App and tier|---)/),
+  6,
+  '11.2 pricing',
+).map((c) => zip(['tier', 'price', 'period', 'includes', 'trial', 'source'], c));
+// The chapter list, the identity table and the pricing rows name each app slightly differently ("Eat & Track",
+// "Eat & Track (EAT & TRACK S.R.L.)", "Eat & Track, free"): they are joined on the chapter's short name as a prefix.
+const sameApp = (short, text) => text.toLowerCase().startsWith(short.toLowerCase());
+const apps = appList.map((a) => {
   const ch = chapters.find((c) => c.n === a.chapter);
+  if (!ch) throw new Error(`1.2 apps: no chapter ${a.chapter} for ${a.short}`);
   const prefix = RAW_PREFIX[a.chapter];
   if (!prefix) throw new Error(`no raw id prefix for chapter ${a.chapter}`);
-  const idRow = identity[i] ?? null;
-  const name = idRow?.app ?? a.short;
+  const idRows = identity.filter(
+    (r) =>
+      sameApp(a.short, r.app) &&
+      !appList.some((o) => o !== a && o.short.length > a.short.length && sameApp(o.short, r.app)),
+  );
+  if (idRows.length !== 1) throw new Error(`11.1 identity: ${idRows.length} rows match ${a.short}`);
+  const idRow = idRows[0];
+  const name = idRow.app;
   const sections = headings
     .filter((h) => h.line >= ch.line && h.line <= ch.end && h.level === 3)
     .map((h) => ({ line: h.line, text: h.text.replace(/^.*? — /, '') }));
   const cats = catalogue.filter((c) => c.rawIds.some((r) => r.startsWith(`RAW-${prefix}-`)));
   const areas = {};
   for (const c of cats) areas[c.area] = (areas[c.area] ?? 0) + 1;
-  const pricingRows = pricing.filter((p) => p.tier.toLowerCase().startsWith(a.short.toLowerCase().slice(0, 8)));
+  const pricingRows = pricing.filter(
+    (p) =>
+      sameApp(a.short, p.tier) &&
+      !appList.some((o) => o !== a && o.short.length > a.short.length && sameApp(o.short, p.tier)),
+  );
   const identityLine = a.line;
   return {
     id: prefix,

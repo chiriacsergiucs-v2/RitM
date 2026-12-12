@@ -1,15 +1,37 @@
 // Decisions: the ordered queue with progress and export, one decision as a card with its options and what it
 // unblocks, the ADR candidates, open questions, risks and the approval sheet; plus the ADR, question and risk pages.
 import { useState, type ReactElement } from 'react';
-import { useApp, useT } from '../ctx.tsx';
+import { useApp, useLocale, useT } from '../ctx.tsx';
 import { needsFirst, type AdrCandidate, type OrderRow, type Question, type Risk, type SheetEntry } from '../data.ts';
 import { replaceParams, to } from '../router.ts';
-import { Bar, Chip, Crumbs, Empty, Field, IdLinks, Kicker, Kpi, Linked, Panel, Para, ScopeChip, Table, formatNumber, useSort, type Tone } from '../components/ui.tsx';
+import {
+  Bar,
+  Chip,
+  Crumbs,
+  Empty,
+  Field,
+  IdLinks,
+  Kicker,
+  Kpi,
+  Linked,
+  Panel,
+  Para,
+  ScopeChip,
+  Table,
+  formatNumber,
+  useSort,
+  type Tone,
+} from '../components/ui.tsx';
 import { useDecisions, type Decision } from './decisions-store.ts';
 
 const KINDS = ['approve', 'defer', 'reject', 'discuss'] as const;
 type Kind = (typeof KINDS)[number];
-const TONE: Record<Kind, 'ok' | 'warn' | 'dim' | 'acc'> = { approve: 'ok', defer: 'warn', reject: 'dim', discuss: 'acc' };
+const TONE: Record<Kind, 'ok' | 'warn' | 'dim' | 'acc'> = {
+  approve: 'ok',
+  defer: 'warn',
+  reject: 'dim',
+  discuss: 'acc',
+};
 
 function kindLabel(t: ReturnType<typeof useT>, d: Decision | undefined): { label: string; tone?: Tone | undefined } {
   if (!d?.d) return { label: t('dNone') };
@@ -42,18 +64,46 @@ function kindOf(t: ReturnType<typeof useT>, kind: string): string {
   return kind;
 }
 
-function DecideBar({ k, decisions, set }: { k: string; decisions: Record<string, Decision>; set: (key: string, patch: Decision) => void }): ReactElement {
+function DecideBar({
+  k,
+  decisions,
+  set,
+}: {
+  k: string;
+  decisions: Record<string, Decision>;
+  set: (key: string, patch: Decision) => void;
+}): ReactElement {
   const t = useT();
   const d = decisions[k];
-  const labels: Record<Kind, string> = { approve: t('dApprove'), defer: t('dDefer'), reject: t('dReject'), discuss: t('dDiscuss') };
+  const labels: Record<Kind, string> = {
+    approve: t('dApprove'),
+    defer: t('dDefer'),
+    reject: t('dReject'),
+    discuss: t('dDiscuss'),
+  };
   return (
     <div className="decide" role="group" aria-label={t('decisionLabel')}>
       {KINDS.map((kind) => (
-        <button key={kind} type="button" className={`btn ${TONE[kind] === 'dim' ? '' : TONE[kind]}`} aria-pressed={d?.d === kind} onClick={() => set(k, { d: d?.d === kind ? undefined : kind })}>
+        <button
+          key={kind}
+          type="button"
+          className={`btn ${TONE[kind] === 'dim' ? '' : TONE[kind]}`}
+          aria-pressed={d?.d === kind}
+          onClick={() => set(k, { d: d?.d === kind ? undefined : kind })}
+        >
           {labels[kind]}
         </button>
       ))}
-      <input type="text" name={`note-${k}`} aria-label={t('noteLabel')} placeholder={t('noteFor')} defaultValue={d?.n ?? ''} autoComplete="off" onBlur={(e) => set(k, { n: e.target.value })} />
+      <input
+        type="text"
+        name={`note-${k}`}
+        aria-label={t('noteLabel')}
+        placeholder={t('noteFor')}
+        key={d?.n ?? ''}
+        defaultValue={d?.n ?? ''}
+        autoComplete="off"
+        onBlur={(e) => set(k, { n: e.target.value })}
+      />
     </div>
   );
 }
@@ -63,7 +113,10 @@ function useExport(): { exportAll: () => void } {
   const [decisions] = useDecisions();
   return {
     exportAll: () => {
-      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), head: data.plan.meta.head, decisions }, null, 2)], { type: 'application/json' });
+      const blob = new Blob(
+        [JSON.stringify({ exportedAt: new Date().toISOString(), head: data.plan.meta.head, decisions }, null, 2)],
+        { type: 'application/json' },
+      );
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = 'ritm-plan-decisions.json';
@@ -121,7 +174,10 @@ function Queue({ current, limit }: { current?: string | undefined; limit?: numbe
             <span className="n">{o.order}</span>
             <span>
               <span className="q">
-                <Linked text={o.decision.length > 150 ? `${o.decision.slice(0, 149)}…` : o.decision} known={() => false} />
+                <Linked
+                  text={o.decision.length > 150 ? `${o.decision.slice(0, 149)}…` : o.decision}
+                  known={() => false}
+                />
               </span>
               <span className="s" style={{ display: 'block' }}>
                 {kindOf(t, o.kind)} · {t('neededByMs', { ms: o.neededBy })} · {o.entries} {t('proposals')}
@@ -136,46 +192,161 @@ function Queue({ current, limit }: { current?: string | undefined; limit?: numbe
 }
 
 export function Decisions({ params }: { params: URLSearchParams }): ReactElement {
-  const { data, lang } = useApp();
+  const { data } = useApp();
   const t = useT();
-  const n = (x: number) => formatNumber(lang === 'ro' ? 'ro-RO' : 'en-GB', x);
+  const locale = useLocale();
+  const n = (x: number) => formatNumber(locale, x);
   const [decisions, set] = useDecisions();
   const [showAll, setShowAll] = useState(false);
   const spm = params.get('spm') ?? '';
   const sq = params.get('sq') ?? '';
   const [sort, onSort] = useSort('entry');
   const [limit, setLimit] = useState(30);
-  const sheet = data.plan.sheet.entries.filter((r) => (!spm || r.milestone === spm) && (!sq || `${r.entry} ${r.name}`.toLowerCase().includes(sq.toLowerCase())));
+  const sheet = data.plan.sheet.entries.filter(
+    (r) => (!spm || r.milestone === spm) && (!sq || `${r.entry} ${r.name}`.toLowerCase().includes(sq.toLowerCase())),
+  );
   const adrCols = [
-    { key: 'id', label: 'Id', render: (r: AdrCandidate) => <a className="id" href={to(`/${r.id}`)}>{r.id}</a> },
-    { key: 'q', label: t('check'), render: (r: AdrCandidate) => <a href={to(`/${r.id}`)} style={{ color: 'var(--text)' }}>{r.question.length > 120 ? `${r.question.slice(0, 119)}…` : r.question}</a> },
+    {
+      key: 'id',
+      label: 'Id',
+      render: (r: AdrCandidate) => (
+        <a className="id" href={to(`/${r.id}`)}>
+          {r.id}
+        </a>
+      ),
+    },
+    {
+      key: 'q',
+      label: t('check'),
+      render: (r: AdrCandidate) => (
+        <a href={to(`/${r.id}`)} style={{ color: 'var(--text)' }}>
+          {r.question.length > 120 ? `${r.question.slice(0, 119)}…` : r.question}
+        </a>
+      ),
+    },
     { key: 'n', label: t('proposals'), num: true, render: (r: AdrCandidate) => r.entries.length },
     { key: 'ms', label: t('milestone'), render: (r: AdrCandidate) => <span translate="no">{r.milestone}</span> },
   ];
   const poCols = [
-    { key: 'id', label: 'Id', render: (r: Question) => <a className="id" href={to(`/${r.id}`)}>{r.id}</a> },
-    { key: 'q', label: t('check'), render: (r: Question) => <a href={to(`/${r.id}`)} style={{ color: 'var(--text)' }}>{r.question.length > 140 ? `${r.question.slice(0, 139)}…` : r.question}</a> },
+    {
+      key: 'id',
+      label: 'Id',
+      render: (r: Question) => (
+        <a className="id" href={to(`/${r.id}`)}>
+          {r.id}
+        </a>
+      ),
+    },
+    {
+      key: 'q',
+      label: t('check'),
+      render: (r: Question) => (
+        <a href={to(`/${r.id}`)} style={{ color: 'var(--text)' }}>
+          {r.question.length > 140 ? `${r.question.slice(0, 139)}…` : r.question}
+        </a>
+      ),
+    },
     { key: 'ms', label: t('milestone'), render: (r: Question) => <span translate="no">{r.neededBy}</span> },
-    { key: 'who', label: t('whoDecides'), render: (r: Question) => <span className="muted">{r.owner.length > 60 ? `${r.owner.slice(0, 59)}…` : r.owner}</span> },
+    {
+      key: 'who',
+      label: t('whoDecides'),
+      render: (r: Question) => (
+        <span className="muted">{r.owner.length > 60 ? `${r.owner.slice(0, 59)}…` : r.owner}</span>
+      ),
+    },
   ];
   const riskCols = [
-    { key: 'id', label: 'Id', render: (r: Risk) => <a className="id" href={to(`/${r.id}`)}>{r.id}</a> },
-    { key: 'r', label: t('risks'), render: (r: Risk) => <a href={to(`/${r.id}`)} style={{ color: 'var(--text)' }}>{r.risk.length > 140 ? `${r.risk.slice(0, 139)}…` : r.risk}</a> },
-    { key: 'l', label: t('likelihood'), render: (r: Risk) => <span className="muted">{r.likelihood.length > 60 ? `${r.likelihood.slice(0, 59)}…` : r.likelihood}</span> },
+    {
+      key: 'id',
+      label: 'Id',
+      render: (r: Risk) => (
+        <a className="id" href={to(`/${r.id}`)}>
+          {r.id}
+        </a>
+      ),
+    },
+    {
+      key: 'r',
+      label: t('risks'),
+      render: (r: Risk) => (
+        <a href={to(`/${r.id}`)} style={{ color: 'var(--text)' }}>
+          {r.risk.length > 140 ? `${r.risk.slice(0, 139)}…` : r.risk}
+        </a>
+      ),
+    },
+    {
+      key: 'l',
+      label: t('likelihood'),
+      render: (r: Risk) => (
+        <span className="muted">{r.likelihood.length > 60 ? `${r.likelihood.slice(0, 59)}…` : r.likelihood}</span>
+      ),
+    },
   ];
   const sheetCols = [
-    { key: 'entry', label: 'Id', sort: (r: SheetEntry) => r.entry, render: (r: SheetEntry) => <a className="id" href={to(`/${r.entry}`)}>{r.entry}</a> },
-    { key: 'name', label: t('gProposal'), sort: (r: SheetEntry) => r.name, render: (r: SheetEntry) => <a href={to(`/${r.entry}`)} style={{ color: 'var(--text)' }}>{r.name}</a> },
-    { key: 'ms', label: t('milestone'), sort: (r: SheetEntry) => r.milestone, render: (r: SheetEntry) => <span translate="no">{r.milestone}</span> },
-    { key: 'effort', label: t('effort'), num: true, sort: (r: SheetEntry) => Number(r.effort), render: (r: SheetEntry) => r.effort },
-    { key: 'scope', label: t('fScope'), render: (r: SheetEntry) => { const e = data.entry.get(r.entry); return e ? <ScopeChip scope={e.scopeClass} /> : r.scope; } },
-    { key: 'needs', label: t('needsFirst'), render: (r: SheetEntry) => <IdLinks ids={needsFirst(r.needsFirst)} tone="warn" /> },
+    {
+      key: 'entry',
+      label: 'Id',
+      sort: (r: SheetEntry) => r.entry,
+      render: (r: SheetEntry) => (
+        <a className="id" href={to(`/${r.entry}`)}>
+          {r.entry}
+        </a>
+      ),
+    },
+    {
+      key: 'name',
+      label: t('gProposal'),
+      sort: (r: SheetEntry) => r.name,
+      render: (r: SheetEntry) => (
+        <a href={to(`/${r.entry}`)} style={{ color: 'var(--text)' }}>
+          {r.name}
+        </a>
+      ),
+    },
+    {
+      key: 'ms',
+      label: t('milestone'),
+      sort: (r: SheetEntry) => r.milestone,
+      render: (r: SheetEntry) => <span translate="no">{r.milestone}</span>,
+    },
+    {
+      key: 'effort',
+      label: t('effort'),
+      num: true,
+      sort: (r: SheetEntry) => Number(r.effort),
+      render: (r: SheetEntry) => r.effort,
+    },
+    {
+      key: 'scope',
+      label: t('fScope'),
+      render: (r: SheetEntry) => {
+        const e = data.entry.get(r.entry);
+        return e ? <ScopeChip scope={e.scopeClass} /> : r.scope;
+      },
+    },
+    {
+      key: 'needs',
+      label: t('needsFirst'),
+      render: (r: SheetEntry) => <IdLinks ids={needsFirst(r.needsFirst)} tone="warn" />,
+    },
     {
       key: 'dec',
       label: t('decisionLabel'),
       sort: (r: SheetEntry) => decisions[r.entry]?.d ?? '',
       render: (r: SheetEntry) => (
-        <select aria-label={`${t('decisionLabel')} ${r.entry}`} value={decisions[r.entry]?.d ?? ''} onChange={(e) => set(r.entry, { d: (e.target.value || undefined) as Kind | undefined })} style={{ minHeight: 36, border: '1px solid var(--line-strong)', borderRadius: 8, background: 'var(--raised)', color: 'var(--text)', font: '12px var(--font)' }}>
+        <select
+          aria-label={`${t('decisionLabel')} ${r.entry}`}
+          value={decisions[r.entry]?.d ?? ''}
+          onChange={(e) => set(r.entry, { d: (e.target.value || undefined) as Kind | undefined })}
+          style={{
+            minHeight: 36,
+            border: '1px solid var(--line-strong)',
+            borderRadius: 8,
+            background: 'var(--raised)',
+            color: 'var(--text)',
+            font: '12px var(--font)',
+          }}
+        >
           <option value="">—</option>
           {KINDS.map((k) => (
             <option key={k} value={k}>
@@ -215,7 +386,14 @@ export function Decisions({ params }: { params: URLSearchParams }): ReactElement
         </Panel>
       </section>
       <Panel title={t('openTitle', { n: data.plan.questions.length })}>
-        <Table cols={poCols} rows={data.plan.questions} rowKey={(r) => r.id} limit={showAll ? undefined : 20} onMore={() => setShowAll(true)} moreLabel={t('showAll', { n: data.plan.questions.length })} />
+        <Table
+          cols={poCols}
+          rows={data.plan.questions}
+          rowKey={(r) => r.id}
+          limit={showAll ? undefined : 20}
+          onMore={() => setShowAll(true)}
+          moreLabel={t('showAll', { n: data.plan.questions.length })}
+        />
       </Panel>
       <Panel title={t('sheetTitle')}>
         <div className="filters">
@@ -232,11 +410,27 @@ export function Decisions({ params }: { params: URLSearchParams }): ReactElement
           </label>
           <label>
             {t('search')}
-            <input type="search" name="sq" placeholder={t('search')} value={sq} autoComplete="off" onChange={(e) => replaceParams({ spm, sq: e.target.value })} />
+            <input
+              type="search"
+              name="sq"
+              placeholder={t('search')}
+              value={sq}
+              autoComplete="off"
+              onChange={(e) => replaceParams({ spm, sq: e.target.value })}
+            />
           </label>
         </div>
         <p className="muted">{t('showing', { shown: n(sheet.length), total: n(data.plan.sheet.entries.length) })}</p>
-        <Table cols={sheetCols} rows={sheet} sort={sort} onSort={onSort} rowKey={(r) => r.entry} limit={limit} onMore={() => setLimit(1000)} moreLabel={t('showAll', { n: sheet.length })} />
+        <Table
+          cols={sheetCols}
+          rows={sheet}
+          sort={sort}
+          onSort={onSort}
+          rowKey={(r) => r.entry}
+          limit={limit}
+          onMore={() => setLimit(1000)}
+          moreLabel={t('showAll', { n: sheet.length })}
+        />
       </Panel>
     </div>
   );
@@ -254,7 +448,12 @@ export function DecisionDetail({ order }: { order: string }): ReactElement {
   const prev = data.plan.sheet.order[i - 1];
   const next = data.plan.sheet.order[i + 1];
   const entryIds = tgt ? ('entries' in tgt ? tgt.entries : tgt.refs.pf) : [];
-  const taskCount = tgt && 'entries' in tgt ? data.plan.tasks.filter((x) => x.depsPa.includes(tgt.id)).length : tgt ? data.plan.tasks.filter((x) => x.po.includes(tgt.id)).length : 0;
+  const taskCount =
+    tgt && 'entries' in tgt
+      ? data.plan.tasks.filter((x) => x.depsPa.includes(tgt.id)).length
+      : tgt
+        ? data.plan.tasks.filter((x) => x.po.includes(tgt.id)).length
+        : 0;
   const optText = tgt ? tgt.options : '';
   return (
     <div className="story">
@@ -342,7 +541,13 @@ export function AdrDetail({ id }: { id: string }): ReactElement {
       <section className="kpis">
         <Kpi value={p.entries.length} label={t('entriesWaiting')} href="#entries" />
         <Kpi value={tasks.length} label={t('tasksNaming')} tone="plain" href="#tasks" />
-        <Kpi value={p.milestone} label={t('neededByMs', { ms: '' }).trim()} sub={p.earliest} href={to(`/${p.milestone}`)} tone="plain" />
+        <Kpi
+          value={p.milestone}
+          label={t('neededByMs', { ms: '' }).trim()}
+          sub={p.earliest}
+          href={to(`/${p.milestone}`)}
+          tone="plain"
+        />
       </section>
       <section className="grid2">
         <Panel title={t('optionsTitle')}>
@@ -370,7 +575,18 @@ export function AdrDetail({ id }: { id: string }): ReactElement {
           <IdLinks ids={p.entries} />
         </Panel>
         <Panel title={t('openTitle', { n: pos.length })}>
-          {pos.length ? pos.map((q) => <div key={q.id}><a className="id" href={to(`/${q.id}`)}>{q.id}</a> {q.question.length > 120 ? `${q.question.slice(0, 119)}…` : q.question}</div>) : <span className="muted">{t('none')}</span>}
+          {pos.length ? (
+            pos.map((q) => (
+              <div key={q.id}>
+                <a className="id" href={to(`/${q.id}`)}>
+                  {q.id}
+                </a>{' '}
+                {q.question.length > 120 ? `${q.question.slice(0, 119)}…` : q.question}
+              </div>
+            ))
+          ) : (
+            <span className="muted">{t('none')}</span>
+          )}
         </Panel>
       </section>
       <Panel title={`${t('tasksNaming')} (${tasks.length})`} id="tasks">

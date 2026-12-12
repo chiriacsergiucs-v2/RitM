@@ -1,25 +1,40 @@
 // The research document itself: one chapter (its sections and the raw rows that cite it) and one line in context.
 import { useEffect, useState, type ReactElement } from 'react';
-import { useApp, useT } from '../ctx.tsx';
+import { useApp, useLocale, useT } from '../ctx.tsx';
 import { loadResearch, type Research } from '../data.ts';
 import { to } from '../router.ts';
 import { Crumbs, Empty, Field, IdLinks, Linked, Panel, formatNumber } from '../components/ui.tsx';
 
-function useResearch(): Research | null {
-  const [r, setR] = useState<Research | null>(null);
+function useResearch(): { research: Research | null; error: string | null } {
+  const [research, setResearch] = useState<Research | null>(null);
+  const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    loadResearch().then((x) => {
-      if (live) setR(x);
-    });
+    loadResearch()
+      .then((x) => {
+        if (live) setResearch(x);
+      })
+      .catch((e: unknown) => {
+        if (live) setError(e instanceof Error ? e.message : String(e));
+      });
     return () => {
       live = false;
     };
   }, []);
-  return r;
+  return { research, error };
 }
 
-function Source({ research, from, until, hit }: { research: Research; from: number; until: number; hit?: number }): ReactElement {
+function Source({
+  research,
+  from,
+  until,
+  hit,
+}: {
+  research: Research;
+  from: number;
+  until: number;
+  hit?: number;
+}): ReactElement {
   const { data } = useApp();
   const known = (x: string) => data.byId.has(x);
   const lines: ReactElement[] = [];
@@ -35,21 +50,37 @@ function Source({ research, from, until, hit }: { research: Research; from: numb
 }
 
 export function LineView({ line }: { line: number }): ReactElement {
-  const { data, lang } = useApp();
+  const { data } = useApp();
   const t = useT();
-  const research = useResearch();
+  const locale = useLocale();
+  const { research, error } = useResearch();
   const chapter = data.plan.chapters.filter((c) => c.line <= line).pop();
   const raws = data.plan.raw.filter((r) => r.line === line).map((r) => r.id);
   const cats = [...new Set(raws.flatMap((r) => data.rawToCat.get(r) ?? []))];
   const cite = `competitor-research.md:${line}`;
-  const entries = data.plan.entries.filter((e) => e.basis.includes(cite) || Object.values(e.bullets).some((b) => b.includes(cite))).map((e) => e.id);
+  const entries = data.plan.entries
+    .filter((e) => e.basis.includes(cite) || Object.values(e.bullets).some((b) => b.includes(cite)))
+    .map((e) => e.id);
   const span = 14;
+  if (error)
+    return (
+      <Empty>
+        {t('loadError')} <code>{error}</code>
+      </Empty>
+    );
   if (!research) return <Empty aria-live="polite">{t('researchLoading')}</Empty>;
   if (!(line >= 1 && line <= research.lines.length)) return <Empty>{t('notFound')}</Empty>;
-  const n = (x: number) => formatNumber(lang === 'ro' ? 'ro-RO' : 'en-GB', x);
+  const n = (x: number) => formatNumber(locale, x);
   return (
     <div className="story">
-      <Crumbs items={[[t('navHome'), '#/'], [t('navCompetitors'), '#/competitori'], chapter ? [t('chapterOf', { n: chapter.n }), to(`/capitol/${chapter.n}`)] : [t('research')], [t('openLine', { n: line })]]} />
+      <Crumbs
+        items={[
+          [t('navHome'), '#/'],
+          [t('navCompetitors'), '#/competitori'],
+          chapter ? [t('chapterOf', { n: chapter.n }), to(`/capitol/${chapter.n}`)] : [t('research')],
+          [t('openLine', { n: line })],
+        ]}
+      />
       <h1>{t('lineTitle', { n: n(line) })}</h1>
       <section className="grid3">
         <Panel title={t('rawCiting')}>
@@ -63,7 +94,12 @@ export function LineView({ line }: { line: number }): ReactElement {
         </Panel>
       </section>
       <Panel title={t('context', { n: span })}>
-        <Source research={research} from={Math.max(1, line - span)} until={Math.min(research.lines.length, line + span)} hit={line} />
+        <Source
+          research={research}
+          from={Math.max(1, line - span)}
+          until={Math.min(research.lines.length, line + span)}
+          hit={line}
+        />
         <div className="pager">
           <a href={to(`/linie/${Math.max(1, line - 30)}`)}>← {t('earlier')}</a>
           <a href={to(`/linie/${Math.min(research.lines.length, line + 30)}`)}>{t('later')} →</a>
@@ -76,14 +112,16 @@ export function LineView({ line }: { line: number }): ReactElement {
 export function ChapterView({ n: num }: { n: number }): ReactElement {
   const { data } = useApp();
   const t = useT();
-  const research = useResearch();
+  const { research, error } = useResearch();
   const chapter = data.plan.chapters.find((c) => c.n === num);
   const app = data.plan.apps.find((a) => a.chapter === num);
   if (!chapter) return <Empty>{t('notFound')}</Empty>;
   const known = (x: string) => data.byId.has(x);
   const rows = data.plan.raw.filter((r) => r.line !== null && r.line >= chapter.line && r.line <= chapter.end);
   const cats = [...new Set(rows.flatMap((r) => data.rawToCat.get(r.id) ?? []))];
-  const sections = (research?.headings ?? []).filter((h) => h.line >= chapter.line && h.line <= chapter.end && h.level >= 3);
+  const sections = (research?.headings ?? []).filter(
+    (h) => h.line >= chapter.line && h.line <= chapter.end && h.level >= 3,
+  );
   return (
     <div className="story">
       <Crumbs items={[[t('navHome'), '#/'], [t('navCompetitors'), '#/competitori'], [t('chapterOf', { n: num })]]} />
@@ -142,7 +180,11 @@ export function ChapterView({ n: num }: { n: number }): ReactElement {
         <Panel title={t('chapterSections')}>
           {sections.length ? (
             sections.map((s) => (
-              <a key={s.line} href={to(`/linie/${s.line}`)} style={{ paddingLeft: (s.level - 3) * 16, fontSize: 13, color: 'var(--text-2)' }}>
+              <a
+                key={s.line}
+                href={to(`/linie/${s.line}`)}
+                style={{ paddingLeft: (s.level - 3) * 16, fontSize: 13, color: 'var(--text-2)' }}
+              >
                 {s.text.replace(/^.*? — /, '')} <span className="muted">{s.line}</span>
               </a>
             ))
@@ -151,10 +193,17 @@ export function ChapterView({ n: num }: { n: number }): ReactElement {
           )}
         </Panel>
         <Panel title={t('catFrom')}>
-          <p className="muted">{rows.length} {t('rawRows')}</p>
+          <p className="muted">
+            {rows.length} {t('rawRows')}
+          </p>
           <IdLinks ids={cats} />
         </Panel>
       </section>
+      {error ? (
+        <Empty>
+          {t('loadError')} <code>{error}</code>
+        </Empty>
+      ) : null}
       {research ? (
         <Panel title={t('research')}>
           <Source research={research} from={chapter.line} until={Math.min(chapter.end, chapter.line + 80)} />

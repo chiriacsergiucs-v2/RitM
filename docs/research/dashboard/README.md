@@ -32,7 +32,7 @@ in it approves anything.
 | ---------------- | -------------------------------------------------------------------------------- |
 | `pnpm plan:data` | Writes `app/public/data/plan.json` and `research.json` from the result documents |
 | `pnpm plan:dev`  | Data, then the Vite dev server for the app                                       |
-| `pnpm plan:build`| Data, then the production build into `app/dist/` (run by CI stage S4 and Pages) |
+| `pnpm plan:build` | Data, then the production build into `app/dist/` (run by CI stage S4 and Pages) |
 
 `pnpm lint`, `pnpm format:check` and `pnpm typecheck` cover the app and the data script like the rest of the code
 (`eslint.config.js`, `.prettierignore`, `tsconfig.json`). After the research documents change, `pnpm plan:build` and

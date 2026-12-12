@@ -1,13 +1,14 @@
 // Trust: the plan and final check tables, VERIFY tags per document and the goal steps with their provenance.
 import { type ReactElement } from 'react';
-import { useApp, useT } from '../ctx.tsx';
+import { useApp, useLocale, useT } from '../ctx.tsx';
 import type { Check, Step } from '../data.ts';
 import { BarRow, Chip, Crumbs, Kpi, Linked, Panel, Table, formatNumber } from '../components/ui.tsx';
 
 export function Trust(): ReactElement {
-  const { data, lang } = useApp();
+  const { data } = useApp();
   const t = useT();
-  const n = (x: number) => formatNumber(lang === 'ro' ? 'ro-RO' : 'en-GB', x);
+  const locale = useLocale();
+  const n = (x: number) => formatNumber(locale, x);
   const known = (x: string) => data.byId.has(x);
   const { plan } = data;
   const v = plan.meta.verify;
@@ -16,11 +17,28 @@ export function Trust(): ReactElement {
   for (const s of plan.steps) phases.set(s.phase, [...(phases.get(s.phase) ?? []), s]);
   const cols = [
     { key: 'check', label: t('check'), render: (r: Check) => <Linked text={r.check} known={known} /> },
-    { key: 'result', label: t('result'), render: (r: Check) => <Chip tone={/PASS/.test(r.result) ? 'ok' : 'warn'}>{r.result}</Chip> },
-    { key: 'detail', label: t('detail'), render: (r: Check) => <span className="muted"><Linked text={r.detail} known={known} /></span> },
+    {
+      key: 'result',
+      label: t('result'),
+      render: (r: Check) => <Chip tone={/PASS/.test(r.result) ? 'ok' : 'warn'}>{r.result}</Chip>,
+    },
+    {
+      key: 'detail',
+      label: t('detail'),
+      render: (r: Check) => (
+        <span className="muted">
+          <Linked text={r.detail} known={known} />
+        </span>
+      ),
+    },
   ];
   const pass = (rows: Check[]) => rows.filter((r) => /PASS/.test(r.result)).length;
-  const docLabel: Record<string, string> = { research: t('docResearch'), proposals: t('docProposals'), plan: t('docPlan'), traceability: t('docTrace') };
+  const docLabel: Record<string, string> = {
+    research: t('docResearch'),
+    proposals: t('docProposals'),
+    plan: t('docPlan'),
+    traceability: t('docTrace'),
+  };
   return (
     <div className="story">
       <Crumbs items={[[t('navHome'), '#/'], [t('navTrust')]]} />
@@ -29,7 +47,11 @@ export function Trust(): ReactElement {
       <section className="kpis">
         <Kpi value={`${pass(plan.checks.plan)} / ${plan.checks.plan.length}`} label={t('planChecks')} tone="pass" />
         <Kpi value={`${pass(plan.checks.final)} / ${plan.checks.final.length}`} label={t('finalChecks')} tone="pass" />
-        <Kpi value={`${plan.steps.filter((s) => s.status === 'done').length} / ${plan.steps.length}`} label={t('goalSteps', { n: plan.steps.length })} tone="plain" />
+        <Kpi
+          value={`${plan.steps.filter((s) => s.status === 'done').length} / ${plan.steps.length}`}
+          label={t('goalSteps', { n: plan.steps.length })}
+          tone="plain"
+        />
         <Kpi value={n(Object.values(v).reduce((s, x) => s + x, 0))} label={t('verifyTag')} tone="warn" />
       </section>
       <section className="grid2">
@@ -61,7 +83,12 @@ export function Trust(): ReactElement {
                     <div className="muted" style={{ marginTop: 4 }}>
                       <Chip tone={s.status === 'done' ? 'ok' : 'warn'}>{s.status}</Chip> {s.date ?? ''}
                       {s.commit ? <span style={{ fontFamily: 'var(--mono)' }}> · {s.commit}</span> : null}
-                      {s.output ? <span> · <code>{s.output}</code></span> : null}
+                      {s.output ? (
+                        <span>
+                          {' '}
+                          · <code>{s.output}</code>
+                        </span>
+                      ) : null}
                     </div>
                     {s.notes ? (
                       <div className="muted" style={{ marginTop: 4 }}>

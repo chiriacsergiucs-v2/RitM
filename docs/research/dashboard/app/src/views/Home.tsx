@@ -1,18 +1,34 @@
 // Home: the story in six steps, what the owner decides, how much is approved, the milestones, trust and a glossary.
 import { type ReactElement } from 'react';
-import { useApp, useT } from '../ctx.tsx';
+import { useApp, useLocale, useT } from '../ctx.tsx';
 import { to } from '../router.ts';
-import { Bar, BarRow, Chip, Kicker, Panel, ScopeChip, formatDate, formatNumber, type BarTone } from '../components/ui.tsx';
+import {
+  Bar,
+  BarRow,
+  Chip,
+  Kicker,
+  Panel,
+  ScopeChip,
+  formatDate,
+  formatNumber,
+  type BarTone,
+} from '../components/ui.tsx';
 import { useDecisions } from './decisions-store.ts';
 import type { ScopeClass } from '../data.ts';
 
 const SCOPES: ScopeClass[] = ['selected', 'mixed', 'nearest selected', 'not selected', 'not in register'];
-const TONE: Record<ScopeClass, BarTone | undefined> = { selected: 'pass', mixed: 'mix', 'nearest selected': 'warn', 'not selected': undefined, 'not in register': 'acc' };
+const TONE: Record<ScopeClass, BarTone | undefined> = {
+  selected: 'pass',
+  mixed: 'mix',
+  'nearest selected': 'warn',
+  'not selected': undefined,
+  'not in register': 'acc',
+};
 
 export function Home(): ReactElement {
-  const { data, lang } = useApp();
+  const { data } = useApp();
   const t = useT();
-  const locale = lang === 'ro' ? 'ro-RO' : 'en-GB';
+  const locale = useLocale();
   const n = (x: number) => formatNumber(locale, x);
   const { plan } = data;
   const c = plan.meta.counts;
@@ -20,17 +36,27 @@ export function Home(): ReactElement {
   const decided = plan.sheet.order.filter((o) => decisions[`order:${o.order}`]?.d).length;
   const total = plan.sheet.order.length;
   const first = plan.sheet.order.find((o) => !decisions[`order:${o.order}`]?.d) ?? plan.sheet.order[0];
-  const scopeCount = Object.fromEntries(SCOPES.map((s) => [s, plan.entries.filter((e) => e.scopeClass === s).length])) as Record<ScopeClass, number>;
+  const scopeCount = Object.fromEntries(
+    SCOPES.map((s) => [s, plan.entries.filter((e) => e.scopeClass === s).length]),
+  ) as Record<ScopeClass, number>;
   const maxEffort = Math.max(...plan.milestones.map((m) => m.effort));
   const checks = [...plan.checks.plan, ...plan.checks.final];
   const passed = checks.filter((x) => /PASS/.test(x.result)).length;
   const verifyTotal = Object.values(plan.meta.verify).reduce((s, x) => s + x, 0);
   const areas = new Set(plan.catalogue.map((x) => x.area)).size;
+  const shorts = plan.apps.map((a) => a.short);
+  const appsSub = `${shorts.slice(0, 4).join(', ')} ${t('andMore', { n: shorts.length - 4 })}`;
+  const scopeRows = plan.sheet.order.filter((o) => /scope/i.test(o.kind)).length;
   const chain: [number, string, string, string][] = [
-    [c.apps ?? 0, t('chainApps'), t('chainAppsSub'), '/competitori'],
+    [c.apps ?? 0, t('chainApps'), appsSub, '/competitori'],
     [c.raw ?? 0, t('chainRaw'), t('chainRawSub'), '/competitori?tab=raw'],
     [c.catalogue ?? 0, t('chainCat'), t('chainCatSub', { areas }), '/competitori?tab=features'],
-    [c.entries ?? 0, t('chainEntries'), t('chainEntriesSub', { cat: c.catalogue ?? 0, beyond: (c.entries ?? 0) - (c.catalogue ?? 0) }), '/propuneri'],
+    [
+      c.entries ?? 0,
+      t('chainEntries'),
+      t('chainEntriesSub', { cat: c.catalogue ?? 0, beyond: (c.entries ?? 0) - (c.catalogue ?? 0) }),
+      '/propuneri',
+    ],
     [c.milestones ?? 0, t('chainMilestones'), t('chainMilestonesSub'), '/drum'],
     [c.tasks ?? 0, t('chainTasks'), t('chainTasksSub'), '/drum?tab=tasks'],
   ];
@@ -40,7 +66,9 @@ export function Home(): ReactElement {
         <div className="story">
           <Kicker>{t('homeKicker', { date: formatDate(locale, plan.meta.generatedAt) })}</Kicker>
           <h1>{t('homeTitle')}</h1>
-          <p className="lead">{t('homeLead', { apps: c.apps ?? 0, milestones: c.milestones ?? 0, tasks: n(c.tasks ?? 0) })}</p>
+          <p className="lead">
+            {t('homeLead', { apps: c.apps ?? 0, milestones: c.milestones ?? 0, tasks: n(c.tasks ?? 0) })}
+          </p>
           <div className="actions">
             <a className="btn pri" href={to('/decizii')}>
               {t('startDecisions', { n: total })}
@@ -60,11 +88,15 @@ export function Home(): ReactElement {
           <Bar value={decided} max={total} tone="warn" label={`${decided} / ${total}`} />
           {first ? (
             <p style={{ fontSize: 13, color: 'var(--text-2)' }}>
-              {t('firstDecision')}: <a href={to(`/decizii/${first.order}`)}>{first.decision.length > 120 ? `${first.decision.slice(0, 119)}…` : first.decision}</a>. {t('unblocks', { entries: first.entries })}.
+              {t('firstDecision')}:{' '}
+              <a href={to(`/decizii/${first.order}`)}>
+                {first.decision.length > 120 ? `${first.decision.slice(0, 119)}…` : first.decision}
+              </a>
+              . {t('unblocks', { entries: first.entries })}.
             </p>
           ) : null}
           <div className="chips">
-            <Chip tone="warn">{t('scopeDecision')}</Chip>
+            <Chip tone="warn">{t(scopeRows === 1 ? 'scopeDecision' : 'scopeDecisions', { n: scopeRows })}</Chip>
             <Chip>{t('adrQuestions', { n: c.pa ?? 0 })}</Chip>
             <Chip>{t('openQuestions', { n: c.questions ?? 0 })}</Chip>
           </div>
@@ -73,7 +105,11 @@ export function Home(): ReactElement {
 
       <section className="chain" aria-label="chain">
         {chain.map(([num, title, sub, href], i) => (
-          <a key={href} href={to(href.split('?')[0] ?? '/', Object.fromEntries(new URLSearchParams(href.split('?')[1] ?? '')))} style={i === chain.length - 1 ? { borderColor: 'var(--line-strong)' } : undefined}>
+          <a
+            key={href}
+            href={to(href.split('?')[0] ?? '/', Object.fromEntries(new URLSearchParams(href.split('?')[1] ?? '')))}
+            style={i === chain.length - 1 ? { borderColor: 'var(--line-strong)' } : undefined}
+          >
             <b>{n(num)}</b>
             <span className="t">{title}</span>
             <span className="s">{sub}</span>
@@ -84,13 +120,23 @@ export function Home(): ReactElement {
       <section className="grid3">
         <Panel title={t('howMuchApproved')}>
           {SCOPES.map((s) => (
-            <BarRow key={s} label={<ScopeChip scope={s} />} value={scopeCount[s]} max={plan.entries.length} tone={TONE[s]} format={n} />
+            <BarRow
+              key={s}
+              label={<ScopeChip scope={s} />}
+              value={scopeCount[s]}
+              max={plan.entries.length}
+              tone={TONE[s]}
+              format={n}
+            />
           ))}
           <p className="muted">{t('approvedNote')}</p>
         </Panel>
         <Panel title={t('tenMilestones', { n: plan.milestones.length })}>
           {plan.milestones.map((m, i) => (
-            <div key={m.id} style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: 8, alignItems: 'center', fontSize: 13 }}>
+            <div
+              key={m.id}
+              style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: 8, alignItems: 'center', fontSize: 13 }}
+            >
               <a href={to(`/${m.id}`)} style={{ color: 'var(--text-2)' }}>
                 {i + 1} · {m.name}
               </a>

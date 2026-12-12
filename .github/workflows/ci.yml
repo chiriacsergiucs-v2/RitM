@@ -176,10 +176,10 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: pnpm build
-      - name: Plan dashboard build (docs/research/dashboard; published by pages.yml)
-        run: pnpm plan:build
         env:
           VITE_BUILD_SHA: ${{ github.sha }}
+      - name: Plan dashboard build (docs/research/dashboard; published by pages.yml)
+        run: pnpm plan:build
       - name: Bundle size report of this build (T-201, QG-18)
         run: node scripts/ci/bundle-size.mjs report dist/assets bundle-size/bundle-size.json
       - name: Secret scan of src/ and dist/ (T-177)

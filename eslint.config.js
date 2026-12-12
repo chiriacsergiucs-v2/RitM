@@ -173,8 +173,12 @@ export default defineConfig(
       '.pnpm-store/',
       'coverage/',
       'reports/',
-      'docs/',
-      // The plan dashboard app (docs/research/dashboard/README.md) is code, linted like the app.
+      // Stage artifacts are documents; the plan dashboard (docs/research/dashboard/README.md) is code, linted like the
+      // app, so docs/ is ignored level by level and that folder re-included (a path under an ignored directory cannot
+      // be re-included).
+      'docs/*',
+      '!docs/research/',
+      'docs/research/*',
       '!docs/research/dashboard/',
       'docs/research/dashboard/app/dist/',
       'docs/research/dashboard/app/public/',
