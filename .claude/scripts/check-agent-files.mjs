@@ -7,6 +7,9 @@
 // - AGENTS.md is more than one line pointing to CLAUDE.md (skills.md §1.1);
 // - one of the seven skills (D-705) is missing, has no name/description front matter, lacks a required section, cites
 //   no QG id or an undefined one, or does not cite skills.md;
+// - a folder in .claude/skills is neither one of the seven skills nor a vendored skill listed in
+//   .claude/vendored-skills.json with source, sha and licence, or a listed one has no SKILL.md (D-717); vendored skills
+//   are third-party text and are not checked for commands, paths or QG rule text;
 // - an agent file restates QG rule text: any run of 8 words of a QG rule cell appears in it (operating-model.md §1.2);
 // - a cited `docs/`, `scripts/`, `.claude/` or `.github/` path does not exist.
 // A negative self-test runs first: corrupted in-memory copies of the real files must each fail.
@@ -41,6 +44,7 @@ const CLAUDE_SECTIONS = [
 ];
 const PNPM_BUILTINS = new Set(['install', 'exec', 'audit']);
 const SELF = 'node .claude/scripts/check-agent-files.mjs';
+const VENDORED = '.claude/vendored-skills.json';
 const SHINGLE = 8;
 
 const read = (p) => readFileSync(p, 'utf8');
@@ -59,6 +63,7 @@ export function load() {
     skills,
     scripts: JSON.parse(read('package.json')).scripts ?? {},
     qg: read('docs/flow-06/quality-gates.md'),
+    vendored: existsSync(VENDORED) ? read(VENDORED) : '{"skills":{}}',
     exists: existsSync,
   };
 }
@@ -130,7 +135,7 @@ export function analyze(d) {
   const errors = [];
   const files = { 'CLAUDE.md': d.claude, 'AGENTS.md': d.agents };
   for (const [name, text] of Object.entries(d.skills))
-    if (text !== null) files[`.claude/skills/${name}/SKILL.md`] = text;
+    if (text !== null && SKILLS.includes(name)) files[`.claude/skills/${name}/SKILL.md`] = text;
 
   for (const s of CLAUDE_SECTIONS) if (!d.claude.includes(`\n${s}\n`)) errors.push(`CLAUDE.md: missing section "${s}"`);
   const { rows, errors: tableErrors } = parseCommands(d.claude);
@@ -198,8 +203,21 @@ export function analyze(d) {
     for (const id of cited) if (!rules[id]) errors.push(`${f}: cites undefined ${id}`);
     if (!text.includes('docs/flow-07/skills.md')) errors.push(`${f}: does not cite docs/flow-07/skills.md`);
   }
+  // Vendored third-party skills (D-717).
+  let vendored = {};
+  try {
+    vendored = JSON.parse(d.vendored).skills ?? {};
+  } catch (e) {
+    errors.push(`${VENDORED}: not JSON (${e.message})`);
+  }
+  for (const [name, v] of Object.entries(vendored)) {
+    if (SKILLS.includes(name)) errors.push(`${VENDORED}: "${name}" is one of the seven skills, not vendored`);
+    for (const k of ['source', 'sha', 'licence']) if (!v?.[k]) errors.push(`${VENDORED}: "${name}" has no ${k}`);
+    if (!d.skills[name]) errors.push(`${VENDORED}: "${name}" has no .claude/skills/${name}/SKILL.md`);
+  }
   for (const name of Object.keys(d.skills))
-    if (!SKILLS.includes(name)) errors.push(`.claude/skills/${name}: not one of the seven skills (D-705)`);
+    if (!SKILLS.includes(name) && !Object.hasOwn(vendored, name))
+      errors.push(`.claude/skills/${name}: not one of the seven skills (D-705) nor listed in ${VENDORED} (D-717)`);
 
   // No QG rule text restated (one source per rule).
   const ruleShingles = Object.entries(rules).map(([id, t]) => [id, shingles(words(t))]);
@@ -231,6 +249,12 @@ function selfTest(base) {
       /test\/SKILL\.md: missing section/,
     ],
     ['AGENTS.md with rules', { agents: `${base.agents}Never push to main.\n` }, /AGENTS\.md: must be one line/],
+    ['unlisted skill folder', { skills: { ...base.skills, 'no-such-pack': '---\nname: x\n---\n' } }, /no-such-pack/],
+    [
+      'vendored skill without licence',
+      { vendored: JSON.stringify({ skills: { 'no-such-pack': { source: 'x', sha: 'y' } } }) },
+      /no licence/,
+    ],
     ['Commands table removed', { claude: base.claude.replace('\n## Commands\n', '\n## Orders\n') }, /Commands/],
   ];
   const missed = [];
@@ -266,7 +290,8 @@ if (isMain) {
   const perms = JSON.parse(base.settings).permissions?.allow?.length ?? 0;
   process.stdout.write(
     `agent files: self-test passed (${st.count} injected defects caught); CLAUDE.md ${rows.length} commands all in ` +
-      `package.json or pnpm built-ins; ${SKILLS.length} skills complete; ${perms} permissions all from the Commands ` +
+      `package.json or pnpm built-ins; ${SKILLS.length} skills complete; ` +
+      `${Object.keys(JSON.parse(base.vendored).skills ?? {}).length} vendored skills listed; ${perms} permissions all from the Commands ` +
       `table; no QG rule text restated\n`,
   );
 }

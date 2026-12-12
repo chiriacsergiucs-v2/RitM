@@ -11,3 +11,15 @@ docs/
 goals/
 # Local agent worktrees (other checkouts of this repository, git-ignored).
 .claude/worktrees/
+# Vendored third-party skills (D-717, .claude/vendored-skills.json): copied unchanged from their sources so a re-copy
+# diffs cleanly.
+.claude/skills/taste-skill/
+.claude/skills/composition-patterns/
+.claude/skills/deploy-to-vercel/
+.claude/skills/react-best-practices/
+.claude/skills/react-native-skills/
+.claude/skills/react-view-transitions/
+.claude/skills/vercel-cli-with-tokens/
+.claude/skills/vercel-optimize/
+.claude/skills/web-design-guidelines/
+.claude/skills/writing-guidelines/
