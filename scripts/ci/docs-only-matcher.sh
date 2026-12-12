@@ -29,6 +29,12 @@ while IFS= read -r line || [ -n "$line" ]; do
       ;;
   esac
   case "$path" in
+    docs/research/dashboard/*.md) ;;
+    docs/research/dashboard/*)
+      # The plan dashboard is code under docs/ (docs/research/dashboard/README.md): built in S4.
+      echo false
+      exit 0
+      ;;
     docs/* | goals/* | *.md) ;;
     *)
       echo false

@@ -40,7 +40,10 @@
     "check:work-packages": "node scripts/check-work-packages.mjs",
     "check:ledgers": "node scripts/check-ledgers.mjs",
     "test:sql": "supabase test db",
-    "test:integration": "node scripts/with-local-stack.mjs vitest run --project integration"
+    "test:integration": "node scripts/with-local-stack.mjs vitest run --project integration",
+    "plan:data": "node docs/research/dashboard/build-data.mjs",
+    "plan:build": "pnpm run plan:data && vite build --config docs/research/dashboard/app/vite.config.ts docs/research/dashboard/app",
+    "plan:dev": "pnpm run plan:data && vite --config docs/research/dashboard/app/vite.config.ts docs/research/dashboard/app"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",

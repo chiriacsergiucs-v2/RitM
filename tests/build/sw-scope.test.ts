@@ -41,6 +41,9 @@ describe('service worker scope', () => {
 
   test('a dashboard navigation and its files go to the network', () => {
     expect(answered('/RitM/dashboard/')).toBe(false);
+    // The feature-plan dashboard is published under the same prefix (docs/research/dashboard/README.md).
+    expect(answered('/RitM/dashboard/plan/')).toBe(false);
+    expect(answered('/RitM/dashboard/plan/data/plan.json', 'no-cors')).toBe(false);
     expect(answered('/RitM/dashboard/screens/01-sign-in-390.png', 'no-cors')).toBe(false);
   });
 });

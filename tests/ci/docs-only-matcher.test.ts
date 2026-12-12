@@ -13,6 +13,7 @@ describe('T-218 docs-only matcher', () => {
     ['a goal report', ['A\tgoals/reports/run.md']],
     ['markdown anywhere', ['M\tREADME.md', 'A\t.github/pull_request_template.md', 'M\t.claude/skills/build/SKILL.md']],
     ['a path with spaces', ['M\tdocs/notes with spaces.md']],
+    ['the plan dashboard README', ['M\tdocs/research/dashboard/README.md']],
   ])('P: %s is docs-only', (_label, lines) => {
     expect(run(lines)).toBe('true');
   });
@@ -24,6 +25,8 @@ describe('T-218 docs-only matcher', () => {
     ['a workflow', ['M\t.github/workflows/ci.yml']],
     ['the matcher itself', ['M\tscripts/ci/docs-only-matcher.sh']],
     ['a docs script', ['M\tscripts/check-docs.mjs']],
+    ['the plan dashboard app (code under docs/)', ['M\tdocs/research/dashboard/app/src/App.tsx']],
+    ['the plan dashboard data script', ['M\tdocs/research/dashboard/build-data.mjs']],
     ['a markdown-like name', ['M\tsrc/readme.mdx']],
     ['a deleted doc', ['D\tdocs/old.md']],
     ['a renamed doc', ['R100\tdocs/a.md\tdocs/b.md']],

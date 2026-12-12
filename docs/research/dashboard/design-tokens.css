@@ -1,0 +1,148 @@
+/* Ritm plan dashboard: design tokens ("Observatory" look).
+   Source of truth for the dashboard's look; mirrors the Tokens board of the design canvas
+   "Ritm plan dashboard design". Dark instrument panel, one cold accent, one warm warning colour. */
+:root {
+  --rd-ground: #070b14;
+  --rd-grid-line: #0d1522;
+  --rd-panel: rgba(13, 21, 34, 0.85);
+  --rd-raised: #121c2b;
+  --rd-line: #1c2a3e;
+  --rd-line-strong: #2a3b55;
+  --rd-arrow: #3e5273;
+  --rd-text: #e6edf7;
+  --rd-text-2: #d6e0ee;
+  --rd-muted: #8a9bb4; /* 4.6:1 on the ground */
+  --rd-accent: #38e0ff; /* ids, links, primary */
+  --rd-accent-soft: #7fd3ff;
+  --rd-accent-bg: #0f2a3a;
+  --rd-warn: #ffb347; /* decisions, VERIFY, proposed */
+  --rd-warn-bg: #2b1f0c;
+  --rd-pass: #6ee7b7;
+  --rd-pass-bg: #0c2e25;
+  --rd-bar: #5b7ca6;
+
+  --rd-font-display: "Space Grotesk", Inter, system-ui, sans-serif;
+  --rd-font-body: Inter, system-ui, sans-serif;
+  --rd-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --rd-size-display: 44px; /* 700, line 1.05, letter-spacing -0.02em */
+  --rd-size-title: 36px;
+  --rd-size-section: 20px; /* 700 */
+  --rd-size-kpi: 36px; /* mono 500 */
+  --rd-size-body: 15px; /* line 1.55 */
+  --rd-size-table: 13px;
+  --rd-size-label: 11px; /* uppercase, letter-spacing 0.1em */
+
+  --rd-radius-panel: 10px;
+  --rd-radius-control: 6px;
+  --rd-radius-chip: 4px;
+  --rd-target: 44px;
+  --rd-grid: 48px;
+  --rd-gap: 24px;
+  --rd-gap-tight: 12px;
+  --rd-max-width: 1360px;
+}
+
+.rd-ground {
+  background-color: var(--rd-ground);
+  background-image: linear-gradient(var(--rd-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--rd-grid-line) 1px, transparent 1px);
+  background-size: var(--rd-grid) var(--rd-grid);
+  color: var(--rd-text);
+  font-family: var(--rd-font-body);
+}
+.rd-panel {
+  border: 1px solid var(--rd-line);
+  border-radius: var(--rd-radius-panel);
+  background: var(--rd-panel);
+}
+.rd-mono {
+  font-family: var(--rd-font-mono);
+}
+.rd-label {
+  font-size: var(--rd-size-label);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--rd-muted);
+}
+.rd-chip {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: var(--rd-radius-chip);
+  background: var(--rd-raised);
+  color: var(--rd-text-2);
+}
+.rd-chip-selected {
+  background: var(--rd-accent-bg);
+  color: var(--rd-accent-soft);
+}
+.rd-chip-warn {
+  background: var(--rd-warn-bg);
+  color: var(--rd-warn);
+}
+.rd-chip-pass {
+  background: var(--rd-pass-bg);
+  color: var(--rd-pass);
+  font-family: var(--rd-font-mono);
+}
+.rd-proposed {
+  font-family: var(--rd-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  padding: 6px 10px;
+  border: 1px solid var(--rd-warn);
+  color: var(--rd-warn);
+  border-radius: var(--rd-radius-chip);
+}
+.rd-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: clip;
+  width: 100%;
+  font-size: var(--rd-size-table);
+}
+.rd-table th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--rd-muted);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--rd-line);
+}
+.rd-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--rd-grid-line);
+  vertical-align: top;
+  color: var(--rd-text-2);
+}
+.rd-table tbody tr:last-child td {
+  border-bottom: none;
+}
+.rd-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--rd-line);
+}
+.rd-bar > span {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--rd-bar);
+}
+.rd-button {
+  height: var(--rd-target);
+  padding: 0 16px;
+  border-radius: var(--rd-radius-control);
+  border: 1px solid var(--rd-line-strong);
+  background: var(--rd-raised);
+  color: var(--rd-text);
+  font: 500 13px var(--rd-font-body);
+  cursor: pointer;
+}
+.rd-button-primary {
+  border-color: var(--rd-accent);
+  background: transparent;
+  color: var(--rd-accent);
+}
