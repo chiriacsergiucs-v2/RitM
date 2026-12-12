@@ -13588,6 +13588,8 @@ The application layout after Gate E is defined in Architecture (components) and 
   `work-packages.json` (RV4-010, D-709); D-704's numeric cap is superseded by D-713 (RV5-022); the agent environment
   rule D-714 (RV4-016) and the first-release rule D-715 (RV4-022) are added to §9.
 - Revision 2026-12-10 (owner instruction): §7.3 adds the execution-plan choice for size L requests (D-716).
+- Revision 2026-12-12 (owner instruction): vendored third-party skills are allowed beside the seven (D-717, narrows
+  D-705). The `feature` and `review` skills apply named vendored skills (D-718).
 
 #### 1. Instruction precedence and the one-source rule
 
@@ -13880,6 +13882,8 @@ All are proposals of this stage, above 80% confidence and reversible.
 | D-714 | Agent environment: WP-011 provisions Node 24 as the default `node`, the provider CLI and a Docker check; where local Docker is absent, the S3 SQL tests run only in CI and the pre-pull-request step runs S0-S2 | Require local Docker everywhere | RV4-016: the agent sandbox had no running Docker daemon and no provider CLI, so the step 8 rule could not be met there | 80% | Yes |
 | D-715 | First-release behaviour of T-202, T-204 and T-205: each passes vacuously with a recorded reason until a previous device-store version, a previous release or a production migration level exists | Move the tests to a later package | RV4-022: the tests had nothing to test when assigned; a recorded vacuous pass keeps the check wired from the start | 85% | Yes |
 | D-716 | Size L requests: the orchestrator compares sequential, parallel, batched and both by estimated tokens and cost and, when splitting saves, lets the owner pick A, B or C before starting, or in `auto` picks the cheapest and records it (§7.3) | Always sequential; or the orchestrator picks the plan | Owner instruction 2026-12-10 (§7.3 quote); the plan changes cost, which is the owner's call | 85% | Yes |
+| D-717 | Vendored third-party skills are allowed in `.claude/skills/` beside the seven of D-705, each listed in `.claude/vendored-skills.json` with source, sha and licence and copied unchanged (parts may be omitted and named); they rank below code and tests in §1.1, and the agent-file check enforces the list. First set: `Leonxlnx/taste-skill` (text only) and the nine skills of `vercel-labs/agent-skills` | Keep D-705's ban on imported packs; or install per session only | Owner instruction 2026-12-12 overrides D-705's "no imported third-party agent packs" for skills; the manifest and check keep each import traceable, addressing ER §Q7 (imported files needing absent tools) by recording what was left out | Owner | Yes (delete the folders and the manifest entries) |
+| D-718 | `feature` step 5 applies `react-best-practices` and `composition-patterns` (and `react-view-transitions` for a named transition); `review` adds a UI pass with `web-design-guidelines` and `react-best-practices` when the diff touches UI, where a finding is blocking only if it also breaks a QG id. Repository sources win over a vendored rule (D-717) | Leave vendored skills to model-chosen triggering | Owner instruction 2026-12-12: the skills should apply reliably on Ritm UI work, not only when their descriptions happen to match | Owner | Yes (remove the steps) |
 
 
 <!-- source: docs/flow-07/change-management.md -->
@@ -14012,6 +14016,8 @@ Rules after the freeze:
   (`docs/flow-01/delivery-trace.md`).
 - Revision 2026-12-09 (FLOW 09): §1.3 drops the numeric size cap (D-713 supersedes D-704, RV5-022). Local SQL tests follow
   `operating-model.md` §3 step 8 as revised by D-714 (RV4-016).
+- Revision 2026-12-12 (owner instruction): §1.1 allows vendored third-party skills listed in
+  `.claude/vendored-skills.json` (D-717). §2.4 step 5 and §2.5 step 4 apply named vendored skills (D-718).
 
 #### 1. Root agent instruction file
 
@@ -14022,6 +14028,7 @@ Rules after the freeze:
 | `CLAUDE.md` (to be created) | Root instruction file read by Claude Code | The sections of §1.2 |
 | `AGENTS.md` (to be created) | For other agent tools | One line that points to `CLAUDE.md`; no rule text, so the two files cannot drift (ER §Q2 shows the cost of two sources) |
 | `.claude/skills/<name>/SKILL.md` (to be created, seven files) | One per skill of §2 | Procedure only |
+| `.claude/skills/<name>/` (vendored) | Third-party skills listed in `.claude/vendored-skills.json` with source, sha and licence (D-717) | Copied unchanged; below code and tests in precedence |
 | `.claude/settings.json` (to be created) | Permission allowlist for the Commands table; no style or reply-length hooks (ER §Q12) | Configuration |
 | `.claude/agents/` (to be created) | A small curated set: an implementer, a test author and two read-only reviewers (code and architecture/security) | Briefs; no imported third-party agent packs (ER §Q7, D-705) |
 
@@ -14118,7 +14125,7 @@ Seven skills (D-705). Common rules for all of them:
 | Trigger | A Phase 3 package (one feature) or any package that adds a user-visible capability |
 | Required context | The feature row in `features.json`, its ACs and UIACs, its screens (SCR) and components (CMP), its contracts (C ids), its tables and functions in `data-model.md`, its threats (TH) |
 | Preconditions | The `build` preconditions; the foundations its feature needs are merged (F-001, F-002, F-003, F-013 through WP-020..WP-028) |
-| Sequence | 1. Migration and SQL functions with RLS. 2. SQL tests (authorization first). 3. Domain model and pure logic with unit tests. 4. Data adapter. 5. Screens with typed text keys and design-system components. 6. Find-it tests at 390 and 1280 px. 7. Register the feature in the feature registry (ADR-015). 8. Docs sync |
+| Sequence | 1. Migration and SQL functions with RLS. 2. SQL tests (authorization first). 3. Domain model and pure logic with unit tests. 4. Data adapter. 5. Screens with typed text keys and design-system components, applying the vendored React skills (D-718). 6. Find-it tests at 390 and 1280 px. 7. Register the feature in the feature registry (ADR-015). 8. Docs sync |
 | Permitted decisions | Component composition inside the screen spec; query shape inside the contract |
 | Prohibitions | Common; computing authorization in the client; a component not in `components.md` without a change request; a new origin |
 | Verification | The package's tests and ACs; EN checks; build; disabled features absent from the build and chunk sizes reported (QG-18) |
@@ -14132,7 +14139,7 @@ Seven skills (D-705). Common rules for all of them:
 | Trigger | Step 12 of every package; "review this"; always for `supabase/` and `src/platform/backend` changes (QG-25) |
 | Required context | The diff, the package, its ACs, the QG checklist, the threat ids it touches |
 | Preconditions | The reviewer did not write the diff; tools are read-only |
-| Sequence | 1. Check each AC against a test. 2. Walk the QG checklist. 3. Check security items (RLS, secrets, origins, input validation). 4. Check for duplicated rule text and dead code. 5. Report |
+| Sequence | 1. Check each AC against a test. 2. Walk the QG checklist. 3. Check security items (RLS, secrets, origins, input validation). 4. UI pass with the vendored review skills when the diff touches UI; blocking only with a QG id (D-718). 5. Check for duplicated rule text and dead code. 6. Report |
 | Permitted decisions | Severity of each finding |
 | Prohibitions | Common; editing; approving when a blocking finding is open |
 | Verification | Each finding has file, line and the rule id it breaks |
@@ -19444,9 +19451,9 @@ FLOW 09 is complete as a draft integration. Stop: FLOW 10 needs the owner's sele
 | `docs/flow-04/adr/ADR-020-backup-and-recovery.md` | `bc73dc51e10560ae` |
 | `docs/flow-04/adr/ADR-021-privacy-and-security-baseline.md` | `a3fab17503d32af3` |
 | `docs/flow-04/adr/ADR-022-repository-structure-and-boundary-enforcement.md` | `cf01016c7362d026` |
-| `docs/flow-07/operating-model.md` | `eb7484b5b8b1b2df` |
+| `docs/flow-07/operating-model.md` | `d551bdbc696bd96c` |
 | `docs/flow-07/change-management.md` | `0229bc98cd6ea65b` |
-| `docs/flow-07/skills.md` | `1816182a2813f9c0` |
+| `docs/flow-07/skills.md` | `2f920a700657fcd6` |
 | `docs/flow-07/roadmap.md` | `084ac1fd424837d5` |
 | `docs/flow-08/scope-resolver.md` | `4bc0add9891bf1fa` |
 | `docs/flow-07/work-packages.md` | `32876c12f26e4a52` |
