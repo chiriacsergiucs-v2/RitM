@@ -115,7 +115,14 @@ s26 = section(pl, '## ADR candidates (S26)', '## Milestones (S27)')
 pas = []
 for i, c in rows(s26, r'^\| PA-\d+ \| '):
     if len(c) >= 9: pas.append({'id': c[0], 'question': c[1], 'options': c[2], 'evidence': c[3], 'entries': ids(c[4], 'PF'), 'earliest': c[5], 'milestone': (re.search(r'PM-\d+', c[6]) or [''])[0] if re.search(r'PM-\d+', c[6]) else c[6], 'owner': c[7], 'relation': c[8]})
-owner_q = [{'question': c[0], 'source': c[1], 'blocks': c[2]} for i, c in rows(s26, r'^\| (?!Owner question|---)[^|]+\| ') if len(c) == 3 and not c[0].startswith('PA-')]
+cited_adrs = [{'adr': c[0], 'count': c[1], 'entries': ids(c[2], 'PF')} for i, c in rows(s26, r'^\| cited ADR-') if len(c) == 3]
+def scope_class(s):
+    if s.startswith('selected'): return 'selected'
+    if s.startswith('mixed'): return 'mixed'
+    if s.startswith('not in register'): return 'not in register'
+    if 'nearest register row' in s: return 'nearest selected'
+    return 'not selected'
+for e in entries.values(): e['scopeClass'] = scope_class(e['scope'])
 
 # milestones
 s27 = section(pl, '## Milestones (S27)', '## Tasks (S28)')
@@ -171,7 +178,7 @@ data = {
              'counts': {'apps': 7, 'chapters': len(chapters), 'raw': len(rawrows), 'catalogue': len(catalogue), 'entries': len(entries), 'hardEdges': sum(len(e['hard']) for e in entries.values()), 'softRelations': sum(len(e['soft']) for e in entries.values()), 'ed': len(eds), 'pa': len(pas), 'milestones': len(milestones), 'tasks': len(tasks), 'taskEffort': sum(t['effort'] or 0 for t in tasks), 'entryEffort': sum(e['effort'] or 0 for e in entries.values()), 'risks': len(risks), 'questions': len(questions), 'sheetRows': len(sheetE) + len(sheetT), 'orderRows': len(order)}},
     'chapters': chapters, 'slots': slots, 'headings': headings, 'researchLines': crl,
     'raw': rawrows, 'catalogue': catalogue, 'implementation': implementation,
-    'entries': list(entries.values()), 'earlyDecisions': eds, 'adrCandidates': pas, 'ownerQuestions': owner_q,
+    'entries': list(entries.values()), 'earlyDecisions': eds, 'adrCandidates': pas, 'citedAdrs': cited_adrs,
     'milestones': milestones, 'tasks': tasks, 'risks': risks, 'questions': questions,
     'matrixA': A, 'matrixB': B, 'sheet': {'order': order, 'entries': sheetE, 'tasks': sheetT},
     'checks': {'plan': checks('docs/research/work/plan-check.md'), 'final': checks('docs/research/work/final-check.md')},
