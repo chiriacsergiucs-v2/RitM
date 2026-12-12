@@ -8,6 +8,8 @@
   (`docs/flow-01/delivery-trace.md`).
 - Revision 2026-12-09 (FLOW 09): §1.3 drops the numeric size cap (D-713 supersedes D-704, RV5-022). Local SQL tests follow
   `operating-model.md` §3 step 8 as revised by D-714 (RV4-016).
+- Revision 2026-12-12 (owner instruction): §1.1 allows vendored third-party skills listed in
+  `.claude/vendored-skills.json` (D-717).
 
 ## 1. Root agent instruction file
 
@@ -18,6 +20,7 @@
 | `CLAUDE.md` (to be created) | Root instruction file read by Claude Code | The sections of §1.2 |
 | `AGENTS.md` (to be created) | For other agent tools | One line that points to `CLAUDE.md`; no rule text, so the two files cannot drift (ER §Q2 shows the cost of two sources) |
 | `.claude/skills/<name>/SKILL.md` (to be created, seven files) | One per skill of §2 | Procedure only |
+| `.claude/skills/<name>/` (vendored) | Third-party skills listed in `.claude/vendored-skills.json` with source, sha and licence (D-717) | Copied unchanged; below code and tests in precedence |
 | `.claude/settings.json` (to be created) | Permission allowlist for the Commands table; no style or reply-length hooks (ER §Q12) | Configuration |
 | `.claude/agents/` (to be created) | A small curated set: an implementer, a test author and two read-only reviewers (code and architecture/security) | Briefs; no imported third-party agent packs (ER §Q7, D-705) |
 

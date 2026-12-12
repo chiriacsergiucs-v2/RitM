@@ -1,0 +1,67 @@
+{
+  "decision": "D-717 (docs/flow-07/operating-model.md §9)",
+  "note": "Third-party skills, copied unchanged except where 'omitted' says. They rank below code and tests in the precedence of operating-model.md §1.1: an owner decision, the APF, an ADR, a QG or a stage artifact always wins. Update by re-copying from the source at a new sha and changing 'sha' here.",
+  "skills": {
+    "taste-skill": {
+      "source": "https://github.com/Leonxlnx/taste-skill",
+      "path": "skills/taste-skill",
+      "sha": "952435f",
+      "licence": "MIT (LICENSE in folder)",
+      "omitted": "assets/, library/, scripts/ (38 MB of demo media and components loading third-party origins, QG-08); the references that name them point at files not vendored"
+    },
+    "composition-patterns": {
+      "source": "https://github.com/vercel-labs/agent-skills",
+      "path": "skills/composition-patterns",
+      "sha": "18e8440",
+      "licence": "MIT (upstream README)"
+    },
+    "deploy-to-vercel": {
+      "source": "https://github.com/vercel-labs/agent-skills",
+      "path": "skills/deploy-to-vercel",
+      "sha": "18e8440",
+      "licence": "MIT (upstream README)"
+    },
+    "react-best-practices": {
+      "source": "https://github.com/vercel-labs/agent-skills",
+      "path": "skills/react-best-practices",
+      "sha": "18e8440",
+      "licence": "MIT (upstream README)"
+    },
+    "react-native-skills": {
+      "source": "https://github.com/vercel-labs/agent-skills",
+      "path": "skills/react-native-skills",
+      "sha": "18e8440",
+      "licence": "MIT (upstream README)"
+    },
+    "react-view-transitions": {
+      "source": "https://github.com/vercel-labs/agent-skills",
+      "path": "skills/react-view-transitions",
+      "sha": "18e8440",
+      "licence": "MIT (upstream README)"
+    },
+    "vercel-cli-with-tokens": {
+      "source": "https://github.com/vercel-labs/agent-skills",
+      "path": "skills/vercel-cli-with-tokens",
+      "sha": "18e8440",
+      "licence": "MIT (upstream README)"
+    },
+    "vercel-optimize": {
+      "source": "https://github.com/vercel-labs/agent-skills",
+      "path": "skills/vercel-optimize",
+      "sha": "18e8440",
+      "licence": "MIT (upstream README)"
+    },
+    "web-design-guidelines": {
+      "source": "https://github.com/vercel-labs/agent-skills",
+      "path": "skills/web-design-guidelines",
+      "sha": "18e8440",
+      "licence": "MIT (upstream README)"
+    },
+    "writing-guidelines": {
+      "source": "https://github.com/vercel-labs/agent-skills",
+      "path": "skills/writing-guidelines",
+      "sha": "18e8440",
+      "licence": "MIT (upstream README)"
+    }
+  }
+}

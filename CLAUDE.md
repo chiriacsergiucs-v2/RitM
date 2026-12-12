@@ -120,3 +120,5 @@ to `docs/gaps.md`; status changes in `docs/backlog.md` need evidence.
 - `review` — independent read-only review of a diff
 - `documentation` — ledgers, matrix status and change management for a change
 - `release` — release candidate, rehearsals and the owner-approved deploy
+- Vendored third-party skills: listed with source and licence in `.claude/vendored-skills.json`; they rank below code
+  and tests in Precedence (D-717)

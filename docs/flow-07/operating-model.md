@@ -17,6 +17,8 @@
   `work-packages.json` (RV4-010, D-709); D-704's numeric cap is superseded by D-713 (RV5-022); the agent environment
   rule D-714 (RV4-016) and the first-release rule D-715 (RV4-022) are added to §9.
 - Revision 2026-12-10 (owner instruction): §7.3 adds the execution-plan choice for size L requests (D-716).
+- Revision 2026-12-12 (owner instruction): vendored third-party skills are allowed beside the seven (D-717, narrows
+  D-705).
 
 ## 1. Instruction precedence and the one-source rule
 
@@ -309,3 +311,4 @@ All are proposals of this stage, above 80% confidence and reversible.
 | D-714 | Agent environment: WP-011 provisions Node 24 as the default `node`, the provider CLI and a Docker check; where local Docker is absent, the S3 SQL tests run only in CI and the pre-pull-request step runs S0-S2 | Require local Docker everywhere | RV4-016: the agent sandbox had no running Docker daemon and no provider CLI, so the step 8 rule could not be met there | 80% | Yes |
 | D-715 | First-release behaviour of T-202, T-204 and T-205: each passes vacuously with a recorded reason until a previous device-store version, a previous release or a production migration level exists | Move the tests to a later package | RV4-022: the tests had nothing to test when assigned; a recorded vacuous pass keeps the check wired from the start | 85% | Yes |
 | D-716 | Size L requests: the orchestrator compares sequential, parallel, batched and both by estimated tokens and cost and, when splitting saves, lets the owner pick A, B or C before starting, or in `auto` picks the cheapest and records it (§7.3) | Always sequential; or the orchestrator picks the plan | Owner instruction 2026-12-10 (§7.3 quote); the plan changes cost, which is the owner's call | 85% | Yes |
+| D-717 | Vendored third-party skills are allowed in `.claude/skills/` beside the seven of D-705, each listed in `.claude/vendored-skills.json` with source, sha and licence and copied unchanged (parts may be omitted and named); they rank below code and tests in §1.1, and the agent-file check enforces the list. First set: `Leonxlnx/taste-skill` (text only) and the nine skills of `vercel-labs/agent-skills` | Keep D-705's ban on imported packs; or install per session only | Owner instruction 2026-12-12 overrides D-705's "no imported third-party agent packs" for skills; the manifest and check keep each import traceable, addressing ER §Q7 (imported files needing absent tools) by recording what was left out | Owner | Yes (delete the folders and the manifest entries) |
