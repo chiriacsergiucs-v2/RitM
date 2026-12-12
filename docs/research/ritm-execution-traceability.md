@@ -751,6 +751,11 @@ cats=[c for c in cat_raw]; chain=[c for c in cats if any(re.search(c+r'\b',pf_ro
 w(f'Totals: {len(pf_row)} entries in table A ({sum(1 for p in pf_row if research(p)[0].startswith("CAT"))} with a catalogue feature, {sum(1 for p in pf_row if research(p)[0].startswith("none"))} beyond the competition), {len(tasks)} tasks in table B. Rows with something missing: table A {miss_a}, table B {miss_b}. Catalogue features followed to a task: {len(chain)} of {len(cats)}.')
 w('')
 w('### Matrix script');w('');w('```
+```
+
+Note: this block is the record of the first generation of tables A and B. Its scratchpad paths are not durable. The script text ends where the next section was
+generated (the closing fence was missing in the earlier version and is added here). Table B was patched in place afterwards (full user stories, the Missing
+cell for tasks that name tests without a T id, the Totals sentence); running this script again would overwrite those patches.
 
 ## Owner approval sheet (S32)
 
@@ -1595,6 +1600,10 @@ open(f,'w').write(t)
 print(len(pf_row),len(tasks),len(pa),len(po),len(rows))
 ```
 
+Note: the scratchpad paths in this script are not durable; the embedded script is the record of the first generation of sections 1 to 3. Section 1 (entries
+affected, order), the two "Needs first" columns (stars) and the note under the intro were patched in place afterwards; running this script again would
+overwrite those patches.
+
 ### 4. From an approved item to a work package and a scope entry
 
 Proposals only. Nothing in this section is approved, and no repository file named here was changed by it. It says what the
@@ -1829,16 +1838,16 @@ approve its tasks, and approving a task does not approve its entry's other tasks
 
 PF-002 is the lowest-numbered entry that touches register features and has tasks in PM-01 (PF-001 is in PM-05).
 
-- **Row.** Section 2 (line 859): PF-002 "Food diary with calorie and macro totals", PM-01, effort 10, scope today
-  `selected`, needs first PA-005, PA-017, OPEN-301, unblocks PF-021, PF-022, PF-024, PF-026, PF-097, PF-110, PF-114,
+- **Row.** Section 2 (line 893): PF-002 "Food diary with calorie and macro totals", PM-01, effort 10, scope today
+  `selected`, needs first PA-005, PA-017, OPEN-301*, unblocks PF-021, PF-022, PF-024, PF-026, PF-097, PF-110, PF-114,
   PF-115. Register rows: F-006, F-014 and F-017 (`docs/research/ritm-feature-proposals.md:315-317`), all in the approved
   scope (SM:36, SM:40-41). It has no register row of its own, so this is case (a1) of 4.1: an extension of selected
   features, not a new feature.
-- **Tasks (section 3, lines 1006-1007).** PT-001 "Add the owner-only view of daily macro totals" (effort 4, needs first
+- **Tasks (section 3, lines 1040-1041).** PT-001 "Add the owner-only view of daily macro totals" (effort 4, needs first
   PA-005, PA-017, unblocks PT-002, PT-006, PT-057) and PT-002 "Show macro totals in the day summary" (effort 6, needs first
-  PT-001 and OPEN-301, unblocks PT-006 and PT-007). The task text says OPEN-301 matters only if a combined kJ figure is
-  wanted, "not here" (`docs/research/ritm-implementation-plan.md:3433-3434`), so the sheet's OPEN-301 dependency may be a
-  listing artefact; the owner can confirm when approving.
+  PT-001 and OPEN-301*, unblocks PT-006 and PT-007). The task text says OPEN-301 matters only if a combined kJ figure is
+  wanted, "not here" (`docs/research/ritm-implementation-plan.md:3433-3434`), so the sheet marks the OPEN-301 dependency with *
+  (conditional); the owner can confirm when approving.
 - **Order.**
   1. Owner decides PA-005 and PA-017 (section 1, rows 2 and 9): does an additive view with a new row shape need its own
      ADR. The entry says it does (`docs/research/ritm-feature-proposals.md:338-340`); under option (a) it is ADR number
@@ -2008,6 +2017,8 @@ OPEN series (highest number per hundred): 3xx 326, 4xx 404
 D series (highest number per hundred): 0xx 13, 3xx 353, 4xx 441, 6xx 611, 7xx 716, 8xx 803
 C-FO (food contracts): 12 rows, highest 12, next number 13
 ```
+
+Note: the scratchpad paths in this script and its output are not durable; the embedded script and output are the record.
 
 ## Running the plan (S33)
 
@@ -2421,3 +2432,6 @@ files named in Areas touched: docs/backlog.md ['PT-046', 'PT-048', 'PT-050']
 files named in Areas touched: rest-countdown.ts ['PT-047', 'PT-048']
 the four tasks: effort {'PT-046': 5, 'PT-047': 5, 'PT-048': 2, 'PT-050': 5} | entries ['PF-102', 'PF-103', 'PF-104'] | name supabase/migrations []
 ```
+
+Note: the scratchpad paths in this script and its output are not durable; the embedded script and output are the record. The text of this section was
+edited by hand after the script ran (wording of the first three next steps and the effort comparison), so the script output does not reproduce it.
